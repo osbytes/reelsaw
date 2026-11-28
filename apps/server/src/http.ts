@@ -1,4 +1,5 @@
 import { isClientDisconnect } from "./lib/disconnect.js";
+import { API_BODY_LIMIT_BYTES, USER_FILE_CSP, uploadFilename } from "./lib/request-limits.js";
 import { Hono, type Context } from "hono";
 import { cors } from "hono/cors";
 import { bodyLimit } from "hono/body-limit";
@@ -41,7 +42,7 @@ import { POSTHOG_PROXY_PATH, posthogProxy } from "./posthog-proxy.js";
 import { requestLogger, logTrpcError, refusalBody, type AppEnv } from "./request-log.js";
 import { z } from "zod";
 import { runHealthChecks } from "./health.js";
-import { planCutPreview, cutPreviewAudio } from "./pipeline/cutpreview.js";
+import { planCutPreview, cutPreviewAudio, MAX_PREVIEW_SEC } from "./pipeline/cutpreview.js";
 import { TRPCError } from "@trpc/server";
 import { clipCaptionsFile, projectTranscriptFile, type CaptionFile, type CaptionFormat } from "./transcript-files.js";
 import { setEmailPreferences, UNSUBSCRIBE_PATH, verifyUnsubscribeToken } from "./notify/preferences.js";
@@ -287,6 +288,13 @@ export function createApp(svc: Services) {
     app.all(POSTHOG_PROXY_PATH, limit, forward);
     app.all(`${POSTHOG_PROXY_PATH}/*`, limit, forward);
   }
+  // bounded before the adapter reads the body (lib/request-limits.ts)
+  const apiBodyLimit = bodyLimit({
+    maxSize: API_BODY_LIMIT_BYTES,
+    onError: (c) => c.json({ error: `request body exceeds ${Math.round(API_BODY_LIMIT_BYTES / 1048576)} MB` }, 413),
+  });
+  app.use("/api/trpc/*", apiBodyLimit);
+  app.use("/api/mcp", apiBodyLimit);
   app.use(
     "/api/trpc/*",
     trpcServer({
@@ -354,9 +362,8 @@ export function createApp(svc: Services) {
   app.post("/api/upload", async (c) => {
     const session = await actor(c);
     if (!session) return c.json({ error: "unauthorized" }, 401);
-    const filename = decodeURIComponent(c.req.header("x-filename") ?? "upload.mp4")
-      .replace(/[\\/]/g, "_")
-      .slice(0, 200);
+    const filename = uploadFilename(c.req.header("x-filename"));
+    if (filename === null) return c.json({ error: "x-filename is not valid URI encoding (encode the name with encodeURIComponent)" }, 400);
     const length = Number(c.req.header("content-length") ?? 0);
     const maxUploadMb = svc.settings.get().MAX_UPLOAD_MB;
     if (length > maxUploadMb * 1024 * 1024) {
@@ -808,6 +815,7 @@ export function createApp(svc: Services) {
       signal: c.req.raw.signal,
     });
     if (!audio) return c.text("not found", 404);
+    if (audio === "too-long") return c.text(`a preview is at most ${MAX_PREVIEW_SEC} s of audio`, 422);
     c.header("Content-Type", "audio/mpeg");
     c.header("Cache-Control", "private, max-age=3600");
     return c.body(new Uint8Array(audio));
@@ -837,7 +845,10 @@ export function createApp(svc: Services) {
     if (!project?.sourceKey) return c.text("not found", 404);
     const loc = await storage.resolve(project.sourceKey);
     if ("url" in loc) return c.redirect(loc.url, 302);
-    return sendFile(c.req.raw, loc.file);
+    // the upload keeps its own extension, so its content type is the client's choice: never a page in this origin
+    const res = await sendFile(c.req.raw, loc.file);
+    res.headers.set("Content-Security-Policy", USER_FILE_CSP);
+    return res;
   });
 
   // Static SPA (production build of apps/web) with history fallback.

@@ -1,4 +1,5 @@
 import { deleteProjects, projectIdsInput, rerenderProjects, retryProjects } from "../projects/bulk.js";
+import { MAX_REVIEW_DECISIONS } from "../lib/request-limits.js";
 import { rendersFromWindows } from "../pipeline/windows.js";
 import { processedSecOf, projectRangesOf, publicRanges } from "../projects/ranges.js";
 import { z } from "zod";
@@ -1811,7 +1812,9 @@ const restRouter = router({
       .input(
         z.object({
           projectId: z.string(),
-          decisions: z.array(z.object({ id: z.string(), status: z.enum(["accepted", "rejected"]), replacement: z.string().max(80).optional() })),
+          decisions: z
+            .array(z.object({ id: z.string().max(100), status: z.enum(["accepted", "rejected"]), replacement: z.string().max(80).optional() }))
+            .max(MAX_REVIEW_DECISIONS),
           rerender: z.boolean().default(true),
         }),
       )
@@ -1822,8 +1825,11 @@ const restRouter = router({
           const raw = t.rawWords ?? t.words;
           const changed: Array<{ start: number; end: number }> = [];
           const decided: Array<{ before: TranscriptFlag; after: TranscriptFlag }> = [];
+          // the first decision for a flag counts, as before; a map keeps this linear in flags + decisions
+          const byId = new Map<string, (typeof input.decisions)[number]>();
+          for (const d of input.decisions) if (!byId.has(d.id)) byId.set(d.id, d);
           const flags = t.flags.map((f) => {
-            const d = input.decisions.find((x) => x.id === f.id);
+            const d = byId.get(f.id);
             if (!d) return f;
             const replacement = d.replacement?.trim() || undefined;
             const wasApplied = f.status === "auto" || f.status === "accepted";

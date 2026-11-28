@@ -29,7 +29,7 @@ import { LIVE_SOURCE_MESSAGE, LiveSourceError, NOT_LIVE_FILTER, announcedDuratio
 import { type StageContext, DownloadFailedError, NonRetryableError, SourceUnavailableError, exists, sourceScratchMB } from "./common.js";
 import { count, histogram, realtimeFactor } from "../metrics.js";
 import { sha256File } from "./bumpers.js";
-import { CommandError, DownloadTooLargeError } from "../media.js";
+import { CommandError, DownloadTooLargeError, IndirectMediaError } from "../media.js";
 import { BOT_CHECK, FFMPEG_REFUSED, isPageMissing, isPermanentDownloadFailure, largestReportedFile } from "../ytdlp-errors.js";
 import { NoEligibleProxyError } from "../ytdlp-proxy.js";
 import { ENCODE_PASS_CPU } from "../resources.js";
@@ -92,9 +92,19 @@ export function stillVideoArgs(picture: string, source: string, durationSec: num
  * alone: each clip seeks past the one frame, ffmpeg drops the empty video stream, and the thumbnail of the result then
  * fails, on every retry. Done once, here, so every later stage (framing, render, the editor's preview) sees a video.
  */
+/** ffprobe on the source; a playlist or reference list (IndirectMediaError) fails the project instead of retrying. */
+async function probeSource(svc: StageContext["svc"], sourcePath: string) {
+  try {
+    return await svc.media.ffprobe(sourcePath);
+  } catch (err) {
+    if (err instanceof IndirectMediaError) throw new NonRetryableError(err.message);
+    throw err;
+  }
+}
+
 async function stillAsVideo(ctx: StageContext, sourcePath: string): Promise<string> {
   const { media } = ctx.svc;
-  const probe = await media.ffprobe(sourcePath);
+  const probe = await probeSource(ctx.svc, sourcePath);
   if (!probe.still || !probe.hasAudio || !(probe.durationSec > 0)) return sourcePath;
   await ctx.progress(0.65, "Turning the cover art into video");
   const dir = path.dirname(sourcePath);
@@ -367,7 +377,7 @@ export async function ingest(ctx: StageContext) {
   );
 
   await ctx.progress(0.9, "Probing media");
-  const probe = await svc.media.ffprobe(sourcePath);
+  const probe = await probeSource(svc, sourcePath);
   if (!probe.hasAudio) throw new NonRetryableError("Source has no audio track; nothing to transcribe");
   if (!probe.width || !probe.height) throw new NonRetryableError(NO_VIDEO_MESSAGE);
   const sourceBytes = (await fs.stat(sourcePath)).size;

@@ -141,8 +141,33 @@ function assTime(sec: number): string {
   return `${h}:${String(m).padStart(2, "0")}:${r.toFixed(2).padStart(5, "0")}`;
 }
 
-function esc(text: string): string {
-  return text.replace(/[{}]/g, "").replace(/\\/g, "/").replace(/\r?\n/g, "\\N");
+/**
+ * Text as one ASS event field. Every line break (CR, LF, CRLF, NEL, the Unicode separators) becomes libass's \N: a raw
+ * CR or LF would end the Dialogue line, and what follows would be read as a new line of the script (another event, a
+ * style). Other control characters are dropped, a tab becomes a space; braces (override blocks) and backslashes go too.
+ */
+export function esc(text: string): string {
+  const flat = text
+    .replace(/[{}]/g, "")
+    .replace(/\\/g, "/")
+    .replace(/\r\n|[\r\n\u0085\u2028\u2029]/g, "\\N")
+    .replace(/\t/g, " ");
+  let out = "";
+  for (const ch of flat) {
+    const c = ch.charCodeAt(0);
+    if (c >= 0x20 && c !== 0x7f) out += ch;
+  }
+  return out;
+}
+
+/** A language for the script's `Language:` header: a well-formed BCP 47 tag, canonicalised, or none. */
+export function assLanguage(lang: string | undefined): string | undefined {
+  if (!lang || !/^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8}){0,6}$/.test(lang)) return undefined;
+  try {
+    return Intl.getCanonicalLocales(lang)[0];
+  } catch {
+    return undefined;
+  }
 }
 
 export { groupCaptionLines as groupLines } from "@reelsaw/shared";
@@ -194,7 +219,7 @@ PlayResX: ${width}
 PlayResY: ${height}
 WrapStyle: 0
 ScaledBorderAndShadow: yes
-${lang ? `Language: ${lang}\n` : ""}
+${assLanguage(lang) ? `Language: ${assLanguage(lang)}\n` : ""}
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 ${captionStyle}
