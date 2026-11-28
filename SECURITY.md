@@ -46,7 +46,8 @@ should follow the update check (Settings → System) or watch releases.
 
 ## Hardening an instance
 
-- Set `SIGNUP_MODE=closed` or `approval` after creating the first account.
+- Set `SIGNUP_MODE=closed` or `approval` after creating the first account (the installers write
+  `approval` and publish the port on `127.0.0.1` only).
 - Keep `BETTER_AUTH_SECRET` long and private; rotating it invalidates sessions and the provider
   keys stored in Settings.
 - Leave `ALLOW_PRIVATE_SOURCE_URLS` off unless the instance must read from a NAS.

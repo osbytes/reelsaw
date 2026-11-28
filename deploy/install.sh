@@ -22,6 +22,7 @@
 #                                hosted: provider:model, e.g. anthropic:claude-sonnet-4-5
 #   REELSAW_WHISPER=<model>      Speaches model (default faster-whisper-small; medium/large-v3 on a GPU)
 #   REELSAW_PORT=3000            port for the web app (a busy port moves to the next free one)
+#   REELSAW_BIND=127.0.0.1       host address the web app listens on (0.0.0.0: every interface)
 #   REELSAW_DIR=~/reelsaw        where to install
 #   REELSAW_IMAGE=ghcr.io/osbytes/reelsaw:latest
 #   REELSAW_PROJECT=reelsaw      compose project name (containers/volumes prefix)
@@ -37,6 +38,7 @@ for a in "$@"; do case "$a" in -y|--yes) REELSAW_YES=1 ;; --dry-run) REELSAW_DRY
 DIR="${REELSAW_DIR:-$HOME/reelsaw}"
 IMAGE="${REELSAW_IMAGE:-ghcr.io/osbytes/reelsaw:latest}"
 PORT="${REELSAW_PORT:-3000}"
+BIND="${REELSAW_BIND:-127.0.0.1}"
 PROJECT="${REELSAW_PROJECT:-reelsaw}"
 YES="${REELSAW_YES:-}"
 DRY="${REELSAW_DRY_RUN:-}"
@@ -134,6 +136,7 @@ if [ -f "$ENV_FILE" ]; then
   EXISTING=1
   PORT=$(envget PORT); PORT=${PORT:-3000}
   pinned=$(envget REELSAW_IMAGE); [ -n "$pinned" ] && IMAGE="$pinned"
+  BIND=$(envget BIND_ADDRESS)   # an install from before BIND_ADDRESS listens on every interface, as it did
 fi
 # Volumes outlive a deleted folder or .env: a database from an earlier install under the same project
 # name keeps the password it was created with. The installer keeps that data and resets the password
@@ -443,7 +446,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: reelsaw
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-reelsaw}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is missing from .env}
       POSTGRES_DB: reelsaw
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -456,14 +459,15 @@ services:
   app:
     <<: *app
     environment:
-      DATABASE_URL: postgres://reelsaw:${POSTGRES_PASSWORD:-reelsaw}@db:5432/reelsaw
+      DATABASE_URL: postgres://reelsaw:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is missing from .env}@db:5432/reelsaw
       PORT: "3000"
       DATA_DIR: /data
       LOG_FILE: /data/logs/reelsaw.log
       RUN_HTTP: "true"
       RUN_WORKERS: "true"
+    # BIND_ADDRESS (.env; the installer writes 127.0.0.1) is the host address the port listens on; unset = every interface
     ports:
-      - "${PORT:-3000}:3000"
+      - "${BIND_ADDRESS:+${BIND_ADDRESS:-}:}${PORT:-3000}:3000"
 
   speaches:
     image: ${SPEACHES_IMAGE:-ghcr.io/speaches-ai/speaches:latest-cpu}   # :latest-cuda with an NVIDIA GPU
@@ -530,7 +534,10 @@ POSTGRES_PASSWORD=$(rand 24)
 APP_URL=http://localhost:$PORT
 PORT=$PORT
 REELSAW_IMAGE=$IMAGE
-SIGNUP_MODE=open
+# the web app listens on this machine only; 0.0.0.0 (with APP_URL set to the address people use) opens it to the network
+BIND_ADDRESS=$BIND
+# the first account is the admin; later sign-ups wait for your approval on the Users page (closed: none, open: anyone)
+SIGNUP_MODE=approval
 ENV
     [ -n "$GPU_COMPOSE" ] && echo "COMPOSE_FILE=docker-compose.yml:docker-compose.gpu.yml"
     echo
@@ -566,8 +573,9 @@ ENV
     fi
     cat <<'ENV'
 
-# model calls go to the log so "Report an issue" can include them (prompts contain transcript text)
-LLM_TRACE=logs
+# logs: model calls go to the log, so "Report an issue" can include them. Off by default: the prompts carry every
+# account's transcript text, kept with the logs for 7 days
+# LLM_TRACE=logs
 ENV
   } > .env
   umask 022
@@ -614,7 +622,10 @@ for _ in $(seq 1 120); do
     say "Reelsaw is running: http://localhost:$PORT"
     cat <<DONE
 
-  Create your account, then set SIGNUP_MODE=closed (or approval) in $DIR/.env and restart.
+  Create your account first: it becomes the admin. Later sign-ups wait for your approval on the Users
+  page (SIGNUP_MODE=approval in $DIR/.env; closed turns sign-ups off). The app listens on
+  ${BIND:-every interface}; to reach it from other machines put a reverse proxy in front, or set BIND_ADDRESS=0.0.0.0
+  and APP_URL in .env, then restart.
   Models and providers can be changed later under Settings → System → Models, no restart needed.
 
   cd $DIR

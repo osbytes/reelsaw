@@ -62,7 +62,7 @@ elevation of privilege.
 | 12 | Large media exhausts disk or CPU | Uploads, sources | `MAX_UPLOAD_MB`, `MAX_SOURCE_FILE_MB`, quotas, resource leases (disk, cores, memory) | `quota.test.ts` | controlled where the limits are set |
 | 13 | Command injection into ffmpeg or yt-dlp | Pipeline | Arguments passed as arrays, never through a shell | none (review) | controlled, not tested |
 | 14 | A compromised Action or dependency in CI or the image | Supply chain | Actions pinned by SHA, zizmor, Dependabot, dependency review, Scorecard, SBOM and provenance attestation on release | `security.yml`, `scorecard.yml`, `release.yml` | controlled |
-| 15 | The default database password on a Compose-by-hand install | Postgres | The installers generate one (`deploy/install.sh`); the compose file still falls back to `reelsaw` | none | accepted: the install compose file does not publish Postgres outside the Compose network (the development one binds it to `127.0.0.1`), and removing the fallback would break upgrades of installs that relied on it |
+| 15 | The default database password on a Compose-by-hand install | Postgres | The installers generate one (`deploy/install.sh`) and the compose file they write requires it (no fallback); the hand-run compose files still fall back to `reelsaw` | `installer-defaults.test.ts` | accepted for the hand-run files: they do not publish Postgres outside the Compose network (the development one binds it to `127.0.0.1`), and removing the fallback would break upgrades of installs that relied on it |
 
 ## Out of scope, said plainly
 
