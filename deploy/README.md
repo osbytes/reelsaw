@@ -49,7 +49,7 @@ It prints a plan and, in a terminal, asks three questions:
 Without a terminal (CI, `ssh host 'curl … | bash'`) or with `REELSAW_YES=1` the proposed answers are
 taken and nothing is installed beyond containers; `REELSAW_DRY_RUN=1` prints the plan and stops.
 Every answer can be given in advance (`REELSAW_AI`, `REELSAW_LLM`, `REELSAW_WHISPER`, `REELSAW_PORT`,
-`REELSAW_DIR`, `REELSAW_IMAGE`, `REELSAW_PROJECT`; see the top of the script).
+`REELSAW_DIR`, `REELSAW_IMAGE`, `REELSAW_PROJECT`, `REELSAW_BIND`; see the top of the script).
 
 What it does with the answers:
 
@@ -110,6 +110,15 @@ On Docker Desktop (Windows), `gpu` may show `/dev/dxg` rather than a named card,
 `nvidia-smi` is usually not in the app image — trust `video encoder: h264_nvenc` instead.
 macOS has no CUDA in Docker: run Ollama natively (Metal) and leave Speaches on the CPU.
 
+## Reaching it from other machines
+
+The installer publishes the web app on `127.0.0.1` only (`BIND_ADDRESS` in `.env`; `REELSAW_BIND`
+when installing), matching its `APP_URL=http://localhost:<port>`. To use it from elsewhere, put a
+reverse proxy with HTTPS in front, or set `BIND_ADDRESS=0.0.0.0` and `APP_URL` to the address
+people use, then `docker compose up -d`. An install from before `BIND_ADDRESS` keeps listening on
+every interface. `LLM_TRACE` is off in a new install: `LLM_TRACE=logs` puts model prompts, which
+carry transcript text, into the logs and issue reports.
+
 ## Configuration
 
 `.env.example` lists every variable with its default and meaning; the same list as a table is
@@ -117,7 +126,8 @@ macOS has no CUDA in Docker: run Ollama natively (Metal) and leave Speaches on t
 
 ## Accounts
 
-The first account is the admin. `SIGNUP_MODE=open|approval|closed` in `.env` controls sign-ups;
+The first account is the admin. `SIGNUP_MODE=open|approval|closed` in `.env` controls sign-ups
+(the installer writes `approval`, so nobody who finds the address gets in without you);
 with `approval`, new people wait until you approve them on the **Users** page (or
 `docker compose exec app reelsaw approve them@example.com`). Set `EMAIL_DRIVER` to get an email
 when someone is waiting. Locked out: `docker compose exec app reelsaw make-admin you@example.com`.

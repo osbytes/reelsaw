@@ -94,6 +94,8 @@ services:
       - data:/data
 
   # Optional S3-compatible storage for local testing: docker compose --profile minio up -d
+  # Published on 127.0.0.1 only: the fallback credentials are for this machine, not a bucket console on the LAN.
+  # (A `:?` required variable would break `docker compose` for every profile, which interpolates this service too.)
   minio:
     image: minio/minio:latest
     profiles: ["minio"]
@@ -102,8 +104,8 @@ services:
       MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-reelsaw}
       MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-reelsaw123}
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
     volumes:
       - minio:/data
 

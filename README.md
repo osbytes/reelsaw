@@ -135,7 +135,10 @@ providers (OpenAI, Anthropic, Google, Groq, Vercel AI Gateway) are a choice in t
 key is asked for and never echoed, and Anthropic and Google pair with local Speaches for
 speech-to-text. Without a terminal, or with `REELSAW_YES=1`, the proposed answers are taken;
 `REELSAW_AI`, `REELSAW_LLM`, `REELSAW_PORT` and friends answer in advance and `REELSAW_DRY_RUN=1`
-prints the plan and stops (every option is listed at the top of the script).
+prints the plan and stops (every option is listed at the top of the script). The installed app
+listens on 127.0.0.1 (`REELSAW_BIND`, or `BIND_ADDRESS` in its `.env`), sign-ups after the first
+account wait for the admin's approval (`SIGNUP_MODE=approval`), and model-call logging
+(`LLM_TRACE`) is off.
 Manual setup: [deploy/README.md](deploy/README.md).
 The scripts are [deploy/install.sh](deploy/install.sh) and [deploy/install.ps1](deploy/install.ps1);
 they are served from `main` (see [docs/RELEASING.md](docs/RELEASING.md)).

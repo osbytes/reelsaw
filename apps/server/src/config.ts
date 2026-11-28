@@ -47,6 +47,7 @@ export const envSchema = z.object({
    * its job slots (workers.ts). Model-call slots (ai/gate.ts) use their own small pool.
    */
   DB_POOL_MAX: z.coerce.number().int().min(4).optional(),
+  DB_STATEMENT_TIMEOUT_SECONDS: z.coerce.number().int().min(0).max(86_400).default(300),
   BETTER_AUTH_SECRET: z.string().min(16),
   DATA_DIR: z.string().default(path.resolve(process.cwd(), "data")),
   WEB_DIST: z.string().optional(),
@@ -134,6 +135,8 @@ export const envSchema = z.object({
   ANALYZE_CONCURRENCY: z.coerce.number().int().min(0).max(16).default(0),
   // one model call (all its HTTP attempts) may take this long; 0 = auto: 120 s hosted, 600 s self-hosted
   LLM_CALL_TIMEOUT_SECONDS: z.coerce.number().int().min(0).max(86_400).default(0),
+  /** Longest answer a hosted model may give, in tokens (0 = the provider's own maximum). Self-hosted servers keep theirs. */
+  LLM_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(0).max(1_000_000).default(16_384),
   // a checkpointed stage that finishes no unit of work for this long is stopped (it resumes on retry); 0 = auto: 1.5 x the call timeout
   STAGE_IDLE_TIMEOUT_MINUTES: z.coerce.number().int().min(0).max(1440).default(0),
   /** Model calls in flight per provider across every process ("ollama=2,openai=16"; 0 = unlimited). Unset: 2 for self-hosted (the compatible server, openai with a base URL), unlimited for cloud. See ai/gate.ts. */

@@ -140,6 +140,25 @@ const lenientJsonSchema: LanguageModelMiddleware = {
   }),
 };
 
+/**
+ * A ceiling on every answer's length (LLM_MAX_OUTPUT_TOKENS, OWASP LLM10). Without one a degenerate answer runs to the
+ * provider's own maximum (64k tokens and more for current models) or the call timeout, and is billed for. A call that
+ * asks for less (the model test asks for 8) keeps its own number.
+ */
+export function outputCap(max: number): LanguageModelMiddleware {
+  return { transformParams: async ({ params }) => ({ ...params, maxOutputTokens: Math.min(params.maxOutputTokens ?? max, max) }) };
+}
+
+/**
+ * Whether answers from this provider get `outputCap`: hosted providers only. A self-hosted server (the compatible
+ * server, or "openai" pointed at OPENAI_BASE_URL) costs nothing per token, and some (vLLM, llama.cpp) refuse a
+ * max_tokens larger than the room left in their context, which would fail every long prompt.
+ */
+export function capsOutput(provider: string, o: { compatName: string; baseUrl: string | undefined; max: number }): boolean {
+  if (o.max <= 0) return false;
+  return !(provider === o.compatName || (provider === "openai" && !!o.baseUrl));
+}
+
 export function createAi(
   config: Config,
   log: Logger,
@@ -426,8 +445,12 @@ export function createAi(
       const model = (await resolve("language", id)) as Exclude<LanguageModel, string>;
       // every model handed out: lenient OpenAI schemas, then LLM_TRACE capture (logs / Langfuse) when on
       const chain = middleware ? [lenientJsonSchema, middleware] : [lenientJsonSchema];
+      // outside the trace, so the captured settings show the ceiling the provider was sent
+      const provider = providerOf(id);
+      const max = config.LLM_MAX_OUTPUT_TOKENS;
+      if (capsOutput(provider, { compatName: compat, baseUrl: credentials.get(provider).baseUrl, max })) chain.unshift(outputCap(max));
       // the provider gate goes outermost, so a call's traced latency doesn't include its wait for a slot
-      if (gate) chain.unshift(gate.middleware(providerOf(id)));
+      if (gate) chain.unshift(gate.middleware(provider));
       return wrapLanguageModel({ model: model as Parameters<typeof wrapLanguageModel>[0]["model"], middleware: chain }) as LanguageModel;
     },
     transcriptionModel: async (id = current().transcription) => (await resolve("transcription", id)) as TranscriptionModel,
