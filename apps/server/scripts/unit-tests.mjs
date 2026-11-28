@@ -6,6 +6,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { testEnv } from "./test-env.mjs";
 
 const stack = process.argv.includes("--stack");
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -19,5 +20,8 @@ const files = readdirSync(dir)
 console.log(`${files.length} ${stack ? "stack" : "stack-free"} test files`);
 // the stack files share one app and one Postgres: same concurrency as `pnpm test`
 const args = ["--import", "tsx", "--test", ...(stack ? ["--test-concurrency=2"] : []), ...files];
-const r = spawnSync(process.execPath, args, { cwd: root, stdio: "inherit" });
+// stack-free files never reach a model: the host's provider credentials stay out (test-env.mjs)
+const { env, removed } = stack ? { env: process.env, removed: [] } : testEnv(process.env);
+if (removed.length) console.log(`left out of the tests' environment: ${removed.join(", ")}`);
+const r = spawnSync(process.execPath, args, { cwd: root, stdio: "inherit", env });
 process.exit(r.status ?? 1);
