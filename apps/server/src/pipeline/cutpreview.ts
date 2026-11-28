@@ -36,7 +36,7 @@ export const MAX_CUT_SLACK_SEC = 2;
 /** Longest stretch of audio one preview encodes; a flag this long is not a disfluency to listen to. */
 export const MAX_PREVIEW_SEC = 60;
 /** Longest flag the exact search (ASR calls) runs on. */
-export const MAX_SEARCH_FLAG_SEC = 20;
+const MAX_SEARCH_FLAG_SEC = 20;
 const searchCache = new Map<string, { cut?: { start: number; end: number }; refused?: string }>();
 /** encoded previews, bounded by bytes: a few seconds of 128k MP3 each */
 const audioCache = new LRUCache<string, Buffer>({ maxSize: 32 * 1024 * 1024, sizeCalculation: (b) => Math.max(1, b.length) });
