@@ -4,10 +4,34 @@
 // viewport, and playing only while the parent says so, it is on screen and the visitor has not asked for
 // reduced motion. Every demo clip on the home page goes through this one element.
 
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { msg } from "@lingui/core/runtime-macro";
+import { Pause, Play } from "lucide-react";
+import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
+import { t } from "@/lib/i18n";
 
+// The visitor's pause (WCAG 2.2.2): one switch for every looping clip and the self-advancing tabs on the page, so
+// pausing one pauses them all. Per page view; reduced motion still stops everything on its own.
+let motionPaused = false;
+const motionListeners = new Set<() => void>();
+const subscribeMotion = (fn: () => void) => {
+  motionListeners.add(fn);
+  return () => motionListeners.delete(fn);
+};
+function setMotionPaused(v: boolean) {
+  motionPaused = v;
+  for (const fn of motionListeners) fn();
+}
+const useMotionPaused = () =>
+  useSyncExternalStore(
+    subscribeMotion,
+    () => motionPaused,
+    () => false,
+  );
+
+/** Whether nothing should move: the visitor asked for reduced motion, or paused the page's clips (MotionToggle). */
 export function useReducedMotion(): boolean {
   const [reduced, setReduced] = useState(false);
+  const paused = useMotionPaused();
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     const apply = () => setReduced(mq.matches);
@@ -15,7 +39,25 @@ export function useReducedMotion(): boolean {
     mq.addEventListener("change", apply);
     return () => mq.removeEventListener("change", apply);
   }, []);
-  return reduced;
+  return reduced || paused;
+}
+
+/** Pause or play every moving clip on the page. */
+export function MotionToggle({ className = "" }: { className?: string }) {
+  const paused = useMotionPaused();
+  const label = paused ? t(msg`Play the demo clips`) : t(msg`Pause the demo clips`);
+  return (
+    <button
+      type="button"
+      onClick={() => setMotionPaused(!paused)}
+      aria-pressed={paused}
+      aria-label={label}
+      title={label}
+      className={`inline-grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line bg-panel text-ink2 transition hover:bg-sunk hover:text-ink ${className}`}
+    >
+      {paused ? <Play className="ml-px h-3.5 w-3.5" aria-hidden /> : <Pause className="h-3.5 w-3.5" aria-hidden />}
+    </button>
+  );
 }
 
 /** Whether `ref` is on screen (at least `threshold` of it), and whether it has ever come within `margin` of it. */

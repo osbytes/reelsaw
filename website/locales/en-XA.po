@@ -3342,6 +3342,10 @@ msgstr ""
 msgid "Pause and filler removal from Starter; bad-take removal on Pro and up"
 msgstr ""
 
+#: components/loop-video.tsx
+msgid "Pause the demo clips"
+msgstr ""
+
 #: components/replay-ranges.tsx
 msgid "Peaks taken"
 msgstr ""
@@ -3428,6 +3432,10 @@ msgstr ""
 
 #: components/clip-strip.tsx
 msgid "Play pick #{rank}: {hook}"
+msgstr ""
+
+#: components/loop-video.tsx
+msgid "Play the demo clips"
 msgstr ""
 
 #: content/demo.ts

@@ -13,7 +13,7 @@ import editor from "@/public/editor.png";
 import transcriptFixes from "@/public/transcript-fixes.png";
 import workspace from "@/public/workspace.png";
 import { CAPTIONS_FILE, REFRAMES, clipPoster, clipVideo } from "@/content/demo";
-import { LoopVideo, useInView, useReducedMotion } from "./loop-video";
+import { LoopVideo, MotionToggle, useInView, useReducedMotion } from "./loop-video";
 
 const HASH = "see-";
 const ADVANCE_MS = 9000;
@@ -263,6 +263,7 @@ export function FeatureTabs() {
             </div>
           ))}
         </div>
+        <MotionToggle className="self-end" />
       </div>
     </div>
   );

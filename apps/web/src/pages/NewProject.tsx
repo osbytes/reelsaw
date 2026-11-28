@@ -396,13 +396,14 @@ export function NewProjectPage() {
                       const f = [...e.dataTransfer.files].find(isVideo);
                       if (f) setFile(f);
                     }}
-                    className="flex cursor-pointer flex-col items-center gap-1 rounded-[12px] border-2 border-dashed border-line2 px-4 py-6 text-center text-sm text-ink2 hover:border-acc"
+                    className="flex cursor-pointer flex-col items-center gap-1 rounded-[12px] border-2 border-dashed border-line2 px-4 py-6 text-center text-sm text-ink2 hover:border-acc focus-within:border-acc focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-acc"
                   >
                     <span className="font-semibold text-ink">{file ? file.name : t`Choose or drop a video file`}</span>
                     <span className="text-xs text-ink3">
                       {file ? `${formatNumber(Math.round(file.size / 1e6))} MB` : t`MP4, MOV, MKV or WebM · up to ${maxUploadText} MB`}
                     </span>
-                    <input className="hidden" type="file" accept="video/*,.mkv,.mov,.mp4,.webm" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+                    {/* visually hidden, not display:none, so Tab reaches it; the dashed box shows its focus */}
+                    <input className="sr-only" type="file" accept="video/*,.mkv,.mov,.mp4,.webm" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
                   </label>
                   {uploadPct !== null && (
                     <div className="flex items-center gap-3">

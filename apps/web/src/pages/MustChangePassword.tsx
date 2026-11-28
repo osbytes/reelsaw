@@ -48,10 +48,11 @@ export function MustChangePasswordPage() {
           <p className="text-sm leading-relaxed text-ink2">{accountNotice(MUST_CHANGE_PASSWORD_COPY)}</p>
           <p className="min-h-5 text-xs text-ink3">{me.data ? t`Signed in as ${me.data.email}` : ""}</p>
           <div>
-            <label className="label">
+            <label className="label" htmlFor="change-password-new">
               <Trans>New password</Trans>
             </label>
             <input
+              id="change-password-new"
               className="input"
               name="password"
               type="password"
@@ -65,10 +66,11 @@ export function MustChangePasswordPage() {
             />
           </div>
           <div>
-            <label className="label">
+            <label className="label" htmlFor="change-password-confirm">
               <Trans>Confirm</Trans>
             </label>
             <input
+              id="change-password-confirm"
               className="input"
               name="confirm-password"
               type="password"
@@ -81,7 +83,7 @@ export function MustChangePasswordPage() {
             />
           </div>
           {(save.error || mismatch || tooShort) && (
-            <p className="rounded-[10px] bg-err-soft px-3 py-2 text-sm leading-relaxed text-ink">
+            <p role={save.error ? "alert" : "status"} className="rounded-[10px] bg-err-soft px-3 py-2 text-sm leading-relaxed text-ink">
               {save.error?.message ?? (tooShort ? t`Use at least 8 characters.` : t`The two passwords do not match.`)}
             </p>
           )}

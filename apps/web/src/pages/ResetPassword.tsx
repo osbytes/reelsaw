@@ -125,10 +125,11 @@ export function ResetPasswordPage() {
         {choosing ? (
           <>
             <div>
-              <label className="label">
+              <label className="label" htmlFor="reset-new-password">
                 <Trans>New password</Trans>
               </label>
               <input
+                id="reset-new-password"
                 className="input"
                 name="password"
                 type="password"
@@ -140,10 +141,11 @@ export function ResetPasswordPage() {
               />
             </div>
             <div>
-              <label className="label">
+              <label className="label" htmlFor="reset-confirm-password">
                 <Trans>Confirm password</Trans>
               </label>
               <input
+                id="reset-confirm-password"
                 className="input"
                 name="confirm-password"
                 type="password"
@@ -157,14 +159,25 @@ export function ResetPasswordPage() {
           </>
         ) : (
           <div>
-            <label className="label">
+            <label className="label" htmlFor="reset-email">
               <Trans>Email</Trans>
             </label>
-            <input className="input" name="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input
+              id="reset-email"
+              className="input"
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
           </div>
         )}
         {!choosing && captcha && <Captcha key={captchaEpoch} provider={captcha.provider} siteKey={captcha.siteKey} onToken={onToken} />}
+        {/* always rendered, so screen readers hear each new message: at once for an error, politely otherwise */}
         <p
+          aria-live={tone === "err" ? "assertive" : "polite"}
           className={`min-h-10 rounded-[10px] px-3 py-2 text-sm leading-relaxed ${tone === "err" ? "bg-err-soft text-ink" : tone === "warn" ? "bg-warn-soft text-ink" : "text-ink2"}`}
         >
           {banner ?? ""}

@@ -9,7 +9,7 @@ import { t, rich } from "@/lib/i18n";
 import { ArrowRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { DEMO_RUN, clipPoster, clipVideo } from "@/content/demo";
-import { LoopVideo } from "./loop-video";
+import { LoopVideo, MotionToggle } from "./loop-video";
 
 const { source, picks } = DEMO_RUN;
 
@@ -42,11 +42,14 @@ export function ClipStrip() {
           <img src="/clips/podcast-source.jpg" alt="" className="block h-full w-full object-cover" />
           <span className="absolute right-2 bottom-2 rounded-md bg-black/70 px-1.5 py-0.5 font-mono text-xs text-white">{source.length}</span>
         </div>
-        <figcaption className="text-xs leading-snug text-ink3">
-          {rich(msg`The whole <0/>, 16:9. <1/> came out of it.`, {
-            0: source.kind,
-            1: <span className="text-ink2">{t(msg`${plural({ clips: DEMO_RUN.clips }, { one: "# clip", other: "# clips" })}`)}</span>,
-          })}
+        <figcaption className="flex items-start justify-between gap-2 text-xs leading-snug text-ink3">
+          <span>
+            {rich(msg`The whole <0/>, 16:9. <1/> came out of it.`, {
+              0: source.kind,
+              1: <span className="text-ink2">{t(msg`${plural({ clips: DEMO_RUN.clips }, { one: "# clip", other: "# clips" })}`)}</span>,
+            })}
+          </span>
+          <MotionToggle />
         </figcaption>
       </figure>
 

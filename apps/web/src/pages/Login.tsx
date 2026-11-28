@@ -174,24 +174,34 @@ export function LoginPage({ signup = false }: { signup?: boolean }) {
           <AuthCardHeader title={expiredLink ? t`This link expired` : mode === "login" ? t`Sign in` : t`Create account`} />
           {mode === "signup" && (
             <div>
-              <label className="label">
+              <label className="label" htmlFor="login-name">
                 <Trans>Name</Trans>
               </label>
-              <input className="input" name="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+              <input id="login-name" className="input" name="name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
             </div>
           )}
           <div>
-            <label className="label">
+            <label className="label" htmlFor="login-email">
               <Trans>Email</Trans>
             </label>
-            <input className="input" name="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input
+              id="login-email"
+              className="input"
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
           </div>
           {!expiredLink && (
             <div>
-              <label className="label">
+              <label className="label" htmlFor="login-password">
                 <Trans>Password</Trans>
               </label>
               <input
+                id="login-password"
                 key={mode}
                 className="input"
                 name="password"
@@ -268,7 +278,10 @@ export function LoginPage({ signup = false }: { signup?: boolean }) {
           )}
           {!expiredLink && captcha && <Captcha key={captchaAttempt} provider={captcha.provider} siteKey={captcha.siteKey} onToken={onToken} />}
           {(error || notice) && (
-            <p className={`rounded-[10px] px-3 py-2 text-sm leading-relaxed text-ink ${error ? "bg-err-soft" : "bg-warn-soft"}`}>
+            <p
+              role={error ? "alert" : "status"}
+              className={`rounded-[10px] px-3 py-2 text-sm leading-relaxed text-ink ${error ? "bg-err-soft" : "bg-warn-soft"}`}
+            >
               {error ?? accountNotice(notice)}
             </p>
           )}
