@@ -227,6 +227,10 @@ export const DOCS: Record<string, [GroupId, string]> = {
     "Model calls in flight per provider across every app and worker process, e.g. `compat=2,openai=2` (`compat` = the compatible provider's name). Unset providers: 2 for a self-hosted compatible server, 1 for openai with OPENAI_BASE_URL (a local whisper uses every core per call), unlimited for cloud. Time a call waits here does not count against its time limit.",
   ],
   ANALYZE_CONCURRENCY: ["pipeline", "Parallel LLM calls while finding and scoring moments. 0 = auto: 1 for a self-hosted model, 4 for cloud."],
+  LLM_MAX_OUTPUT_TOKENS: [
+    "pipeline",
+    "Longest answer a hosted model may give, in tokens, sent as the call's output limit (0 = the provider's own maximum). Every step's answer is a short JSON object, far under the default; the limit stops a runaway answer from running to the provider's maximum and being billed for. Self-hosted servers (the compatible server, `openai` with `OPENAI_BASE_URL`) are not given one: some refuse a limit larger than the room left in their context.",
+  ],
   LLM_CALL_TIMEOUT_SECONDS: [
     "pipeline",
     "Longest one model call may take (all its HTTP attempts together) before the step is stopped and retried. 0 = auto: 120 s for a hosted model, 600 s for a self-hosted one (Ollama, a compatible server), and for a self-hosted transcription at least twice the chunk's audio length. Time spent waiting for a provider slot (PROVIDER_CONCURRENCY) does not count. A slow CPU-only model may need more.",
