@@ -28,9 +28,13 @@ export const DOCS: Record<string, [GroupId, string]> = {
   PORT: ["core", "Port the HTTP server listens on."],
   APP_URL: ["core", "Public URL people open in the browser; used for auth cookies, CORS, the OAuth issuer and links in emails."],
   DATABASE_URL: ["core", "Postgres connection string. Compose sets it; set it yourself when running from source."],
+  DB_STATEMENT_TIMEOUT_SECONDS: [
+    "core",
+    "A query running longer than this is cancelled by Postgres, so a runaway one gives its pool connection back (0 = never). Migrations at boot are not bounded by it; they give up after waiting 10 s for a table lock instead, so a deploy never queues the app's queries behind one.",
+  ],
   DB_POOL_MAX: [
     "core",
-    "Connections in each process's Postgres pool (minimum 4). Unset: 10, and a worker process grows its pool to half its job slots plus 4 (logged at boot as \"postgres pool sized to the job slots\"). The app and every worker process hold their own, so keep the total under Postgres' `max_connections`. Set explicitly, the value is used as is, and the boot log warns when the job slots are more than twice it. Model-call slots use a separate small pool, and connections time out after 10 s to connect and 5 minutes idle inside a transaction.",
+    "Connections in each process's Postgres pool (minimum 4). Unset: 10, and a worker process grows its pool to half its job slots plus 4 (logged at boot as \"postgres pool sized to the job slots\"). The app and every worker process hold their own, so keep the total under Postgres' `max_connections`. Set explicitly, the value is used as is, and the boot log warns when the job slots are more than twice it. Model-call slots use a separate small pool, and connections time out after 10 s to connect and 5 minutes idle inside a transaction (statements: `DB_STATEMENT_TIMEOUT_SECONDS`).",
   ],
   BETTER_AUTH_SECRET: [
     "core",

@@ -298,7 +298,10 @@ export async function createServices(env: NodeJS.ProcessEnv = process.env): Prom
   });
 
   const database = await step("database", async () => {
-    const d = createDatabase(config.DATABASE_URL, log.child({ module: "db" }), { poolMax: config.DB_POOL_MAX });
+    const d = createDatabase(config.DATABASE_URL, log.child({ module: "db" }), {
+      poolMax: config.DB_POOL_MAX,
+      statementTimeoutMs: config.DB_STATEMENT_TIMEOUT_SECONDS * 1000,
+    });
     await d.check();
     await d.migrate();
     return d;

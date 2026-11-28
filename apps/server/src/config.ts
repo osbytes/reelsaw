@@ -47,6 +47,7 @@ export const envSchema = z.object({
    * its job slots (workers.ts). Model-call slots (ai/gate.ts) use their own small pool.
    */
   DB_POOL_MAX: z.coerce.number().int().min(4).optional(),
+  DB_STATEMENT_TIMEOUT_SECONDS: z.coerce.number().int().min(0).max(86_400).default(300),
   BETTER_AUTH_SECRET: z.string().min(16),
   DATA_DIR: z.string().default(path.resolve(process.cwd(), "data")),
   WEB_DIST: z.string().optional(),

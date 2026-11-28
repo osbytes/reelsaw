@@ -44,9 +44,17 @@ const MIGRATE_LOCK = 727_011;
 const CONNECT_TIMEOUT_MS = 10_000;
 /**
  * A session left inside a transaction this long is ended by Postgres (its locks and snapshot are freed).
- * Set per connection, not as a global `statement_timeout`: migrations and bulk updates may run long.
+ * Set per connection, like the statement timeout (DB_STATEMENT_TIMEOUT_SECONDS), never in the server's own config.
  */
 const IDLE_IN_TRANSACTION_MS = 5 * 60_000;
+/** The statement timeout when none is given (DB_STATEMENT_TIMEOUT_SECONDS' default): a runaway query gives its connection back. */
+export const DEFAULT_STATEMENT_TIMEOUT_MS = 5 * 60_000;
+/**
+ * How long a migration may wait for a table lock. A DDL statement queued behind a long transaction holds every later
+ * query on that table behind it, so on a live database it gives up instead, and the boot fails with the reason (the
+ * next start tries again). Its own work (an index build) is not bounded.
+ */
+const MIGRATE_LOCK_TIMEOUT = "10s";
 
 /**
  * A pool's connections when something went wrong: "timeout exceeded when trying to connect" with every connection
@@ -56,22 +64,29 @@ export function poolCounts(pool: pg.Pool): { poolTotal: number; poolIdle: number
   return { poolTotal: pool.totalCount, poolIdle: pool.idleCount, poolWaiting: pool.waitingCount, poolMax: pool.options.max };
 }
 
-function makePool(connectionString: string, max: number, log: Logger): pg.Pool {
+/** The per-connection settings every pooled connection starts with (and a migration's connection goes back to). */
+const sessionSql = (statementTimeoutMs: number) =>
+  `set idle_in_transaction_session_timeout = ${IDLE_IN_TRANSACTION_MS}; set statement_timeout = ${statementTimeoutMs}`;
+
+function makePool(connectionString: string, max: number, log: Logger, statementTimeoutMs: number): pg.Pool {
   const pool = new pg.Pool({ connectionString, max, connectionTimeoutMillis: CONNECT_TIMEOUT_MS });
   // an idle client's connection dropped; the pool discards it and opens another, so this recovers by itself
   pool.on("error", (err) => log.warn({ err, ...poolCounts(pool) }, "pg pool error"));
   // queued ahead of the first query the pool hands out on this connection
   pool.on("connect", (client) => {
-    client
-      .query(`set idle_in_transaction_session_timeout = ${IDLE_IN_TRANSACTION_MS}`)
-      .catch((err) => log.warn({ err }, "could not set idle_in_transaction_session_timeout"));
+    client.query(sessionSql(statementTimeoutMs)).catch((err) => log.warn({ err }, "could not set the connection's timeouts"));
   });
   return pool;
 }
 
-export function createDatabase(connectionString: string, log: Logger, opts: { poolMax?: number | undefined } = {}): Database {
+export function createDatabase(
+  connectionString: string,
+  log: Logger,
+  opts: { poolMax?: number | undefined; statementTimeoutMs?: number | undefined } = {},
+): Database {
   const poolMax = opts.poolMax ?? 10;
-  const pool = makePool(connectionString, poolMax, log);
+  const statementTimeoutMs = Math.max(0, Math.round(opts.statementTimeoutMs ?? DEFAULT_STATEMENT_TIMEOUT_MS));
+  const pool = makePool(connectionString, poolMax, log, statementTimeoutMs);
   gauge(
     "reelsaw.db.pool.connections",
     "{connection}",
@@ -112,10 +127,22 @@ export function createDatabase(connectionString: string, log: Logger, opts: { po
       // app and every scaled worker boot at once after a pull; one migrates, the rest wait and find nothing to do
       const client = await pool.connect();
       try {
+        // waiting for the process that migrates, and a long index build, are not runaway queries
+        await client.query("set statement_timeout = 0");
         await client.query("select pg_advisory_lock($1)", [MIGRATE_LOCK]);
+        await client.query(`set lock_timeout = '${MIGRATE_LOCK_TIMEOUT}'`);
         await migrate(drizzle(client, { schema }), { migrationsFolder: folder });
+      } catch (err) {
+        if (lockTimedOut(err))
+          throw new Error(
+            `a migration waited more than ${MIGRATE_LOCK_TIMEOUT} for a table another transaction holds; it was stopped so queries do not queue behind it. Start again once that transaction ends.`,
+            { cause: err },
+          );
+        throw err;
       } finally {
         await client.query("select pg_advisory_unlock($1)", [MIGRATE_LOCK]).catch(() => {});
+        // back to what every pooled connection runs with
+        await client.query(`reset lock_timeout; ${sessionSql(statementTimeoutMs)}`).catch(() => {});
         client.release();
       }
     },
@@ -126,7 +153,7 @@ export function createDatabase(connectionString: string, log: Logger, opts: { po
       if (max > pool.options.max) pool.options.max = max;
     },
     extraPool(max) {
-      const extra = makePool(connectionString, max, log);
+      const extra = makePool(connectionString, max, log, statementTimeoutMs);
       extraPools.add(extra);
       return extra;
     },
@@ -135,6 +162,16 @@ export function createDatabase(connectionString: string, log: Logger, opts: { po
       await pool.end();
     },
   };
+}
+
+/** Postgres' lock_not_available (55P03), anywhere in the error's causes (drizzle wraps the driver's error). */
+function lockTimedOut(err: unknown): boolean {
+  let e = err;
+  for (let i = 0; i < 5 && e && typeof e === "object"; i++) {
+    if ("code" in e && e.code === "55P03") return true;
+    e = "cause" in e ? e.cause : undefined;
+  }
+  return false;
 }
 
 function safeUrl(u: string) {
