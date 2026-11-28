@@ -118,6 +118,27 @@ type ProbeStream = {
   disposition?: { attached_pic?: number };
 };
 
+/**
+ * Demuxers that read other files or network addresses named inside the file: a playlist, a concat list, a session
+ * description, a manifest. ffmpeg picks concat and SDP by their content, whatever the extension, and HLS by an .m3u8
+ * name; an uploaded one would make every later ffmpeg run read files next to it on this machine (other sources), or
+ * fetch from the network, into the user's clips. No source, asset or render output is one of these.
+ */
+const INDIRECT_FORMATS = new Set(["concat", "hls", "applehttp", "dash", "sdp", "rtp", "rtsp", "imf", "webm_dash_manifest"]);
+
+/** The indirect demuxer a probe found (ffprobe's format_name, a comma list such as "mov,mp4,m4a"), or none. */
+export function indirectFormat(formatName: string | undefined): string | undefined {
+  return formatName?.split(",").find((f) => INDIRECT_FORMATS.has(f.trim()));
+}
+
+/** A file that is a playlist or reference list rather than media (indirectFormat). Never worth another attempt. */
+export class IndirectMediaError extends Error {
+  constructor(readonly format: string) {
+    super(`This file is a ${format} playlist or reference list, not a video or audio file. Upload the media file itself.`);
+    this.name = "IndirectMediaError";
+  }
+}
+
 /** ProbeInfo from ffprobe's JSON. A real video stream wins over cover art, wherever the container lists it. */
 export function probeInfo(json: { format?: { duration?: string }; streams?: ProbeStream[] }): ProbeInfo {
   const videos = json.streams?.filter((s) => s.codec_type === "video") ?? [];
@@ -589,7 +610,11 @@ export function createMediaTools(config: Config, log: Logger): MediaTools {
 
     async ffprobe(file) {
       const { stdout } = await run(config.FFPROBE_PATH, ["-v", "error", "-print_format", "json", "-show_format", "-show_streams", file]);
-      return probeInfo(JSON.parse(stdout) as Parameters<typeof probeInfo>[0]);
+      const json = JSON.parse(stdout) as Parameters<typeof probeInfo>[0] & { format?: { format_name?: string } };
+      // refused here, before any caller hands the file to ffmpeg
+      const indirect = indirectFormat(json.format?.format_name);
+      if (indirect) throw new IndirectMediaError(indirect);
+      return probeInfo(json);
     },
 
     async extractAudio(input, output, signal, span) {
