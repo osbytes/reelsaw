@@ -179,12 +179,13 @@ function providerSecrets(svc: Services): string[] {
 
 export async function createReportZip(
   svc: Services,
-  user: { id: string; role: UserRole },
+  who: { user: { id: string; role: UserRole }; canAdminister: boolean },
   projectId: string | null,
   req: ReportRequest,
 ): Promise<{ stream: Readable; filename: string } | null> {
   const db = svc.database.db;
-  const caps = reportCapabilities(svc, user);
+  const user = who.user;
+  const caps = reportCapabilities(svc, who);
   if (!caps.zip) return null;
   const include = applyReportInclude(caps, req.include);
   const reqSafe = { ...req, include };

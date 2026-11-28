@@ -6,7 +6,7 @@
  */
 import type { ReportInclude } from "@reelsaw/shared";
 import type { Services } from "../services.js";
-import type { UserRole } from "../db/schema.js";
+import { actsAsAdmin } from "../auth.js";
 
 export type ReportCapabilities = {
   /** download a zip of own project/account data */
@@ -19,9 +19,10 @@ export type ReportCapabilities = {
   feedback: boolean;
 };
 
-export function reportCapabilities(svc: Pick<Services, "ee" | "telemetry">, user: { role: UserRole }): ReportCapabilities {
+/** `who`: the account and whether its credential may administer; an admin's limited key or connector reports as a non-admin. */
+export function reportCapabilities(svc: Pick<Services, "ee" | "telemetry">, who: Parameters<typeof actsAsAdmin>[0]): ReportCapabilities {
   const hosted = !!svc.ee;
-  const admin = user.role === "admin";
+  const admin = actsAsAdmin(who);
   const feedback = svc.telemetry.enabled.sentry || svc.telemetry.enabled.posthog;
   // hosted + telemetry: normal users send feedback only; self-host and admins keep the zip
   const zip = !hosted || admin || !feedback;

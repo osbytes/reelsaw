@@ -349,6 +349,17 @@ export type Requester = {
   blocked: null | { kind: "pending" | "banned"; reason: string };
 };
 
+/**
+ * Whether a request acts with the instance-wide authority of an admin: the account is an admin AND the credential may
+ * administer (`canAdminister`: a browser session, a key with `admin: ["write"]`, never an OAuth connector). The one rule
+ * every check that reaches past the caller's own account reads (`adminProcedure`, the owner scope of restore and purge,
+ * report diagnostics, health details); the role alone lets an admin's limited key or connector act as the admin.
+ * `test/admin-authority.test.ts` fails on a role-only check in the request paths.
+ */
+export function actsAsAdmin(who: { user: { role?: string | null }; canAdminister: boolean }): boolean {
+  return who.user.role === "admin" && who.canAdminister;
+}
+
 export function bearerToken(headers: Headers): string | null {
   const h = headers.get("authorization");
   if (h && /^bearer\s+/i.test(h)) return h.replace(/^bearer\s+/i, "").trim();

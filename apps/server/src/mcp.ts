@@ -583,13 +583,13 @@ export function createMcpServer(
 
   server.registerTool("report_issue", TOOLS.report_issue, ({ description, projectId, clipIds, instance, logs, system, previews, allClips, source }) =>
     run(async () => {
-      const caps = reportCapabilities(svc, user);
+      const caps = reportCapabilities(svc, { user, canAdminister: access.canAdminister });
       if (!caps.zip)
         throw new AppError(
           "FORBIDDEN",
           msg({ id: "mcp.report_issue.no_zip", message: "Send feedback from the app instead of downloading a report on this instance." }),
         );
-      if (instance && !(caps.instance && access.canAdminister))
+      if (instance && !caps.instance)
         throw new AppError("FORBIDDEN", msg({ id: "mcp.report_issue.admins_only", message: "Instance-wide diagnostics are for admins." }));
       if (projectId) await api.projects.get({ id: projectId });
       const q = new URLSearchParams({ description });

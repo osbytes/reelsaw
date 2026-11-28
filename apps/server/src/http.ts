@@ -26,7 +26,7 @@ import { ensureBumperThumb } from "./pipeline/bumpers.js";
 import { DEFAULT_BUNDLED_DIR } from "./library/catalog.js";
 import { createExportZip, exportPlan, parseClipIds } from "./export.js";
 import { LINK_NOT_FOUND, recordUse, resolveToken } from "./media-links/service.js";
-import { requester, activeRequester, bearerToken, cannotUseApp, mcpResource, withClientIp, API_KEY_PREFIX } from "./auth.js";
+import { requester, activeRequester, actsAsAdmin, bearerToken, cannotUseApp, mcpResource, withClientIp, API_KEY_PREFIX } from "./auth.js";
 import { gateEmailVerification } from "./email-verify.js";
 import { requireMcpAuth } from "@better-auth/mcp";
 import { handleMcp } from "./mcp.js";
@@ -152,7 +152,7 @@ export function createApp(svc: Services) {
   app.get("/api/health", async (c) => {
     const open = svc.settings.get().HEALTH_DETAILS;
     const who = open ? null : await activeRequester(auth, db, c.req.raw.headers);
-    const details = open || who?.user.role === "admin";
+    const details = open || (!!who && actsAsAdmin(who));
     const { ok, checks } = await runHealthChecks(svc);
     return c.json({ ok, checks, ...version, ...(details ? { resources: await svc.resources.snapshot() } : {}) }, ok ? 200 : 503);
   });
@@ -704,7 +704,7 @@ export function createApp(svc: Services) {
   app.get("/api/projects/:projectId/report/preview", async (c) => {
     const session = await actor(c);
     if (!session) return c.json({ error: "unauthorized" }, 401);
-    const caps = reportCapabilities(svc, session.user);
+    const caps = reportCapabilities(svc, session);
     if (!caps.zip) return c.json({ error: "Send feedback from the app instead of downloading a report on this instance." }, 403);
     const info = await reportPreview(svc, session.user.id, c.req.param("projectId"));
     return info ? c.json(info) : c.json({ error: "not found" }, 404);
@@ -732,11 +732,11 @@ export function createApp(svc: Services) {
   const sendReport = async (c: Context, projectId: string | null) => {
     const session = await actor(c);
     if (!session) return c.json({ error: "unauthorized" }, 401);
-    const caps = reportCapabilities(svc, session.user);
+    const caps = reportCapabilities(svc, session);
     if (!caps.zip) return c.json({ error: "Send feedback from the app instead of downloading a report on this instance." }, 403);
     const parsed = c.req.method === "GET" ? reportFromQuery(c) : reportRequestSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? "invalid report" }, 400);
-    const zip = await createReportZip(svc, session.user, projectId, parsed.data);
+    const zip = await createReportZip(svc, session, projectId, parsed.data);
     if (!zip) return c.json({ error: "not found" }, 404);
     c.header("Content-Type", "application/zip");
     c.header("Content-Disposition", `attachment; filename="${zip.filename}"`);
