@@ -1,6 +1,6 @@
 {
   "a11y/noAutofocus": 11,
-  "a11y/noLabelWithoutControl": 21,
+  "a11y/noLabelWithoutControl": 13,
   "a11y/noStaticElementInteractions": 28,
   "a11y/useAriaPropsSupportedByRole": 5,
   "a11y/useButtonType": 209,
