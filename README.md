@@ -458,8 +458,8 @@ them), so a single-user box stays as it is:
 - **Bot protection**: `CAPTCHA_PROVIDER` (Cloudflare Turnstile, reCAPTCHA, hCaptcha) with site and
   secret keys puts a widget on sign-up, sign-in and password reset.
 - **Free-tier abuse** (all off unless set; `apps/server/src/abuse.ts`): `MAX_SIGNUPS_PER_IP_PER_DAY`
-  caps accounts per network address (behind a proxy, `TRUST_PROXY` reads `CF-Connecting-IP`,
-  `X-Real-IP`, `X-Forwarded-For`); `BLOCK_DISPOSABLE_EMAILS` refuses temporary-address domains; one
+  caps accounts per network address (the connection's, or behind a proxy with `TRUST_PROXY` the one
+  in `CF-Connecting-IP`, `X-Real-IP` or `X-Forwarded-For`); `BLOCK_DISPOSABLE_EMAILS` refuses temporary-address domains; one
   account per real mailbox (`john.doe+x@gmail.com` is `johndoe@gmail.com`); `MAX_REQUESTS_PER_MINUTE`
   / `_HOUR` cap changes (API mutations, MCP tool calls) per account, with plan and per-user
   overrides like the other quotas. An hourly pass flags accounts that
@@ -480,12 +480,17 @@ them), so a single-user box stays as it is:
   consent page shows the address the approval returns to, registrations are capped at 20 per
   network address per day, and each person lists and revokes the apps they allowed under
   Settings → Account → Connected apps.
-- **Client address behind a proxy** (`TRUST_PROXY`, `TRUSTED_PROXY_HEADER`, `TRUSTED_PROXY_HOPS`):
-  the sign-up cap and the registration limit key on the client address. With the default
-  `x-forwarded-for` it is the entry `TRUSTED_PROXY_HOPS` places from the right (1 behind Caddy,
-  2 behind Cloudflare and Caddy), so addresses a client prepends do not count; the other headers
-  are read only when selected. On Railway set `TRUSTED_PROXY_HEADER=x-real-ip`: its edge puts the
-  visitor's address there, and the server warns at boot when it is left on `x-forwarded-for`.
+- **Client address** (`TRUST_PROXY`, `TRUSTED_PROXY_HEADER`, `TRUSTED_PROXY_HOPS`, `TRUSTED_PROXIES`):
+  the sign-in and sign-up rate limits, the sign-up cap and the registration limit key on the
+  client address. By default it is the connection's own address and forwarding headers are
+  ignored, which is right for the compose files and installers (the app's port is published
+  directly). Behind a reverse proxy set `TRUST_PROXY=true`: with the default `x-forwarded-for`
+  the address is the entry `TRUSTED_PROXY_HOPS` places from the right (1 behind Caddy, 2 behind
+  Cloudflare and Caddy), so addresses a client prepends do not count; the other headers are read
+  only when selected. `TRUSTED_PROXIES` (addresses or CIDR ranges) limits whose header is
+  believed, so a client reaching the port around the proxy is keyed on its own address. On
+  Railway set `TRUSTED_PROXY_HEADER=x-real-ip`: its edge puts the visitor's address there, and
+  the server warns at boot when it is left on `x-forwarded-for`.
 
 ## Billing (enterprise edition)
 

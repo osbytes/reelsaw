@@ -541,6 +541,12 @@ SIGNUP_MODE=approval
 ENV
     [ -n "$GPU_COMPOSE" ] && echo "COMPOSE_FILE=docker-compose.yml:docker-compose.gpu.yml"
     echo
+    cat <<'ENV'
+# the app's port is published directly, so rate limits key on the connection's address. Behind a reverse
+# proxy: TRUST_PROXY=true, and TRUSTED_PROXIES=<its address or range> (see SECURITY.md, "Hardening")
+TRUST_PROXY=false
+
+ENV
     if [ "$AI" = local ]; then
       cat <<ENV
 # language model: Ollama ($OLLAMA_MODE)

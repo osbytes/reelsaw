@@ -21,7 +21,7 @@ async function trpc(cookie: string, path: string, input?: unknown, method: "GET"
   const body = (await res.json()) as { result?: { data: unknown }; error?: { message: string; data: { code: string } } };
   return { status: res.status, data: body.result?.data as never, error: body.error };
 }
-/** A sign-up from a given (proxied) address: status, the server's text, the account and its session cookie. */
+/** A sign-up from a given (proxied) address (the app runs with TRUST_PROXY=true; stack.yml sets it): status, the server's text, the account and its session cookie. */
 const trySignup = (email: string, ip: string) => postSignUp({ email, password: `pw-${randomUUID()}`, name: "Rule" }, { "x-forwarded-for": ip });
 
 type Rule = { id: string; kind: string; pattern: string; action: string; hits: number };

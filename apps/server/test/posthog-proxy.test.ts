@@ -38,6 +38,7 @@ describe("posthogProxy", () => {
     TRUST_PROXY: true,
     TRUSTED_PROXY_HEADER: "x-forwarded-for",
     TRUSTED_PROXY_HOPS: 1,
+    TRUSTED_PROXIES: "",
   };
 
   it("sends no cookie or authorization upstream, the client address as X-Forwarded-For, and sets no cookie back", async () => {

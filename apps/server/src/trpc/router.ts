@@ -7,6 +7,7 @@ import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { randomUUID } from "node:crypto";
 import { TRPCError, tracked } from "@trpc/server";
 import { router, mergeRouters, protectedProcedure, publicProcedure, signedInProcedure, adminProcedure } from "./context.js";
+import { actsAsAdmin, type Requester } from "../auth.js";
 import { mediaLinksRouter, webhooksRouter } from "./integrations.js";
 import {
   approveUser,
@@ -455,7 +456,8 @@ function ownedProject(db: Db, userId: string, projectId: string) {
   return findProject(db, { id: userId, admin: false }, projectId, { deleted: false });
 }
 
-const actorOf = (user: { id: string; role?: string | null }): { id: string; admin: boolean } => ({ id: user.id, admin: user.role === "admin" });
+/** The owner scope for a service call: an admin reaches other accounts' items only with a credential that may administer (auth.ts `actsAsAdmin`). */
+const actorOf = (who: Requester): { id: string; admin: boolean } => ({ id: who.user.id, admin: actsAsAdmin(who) });
 /** The billing service, or the sentence a self-hosted instance answers with. */
 function billingOf(svc: Services) {
   if (!svc.ee)
@@ -532,7 +534,7 @@ const headRouter = router({
         /** which enterprise features this instance runs (ee/); the web shows the Billing tab from this */
         ee: { billing: !!ctx.svc.ee },
         /** zip vs Sentry/PostHog feedback for "Report an issue" (report/capabilities.ts) */
-        report: reportCapabilities(ctx.svc, ctx.user),
+        report: reportCapabilities(ctx.svc, ctx.who),
         /** whether this account's next render carries the watermark, and why (instance, plan, an admin's choice) */
         watermark: ctx.who.blocked ? null : await watermarkFor(ctx.svc.database.db, s, ctx.user, ctx.svc.entitlements),
         /** how tall this account's links are downloaded (null = full quality) and the plan that lifts the cap */
@@ -607,6 +609,7 @@ const headRouter = router({
       .mutation(async ({ ctx, input }) => {
         if (ctx.who.via !== "session")
           throw new AppError("FORBIDDEN", msg({ id: "api_key.create_in_browser", message: "Create keys from the Settings page after signing in." }));
+        // role-ok: a browser session (checked above) may administer; this asks whether the account itself is an admin
         if (input.admin && ctx.user.role !== "admin")
           throw new AppError("FORBIDDEN", msg({ id: "api_key.admin_only", message: "Only admins can create a key that administers the instance." }));
         const created = await ctx.svc.auth.api.createApiKey({
@@ -971,7 +974,7 @@ const restRouter = router({
    * the uploaded ones (`admin.fonts`). The same code serves `list_fonts` / `add_font` / `remove_fonts` and `reelsaw fonts`.
    */
   fonts: router({
-    list: protectedProcedure.query(({ ctx }) => listFonts(ctx.svc, { admin: ctx.user.role === "admin" })),
+    list: protectedProcedure.query(({ ctx }) => listFonts(ctx.svc, { admin: actsAsAdmin(ctx.who) })),
   }),
   /**
    * The spoken languages the transcription model in force takes (ai/spoken-languages.ts), each with what Reelsaw does
@@ -1406,10 +1409,10 @@ const restRouter = router({
     list: protectedProcedure.query(({ ctx }) => listDeleted(ctx.svc, ctx.user.id)),
     restore: protectedProcedure
       .input(z.object({ items: z.array(deletedItemRefSchema).min(1).max(200) }))
-      .mutation(({ ctx, input }) => restoreDeleted(ctx.svc, actorOf(ctx.user), input.items)),
+      .mutation(({ ctx, input }) => restoreDeleted(ctx.svc, actorOf(ctx.who), input.items)),
     purge: protectedProcedure
       .input(z.object({ items: z.array(deletedItemRefSchema).min(1).max(200), forgetDecisions: z.boolean().default(false) }))
-      .mutation(({ ctx, input }) => purgeDeleted(ctx.svc, actorOf(ctx.user), input.items, { forgetDecisions: input.forgetDecisions })),
+      .mutation(({ ctx, input }) => purgeDeleted(ctx.svc, actorOf(ctx.who), input.items, { forgetDecisions: input.forgetDecisions })),
   }),
 
   /**
@@ -1717,7 +1720,7 @@ const restRouter = router({
       .mutation(({ ctx, input }) => rerenderProjects(ctx.svc, { id: ctx.user.id, admin: false }, input.ids)),
 
     /** Undo a delete (the owner, or an admin for anyone's project). */
-    restore: protectedProcedure.input(z.object({ id: z.string() })).mutation(({ ctx, input }) => restoreProject(ctx.svc, actorOf(ctx.user), input.id)),
+    restore: protectedProcedure.input(z.object({ id: z.string() })).mutation(({ ctx, input }) => restoreProject(ctx.svc, actorOf(ctx.who), input.id)),
 
     /** Remove a deleted project for good: files go, storage is freed. Minutes already used stay counted. */
     purge: protectedProcedure
@@ -1990,10 +1993,10 @@ const restRouter = router({
       .mutation(({ ctx, input }) => deleteClips(ctx.svc, { id: ctx.user.id, admin: false }, input.projectId, input.clipIds)),
 
     /** Bring back a deleted clip or one a re-analyze replaced (listed as replacedClips on projects.get). */
-    restore: protectedProcedure.input(z.object({ id: z.string() })).mutation(({ ctx, input }) => restoreClip(ctx.svc, actorOf(ctx.user), input.id)),
+    restore: protectedProcedure.input(z.object({ id: z.string() })).mutation(({ ctx, input }) => restoreClip(ctx.svc, actorOf(ctx.who), input.id)),
 
     /** Remove an already-deleted clip of a live project for good so its render is freed. */
-    purge: protectedProcedure.input(z.object({ id: z.string() })).mutation(({ ctx, input }) => purgeOwnedClip(ctx.svc, actorOf(ctx.user), input.id)),
+    purge: protectedProcedure.input(z.object({ id: z.string() })).mutation(({ ctx, input }) => purgeOwnedClip(ctx.svc, actorOf(ctx.who), input.id)),
 
     /**
      * Re-render several clips of a project at once (the selection bar, "Retry failed"). One transaction, one run:

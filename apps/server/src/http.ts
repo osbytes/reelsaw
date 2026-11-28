@@ -26,11 +26,11 @@ import { ensureBumperThumb } from "./pipeline/bumpers.js";
 import { DEFAULT_BUNDLED_DIR } from "./library/catalog.js";
 import { createExportZip, exportPlan, parseClipIds } from "./export.js";
 import { LINK_NOT_FOUND, recordUse, resolveToken } from "./media-links/service.js";
-import { requester, activeRequester, bearerToken, cannotUseApp, mcpResource, withClientIp, API_KEY_PREFIX } from "./auth.js";
+import { requester, activeRequester, actsAsAdmin, bearerToken, cannotUseApp, mcpResource, withClientIp, API_KEY_PREFIX } from "./auth.js";
 import { gateEmailVerification } from "./email-verify.js";
 import { requireMcpAuth } from "@better-auth/mcp";
 import { handleMcp } from "./mcp.js";
-import { clientIp, WindowCounter } from "./abuse.js";
+import { clientIp, requestPeer, WindowCounter } from "./abuse.js";
 import { createReportZip, reportCapabilities, reportPreview } from "./report/bundle.js";
 import { EMAIL_TOPICS, isEmailTopic, reportRequestSchema, TEXT_FONTS } from "@reelsaw/shared";
 import { execFile } from "node:child_process";
@@ -86,6 +86,16 @@ export function createApp(svc: Services) {
   app.use(requestLogger(svc.log));
   // every request renders its messages in one locale: the web app's header, the account's, Accept-Language, English (i18n.ts)
   app.use(localeMiddleware());
+  // TRUST_PROXY is off (the default) and a request names a client in the proxy header: behind a proxy that relied on the
+  // old default, every client now shares the proxy's address in the per-address limits. Said once per process.
+  let proxyHeaderSeen = config.TRUST_PROXY;
+  app.use(async (c, next) => {
+    if (!proxyHeaderSeen && c.req.header(config.TRUSTED_PROXY_HEADER)) {
+      proxyHeaderSeen = true;
+      c.get("log").warn({ header: config.TRUSTED_PROXY_HEADER, peer: requestPeer(c) }, "proxy header ignored: TRUST_PROXY is off");
+    }
+    await next();
+  });
   // The built SPA's id (hash of its index.html). Every API response carries it, and the page carries
   // the one it was served from, so a tab left open across a deploy notices and reloads on its next
   // route change instead of asking for chunks that are gone (apps/web/src/lib/stale-chunk.ts).
@@ -152,7 +162,7 @@ export function createApp(svc: Services) {
   app.get("/api/health", async (c) => {
     const open = svc.settings.get().HEALTH_DETAILS;
     const who = open ? null : await activeRequester(auth, db, c.req.raw.headers);
-    const details = open || who?.user.role === "admin";
+    const details = open || (!!who && actsAsAdmin(who));
     const { ok, checks } = await runHealthChecks(svc);
     return c.json({ ok, checks, ...version, ...(details ? { resources: await svc.resources.snapshot() } : {}) }, ok ? 200 : 503);
   });
@@ -202,7 +212,7 @@ export function createApp(svc: Services) {
   const registrations = new WindowCounter(20);
   app.on(["GET", "POST"], "/api/auth/*", async (c) => {
     if (config.MCP_OAUTH && c.req.method === "POST" && c.req.path === "/api/auth/oauth2/register") {
-      const ip = clientIp(c.req.raw.headers, config);
+      const ip = clientIp(c.req.raw.headers, requestPeer(c), config);
       if (ip && !registrations.hit(ip)) {
         c.get("log").warn({ ip }, "oauth client registration refused: too many from this address today");
         return c.json({ error: "too_many_requests", error_description: "Too many apps were registered from this network today. Try again tomorrow." }, 429);
@@ -218,7 +228,7 @@ export function createApp(svc: Services) {
         return c.redirect(`${to.pathname}${to.search}`);
       }
     }
-    const res = await auth.handler(withClientIp(c.req.raw, config));
+    const res = await auth.handler(withClientIp(c.req.raw, requestPeer(c), config));
     logAuth(c, res.status);
     return res;
   });
@@ -265,7 +275,7 @@ export function createApp(svc: Services) {
   };
   // OAuth discovery lives at the origin root (RFC 8414 / 9728). The plugin matches the request's
   // own pathname (root well-known paths, with the resource path suffix), so the raw request goes through.
-  if (config.MCP_OAUTH) app.get("/.well-known/*", (c) => auth.handler(withClientIp(c.req.raw, config)));
+  if (config.MCP_OAUTH) app.get("/.well-known/*", (c) => auth.handler(withClientIp(c.req.raw, requestPeer(c), config)));
   // Stripe webhooks (ee): raw body (bounded: events are a few hundred KB at most, and the signature is checked only after
   // the body is read), 2xx only once the event and its sync job committed
   if (svc.ee) app.post("/api/billing/webhook", bodyLimit({ maxSize: 1024 * 1024 }), (c) => svc.ee!.webhook(c));
@@ -704,7 +714,7 @@ export function createApp(svc: Services) {
   app.get("/api/projects/:projectId/report/preview", async (c) => {
     const session = await actor(c);
     if (!session) return c.json({ error: "unauthorized" }, 401);
-    const caps = reportCapabilities(svc, session.user);
+    const caps = reportCapabilities(svc, session);
     if (!caps.zip) return c.json({ error: "Send feedback from the app instead of downloading a report on this instance." }, 403);
     const info = await reportPreview(svc, session.user.id, c.req.param("projectId"));
     return info ? c.json(info) : c.json({ error: "not found" }, 404);
@@ -732,11 +742,11 @@ export function createApp(svc: Services) {
   const sendReport = async (c: Context, projectId: string | null) => {
     const session = await actor(c);
     if (!session) return c.json({ error: "unauthorized" }, 401);
-    const caps = reportCapabilities(svc, session.user);
+    const caps = reportCapabilities(svc, session);
     if (!caps.zip) return c.json({ error: "Send feedback from the app instead of downloading a report on this instance." }, 403);
     const parsed = c.req.method === "GET" ? reportFromQuery(c) : reportRequestSchema.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message ?? "invalid report" }, 400);
-    const zip = await createReportZip(svc, session.user, projectId, parsed.data);
+    const zip = await createReportZip(svc, session, projectId, parsed.data);
     if (!zip) return c.json({ error: "not found" }, 404);
     c.header("Content-Type", "application/zip");
     c.header("Content-Disposition", `attachment; filename="${zip.filename}"`);

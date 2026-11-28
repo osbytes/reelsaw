@@ -3,6 +3,7 @@ import path from "node:path";
 import { fontFamilySchema } from "@reelsaw/shared";
 import { parseLogLevels } from "./log.js";
 import { parseYtdlpProxies } from "./ytdlp-proxy.js";
+import { parseTrustedProxies } from "./lib/trusted-proxies.js";
 import { bundledAssetPath } from "./lib/assets.js";
 import { OPENCODE_DEFAULT_BASE_URL } from "./ai/provider-ids.js";
 
@@ -84,12 +85,14 @@ export const envSchema = z.object({
   RESEND_API_KEY: z.string().optional(),
   /** With an email driver: users must click the verification link before they can sign in. */
   REQUIRE_EMAIL_VERIFICATION: boolFalse,
-  /** Behind a reverse proxy (Caddy, Cloudflare; the Docker deployment), the client address comes from its headers. false = ignore them (exposed directly). */
-  TRUST_PROXY: boolTrue,
+  /** A reverse proxy sits in front (Caddy, nginx, Cloudflare): the client address comes from its header. Off (the default) = the connection's own address (exposed directly). */
+  TRUST_PROXY: boolFalse,
   /** With TRUST_PROXY and X-Forwarded-For: how many proxies in front of the app append to it. The client is the entry that many from the right. */
   TRUSTED_PROXY_HOPS: z.coerce.number().int().min(1).max(10).default(1),
   /** Which header names the client address behind the proxy. */
   TRUSTED_PROXY_HEADER: z.enum(["x-forwarded-for", "cf-connecting-ip", "x-real-ip"]).default("x-forwarded-for"),
+  /** With TRUST_PROXY: the proxies' addresses or CIDR ranges, comma-separated; a request from anywhere else is keyed on its own address. Empty = any. */
+  TRUSTED_PROXIES: z.string().default(""),
   /** Sign-up guards (abuse.ts); 0 / false = off. Runtime settings. */
   MAX_SIGNUPS_PER_IP_PER_DAY: z.coerce.number().int().min(0).default(0),
   BLOCK_DISPOSABLE_EMAILS: boolFalse,
@@ -391,6 +394,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (c.NODE_ENV === "production" && c.BETTER_AUTH_SECRET.length < 32) throw new ConfigError("BETTER_AUTH_SECRET must be at least 32 characters in production");
   try {
     if (c.YTDLP_PROXY) parseYtdlpProxies(c.YTDLP_PROXY);
+    parseTrustedProxies(c.TRUSTED_PROXIES);
   } catch (err) {
     throw new ConfigError(err instanceof Error ? err.message : String(err));
   }

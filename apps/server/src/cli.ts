@@ -2430,7 +2430,7 @@ ${usage}`);
     }
     if (!user) throw new Error(t(msg`no account`));
     // docker exec is operator access: --instance is always allowed
-    const actor = instance ? { id: user.id, role: "admin" as const } : { id: user.id, role: user.role };
+    const actor = { user: instance ? { id: user.id, role: "admin" as const } : { id: user.id, role: user.role }, canAdminister: true };
     const zip = await createReportZip(svc, actor, projectId, {
       description,
       clipIds: [],

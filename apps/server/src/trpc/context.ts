@@ -78,6 +78,7 @@ export const protectedProcedure = signedInProcedure.use(async ({ ctx, next, type
 });
 
 export const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
+  // role-ok: the role half of actsAsAdmin, checked apart so each refusal says what is missing
   if (ctx.user.role !== "admin") throw new AppError("FORBIDDEN", msg({ id: "auth.admins_only", message: "Admins only" }));
   // an API key or OAuth connector acts as its admin only when it was allowed to (auth.ts, README "MCP")
   if (!ctx.who.canAdminister) throw new AppError("FORBIDDEN", ADMIN_REFUSED);

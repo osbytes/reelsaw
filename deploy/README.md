@@ -124,6 +124,12 @@ carry transcript text, into the logs and issue reports.
 `.env.example` lists every variable with its default and meaning; the same list as a table is
 [docs/CONFIG.md](../docs/CONFIG.md) in the repository.
 
+**Behind a reverse proxy** (Caddy, nginx, Cloudflare): set `TRUST_PROXY=true` so sign-in and
+sign-up limits key on each visitor's address from the proxy's header rather than on the proxy's
+own, and `TRUSTED_PROXIES` to the proxy's address or range (for example `172.16.0.0/12` for a
+proxy container on the Docker network) if the app's port can also be reached directly. The
+installer writes `TRUST_PROXY=false`, which is right while the port is published directly.
+
 ## Accounts
 
 The first account is the admin. `SIGNUP_MODE=open|approval|closed` in `.env` controls sign-ups
