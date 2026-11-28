@@ -42,7 +42,7 @@ import { POSTHOG_PROXY_PATH, posthogProxy } from "./posthog-proxy.js";
 import { requestLogger, logTrpcError, refusalBody, type AppEnv } from "./request-log.js";
 import { z } from "zod";
 import { runHealthChecks } from "./health.js";
-import { planCutPreview, cutPreviewAudio } from "./pipeline/cutpreview.js";
+import { planCutPreview, cutPreviewAudio, MAX_PREVIEW_SEC } from "./pipeline/cutpreview.js";
 import { TRPCError } from "@trpc/server";
 import { clipCaptionsFile, projectTranscriptFile, type CaptionFile, type CaptionFormat } from "./transcript-files.js";
 import { setEmailPreferences, UNSUBSCRIBE_PATH, verifyUnsubscribeToken } from "./notify/preferences.js";
@@ -805,6 +805,7 @@ export function createApp(svc: Services) {
       signal: c.req.raw.signal,
     });
     if (!audio) return c.text("not found", 404);
+    if (audio === "too-long") return c.text(`a preview is at most ${MAX_PREVIEW_SEC} s of audio`, 422);
     c.header("Content-Type", "audio/mpeg");
     c.header("Cache-Control", "private, max-age=3600");
     return c.body(new Uint8Array(audio));
