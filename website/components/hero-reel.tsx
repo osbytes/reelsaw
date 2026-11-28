@@ -10,7 +10,7 @@ import { rich, t as tr } from "@/lib/i18n";
 
 import { useCallback, useState } from "react";
 import { HERO, clipPoster, clipVideo, fmtTime } from "@/content/demo";
-import { LoopVideo } from "./loop-video";
+import { LoopVideo, MotionToggle } from "./loop-video";
 
 /** How long the hook shows with default settings (hookSeconds). */
 const HOOK_SECONDS = 3.5;
@@ -126,23 +126,26 @@ export function HeroReel() {
             </p>
           ))}
         </div>
-        <div className="flex gap-1.5" role="group" aria-label={tr(msg`Show a pick`)}>
-          {HERO.map(({ pick: p, source: src }, k) => (
-            <button
-              key={p.file}
-              type="button"
-              onClick={() => {
-                setI(k);
-                setHeld(true);
-                setT(0);
-              }}
-              aria-label={tr(msg`${{ kind: src.kind }}, pick #${{ rank: p.rank }}: ${{ hook: p.hook }}`)}
-              aria-pressed={k === i}
-              className="grid h-6 place-items-center px-0.5"
-            >
-              <span className={`block h-1.5 rounded-full transition-all ${k === i ? "w-6 bg-acc" : "w-1.5 bg-line2 hover:bg-ink3"}`} />
-            </button>
-          ))}
+        <div className="flex items-center gap-3">
+          <div className="flex gap-1.5" role="group" aria-label={tr(msg`Show a pick`)}>
+            {HERO.map(({ pick: p, source: src }, k) => (
+              <button
+                key={p.file}
+                type="button"
+                onClick={() => {
+                  setI(k);
+                  setHeld(true);
+                  setT(0);
+                }}
+                aria-label={tr(msg`${{ kind: src.kind }}, pick #${{ rank: p.rank }}: ${{ hook: p.hook }}`)}
+                aria-pressed={k === i}
+                className="grid h-6 place-items-center px-0.5"
+              >
+                <span className={`block h-1.5 rounded-full transition-all ${k === i ? "w-6 bg-acc" : "w-1.5 bg-line2 hover:bg-ink3"}`} />
+              </button>
+            ))}
+          </div>
+          <MotionToggle />
         </div>
       </figcaption>
     </figure>

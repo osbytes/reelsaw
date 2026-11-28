@@ -4,6 +4,8 @@
  * - Sign-in, reset and must-change-password: each field's label names its input (htmlFor/id), and errors are
  *   announced (role="alert", or a live region).
  * - New project: the file input is visually hidden, not display:none, so the keyboard reaches it.
+ * - Marketing site: every looping demo clip and the self-advancing tabs obey a pause button (WCAG 2.2.2), not only
+ *   prefers-reduced-motion.
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
@@ -52,5 +54,16 @@ describe("new project upload", () => {
     assert.doesNotMatch(input, /className="hidden"/);
     assert.match(input, /className="sr-only"/);
     assert.match(src, /focus-within:outline-acc/);
+  });
+});
+
+describe("marketing site motion", () => {
+  it("reduced motion includes the visitor's pause, and every moving section offers the pause button", () => {
+    const loop = read("website/components/loop-video.tsx");
+    assert.match(loop, /return reduced \|\| paused;/);
+    assert.match(loop, /const live = play && visible && !reduced;/);
+    for (const c of ["hero-reel", "clip-strip", "feature-tabs"]) assert.match(read(`website/components/${c}.tsx`), /<MotionToggle\b/, c);
+    // the tabs' auto-advance stops on the same flag
+    assert.match(read("website/components/feature-tabs.tsx"), /if \(touched \|\| reduced \|\| !visible\) return;/);
   });
 });
