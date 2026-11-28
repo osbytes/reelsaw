@@ -427,7 +427,9 @@ to a PR cancels the run still going for the previous one. It:
    transcription with word timestamps), because the app refuses to boot without a reachable language
    and transcription model;
 2. writes a throwaway `.env` (random `BETTER_AUTH_SECRET`, `PORT=3100`, `OPENAI_BASE_URL` pointing at
-   the mock through `host.docker.internal`, `AI_MODEL=openai:mock`, `TRANSCRIPTION_MODEL=openai:whisper-1`);
+   the mock through `host.docker.internal`, `AI_MODEL=openai:mock`, `TRANSCRIPTION_MODEL=openai:whisper-1`,
+   and `TRUST_PROXY=true`, because the sign-up guard tests name each client in `X-Forwarded-For`; set it
+   in a local `.env` too before running them against your own stack);
 3. builds `reelsaw:latest` with buildx from cached layers (the `stack` Actions cache scope, written
    only by pushes to main so PRs read it without filling the quota, and the release's
    `ghcr.io/osbytes/reelsaw:buildcache`), then

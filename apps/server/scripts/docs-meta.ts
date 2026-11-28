@@ -79,11 +79,15 @@ export const DOCS: Record<string, [GroupId, string]> = {
   ],
   TRUST_PROXY: [
     "accounts",
-    "Take the client address from the reverse proxy's header (see `TRUSTED_PROXY_HEADER`): the Docker deployment sits behind Caddy, so the default is on. `false` when the app is exposed directly, or the header is whatever the client sent. The address feeds the sign-up cap and the OAuth client-registration limit.",
+    "`true` when a reverse proxy (Caddy, nginx, Cloudflare, a platform's edge) sits in front of the app: the client address then comes from the proxy's header (see `TRUSTED_PROXY_HEADER`, `TRUSTED_PROXY_HOPS`, `TRUSTED_PROXIES`). Default `false`, for an app exposed directly (what the compose files and installers set up): the address is the connection's own, and any forwarding header a client sends is ignored. The address keys the sign-in and sign-up rate limits, the accounts-per-address cap and the OAuth client-registration limit; behind a proxy with this off, every client shares the proxy's address in them (the app warns once when a request carries the header).",
   ],
   TRUSTED_PROXY_HEADER: [
     "accounts",
     "Header that carries the client address when `TRUST_PROXY` is on: `x-forwarded-for` (default; Caddy, nginx, most load balancers), `cf-connecting-ip` (Cloudflare, with the origin closed to everything else) or `x-real-ip` (Railway, whose edge sets it to the visitor's address). Only the selected header is read, so a client cannot choose its address by sending a different one.",
+  ],
+  TRUSTED_PROXIES: [
+    "accounts",
+    "With `TRUST_PROXY`: the addresses or CIDR ranges of the proxies allowed to name the client, comma-separated (`172.16.0.0/12` for a proxy container on a Docker network, `127.0.0.1,::1` for one on the same host). A request from any other address is keyed on its own address and its header ignored, so a client that reaches the app's port around the proxy cannot choose its address. Empty (default) trusts the header from any connection: only safe when the port is reachable through the proxy alone.",
   ],
   TRUSTED_PROXY_HOPS: [
     "accounts",
@@ -428,7 +432,7 @@ export const DOCS: Record<string, [GroupId, string]> = {
   POSTHOG_HOST: ["observability", "PostHog ingestion host (`https://eu.i.posthog.com` for the EU cloud, or a self-hosted instance)."],
   POSTHOG_PROXY: [
     "observability",
-    "`true` has the web app send PostHog events to the app's own origin at `/api/relay`, which the server forwards to `POSTHOG_HOST` (and `/static/*` to PostHog's assets host), so ad blockers that block posthog.com do not drop them. Cookies and authorization headers are not forwarded; the client address is, as X-Forwarded-For, when TRUST_PROXY is on. Default `false`: the browser talks to `POSTHOG_HOST` directly. Only used with `POSTHOG_KEY`.",
+    "`true` has the web app send PostHog events to the app's own origin at `/api/relay`, which the server forwards to `POSTHOG_HOST` (and `/static/*` to PostHog's assets host), so ad blockers that block posthog.com do not drop them. Cookies and authorization headers are not forwarded; the client address is, as X-Forwarded-For (resolved as for the rate limits: see `TRUST_PROXY`). Default `false`: the browser talks to `POSTHOG_HOST` directly. Only used with `POSTHOG_KEY`.",
   ],
 
   FFMPEG_PATH: ["tools", "ffmpeg binary."],

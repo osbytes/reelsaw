@@ -474,6 +474,11 @@ if ($Existing) {
     'SIGNUP_MODE=open')
   if ($GpuCompose) { $lines += 'COMPOSE_FILE=docker-compose.yml;docker-compose.gpu.yml' }
   $lines += ''
+  $lines += @(
+    "# the app's port is published directly, so rate limits key on the connection's address. Behind a reverse",
+    '# proxy: TRUST_PROXY=true, and TRUSTED_PROXIES=<its address or range> (see SECURITY.md, "Hardening")',
+    'TRUST_PROXY=false',
+    '')
   if ($Ai -eq 'local') {
     $lines += @("# language model: Ollama ($OllamaMode)", "AI_MODEL=compat:$Llm", "OPENAI_COMPATIBLE_BASE_URL=$OllamaUrl", 'OPENAI_COMPATIBLE_API_KEY=ollama')
   } else {

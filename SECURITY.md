@@ -51,9 +51,12 @@ should follow the update check (Settings → System) or watch releases.
   keys stored in Settings.
 - Leave `ALLOW_PRIVATE_SOURCE_URLS` off unless the instance must read from a NAS.
 - Put the instance behind an HTTPS reverse proxy and keep `TRUST_PROXY` matched to the
-  deployment (`false` when the app is exposed directly). Set `TRUSTED_PROXY_HOPS` to the number
-  of proxies in front of the app (2 for Cloudflare in front of Caddy) so the client address is
-  the entry from the right that your proxies wrote, not one the client sent; use
+  deployment: `false` (the default) when the app is exposed directly, so rate limits key on the
+  connection's address and forwarding headers are ignored; `true` behind a proxy, or every client
+  shares the proxy's address. Set `TRUSTED_PROXY_HOPS` to the number of proxies in front of the
+  app (2 for Cloudflare in front of Caddy) so the client address is the entry from the right that
+  your proxies wrote, not one the client sent, and `TRUSTED_PROXIES` to their addresses or ranges
+  when the app's port is reachable other than through them; use
   `TRUSTED_PROXY_HEADER=cf-connecting-ip` only when the origin accepts traffic from Cloudflare alone.
 - Create API keys without "Allow instance administration" unless the agent must change
   instance settings. OAuth connectors never get admin tools. Connected apps can be revoked under

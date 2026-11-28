@@ -61,6 +61,8 @@ jobs:
             echo "OPENAI_API_KEY=mock"
             echo "AI_MODEL=openai:mock"
             echo "TRANSCRIPTION_MODEL=openai:whisper-1"
+            # the tests play the reverse proxy: abuse-stack and signup-rules-stack name each client in X-Forwarded-For
+            echo "TRUST_PROXY=true"
           } > .env
       # the image compose runs (reelsaw:latest), built with buildx so layers come from a cache: pushes
       # to main write the `stack` scope (PRs can read main's caches, not each other's), and the

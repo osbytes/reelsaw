@@ -41,15 +41,15 @@ export const API_KEY_PREFIX = "rs_";
 export const CLIENT_IP_HEADER = "x-reelsaw-client-ip";
 
 /**
- * The request as Better Auth should see it: the address resolved the way every other guard resolves it (abuse.ts `clientIp`,
- * TRUST_PROXY and the hop count) on CLIENT_IP_HEADER, and whatever the client sent there dropped. Better Auth on its own
+ * The request as Better Auth should see it: the address resolved the way every other guard resolves it (abuse.ts `clientIp`:
+ * the connection's address, or the trusted proxy's header) on CLIENT_IP_HEADER, and whatever the client sent there dropped. Better Auth on its own
  * only trusts a single-value X-Forwarded-For; behind a proxy that appends (Railway, Caddy) it found no address and put every
  * sign-in in one shared rate-limit bucket, so one noisy client could lock everyone out.
  */
-export function withClientIp(req: Request, trust: Pick<Config, "TRUST_PROXY" | "TRUSTED_PROXY_HEADER" | "TRUSTED_PROXY_HOPS">): Request {
+export function withClientIp(req: Request, peer: string | null, trust: Parameters<typeof clientIp>[2]): Request {
   const headers = new Headers(req.headers);
   headers.delete(CLIENT_IP_HEADER);
-  const ip = clientIp(req.headers, trust);
+  const ip = clientIp(req.headers, peer, trust);
   if (ip) headers.set(CLIENT_IP_HEADER, ip);
   return new Request(req, { headers });
 }
@@ -176,8 +176,10 @@ export function createAuth(config: Config, db: Db, email: Email, log: Logger, se
             // 422, not 403: with email verification on, Better Auth rewrites a 403 from this hook into a fake
             // success (no session, and the submitted password is not saved). The form looks like the sign-up
             // worked, and a password manager stores a password that is not the one in the database.
+            // the address withClientIp resolved for this request (http.ts hands every auth request over through it); none
+            // for a sign-up made in-process (the CLI), which is not a network client
             const headers = ctx?.request?.headers ?? ctx?.headers ?? new Headers();
-            const ip = clientIp(headers, config);
+            const ip = headers.get(CLIENT_IP_HEADER);
             let guard: { emailKey: string; signupIp: string | null };
             try {
               guard = await signupGuard(db, settings.get(), { email: user.email, ip }, log);

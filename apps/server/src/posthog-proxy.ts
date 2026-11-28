@@ -6,11 +6,11 @@
  * to the ingestion host.
  *
  * Only what PostHog needs goes upstream: no cookie (the session cookie stays here), no authorization header. The
- * client address goes as X-Forwarded-For so PostHog's GeoIP sees the visitor rather than this server, and only
- * when TRUST_PROXY says the address is real (abuse.ts#clientIp).
+ * client address goes as X-Forwarded-For so PostHog's GeoIP sees the visitor rather than this server: the connection's
+ * address, or the trusted proxy's header (abuse.ts#clientIp).
  */
 import type { Context } from "hono";
-import { clientIp } from "./abuse.js";
+import { clientIp, requestPeer } from "./abuse.js";
 import type { Config } from "./config.js";
 
 export const POSTHOG_PROXY_PATH = "/api/relay";
@@ -47,7 +47,7 @@ export function upstreamUrl(requestUrl: string, proxyPath: string, host: string)
   return `${base}${rest}${url.search}`;
 }
 
-export function posthogProxy(config: Pick<Config, "POSTHOG_HOST" | "TRUST_PROXY" | "TRUSTED_PROXY_HEADER" | "TRUSTED_PROXY_HOPS">) {
+export function posthogProxy(config: Pick<Config, "POSTHOG_HOST"> & Parameters<typeof clientIp>[2]) {
   return async (c: Context) => {
     const target = upstreamUrl(c.req.url, POSTHOG_PROXY_PATH, config.POSTHOG_HOST);
     if (!target) return c.notFound();
@@ -56,7 +56,7 @@ export function posthogProxy(config: Pick<Config, "POSTHOG_HOST" | "TRUST_PROXY"
       const value = c.req.header(name);
       if (value) headers.set(name, value);
     }
-    const ip = clientIp(c.req.raw.headers, config);
+    const ip = clientIp(c.req.raw.headers, requestPeer(c), config);
     if (ip) headers.set("x-forwarded-for", ip);
     const method = c.req.method;
     const hasBody = method !== "GET" && method !== "HEAD";

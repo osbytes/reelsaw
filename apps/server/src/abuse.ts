@@ -13,7 +13,10 @@
  *
  * Every refusal is a sentence. Nothing here reads the request body or the video.
  */
+import { isIP, type BlockList } from "node:net";
 import { and, eq, gte, sql } from "drizzle-orm";
+import type { Context } from "hono";
+import { getConnInfo } from "@hono/node-server/conninfo";
 import { ACCOUNT_EXISTS_MESSAGE, type AbuseFlag } from "@reelsaw/shared";
 import disposable from "disposable-email-domains/index.json" with { type: "json" };
 import { schema, type Db } from "./db/index.js";
@@ -24,23 +27,57 @@ import type { Logger } from "./log.js";
 import type { Config } from "./config.js";
 import { msg } from "@lingui/core/runtime-macro";
 import { AppError } from "./i18n.js";
+import { parseTrustedProxies } from "./lib/trusted-proxies.js";
 
 const DISPOSABLE = new Set<string>(disposable);
 
+type ProxyTrust = Pick<Config, "TRUST_PROXY" | "TRUSTED_PROXY_HEADER" | "TRUSTED_PROXY_HOPS" | "TRUSTED_PROXIES">;
+
+/** `::ffff:1.2.3.4` (an IPv4 client on a dual-stack socket) as `1.2.3.4`, so one client has one key. */
+function plainAddress(address: string | null | undefined): string | null {
+  const a = address?.trim();
+  if (!a) return null;
+  return /^::ffff:\d+\.\d+\.\d+\.\d+$/i.test(a) ? a.slice(7) : a;
+}
+
+const proxyLists = new Map<string, BlockList>();
+/** Whether the connection may name the client: any peer with an empty list, else only one in it (an unknown peer never). */
+function trustedPeer(peer: string | null, list: string): boolean {
+  if (!list.trim()) return true;
+  if (!peer) return false;
+  let parsed = proxyLists.get(list);
+  if (!parsed) proxyLists.set(list, (parsed = parseTrustedProxies(list)));
+  return parsed.check(peer, isIP(peer) === 6 ? "ipv6" : "ipv4");
+}
+
 /**
- * The client's address. Behind a reverse proxy (Caddy, Cloudflare; TRUST_PROXY=true, the default for the
- * Docker deployment) the proxy's headers name it; otherwise they are whatever the client sent, so they are
- * ignored and the guard keys on "unknown" (which never counts).
+ * The client's address. `peer` is the address of the connection itself (`requestPeer`), which nobody can choose. With
+ * TRUST_PROXY on (a reverse proxy in front: Caddy, nginx, Cloudflare) the proxy's header names the client instead, but
+ * only on a connection from a proxy in TRUSTED_PROXIES (any peer when that is empty). Otherwise, or when the header is
+ * missing or shorter than TRUSTED_PROXY_HOPS, it is the peer: never a value the client sent, and never "unknown", so
+ * every per-address guard keeps working on an install with no proxy.
  */
-export function clientIp(headers: Headers, trust: Pick<Config, "TRUST_PROXY" | "TRUSTED_PROXY_HEADER" | "TRUSTED_PROXY_HOPS">): string | null {
-  if (!trust.TRUST_PROXY) return null;
+export function clientIp(headers: Headers, peer: string | null | undefined, trust: ProxyTrust): string | null {
+  const direct = plainAddress(peer);
+  if (!trust.TRUST_PROXY) return direct;
+  if (!trustedPeer(direct, trust.TRUSTED_PROXIES)) return direct;
   const value = headers.get(trust.TRUSTED_PROXY_HEADER);
-  if (!value) return null;
-  if (trust.TRUSTED_PROXY_HEADER !== "x-forwarded-for") return value.trim() || null;
+  if (!value) return direct;
+  if (trust.TRUSTED_PROXY_HEADER !== "x-forwarded-for") return plainAddress(value) ?? direct;
   // each trusted proxy appends the address it saw, so the client is `hops` entries from the right; anything a client
   // prepends sits to the left of that and is ignored. Fewer entries than hops means the request did not come through them.
   const entries = value.split(",").map((e) => e.trim());
-  return entries[entries.length - trust.TRUSTED_PROXY_HOPS] || null;
+  return plainAddress(entries[entries.length - trust.TRUSTED_PROXY_HOPS]) ?? direct;
+}
+
+/** The address of the connection a request came in on (Node's socket), or null outside the Node server (app.request in tests). */
+export function requestPeer(c: Context): string | null {
+  try {
+    return getConnInfo(c).remote.address ?? null;
+  } catch {
+    // no Node bindings on this context (a request made in-process): there is no connection to name
+    return null;
+  }
 }
 
 /**
