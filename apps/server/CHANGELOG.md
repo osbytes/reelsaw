@@ -1,5 +1,11 @@
 # @reelsaw/server
 
+## 0.56.1
+
+### Patch Changes
+
+- [#398](https://github.com/osbytes/reelsaw/pull/398) [`1124884`](https://github.com/osbytes/reelsaw/commit/11248841c39585039aebb85a2fd07df62d747e1c) Thanks [@dillonstreator](https://github.com/dillonstreator)! - A link download that stops making progress while a project is being added is now stopped after 10 minutes and tried again. It used to hold the project until the job timed out, hours later.
+
 ## 0.56.0
 
 ### Minor Changes
