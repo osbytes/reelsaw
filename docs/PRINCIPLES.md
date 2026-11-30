@@ -538,9 +538,37 @@ nothing below hurts yet; every rule exists because a query or screen we already 
 ## Surfaces: UI, MCP, CLI
 
 - **MCP is the UI for agents, and the glue for integrations.** Anything a person can do in the app
-  (create a project, pick moments, assign an intro, re-render, export) exists as an MCP tool with
-  the same semantics, and the CLI mirrors it for operators. A feature is not finished until its MCP
-  surface exists. Ship the tool in the same change as the screen, not as a follow-up.
+  (create a project, pick moments, assign an intro, re-render, export) an agent can do over MCP with
+  the same semantics, and the CLI covers it for operators. A feature is not finished until an agent
+  can reach it, in the same change as the screen, not as a follow-up. Parity is of capabilities, not
+  of screens: a screen is not a tool, and a button is not a tool.
+- **Tools are shaped around agent jobs, not screens or endpoints.** Every tool in the list costs
+  context on every conversation, and picking the right one gets worse as the list grows (Anthropic
+  sees selection degrade past 30–50 tools; GitHub cut Copilot's default set from 40 to 13 and its
+  benchmarks rose). So a new capability is, in this order:
+  1. a field, option or value on an existing tool (`update_clip { layers }`, a new style field);
+  2. a `kind` or `action` on a general tool for the same object, when permissions and risk match
+     (delete / restore / purge of one item kind; one tool that takes `ids`, not a `_one` and a
+     `_many` pair);
+  3. a new tool only when an agent's task has no home: one tool per job an agent is asked to do,
+     doing the lookups that job needs (resolve the clip, then act) rather than making the agent chain
+     reads into a write.
+  Keep reads apart from writes, and split a tool where the permission, the risk or the confirmation
+  differs: a destructive variant is its own tool so `destructiveHint` means something.
+- **The default list is small and budgeted.** `tools/list` lists only what the caller can use: admin
+  tools only for an admin key that may administer, rare operator work on the CLI. The aim is about
+  30 tools and 15k tokens for a signed-in user. `mcp-definitions.test.ts` ratchets the count and
+  the size of the list like the lint baseline: they may only go down, and a change that lowers them
+  lowers the ceiling. Names are `verb_object` with one word per object (`_clip`, `_project`,
+  `_asset`) so a client's tool search finds the group; client-side tool search is a fallback, not
+  the plan, because not every client has it. Tool names are a contract (`SUPPORT.md`): merging two
+  tools keeps the old names working for a release and says so in the changelog.
+- **Results are sized for a context window.** Lists page and filter with sensible defaults, long
+  results truncate with a note on how to get the rest, and a `detail: "concise" | "full"` option
+  exists where the full shape is large (transcripts, a project with every clip). Errors say what to
+  do next ("No clip c_12 in this project; get_project lists its clips"), never a bare code.
+  Annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`) are set on
+  every tool; clients may ignore them, so they never replace the service's guards.
 - **One implementation behind every surface.** tRPC procedures, MCP tools and CLI commands call the
   same service functions (`pipeline/lifecycle.ts`, `*/service.ts`); none of them re-implements
   validation, ownership checks, transitions or re-render rules. If a tool needs logic the route has
@@ -613,7 +641,7 @@ nothing below hurts yet; every rule exists because a query or screen we already 
 - **Docs ship with the capability.** A user-facing feature or improvement is not finished until
   the public copy matches the code, in the same change, not as a follow-up. Leaving
   "Reelsaw cannot X" on the site after X shipped is the same class of bug as shipping a screen
-  without its MCP tool. That means:
+  an agent cannot reach. That means:
   - `README.md`: features, MCP tools, CLI commands, and the roadmap (delete items that shipped).
   - `docs/RESEARCH.md`: its status line names what is still open; move shipped items out of it.
   - `website/`: home-page features and MCP chips (`app/page.tsx`; chips must name tools that exist),

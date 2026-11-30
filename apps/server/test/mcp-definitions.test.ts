@@ -191,6 +191,20 @@ describe("mcp tool definitions", () => {
     );
   });
 
+  // The list is paid for in context on every conversation, and tool choice degrades as it grows (PRINCIPLES.md,
+  // "The default list is small and budgeted"). A ratchet like scripts/lint-baseline.json: the count and the size of
+  // tools/list may only go down, and a change that lowers them lowers these ceilings. Aim: about 30 tools, ~60k chars.
+  it("keeps the tool list within its ratcheted budget", async () => {
+    const MAX_TOOLS = 108;
+    const MAX_CHARS = 191_100;
+    const { tools } = await listTools();
+    const chars = JSON.stringify(tools).length;
+    assert.ok(tools.length <= MAX_TOOLS, `${tools.length} tools > ${MAX_TOOLS}: extend an existing tool instead of adding one`);
+    assert.ok(chars <= MAX_CHARS, `tools/list is ${chars} chars > ${MAX_CHARS}: trim descriptions or merge tools`);
+    assert.ok(tools.length === MAX_TOOLS, `${tools.length} tools: lower MAX_TOOLS to ${tools.length}`);
+    assert.ok(chars > MAX_CHARS - 2_000, `tools/list shrank to ${chars} chars: lower MAX_CHARS to about ${chars + 100}`);
+  });
+
   it("maps which tool to use when in the server instructions", async () => {
     const { instructions } = await listTools();
     assert.equal(instructions, INSTRUCTIONS);
