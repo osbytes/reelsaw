@@ -120,6 +120,8 @@ export const envSchema = z.object({
   MEDIA_LINKS_REDIRECT: boolFalse,
   /** Webhook endpoints an account may have; 0 = unlimited. */
   MAX_WEBHOOKS_PER_USER: z.coerce.number().int().min(0).default(10),
+  /** Layer templates an account may keep (removed ones count while restorable); 0 = unlimited. */
+  MAX_LAYER_TEMPLATES_PER_USER: z.coerce.number().int().min(0).default(100),
   /** true: webhook URLs may point at LAN/loopback hosts (a self-hosted n8n on the same network); also allows http. */
   ALLOW_PRIVATE_WEBHOOK_URLS: boolFalse,
   /** Delivery log rows are deleted after this many days (0 = keep). */

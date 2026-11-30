@@ -36,11 +36,11 @@ import { syncClipsRefs } from "./refs.js";
 import { cleanLayers } from "./layers.js";
 import { LIST_LIMIT_DEFAULT, pageOf, sortedKeyset, type SortColumn } from "../pagination.js";
 import { near, setSearchThreshold, words } from "../search.js";
-import { msg } from "@lingui/core/runtime-macro";
+import { msg, plural } from "@lingui/core/runtime-macro";
 import { AppError, t } from "../i18n.js";
+import { layerTemplatesKept, limitsFor, TEMPLATE_RESTORE_DAYS } from "../quota.js";
+import { takeTxLock, txLock } from "../locks.js";
 
-/** Removed templates stay restorable this long; after that they drop off the list (the row remains until purge). */
-export const TEMPLATE_RESTORE_DAYS = 30;
 const RESTORE_DAYS = TEMPLATE_RESTORE_DAYS;
 
 export const templateIdSchema = z.string().min(1).max(100).describe("Layer template id (list_layer_templates)");
@@ -207,6 +207,29 @@ function checkTemplateLayers(layers: TemplateLayer[]) {
   }
 }
 
+/** Room for one more template under MAX_LAYER_TEMPLATES_PER_USER, decided under the account's lock so racing saves cannot all pass. */
+async function assertTemplateRoom(svc: Services, db: Db, userId: string) {
+  await takeTxLock(db, txLock.layerTemplates(userId));
+  const max = (await limitsFor(db, svc.settings.get(), userId, svc.entitlements)).MAX_LAYER_TEMPLATES_PER_USER;
+  if (max <= 0) return;
+  const n = await layerTemplatesKept(db, userId);
+  if (n >= max)
+    throw new AppError(
+      "FORBIDDEN",
+      msg({
+        id: "template.too_many",
+        message: plural(
+          { n },
+          {
+            one: "You have # layer template, the most this account may keep (removed ones count until they are deleted forever or 30 days pass). Delete one forever to save another.",
+            other:
+              "You have # layer templates, the most this account may keep (removed ones count until they are deleted forever or 30 days pass). Delete one forever to save another.",
+          },
+        ),
+      }),
+    );
+}
+
 export async function createLayerTemplate(
   svc: Services,
   userId: string,
@@ -215,6 +238,7 @@ export async function createLayerTemplate(
   checkTemplateLayers(input.layers);
   const bumpers = storedBumpers(input.bumpers);
   return svc.tx(async (u) => {
+    await assertTemplateRoom(svc, u.db, userId);
     await assertTemplateAssets(u.db, userId, input.layers, bumpers);
     const [row] = await u.db
       .insert(schema.layerTemplates)

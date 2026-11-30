@@ -28,7 +28,7 @@ import {
   BUMPER_FPS,
   type NormaliseDeps,
 } from "../src/pipeline/bumpers.js";
-import { svgSize, svgHasExternalRefs, rasterizeSvg } from "../src/pipeline/raster.js";
+import { svgSize, svgHasExternalRefs, rasterizeSvg, rasterizeSvgBounded, svgSizeBounded, SvgTooComplexError } from "../src/pipeline/raster.js";
 import { FIT_CHAIN } from "../src/pipeline/render.js";
 
 const run = promisify(execFile);
@@ -528,6 +528,12 @@ describe("bumpers", { skip: !available && "ffmpeg/ffprobe not installed" }, () =
     assert.equal(bumperProblem(undefined, { ext: ".gif", sizeBytes: 5e4 }, { durationSec: 0.1, frames: 1, width: 300, height: 300 }), null);
     assert.equal(bumperProblem(undefined, { ext: ".gif", sizeBytes: 5e6 }, { durationSec: 2, frames: 40, width: 300, height: 300 }), null);
     assert.match(bumperProblem(undefined, { ext: ".gif", sizeBytes: 5e6 }, { durationSec: 14, frames: 400, width: 300, height: 300 })!, /at most 10 s/);
+  });
+  it("caps a video or an animation at 4096 px a side (every render decodes and scales each frame)", () => {
+    assert.equal(bumperProblem(undefined, { ext: ".mp4", sizeBytes: 5e6 }, { durationSec: 5, width: 3840, height: 2160 }), null, "4K UHD fits");
+    assert.match(bumperProblem(undefined, { ext: ".mp4", sizeBytes: 5e6 }, { durationSec: 5, width: 7680, height: 4320 }) ?? "", /4096 px/);
+    assert.match(bumperProblem(undefined, { ext: ".webm", sizeBytes: 5e6 }, { durationSec: 5, width: 1080, height: 5000 }) ?? "", /4096 px/);
+    assert.match(bumperProblem(undefined, { ext: ".gif", sizeBytes: 5e6 }, { durationSec: 2, frames: 40, width: 6000, height: 300 }) ?? "", /4096 px/);
     assert.match(bumperProblem(undefined, { ext: ".svg", sizeBytes: 21 * 1024 * 1024 }, { durationSec: 0, width: 512, height: 512 })!, /at most 20 MB/);
     assert.match(bumperProblem(undefined, { ext: ".webp", sizeBytes: 5e4 }, { durationSec: 0, width: 0, height: 0 })!, /animated/);
   });
@@ -578,6 +584,36 @@ describe("SVG assets (resvg)", () => {
       () => rasterizeSvg('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><image href="/etc/hosts"/></svg>', 100),
       /links to other files/,
     );
+  });
+
+  it("reads and draws an SVG in a child process", async () => {
+    const svg = await fs.readFile(logo);
+    assert.deepEqual(await svgSizeBounded(svg), svgSize(svg));
+    const png = await rasterizeSvgBounded(svg, 540);
+    assert.equal(png.subarray(1, 4).toString(), "PNG");
+    assert.equal(png.readUInt32BE(16), 540, "width");
+    assert.equal(await svgSizeBounded(Buffer.from("not an svg")), null);
+    await assert.rejects(
+      rasterizeSvgBounded(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><image href="/etc/hosts"/></svg>'), 100),
+      /links to other files/,
+    );
+  });
+
+  it("refuses an SVG that does not finish in time (a <use> fan-out) and keeps the caller's event loop free", async () => {
+    // each level repeats the one before ten times: 10^9 rectangles from under 2 KB
+    let defs = '<rect id="l0" width="1" height="1"/>';
+    for (let i = 1; i <= 9; i++) defs += `<g id="l${i}">${Array.from({ length: 10 }, (_, k) => `<use href="#l${i - 1}" x="${k}"/>`).join("")}</g>`;
+    const bomb = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><defs>${defs}</defs><use href="#l9"/></svg>`);
+    let ticks = 0;
+    const tick = setInterval(() => ticks++, 20);
+    const started = Date.now();
+    try {
+      await assert.rejects(rasterizeSvgBounded(bomb, 100, 500), SvgTooComplexError);
+    } finally {
+      clearInterval(tick);
+    }
+    assert.ok(Date.now() - started < 5000, "ended at the timeout, not when the drawing finished");
+    assert.ok(ticks >= 10, `the caller's event loop kept running (${ticks} ticks)`);
   });
 
   it("builds the raster once per width and reuses it", async () => {

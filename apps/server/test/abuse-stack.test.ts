@@ -173,4 +173,24 @@ describe("abuse guards", () => {
     const ev = await pool.query(`select count(*)::int as n from events where type = 'user.flagged' and user_id = any($1)`, [made.slice(-3)]);
     assert.equal(ev.rows[0].n, 3);
   });
+
+  it("caps layer templates per account; a removed one counts until it is deleted forever", async () => {
+    const u = await signUp();
+    made.push(u.userId);
+    const set = await trpc(admin.cookie, "admin.users.setLimits", { id: u.userId, limits: { MAX_LAYER_TEMPLATES_PER_USER: 2 } });
+    assert.equal(set.error, undefined, set.error?.message);
+    const save = (name: string) =>
+      trpc(u.cookie, "layerTemplates.create", { name, layers: [{ id: "t1", kind: "text", text: "Link in bio", x: 0.5, y: 0.8, timing: { mode: "fill" } }] });
+    const a = await save("One");
+    assert.equal(a.error, undefined, a.error?.message);
+    assert.equal((await save("Two")).error, undefined);
+    const third = await save("Three");
+    assert.equal(third.error?.data.code, "FORBIDDEN");
+    assert.match(third.error?.message ?? "", /You have 2 layer templates, the most this account may keep/);
+    const id = (a.data as { id: string }).id;
+    assert.equal((await trpc(u.cookie, "layerTemplates.delete", { id })).error, undefined);
+    assert.equal((await save("Three")).error?.data.code, "FORBIDDEN", "a removed template still counts while it can be restored");
+    assert.equal((await trpc(u.cookie, "layerTemplates.purge", { id })).error, undefined);
+    assert.equal((await save("Three")).error, undefined, "deleting one forever makes room");
+  });
 });

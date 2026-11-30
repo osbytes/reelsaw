@@ -10,7 +10,8 @@ import { randomUUID, createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { DEFAULT_IMAGE_BUMPER_SEC, fitFades } from "@reelsaw/shared";
 import { keys, type Storage } from "../storage/index.js";
-import { rasterizeSvg } from "./raster.js";
+import { rasterizeSvgBounded, SvgTooComplexError } from "./raster.js";
+import { NonRetryableError } from "./common.js";
 import { videoEncodeArgs, type ProbeInfo } from "../media.js";
 import type { Logger } from "../log.js";
 
@@ -20,6 +21,8 @@ export const BUMPER_VIDEO_EXTS = [".mp4", ".mov", ".webm"] as const;
 export const BUMPER_IMAGE_EXTS = [".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"] as const;
 export const BUMPER_IMAGE_MAX_BYTES = 20 * 1024 * 1024;
 export const BUMPER_IMAGE_MAX_PX = 8192;
+/** Longest side of a video or animation: every render decodes and scales each frame, so 8K footage would cost far more than it shows. */
+const BUMPER_VIDEO_MAX_PX = 4096;
 export const BUMPER_IMAGE_SEC = { min: 1, max: 10, default: DEFAULT_IMAGE_BUMPER_SEC } as const;
 /** music for the audio lane: never an intro/outro */
 export const BUMPER_AUDIO_EXTS = [".mp3", ".m4a", ".aac", ".wav", ".ogg", ".flac"] as const;
@@ -114,6 +117,8 @@ export function bumperProblem(
   if (file.sizeBytes > BUMPER_MAX_BYTES)
     return `This file is ${Math.ceil(file.sizeBytes / 1024 / 1024)} MB. ${label} can be at most ${BUMPER_MAX_BYTES / 1024 / 1024} MB.`;
   if (!probe.width || !probe.height) return "This file has no video that could be read.";
+  if (probe.width > BUMPER_VIDEO_MAX_PX || probe.height > BUMPER_VIDEO_MAX_PX)
+    return `This video is ${probe.width}x${probe.height}. Videos and animations can be at most ${BUMPER_VIDEO_MAX_PX} px on a side; export it at 1080p.`;
   if (!(probe.durationSec >= 0.3)) return "This video is too short to use (under 0.3 s).";
   if (probe.durationSec > BUMPER_MAX_SEC + 0.05) return `This video is ${Math.round(probe.durationSec)} s long. ${label} can be at most ${BUMPER_MAX_SEC} s.`;
   return null;
@@ -258,7 +263,11 @@ export async function ensureRaster(deps: Pick<NormaliseDeps, "storage" | "dir">,
   const source = await deps.storage.ensureLocal(asset.sourceKey, path.join(dir, path.posix.basename(asset.sourceKey)));
   const tmp = `${local}.${randomUUID()}.tmp.png`;
   try {
-    await fs.writeFile(tmp, rasterizeSvg(await fs.readFile(source), widthPx));
+    const png = await rasterizeSvgBounded(await fs.readFile(source), widthPx).catch((err) => {
+      // the same file would time out again: fail the render with the reason instead of retrying it
+      throw err instanceof SvgTooComplexError ? new NonRetryableError(err.message) : err;
+    });
+    await fs.writeFile(tmp, png);
     if (!(await nonEmpty(tmp))) throw new Error("rasterising produced an empty file");
     await fs.rename(tmp, local);
   } finally {
