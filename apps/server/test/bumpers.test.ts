@@ -599,21 +599,33 @@ describe("SVG assets (resvg)", () => {
     );
   });
 
-  it("refuses an SVG that does not finish in time (a <use> fan-out) and keeps the caller's event loop free", async () => {
-    // each level repeats the one before ten times: 10^9 rectangles from under 2 KB
-    let defs = '<rect id="l0" width="1" height="1"/>';
-    for (let i = 1; i <= 9; i++) defs += `<g id="l${i}">${Array.from({ length: 10 }, (_, k) => `<use href="#l${i - 1}" x="${k}"/>`).join("")}</g>`;
-    const bomb = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><defs>${defs}</defs><use href="#l9"/></svg>`);
+  it("refuses an SVG that does not finish drawing in time and keeps the caller's event loop free", async () => {
+    // under 5 KB that parses cleanly: 60 page-sized rectangles, each blurred and dilated, take minutes to draw
+    const rects = Array.from(
+      { length: 60 },
+      (_, i) => `<rect x="${i}" y="${i}" width="1000" height="1000" fill="#${(i * 4567).toString(16).padStart(6, "0").slice(0, 6)}" filter="url(#b)"/>`,
+    ).join("");
+    const slow = Buffer.from(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000"><defs><filter id="b"><feGaussianBlur stdDeviation="40"/><feMorphology operator="dilate" radius="30"/></filter></defs>${rects}</svg>`,
+    );
     let ticks = 0;
     const tick = setInterval(() => ticks++, 20);
     const started = Date.now();
     try {
-      await assert.rejects(rasterizeSvgBounded(bomb, 100, 500), SvgTooComplexError);
+      await assert.rejects(rasterizeSvgBounded(slow, 2000, 500), SvgTooComplexError);
     } finally {
       clearInterval(tick);
     }
     assert.ok(Date.now() - started < 5000, "ended at the timeout, not when the drawing finished");
     assert.ok(ticks >= 10, `the caller's event loop kept running (${ticks} ticks)`);
+  });
+
+  it("refuses a <use> fan-out, whether resvg gives up on it or the timeout ends it", async () => {
+    // each level repeats the one before ten times: 10^9 rectangles from under 2 KB
+    let defs = '<rect id="l0" width="1" height="1"/>';
+    for (let i = 1; i <= 9; i++) defs += `<g id="l${i}">${Array.from({ length: 10 }, (_, k) => `<use href="#l${i - 1}" x="${k}"/>`).join("")}</g>`;
+    const bomb = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><defs>${defs}</defs><use href="#l9"/></svg>`);
+    await assert.rejects(rasterizeSvgBounded(bomb, 100, 500), (err: Error) => err instanceof SvgTooComplexError || /could not be read/.test(err.message));
   });
 
   it("builds the raster once per width and reuses it", async () => {

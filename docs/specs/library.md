@@ -94,8 +94,8 @@ without leaving the editor or finding files on my disk.
      `<text>` falls back to resvg's defaults; convert text to paths for exact type. An SVG that links to
      other files (`<image>`, `<use>`, `<feImage>` with an href that is not `#id` or `data:`) is refused
      at upload and at render, so an uploaded file cannot make the server open paths. Reading and drawing
-     an SVG can cost without bound for its size (`<use>` that repeat each other make billions of shapes
-     from a kilobyte), so resvg never runs on the app's or a worker's own thread: `svgSizeBounded` and
+     an SVG can cost without bound for its size (a few kilobytes of blurred, dilated shapes draw for
+     minutes; resvg refuses some `<use>` fan-outs while parsing, but not costly filters), so resvg never runs on the app's or a worker's own thread: `svgSizeBounded` and
      `rasterizeSvgBounded` (`pipeline/raster.ts`) run it in a child process (`svg-worker.ts`) killed after
      10 s. At upload that refuses the file ("too complex to draw"); at render it fails the clip without a retry.
    - **GIF / animated WebP**: fed to the overlay chain with `loop` on by default (`layer.loop ?? isStickerAsset`:
