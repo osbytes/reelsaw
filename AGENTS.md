@@ -5,8 +5,9 @@ Read [docs/PRINCIPLES.md](docs/PRINCIPLES.md) before changing code. It holds the
 page) and frontend (tokens, overlays, no layout shift, deep links,
 responsive, visible viewport not 100vh) rules that apply to every change, confirming risky changes
 (Product), and the surfaces rule: MCP is the UI for agents and
-the glue for integrations, so every user-facing feature ships with its MCP tool (and CLI command)
-backed by the same service code as the screen. The same change updates public copy (README,
+the glue for integrations, so every user-facing feature ships reachable over MCP (and the CLI),
+backed by the same service code as the screen, as a field or `kind` on an existing tool before a new
+one: tools are shaped around agent jobs, not screens, and the list has a budget. The same change updates public copy (README,
 `website/content/`, the matching `docs/` page) so shipped work is not still on the roadmap or
 described as something Reelsaw cannot do (Process). Every fix closes its class, not just the
 instance: name the mistake, fix its siblings, and add the strongest guard that fits (a type or the

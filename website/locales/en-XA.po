@@ -1659,7 +1659,7 @@ msgid "Every editing action in the app (projects, clips, transcript fixes, libra
 msgstr ""
 
 #: content/use-cases.ts
-msgid "Every feature on a screen ships with its MCP tool, backed by the same service code, so the agent is never a second-class user."
+msgid "Every feature on a screen is reachable over MCP through tools shaped around agent tasks, backed by the same service code, so the agent is never a second-class user."
 msgstr ""
 
 #: content/guides.ts

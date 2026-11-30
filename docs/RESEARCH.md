@@ -230,6 +230,20 @@ model cards. Eval: the local benchmark from the README's local-model notes plus 
 changelog](https://modelcontextprotocol.io/specification/draft/changelog) proposes deprecating Roots,
 Sampling and Logging; Reelsaw's server uses none of them.
 
+**MCP tool surface (2026-11-30).** `tools/list` has 108 tools and about 191k characters (roughly 48k
+tokens) before the first call, and every account sees the 22 admin tools (about 42k characters).
+That is past the 30–50 tools where [Anthropic](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool)
+sees tool choice degrade, and Cursor is reported to send only the first 40. Consensus guidance
+([Anthropic](https://www.anthropic.com/engineering/writing-tools-for-agents),
+[OpenAI Apps SDK](https://developers.openai.com/apps-sdk/plan/tools),
+[GitHub](https://github.blog/ai-and-ml/github-copilot/how-were-making-github-copilot-smarter-with-fewer-tools/),
+[Amplitude](https://amplitude.com/blog/lessons-from-consolidating-our-mcp-server)): tools per agent job,
+not per screen or endpoint; one tool per object with an `action` where risk matches; a small default
+set; `tools/list` filtered by what the caller may do (the 2026-07-28 spec allows it to vary by
+authorization). Open: list admin tools only to admin keys; merge `_one` / `_many` pairs and
+delete / restore / purge per object; a `concise` detail level on the large reads. The rule is in
+[PRINCIPLES.md](PRINCIPLES.md#surfaces-ui-mcp-cli) and `mcp-definitions.test.ts` ratchets the size.
+
 ## Top 10 next moves (prioritised)
 
 > **Status (2026-10-15):** #1 (map → pool → rank), #2 (rubric sub-scores + focus + length buckets + maxClips) and #3 (emphasis captions + readability rules + safe-zone overlay) are implemented. Per-scene reframe overrides (#10, manual part) and drag-to-recentre are implemented too. #4 (Silero VAD pause trimming) and #5 (CTC forced alignment for cut seams, wav2vec2-base-960h, Apache-2.0) followed.

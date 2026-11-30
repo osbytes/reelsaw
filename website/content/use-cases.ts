@@ -738,7 +738,9 @@ export const USE_CASES: UseCase[] = [
       {
         heading: t(msg`Why it is built for agents`),
         bullets: [
-          t(msg`Every feature on a screen ships with its MCP tool, backed by the same service code, so the agent is never a second-class user.`),
+          t(
+            msg`Every feature on a screen is reachable over MCP through tools shaped around agent tasks, backed by the same service code, so the agent is never a second-class user.`,
+          ),
           t(msg`Destructive tools are reversible for a while: deleted projects and clips can be restored, and risky changes ask first in the app.`),
           t(msg`On every plan, hosted Free included, and on every self-hosted install: no API tier to buy.`),
           t(msg`Bring your own models: the language, transcription and alignment models are each any provider, or fully local with Ollama and Whisper.`),

@@ -1659,8 +1659,8 @@ msgid "Every editing action in the app (projects, clips, transcript fixes, libra
 msgstr "Every editing action in the app (projects, clips, transcript fixes, library, layer templates, settings and project defaults, billing links) exists as a tool on the built-in MCP server; only the admin pages for users, providers and models are app-only (Model Context Protocol, Streamable HTTP). Claude Code, Claude Desktop, Cursor or a script can create projects, wait for them, read timed transcripts, edit layers and framing, create and re-render clips, manage the library and layer templates, and export the results. The same tools are on every hosted plan, including Free. The operator CLI mirrors the same service code for people running the box."
 
 #: content/use-cases.ts
-msgid "Every feature on a screen ships with its MCP tool, backed by the same service code, so the agent is never a second-class user."
-msgstr "Every feature on a screen ships with its MCP tool, backed by the same service code, so the agent is never a second-class user."
+msgid "Every feature on a screen is reachable over MCP through tools shaped around agent tasks, backed by the same service code, so the agent is never a second-class user."
+msgstr "Every feature on a screen is reachable over MCP through tools shaped around agent tasks, backed by the same service code, so the agent is never a second-class user."
 
 #: content/guides.ts
 msgid "Every hosted clipping service pays for GPUs, storage and bandwidth on your behalf, so its free tier has to push you toward a plan. The watermark is how: it makes the free clips unusable in public while still showing you the product works."
