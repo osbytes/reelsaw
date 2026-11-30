@@ -7,7 +7,16 @@ import type { ReactNode } from "react";
 import { MARK_R } from "@/components/logo";
 import { REFRAMES, REPLAY } from "@/content/demo";
 import type { Glance, PageVisual, Partner } from "@/content/types";
+import { boxCornerRadii } from "@/lib/frame-box";
 import { SITE } from "@/lib/site";
+
+/** The reframe source frame on the card: 12px radius, 2px border, so 10px inside it. */
+const FRAME_INNER = 10;
+
+/** Per-corner radii as style keys (Satori reads the long-hand properties). */
+function cornerStyle([tl, tr, br, bl]: [number, number, number, number]) {
+  return { borderTopLeftRadius: tl, borderTopRightRadius: tr, borderBottomRightRadius: br, borderBottomLeftRadius: bl };
+}
 
 // The Open Graph / Twitter card every page shares: the brand and the page's headline on the left, one real piece of
 // Reelsaw's output on the right (clips it rendered, a reframe, a replay heatmap, a terminal, a comparison). The
@@ -197,6 +206,9 @@ async function ReframeVisual({ file: name }: { file: string }) {
   const W = 352;
   const H = Math.round((W * 9) / 16);
   const x = r.track?.[0]?.[1];
+  // the 9:16 crop the track centres, kept on the frame the way the renderer keeps it
+  const cropW = (H * 9) / 16;
+  const cropLeft = x === undefined ? undefined : Math.min(Math.max(x * W - cropW / 2, 0), W - cropW);
   return (
     <div style={{ display: "flex", width: 556, height: 500, alignItems: "center", justifyContent: "space-between" }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -213,22 +225,22 @@ async function ReframeVisual({ file: name }: { file: string }) {
                 width: (g.box[2] - g.box[0]) * W,
                 height: (g.box[3] - g.box[1]) * H,
                 border: `3px solid ${C.acc}`,
-                borderRadius: 4,
+                ...cornerStyle(boxCornerRadii(g.box, FRAME_INNER, 4)),
                 background: "rgba(171,145,242,0.12)",
               }}
             />
           ))}
-          {x !== undefined ? (
+          {cropLeft !== undefined ? (
             <div
               style={{
                 display: "flex",
                 position: "absolute",
-                left: x * W - (H * 9) / 32,
+                left: cropLeft,
                 top: 0,
-                width: (H * 9) / 16,
+                width: cropW,
                 height: H,
                 border: `3px solid ${C.acc}`,
-                borderRadius: 4,
+                ...cornerStyle(boxCornerRadii([cropLeft / W, 0, (cropLeft + cropW) / W, 1], FRAME_INNER, 4)),
                 background: "rgba(171,145,242,0.12)",
               }}
             />

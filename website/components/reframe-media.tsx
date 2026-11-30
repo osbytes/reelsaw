@@ -8,6 +8,7 @@ import { t as tr } from "@/lib/i18n";
 
 import { useCallback, useState } from "react";
 import { type DemoReframe, clipPoster, clipVideo } from "@/content/demo";
+import { boxBorderRadius } from "@/lib/frame-box";
 import { LoopVideo } from "./loop-video";
 
 /** Where the crop centres at `t` seconds into the excerpt (the last point at or before t). */
@@ -37,8 +38,10 @@ export function ReframeSource({ r, play }: { r: DemoReframe; play: boolean }) {
       {r.regions?.map((g) => (
         <span
           key={g.label}
-          className="absolute rounded-[4px] border-2 border-acc bg-acc/10"
+          className="absolute border-2 border-acc bg-acc/10"
           style={{
+            // the frame is rounded-[10px] with a 1px border: 9px inside it
+            borderRadius: boxBorderRadius(g.box, 9, 4),
             left: `${g.box[0] * 100}%`,
             top: `${g.box[1] * 100}%`,
             width: `${(g.box[2] - g.box[0]) * 100}%`,
