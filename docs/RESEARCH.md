@@ -184,6 +184,52 @@ never auto-apply; addresses and possessives are skipped; rejected pairs from oth
 proposed again. On the 37 rejected pairs in `test/entities.test.ts` no candidate remains; the
 misheard names (Zorvacks, Brindel, Monica → Monicah, Totonax) still are.
 
+## Model retirements and candidates (Nov 2026)
+
+Sources read 2026-11-27 and 2026-11-30. Dates and prices are the vendor's; quality numbers are the vendor's
+or the paper's claims until a Reelsaw eval reproduces them. No default has changed.
+
+**Hosted defaults being retired.** OpenAI's [deprecations page](https://developers.openai.com/api/docs/deprecations)
+lists:
+
+- `gpt-4o-mini` (the default `AI_MODEL`, also the installers' "openai" choice and `.env.example`): shutdown
+  **2027-01-14**, notice 2026-10-14, suggested replacement `gpt-6-luna`. `gpt-4.1-mini` shuts down the same
+  day; `gpt-5-mini` and `gpt-5-nano` on 2026-12-11. Eval to run before switching: `selection` and `selection-model`
+  with `--set AI_MODEL=openai:gpt-6-luna` against the `gpt-4o-mini` baseline. Its reasoning effort
+  defaults to medium, so compare effort none and low too.
+- `whisper-1` (the default `TRANSCRIPTION_MODEL`): shutdown **2027-02-26**, notice 2026-08-26, with
+  `gpt-4o-transcribe` and `gpt-4o-mini-transcribe`. The [speech-to-text guide](https://developers.openai.com/api/docs/guides/speech-to-text)
+  documents word and segment timestamps for `whisper-1` only, and the suggested replacements
+  (`gpt-transcribe`, `gpt-live-transcribe`) document none, so `word-timestamps.ts` would refuse them.
+  After that date an OpenAI-only setup has no word-level transcription. Options: a word-level provider
+  Reelsaw already supports (`groq:whisper-large-v3-turbo`, `deepgram:nova-3`, AssemblyAI), or a
+  timestamp-free transcriber followed by forced alignment (below). Eval: `eval transcription --models …`.
+
+**Forced alignment beyond English.** The CTC aligner (B1) is `wav2vec2-base-960h`, English only, and MMS-FA
+is CC-BY-NC. [Qwen3-ForcedAligner-0.6B](https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B) (Qwen3-ASR
+technical report, [arXiv:2601.21337](https://arxiv.org/abs/2601.21337), Jan 2026) is Apache-2.0, aligns 11
+languages (zh, en, yue, fr, de, it, ja, ko, pt, ru, es) at word or character level, up to 5 minutes of speech
+per call. The card reports an average alignment shift of 42.9 ms against 129.8 ms (NFA) and 133.2 ms
+(WhisperX) on MFA-labelled data *(vendor claim)*. It is an LLM-based model (0.9B parameters stored), not a
+small CTC network, so it needs a serving path (no ONNX export or Speaches support found) and a CPU timing
+check. It would make "timestamp-free transcriber + aligner" work for non-English sources. Eval:
+`alignment` and `cuts`, plus `transcription`. CrisperWhisper 2.0 (verbatim timing) is still
+non-commercial and stays out.
+
+**Local transcription.** [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3):
+CC-BY-4.0, 25 European languages, word timestamps, about 2 GB RAM, mean WER 6.32 on the Open ASR
+leaderboard *(vendor claim)*. Speaches supports it only in a pre-release (v0.9.0-rc.1); wait for a stable
+release, then `eval transcription` against `faster-whisper-small`.
+
+**Local language models.** The installer and the model catalogue suggest 2024 models (qwen2.5, gemma3,
+llama3.1). Newer ones in [Ollama's library](https://ollama.com/library) at similar sizes: `qwen3` 8b/14b,
+`gemma4` e4b/12b and `gpt-oss` 20b (Apache-2.0); the qwen3 and gemma4 licences need checking on their
+model cards. Eval: the local benchmark from the README's local-model notes plus `selection-model`.
+
+**MCP.** Reelsaw serves both the 2025-11-25 and 2026-07-28 protocols. The [draft
+changelog](https://modelcontextprotocol.io/specification/draft/changelog) proposes deprecating Roots,
+Sampling and Logging; Reelsaw's server uses none of them.
+
 ## Top 10 next moves (prioritised)
 
 > **Status (2026-10-15):** #1 (map → pool → rank), #2 (rubric sub-scores + focus + length buckets + maxClips) and #3 (emphasis captions + readability rules + safe-zone overlay) are implemented. Per-scene reframe overrides (#10, manual part) and drag-to-recentre are implemented too. #4 (Silero VAD pause trimming) and #5 (CTC forced alignment for cut seams, wav2vec2-base-960h, Apache-2.0) followed.
