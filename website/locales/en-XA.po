@@ -65,6 +65,7 @@ msgid "[the jurisdiction of the operator]"
 msgstr ""
 
 #: components/replay-ranges.tsx
+#: lib/og.tsx
 msgid "{billed} of {total} min"
 msgstr ""
 
@@ -87,6 +88,10 @@ msgstr ""
 
 #: app/alternatives/opengraph-image.tsx
 msgid "{defaultOgAlt} — alternatives"
+msgstr ""
+
+#: app/pricing/opengraph-image.tsx
+msgid "{defaultOgAlt} — pricing"
 msgstr ""
 
 #: app/use-cases/opengraph-image.tsx
@@ -113,6 +118,10 @@ msgstr ""
 msgid "{length} date ranges"
 msgstr ""
 
+#: lib/og.tsx
+msgid "{length} stream · {n} peaks"
+msgstr ""
+
 #: lib/release-pages.ts
 msgid "{month} {year}"
 msgstr ""
@@ -123,6 +132,10 @@ msgstr ""
 
 #: lib/release-pages.ts
 msgid "{n, plural, one {# release} other {# releases}}"
+msgstr ""
+
+#: app/pricing/opengraph-image.tsx
+msgid "{n} min a month"
 msgstr ""
 
 #: app/alternatives/[slug]/page.tsx
@@ -215,6 +228,10 @@ msgstr ""
 
 #: components/pipeline-film.tsx
 msgid "✓ saved"
+msgstr ""
+
+#: app/pricing/opengraph-image.tsx
+msgid "${n}/mo"
 msgstr ""
 
 #: content/reelsaw.ts
@@ -381,7 +398,7 @@ msgstr ""
 msgid "15, 40 or 100 videos a month of 2, 5 or 30 minutes; Magic Clips on 5, 15 or 37 long videos"
 msgstr ""
 
-#: components/feature-tabs.tsx
+#: components/reframe-media.tsx
 msgid "16:9 source"
 msgstr ""
 
@@ -537,6 +554,10 @@ msgstr ""
 msgid "A camera each, then both"
 msgstr ""
 
+#: components/page-visual.tsx
+msgid "A clip from a real run, as it arrives."
+msgstr ""
+
 #: content/competitors.ts
 msgid "A clip is each short Klap generates; source length does not count. The free trial is one video, which can be previewed and edited but not downloaded or posted. Export resolution was not stated. The API is priced separately per video, short and export."
 msgstr ""
@@ -609,6 +630,10 @@ msgstr ""
 msgid "A paste-ready title, description, hashtags and caption per clip. Descriptions carry a timestamped link to the exact moment in the parent video."
 msgstr ""
 
+#: content/guides.ts
+msgid "A project by id; nothing found is an empty result, so the Zap can carry on"
+msgstr ""
+
 #: content/use-cases.ts
 msgid "A prompt that works"
 msgstr ""
@@ -619,6 +644,10 @@ msgstr ""
 
 #: content/use-cases.ts
 msgid "A reaction you said out loud: the first look at Vice City, a heist that falls apart, a chase that ends in the sea. Reelsaw ranks on the words, so the moment needs you talking over it."
+msgstr ""
+
+#: components/page-visual.tsx
+msgid "A real clip from hosted Reelsaw on default settings, next to the same seconds of its source."
 msgstr ""
 
 #: app/page.tsx
@@ -650,6 +679,18 @@ msgstr ""
 msgid "A Twitch clip is 16:9, at most a minute, and cut by whoever pressed the button. A TikTok is 9:16, captioned, and starts on its hook. Getting from one to the other by hand is an hour of scrubbing per stream."
 msgstr ""
 
+#: content/guides.ts
+msgid "A vendor app if one exists, else HTTP against its REST API"
+msgstr ""
+
+#: content/guides.ts
+msgid "A video URL, plus an optional title, metadata, most clips and a focus"
+msgstr ""
+
+#: content/guides.ts
+msgid "A webhook receives every project on the account. The start scenario tags its projects with metadata (workflow make-shorts) and the filter after the trigger keeps only those, so a project you start by hand is never posted."
+msgstr ""
+
 #: content/use-cases.ts
 msgid "A webinar recording is the worst case for a face-tracking clipper: the speaker is a small webcam tile in a corner, the content is a slide deck, and a crop that follows the face throws the slides away."
 msgstr ""
@@ -660,6 +701,14 @@ msgstr ""
 
 #: content/guides.ts
 msgid "A YouTube link is the most common input to a clipping tool, and the first thing hosted services charge for is the minutes in it. Reelsaw takes the same link and does the whole job on your hardware: fetch, transcribe, pick moments, reframe to 9:16, caption, and hand back clips with upload metadata."
+msgstr ""
+
+#: content/guides.ts
+msgid "A Zap that clips and posts every new upload"
+msgstr ""
+
+#: content/guides.ts
+msgid "A Zapier app for Reelsaw: create a clipping project from any trigger, and start Zaps the moment clips are rendered, with captions, hashtags and share links. Instant triggers, hosted or self-hosted."
 msgstr ""
 
 #: content/legal.ts
@@ -679,6 +728,10 @@ msgid "Accounts, approval and quotas"
 msgstr ""
 
 #: content/guides.ts
+msgid "Action"
+msgstr ""
+
+#: content/guides.ts
 msgid "Add a Buffer API key as a second Header Auth credential, list your Buffer channel ids, activate the workflow and press Send test in Reelsaw: the delivery log should show 200."
 msgstr ""
 
@@ -688,6 +741,10 @@ msgstr ""
 
 #: content/use-cases.ts
 msgid "Add the product, company and guests' names to the vocabulary so transcription spells them right; every correction shows in the transcript to accept or reject."
+msgstr ""
+
+#: content/guides.ts
+msgid "Add Webhooks, Webhook response (200) right after the trigger, a filter on type and metadata, an Iterator over the clips, and the Buffer post. The setup guide on GitHub has every field, the Buffer GraphQL body and the expressions."
 msgstr ""
 
 #: app/releases/[releases]/page.tsx
@@ -879,6 +936,10 @@ msgstr ""
 msgid "April"
 msgstr ""
 
+#: content/guides.ts
+msgid "Are the webhooks verified?"
+msgstr ""
+
 #: content/use-cases.ts
 msgid "As many as the stream earns. There is no fixed count: weak picks are dropped relative to the rest of the stream, the best is always kept, and you can set an 'at most N' cap or make more clips by hand from any time range."
 msgstr ""
@@ -905,7 +966,15 @@ msgid "auto captions"
 msgstr ""
 
 #: content/links.ts
+msgid "Automate Shorts with Make"
+msgstr ""
+
+#: content/links.ts
 msgid "Automate Shorts with n8n"
+msgstr ""
+
+#: content/guides.ts
+msgid "Automate YouTube Shorts with Make: clip and post every new upload"
 msgstr ""
 
 #: content/guides.ts
@@ -1093,6 +1162,10 @@ msgid "Can I clip someone else's video from its heatmap?"
 msgstr ""
 
 #: content/guides.ts
+msgid "Can I do this without the app?"
+msgstr ""
+
+#: content/guides.ts
 msgid "Can I modify Reelsaw and run it for my team?"
 msgstr ""
 
@@ -1102,6 +1175,10 @@ msgstr ""
 
 #: content/guides.ts
 msgid "Can I use it with Make, Zapier or a script instead of n8n?"
+msgstr ""
+
+#: content/guides.ts
+msgid "Can I use n8n or Zapier instead?"
 msgstr ""
 
 #: content/use-cases.ts
@@ -1257,6 +1334,10 @@ msgstr ""
 msgid "Clip Kick streams into vertical TikToks, Shorts and Reels with AI: facecam stacked under the stream, word-level captions, no per-clip credits. Open source and self-hostable."
 msgstr ""
 
+#: content/guides.ts
+msgid "Clip Rendered"
+msgstr ""
+
 #: content/use-cases.ts
 msgid "Clip videos with Claude and other AI agents over MCP"
 msgstr ""
@@ -1395,8 +1476,16 @@ msgstr ""
 msgid "Create an API key in Reelsaw under Settings, API keys and MCP, and add it to n8n as a Header Auth credential (Authorization, Bearer followed by the key)."
 msgstr ""
 
+#: content/guides.ts
+msgid "Create an API key in Reelsaw under Settings, API keys and MCP."
+msgstr ""
+
 #: app/page.tsx
 msgid "Create an API key under Settings → API keys and MCP, or set MCP_OAUTH=true so claude.ai and Claude Desktop sign in through the browser."
+msgstr ""
+
+#: content/guides.ts
+msgid "Create Project"
 msgstr ""
 
 #: content/use-cases.ts
@@ -1449,6 +1538,10 @@ msgstr ""
 msgid "December"
 msgstr ""
 
+#: content/guides.ts
+msgid "Deliveries are signed with the Standard Webhooks scheme. The scenarios do not check the signature: the hook.make.com address is a long random secret, so treat it like a password and replace it if it leaks. A Data store keyed on the webhook-id header keeps a retried delivery from posting twice."
+msgstr ""
+
 #: app/pricing/page.tsx
 #: components/footer.tsx
 msgid "Deploying and hosting"
@@ -1484,6 +1577,14 @@ msgstr ""
 
 #: content/competitors.ts
 msgid "Do both use an NVIDIA GPU?"
+msgstr ""
+
+#: content/guides.ts
+msgid "Do I need a paid Reelsaw plan for the API?"
+msgstr ""
+
+#: content/guides.ts
+msgid "Do I need a paid Reelsaw plan?"
 msgstr ""
 
 #: content/use-cases.ts
@@ -1546,6 +1647,10 @@ msgstr ""
 msgid "Does it work self-hosted?"
 msgstr ""
 
+#: content/guides.ts
+msgid "Does it work with a self-hosted Reelsaw?"
+msgstr ""
+
 #: content/competitors.ts
 msgid "Does Klap have a free plan?"
 msgstr ""
@@ -1576,6 +1681,10 @@ msgstr ""
 
 #: content/competitors.ts
 msgid "Does Vizard's free plan have a watermark?"
+msgstr ""
+
+#: lib/og.tsx
+msgid "Downloaded and counted"
 msgstr ""
 
 #: components/replay-ranges.tsx
@@ -1829,6 +1938,10 @@ msgstr ""
 msgid "Fillers, repetitions and false starts are cut for English, each cut placed by forced alignment and reviewable, and long pauses can be shortened."
 msgstr ""
 
+#: content/guides.ts
+msgid "Find Project"
+msgstr ""
+
 #: components/feature-tabs.tsx
 msgid "Finds the moments"
 msgstr ""
@@ -1985,6 +2098,10 @@ msgstr ""
 msgid "Fullscreen"
 msgstr ""
 
+#: lib/og.tsx
+msgid "Fully local"
+msgstr ""
+
 #: app/page.tsx
 msgid "Fully local by default. Any vendor by choice."
 msgstr ""
@@ -2027,6 +2144,10 @@ msgstr ""
 
 #: content/guides.ts
 msgid "Gemini picks 3 to 15 moments per video"
+msgstr ""
+
+#: content/guides.ts
+msgid "Get Share Links"
 msgstr ""
 
 #: content/use-cases.ts
@@ -2172,6 +2293,10 @@ msgstr ""
 msgid "Hosted converters (Opus Clip, Vizard, 2short, quso)"
 msgstr ""
 
+#: app/pricing/opengraph-image.tsx
+msgid "Hosted plans are metered in minutes of source video, never per clip. Self-hosted has no plan, no meter and no watermark."
+msgstr ""
+
 #: content/guides.ts
 msgid "Hosted, metered tools"
 msgstr ""
@@ -2202,6 +2327,10 @@ msgstr ""
 
 #: content/guides.ts
 msgid "How it compares to clipping APIs"
+msgstr ""
+
+#: content/guides.ts
+msgid "How it compares to clipping apps on Make"
 msgstr ""
 
 #: content/guides.ts
@@ -2240,6 +2369,10 @@ msgstr ""
 
 #: content/guides.ts
 msgid "How the main tools handle watermarks"
+msgstr ""
+
+#: content/guides.ts
+msgid "How to get it"
 msgstr ""
 
 #: content/use-cases.ts
@@ -2295,6 +2428,14 @@ msgstr ""
 msgid "Install Reelsaw"
 msgstr ""
 
+#: content/guides.ts
+msgid "Instant triggers, not polling"
+msgstr ""
+
+#: content/guides.ts
+msgid "Instead of Buffer: Instagram for Business, Create a Reel Post takes the share link as its video URL, and HTTP, Get a file plus YouTube, Upload a Video posts a Short directly."
+msgstr ""
+
 #: content/use-cases.ts
 msgid "Instructions steer the picks: 'arguments and chases, not menu time or driving to the next scene'."
 msgstr ""
@@ -2329,6 +2470,10 @@ msgstr ""
 
 #: content/competitors.ts
 msgid "Is Reelsaw harder to set up than Vizard?"
+msgstr ""
+
+#: content/guides.ts
+msgid "Is Reelsaw in Zapier's app directory?"
 msgstr ""
 
 #: content/competitors.ts
@@ -2398,6 +2543,10 @@ msgstr ""
 
 #: content/guides.ts
 msgid "It needs a video input. For audio-only shows, render a static or waveform video first; the fit layout places it over a blurred background with captions and a hook."
+msgstr ""
+
+#: content/guides.ts
+msgid "It talks to Reelsaw only through the same MCP tools agents use, so it works with the hosted service (Free plan included) and with a Reelsaw you host yourself. The app is private on Zapier for now: this page says how to get it."
 msgstr ""
 
 #: content/guides.ts
@@ -2477,6 +2626,10 @@ msgstr ""
 
 #: content/use-cases.ts
 msgid "Kick streams to Shorts"
+msgstr ""
+
+#: content/guides.ts
+msgid "Kind"
 msgstr ""
 
 #: content/guides.ts
@@ -2588,6 +2741,10 @@ msgstr ""
 msgid "Link to a video"
 msgstr ""
 
+#: content/guides.ts
+msgid "Links that download a clip's video, thumbnail or captions without signing in, for a scheduler or a file field"
+msgstr ""
+
 #: content/use-cases.ts
 msgid "list_transcript_flags and review_transcript_flags accept or reject name fixes and filler cuts; add_transcript_correction fixes a word the captions got wrong."
 msgstr ""
@@ -2650,6 +2807,22 @@ msgstr ""
 
 #: content/competitors.ts
 msgid "Magic Clips: 5, 15 or 37 long videos a month by plan, up to 3 hours each"
+msgstr ""
+
+#: content/guides.ts
+msgid "Make is good at moving files between apps. It cannot pick the 30 seconds of a long video worth posting, reframe a landscape shot to 9:16 or time captions to the words. That is the step Reelsaw does, and it plugs into Make through two modules Make already has: MCP Client to start a project, and Custom webhook to hear when the clips are ready."
+msgstr ""
+
+#: content/guides.ts
+msgid "Make runs in the cloud, so a self-hosted Reelsaw must be reachable from the internet for the start scenario. The publish scenario only needs Reelsaw to reach Make, which it always can."
+msgstr ""
+
+#: content/guides.ts
+msgid "Make setup"
+msgstr ""
+
+#: content/guides.ts
+msgid "Make's own MCP Client, Custom webhook and HTTP modules"
 msgstr ""
 
 #: content/guides.ts
@@ -2775,6 +2948,7 @@ msgid "Most free AI clippers watermark clips until you pay. Self-hosted Reelsaw 
 msgstr ""
 
 #: app/page.tsx
+#: lib/og.tsx
 msgid "Most replayed"
 msgstr ""
 
@@ -2815,6 +2989,10 @@ msgid "n8n setup"
 msgstr ""
 
 #: content/guides.ts
+msgid "Name"
+msgstr ""
+
+#: content/guides.ts
 msgid "Names and jargon"
 msgstr ""
 
@@ -2840,6 +3018,7 @@ msgstr ""
 
 #: content/competitors.ts
 #: content/reelsaw.ts
+#: lib/og.tsx
 msgid "No"
 msgstr ""
 
@@ -2885,6 +3064,10 @@ msgstr ""
 
 #: content/guides.ts
 msgid "No limit beyond your disk"
+msgstr ""
+
+#: app/pricing/opengraph-image.tsx
+msgid "No meter, no watermark"
 msgstr ""
 
 #: content/use-cases.ts
@@ -2951,6 +3134,14 @@ msgstr ""
 msgid "No. The export zip has a TikTok post body, a YouTube Data API body and paste-ready text per clip, and share links a scheduler such as Buffer or Metricool can fetch."
 msgstr ""
 
+#: content/guides.ts
+msgid "No. The MCP server and webhooks are on every plan, the hosted Free plan included, and on every self-hosted install. Hosted plans are metered in minutes of source video, never per API call or per clip."
+msgstr ""
+
+#: content/guides.ts
+msgid "No. The MCP tools and webhooks the app uses are on every plan, the hosted Free plan included, and on every self-hosted install. Hosted plans are metered in minutes of source video, never per Zap run or per clip."
+msgstr ""
+
 #: content/use-cases.ts
 msgid "No. The tools return share links you can open in a browser. If you ask Claude to fetch the files in its own sandbox and the download answers 403, allow the Reelsaw host in Claude's domain allowlist for code execution."
 msgstr ""
@@ -3006,6 +3197,10 @@ msgstr ""
 
 #: content/competitors.ts
 msgid "Not stated on the pricing page"
+msgstr ""
+
+#: content/guides.ts
+msgid "Not yet. The app works and is on Zapier as a private integration; a public listing goes through Zapier's review. Until then, ask for an invite or register your own copy from the source."
 msgstr ""
 
 #: app/page.tsx
@@ -3086,6 +3281,14 @@ msgstr ""
 msgid "One command installs it on macOS, Linux or Windows. Fully local models cost nothing per minute; with cloud models you pay the vendor's metered price (roughly $0.02 to $0.04 per minute of video on Haiku-class models and Deepgram) and no Reelsaw margin. Multi-user installs get admin approval, per-user quotas and usage, and an optional watermark for accounts that are not admins. Everything in the hosted service except billing is in the open-source build."
 msgstr ""
 
+#: content/guides.ts
+msgid "One item per clip render, including re-renders and clips you add by hand"
+msgstr ""
+
+#: content/guides.ts
+msgid "One item per project when its clips are rendered: every clip as a line item with its share link, the zip, and the metadata you gave Create Project"
+msgstr ""
+
 #: components/pipeline-film.tsx
 msgid "One long video in.<0/><1>Clips out.</1>"
 msgstr ""
@@ -3139,11 +3342,16 @@ msgid "open source"
 msgstr ""
 
 #: content/reelsaw.ts
+#: lib/og.tsx
 msgid "Open source"
 msgstr ""
 
 #: app/page.tsx
 msgid "Open source · Hosted or self-hosted · MCP for agents"
+msgstr ""
+
+#: lib/og.tsx
+msgid "Open source, AGPL-3.0"
 msgstr ""
 
 #: content/competitors.ts
@@ -3254,6 +3462,10 @@ msgstr ""
 msgid "or ${year} a year (two months free)"
 msgstr ""
 
+#: content/guides.ts
+msgid "Or run your own copy: the source is in the repository (integrations/zapier), with tests that need no Zapier account, and the Zapier Platform CLI registers it as a private app on your account."
+msgstr ""
+
 #: components/footer.tsx
 msgid "osbytes — open source bytes"
 msgstr ""
@@ -3288,6 +3500,10 @@ msgstr ""
 
 #: components/pipeline-film.tsx
 msgid "Pairwise ranking"
+msgstr ""
+
+#: lib/og.tsx
+msgid "Partly"
 msgstr ""
 
 #: content/guides.ts
@@ -3508,6 +3724,7 @@ msgstr ""
 msgid "Prices in USD; tax is added at checkout where it applies. A plan's minutes count the length of the videos you add in the billing period, never per clip; on Free, your first video is free up to 60 minutes. A video longer than your minutes cover is not refused: Reelsaw clips the start it covers, and the rest when you upgrade or your minutes reset, picking up where it stopped. When minutes run out, the app says so and tells you when they reset. Storage counts sources, uploads and rendered clips, including deleted projects until you delete them forever. Plans change on Stripe's portal and are prorated. Limits: <0/>. Same prices as OpenShorts Cloud, so the choice is the pipeline and the licence."
 msgstr ""
 
+#: app/pricing/opengraph-image.tsx
 #: app/pricing/page.tsx
 #: components/footer.tsx
 #: components/header.tsx
@@ -3556,6 +3773,14 @@ msgstr ""
 msgid "Project"
 msgstr ""
 
+#: content/guides.ts
+msgid "Project Failed"
+msgstr ""
+
+#: content/guides.ts
+msgid "Project Finished"
+msgstr ""
+
 #: components/feature-tabs.tsx
 msgid "Project workspace: the source and its transcript on the left, rendered clips with score and layout on the right"
 msgstr ""
@@ -3566,6 +3791,14 @@ msgstr ""
 
 #: content/use-cases.ts
 msgid "Public YouTube videos with enough views to have a heatmap"
+msgstr ""
+
+#: content/guides.ts
+msgid "Publish scenario: add Webhooks, Custom webhook and copy its address. Add it in Reelsaw under Settings, Webhooks for project.done, then let Make learn the payload by finishing one project or pressing Resend on a past delivery."
+msgstr ""
+
+#: content/guides.ts
+msgid "Publish: a filter keeps only projects the start scenario created, so a project you start by hand is not posted. An Iterator walks the clips (or only the best few by score), JSON, Create JSON builds the Buffer post, and HTTP, Make a request queues it."
 msgstr ""
 
 #: content/guides.ts
@@ -3669,6 +3902,10 @@ msgid "Reelsaw {tag}: {releaseTitle}"
 msgstr ""
 
 #: content/guides.ts
+msgid "Reelsaw + Make"
+msgstr ""
+
+#: content/guides.ts
 msgid "Reelsaw + n8n"
 msgstr ""
 
@@ -3710,6 +3947,22 @@ msgstr ""
 
 #: content/use-cases.ts
 msgid "Reelsaw finds the webcam tile and stacks the clip: the slides or screen share on top, the speaker below at their tile's own shape. It picks the moments worth posting from what was said, spells product and guest names right, and burns in word-level captions."
+msgstr ""
+
+#: content/links.ts
+msgid "Reelsaw for Zapier"
+msgstr ""
+
+#: content/guides.ts
+msgid "Reelsaw for Zapier: AI video clips in your Zaps"
+msgstr ""
+
+#: content/guides.ts
+msgid "Reelsaw for Zapier: triggers, actions and how to run it"
+msgstr ""
+
+#: content/guides.ts
+msgid "Reelsaw for Zapier: turn long videos into clips inside your Zaps"
 msgstr ""
 
 #: content/use-cases.ts
@@ -3777,6 +4030,10 @@ msgid "Reelsaw layouts reference (webcam tiles, fit, crops)"
 msgstr ""
 
 #: content/guides.ts
+msgid "Reelsaw Make scenarios: every module, field and filter"
+msgstr ""
+
+#: content/guides.ts
 msgid "Reelsaw n8n workflows: setup, routing and troubleshooting"
 msgstr ""
 
@@ -3837,6 +4094,10 @@ msgstr ""
 msgid "Reelsaw transcribes the stream, chunks it at long pauses and ranks every standalone moment. Clips stream into the workspace as they render."
 msgstr ""
 
+#: content/guides.ts
+msgid "Reelsaw turns a long video into vertical clips with captions: it picks the moments, reframes them to 9:16 and renders them. The Zapier app puts that step in a Zap. Any trigger can start a project from a video link, and Reelsaw starts your Zaps when the clips are ready, each with its title, caption, hashtags, score and a link that downloads the file."
+msgstr ""
+
 #: app/alternatives/[slug]/opengraph-image.tsx
 #: app/alternatives/[slug]/page.tsx
 #: content/links.ts
@@ -3883,6 +4144,10 @@ msgstr ""
 msgid "Reelsaw vs Vizard AI: Vizard's free plan is 60 credits a month at 720p, Creator $29/mo. Reelsaw is self-hosted open source, no credits, no watermark."
 msgstr ""
 
+#: content/guides.ts
+msgid "Reelsaw webhooks: events, payload and signatures"
+msgstr ""
+
 #: app/alternatives/page.tsx
 msgid "Reelsaw, the open-source AI clipper, compared with Opus Clip, Klap, Vizard, Submagic, 2short.ai, quso.ai and OpenShorts: prices, free tiers and watermarks."
 msgstr ""
@@ -3893,6 +4158,10 @@ msgstr ""
 
 #: content/competitors.ts
 msgid "Reelsaw: yes, each of the language, transcription and alignment models is a provider:model string, so you can mix vendors or go fully local, and admins can change them at runtime. OpenShorts: an OpenAI-compatible server can replace Gemini for moment picking; the other Gemini-backed steps stay on Gemini."
+msgstr ""
+
+#: content/guides.ts
+msgid "Reelsaw's automation surface is an MCP server at /api/mcp, the same tools Claude and Cursor use. Make's MCP Client connects to it with the address and an API key, loads Reelsaw's tools and lets you pick create_project from a list. If you would rather not use the MCP Client (it is in open beta at Make), an HTTP, Make a request module does the same call: the endpoint is stateless and answers plain JSON to one POST with a tools/call body."
 msgstr ""
 
 #: content/guides.ts
@@ -4038,6 +4307,10 @@ msgstr ""
 msgid "Scripts, n8n, Make and clients that cannot sign in: create an API key under Settings, API keys and MCP, and send it as a Bearer token. A tool call is one HTTP POST."
 msgstr ""
 
+#: content/guides.ts
+msgid "Search"
+msgstr ""
+
 #: components/header.tsx
 msgid "Sections"
 msgstr ""
@@ -4061,6 +4334,7 @@ msgstr ""
 
 #: app/page.tsx
 #: components/header.tsx
+#: lib/og.tsx
 msgid "Self-host"
 msgstr ""
 
@@ -4078,6 +4352,10 @@ msgstr ""
 
 #: app/layout.tsx
 msgid "self-hosted"
+msgstr ""
+
+#: app/pricing/opengraph-image.tsx
+msgid "Self-hosted"
 msgstr ""
 
 #: content/use-cases.ts
@@ -4162,6 +4440,10 @@ msgid "Show a pick"
 msgstr ""
 
 #: content/guides.ts
+msgid "Signal: when the clips are rendered, Reelsaw sends a signed project.done webhook to the second scenario's Custom webhook with every clip's title, caption, hashtags, score and a share link that downloads without a credential. Deliveries are retried for about a day if Make does not answer."
+msgstr ""
+
+#: content/guides.ts
 msgid "Signal: when the clips are rendered, Reelsaw sends a signed project.done webhook to the second workflow with every clip's title, caption, hashtags, score and a share link that downloads without a credential. Deliveries are retried for about a day if n8n is down."
 msgstr ""
 
@@ -4218,7 +4500,7 @@ msgstr ""
 msgid "Speaker view: when the recording cuts to a full-frame camera, the crop follows the face, and switches layout at the cut."
 msgstr ""
 
-#: components/feature-tabs.tsx
+#: components/reframe-media.tsx
 msgid "speaking"
 msgstr ""
 
@@ -4250,12 +4532,21 @@ msgstr ""
 msgid "Start free"
 msgstr ""
 
+#: app/pricing/opengraph-image.tsx
 #: app/pricing/page.tsx
 msgid "Start free hosted, or self-host for $0"
 msgstr ""
 
+#: content/guides.ts
+msgid "Start scenario: add RSS, Watch RSS feed items with https://www.youtube.com/feeds/videos.xml?channel_id= and your channel id, starting from now so the back catalogue is not clipped. Add MCP Client, Call a tool with a new MCP server at https://app.reelsaw.com/api/mcp (or your own host) and the key, pick create_project and map the item's URL to sourceUrl."
+msgstr ""
+
 #: app/pricing/page.tsx
 msgid "Start with {label}"
+msgstr ""
+
+#: content/guides.ts
+msgid "Start: RSS, Watch RSS feed items on your channel's YouTube feed fires for each new upload. MCP Client, Call a tool runs create_project with the video's link, a clip cap, an optional focus such as 'Find clips about pricing', and metadata that tags the project as this scenario's. Then it ends."
 msgstr ""
 
 #: content/competitors.ts
@@ -4369,6 +4660,10 @@ msgstr ""
 msgid "The 2am outage"
 msgstr ""
 
+#: content/guides.ts
+msgid "The app is registered on Zapier as a private integration while it is tested. Ask for an invite in a GitHub issue and it is added to your Zapier account."
+msgstr ""
+
 #: content/use-cases.ts
 msgid "The campaign's source list: clip only what the campaign covers. The footage belongs to the creator, and the campaign is your permission."
 msgstr ""
@@ -4449,6 +4744,10 @@ msgstr ""
 msgid "The rest is the same pipeline as a whole video: a hook and title per clip, face-tracked or stacked framing, word-level captions, and an editor to trim on the word or widen a clip into the padding."
 msgstr ""
 
+#: content/guides.ts
+msgid "The result is two scenarios. One watches your channel and sends each new upload to Reelsaw; the other wakes when Reelsaw has rendered the clips and queues each one in Buffer with its caption and hashtags. There is no custom app to install and no polling in between. It works against the hosted service, Free plan included, or a Reelsaw you host yourself."
+msgstr ""
+
 #: content/legal.ts
 msgid "The Service is provided as it is. To the extent the law allows, {legal_entity} is not liable for indirect or consequential loss, and our total liability for anything arising from the Service is limited to what you paid us in the twelve months before the claim. Nothing here limits liability that cannot be limited by law."
 msgstr ""
@@ -4459,6 +4758,10 @@ msgstr ""
 
 #: content/competitors.ts
 msgid "The source video must stay on your hardware (clients, pre-release content, internal recordings)."
+msgstr ""
+
+#: content/guides.ts
+msgid "The stage that failed and the sentence the app shows"
 msgstr ""
 
 #: content/guides.ts
@@ -4495,6 +4798,10 @@ msgstr ""
 
 #: content/pricing.ts
 msgid "Then 20 minutes of source video a month"
+msgstr ""
+
+#: content/guides.ts
+msgid "Then connect it with two fields: your Reelsaw address (app.reelsaw.com, or your own host) and an API key from Settings, API keys and MCP. The key is sent only to that address."
 msgstr ""
 
 #: content/legal.ts
@@ -4536,6 +4843,10 @@ msgstr ""
 
 #: components/hero-reel.tsx
 msgid "timed to every word"
+msgstr ""
+
+#: content/guides.ts
+msgid "To act once per clip instead, start Zap 2 from Clip Rendered and add Get Share Links for the file."
 msgstr ""
 
 #: components/theme.tsx
@@ -4590,6 +4901,10 @@ msgstr ""
 msgid "Transcription and the selection of moments run on model providers we choose for the Service (currently Deepgram and Anthropic, through Vercel's AI Gateway). They receive the audio and the transcript of a video while it is processed and, under their API terms, do not train on it. Stripe handles payment. Files are stored on an S3-compatible object store in [region]. Email is sent through Resend. Each of them acts under a data processing agreement."
 msgstr ""
 
+#: content/guides.ts
+msgid "Trigger"
+msgstr ""
+
 #: content/use-cases.ts
 msgid "Trim, change the layout, edit the hook and caption style, then download each clip or a zip with a paste-ready caption per clip."
 msgstr ""
@@ -4631,6 +4946,10 @@ msgstr ""
 msgid "Turn webinar and Zoom, Teams or Meet recordings into vertical clips with AI: slides on top, the speaker's webcam tile below, names spelled right in the captions."
 msgstr ""
 
+#: content/guides.ts
+msgid "Turning a Zap on subscribes it: the app calls Reelsaw's create_webhook with Zapier's hook address and one event, and turning it off removes it. The subscription shows in Reelsaw under Settings, Webhooks as 'Zapier: …', with a delivery log you can resend from, and deliveries are retried for about a day if Zapier does not answer."
+msgstr ""
+
 #: content/use-cases.ts
 msgid "Twitch to TikTok"
 msgstr ""
@@ -4645,6 +4964,10 @@ msgstr ""
 
 #: content/demo.ts
 msgid "Two hosts, one wide shot"
+msgstr ""
+
+#: content/guides.ts
+msgid "Two Make scenarios that turn every new YouTube upload into captioned vertical clips and queue them in Buffer. Make's own MCP Client and Custom webhook modules, no custom app, hosted or self-hosted Reelsaw."
 msgstr ""
 
 #: content/guides.ts
@@ -4897,12 +5220,20 @@ msgstr ""
 msgid "What is downloaded and counted"
 msgstr ""
 
+#: content/guides.ts
+msgid "What is in the app"
+msgstr ""
+
 #: content/use-cases.ts
 msgid "What is YouTube's Most replayed heatmap?"
 msgstr ""
 
 #: content/use-cases.ts
 msgid "What it costs"
+msgstr ""
+
+#: content/guides.ts
+msgid "What it does"
 msgstr ""
 
 #: content/use-cases.ts
@@ -4951,6 +5282,10 @@ msgstr ""
 
 #: app/privacy/page.tsx
 msgid "What the hosted service keeps about you, why, for how long, and who else touches it. Nothing here applies to a Reelsaw you run yourself."
+msgstr ""
+
+#: content/guides.ts
+msgid "What the scenarios do"
 msgstr ""
 
 #: content/guides.ts
@@ -5037,6 +5372,10 @@ msgstr ""
 msgid "Whichever refine job finishes last enqueues the next stage."
 msgstr ""
 
+#: content/guides.ts
+msgid "While you set a Zap up, the sample comes from one of your own recent projects. Samples leave the caption, hashtags and share links empty, so loading a sample never creates a public link to a video; real deliveries fill them in."
+msgstr ""
+
 #: content/legal.ts
 msgid "Who processes it for us"
 msgstr ""
@@ -5050,11 +5389,19 @@ msgid "Why Buffer and not Metricool?"
 msgstr ""
 
 #: content/guides.ts
+msgid "Why does the publish scenario get projects I made in the app?"
+msgstr ""
+
+#: content/guides.ts
 msgid "Why every free clip generator adds a watermark"
 msgstr ""
 
 #: content/use-cases.ts
 msgid "Why it is built for agents"
+msgstr ""
+
+#: content/guides.ts
+msgid "Why it needs no custom Make app"
 msgstr ""
 
 #: content/guides.ts
@@ -5126,6 +5473,7 @@ msgid "Yearly prices were not listed. The page says 'goodbye to watermarks' as a
 msgstr ""
 
 #: content/competitors.ts
+#: lib/og.tsx
 msgid "Yes"
 msgstr ""
 
@@ -5163,6 +5511,10 @@ msgstr ""
 
 #: content/guides.ts
 msgid "Yes, forced-alignment verified, each cut reviewable"
+msgstr ""
+
+#: content/guides.ts
+msgid "Yes, if Zapier can reach it: put your instance's address in the connection. Triggers only need Reelsaw to reach Zapier, which it always can; actions need Zapier to reach your instance."
 msgstr ""
 
 #: content/competitors.ts
@@ -5261,6 +5613,10 @@ msgstr ""
 msgid "Yes. A webcam tile in your OBS scene is found automatically and the clip is stacked: gameplay on top, your camera below. You can force any section to another layout, or set a crop by hand."
 msgstr ""
 
+#: content/guides.ts
+msgid "Yes. Any tool that sends HTTP can call Reelsaw's MCP endpoint (one POST with a tools/call body and your API key as a Bearer token), and any catch hook can be added under Settings, Webhooks. The app saves you writing those calls and subscribing by hand. Make and n8n have ready-made versions of the same pipeline."
+msgstr ""
+
 #: content/competitors.ts
 msgid "Yes. Both can be driven from Claude Code, Claude Desktop, Cursor or a script. OpenShorts also has a REST API with webhooks and a pip-installable CLI; Reelsaw's CLI is an operator tool inside the container, and its MCP server can use OAuth so claude.ai connectors sign in through the browser."
 msgstr ""
@@ -5290,7 +5646,11 @@ msgid "Yes. The heatmap comes from yt-dlp on your own machine, and self-hosted R
 msgstr ""
 
 #: content/guides.ts
-msgid "Yes. The workflows are plain HTTP: POST a JSON-RPC tools/call to /api/mcp with your API key as a Bearer token. The same calls work from any tool that can send an HTTP request, and agents can use the MCP server directly. For instant triggers, Zapier and Make can subscribe a catch hook with the create_webhook tool (delete_webhook unsubscribes); deliveries are signed with the Standard Webhooks scheme. The repository has a Make version of this pipeline (docs/make) built from Make's MCP Client and Custom webhook modules, and a Zapier app."
+msgid "Yes. The same pipeline exists as two n8n workflows, and Reelsaw has a Zapier app with instant triggers. All three call the same MCP tools and receive the same webhooks."
+msgstr ""
+
+#: content/guides.ts
+msgid "Yes. The workflows are plain HTTP: POST a JSON-RPC tools/call to /api/mcp with your API key as a Bearer token. The same calls work from any tool that can send an HTTP request, and agents can use the MCP server directly. For instant triggers, Zapier and Make can subscribe a catch hook with the create_webhook tool (delete_webhook unsubscribes); deliveries are signed with the Standard Webhooks scheme. The same pipeline is ready-made for Make (two scenarios on Make's MCP Client and Custom webhook modules), and Reelsaw has a Zapier app with instant triggers; each has its own guide."
 msgstr ""
 
 #: content/guides.ts
@@ -5543,6 +5903,18 @@ msgstr ""
 
 #: content/use-cases.ts
 msgid "yt-dlp supported sites"
+msgstr ""
+
+#: content/guides.ts
+msgid "Zap 1: a new-video trigger for your YouTube channel (or RSS by Zapier on its feed), then Reelsaw, Create Project with the video's link, a clip cap and metadata such as workflow: zapier-shorts."
+msgstr ""
+
+#: content/guides.ts
+msgid "Zap 2: Reelsaw, Project Finished, a filter on that metadata so projects you start by hand are left alone, Looping by Zapier over the clips, then your scheduler's Zapier app with the clip's share link as the video URL and its caption and hashtags as the text."
+msgstr ""
+
+#: content/guides.ts
+msgid "Zapier Platform CLI"
 msgstr ""
 
 #: content/competitors.ts

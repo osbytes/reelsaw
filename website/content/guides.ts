@@ -6,6 +6,7 @@ import type { Guide } from "./types";
 export const GUIDES: Guide[] = [
   {
     slug: "free-ai-clip-generator-no-watermark",
+    visual: { kind: "clips" },
     metaTitle: t(msg`Free AI clip generator with no watermark (self-hosted)`),
     metaDescription: t(
       msg`Most free AI clippers watermark clips until you pay. Self-hosted Reelsaw is open source, so clips are free and never watermarked. How the tools compare.`,
@@ -124,6 +125,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: "open-source-video-clipper",
+    visual: { kind: "terminal", lines: ["$ git clone https://github.com/osbytes/reelsaw", "$ docker compose up -d --build", "→ http://localhost:3000"] },
     metaTitle: t(msg`Open-source AI video clippers: what the licence gets you`),
     metaDescription: t(
       msg`Open-source AI video clippers compared (Reelsaw, AGPL-3.0; OpenShorts, MIT): the licence, the local-only path, the agent surface and the pipeline.`,
@@ -255,6 +257,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: "youtube-to-shorts-converter",
+    visual: { kind: "reframe", file: "podcast-6" },
     metaTitle: t(msg`YouTube to Shorts converter you run on your own machine`),
     metaDescription: t(
       msg`Paste a YouTube link, get vertical Shorts with word-highlight captions and a hook, rendered on your own hardware. Open source, no credits, no watermark.`,
@@ -344,6 +347,7 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: "podcast-to-shorts",
+    visual: { kind: "reframe", file: "podcast-11" },
     metaTitle: t(msg`Podcast to shorts: speaker reframing, filler cuts, no meter`),
     metaDescription: t(
       msg`Turn long podcast episodes into vertical clips that follow the active speaker, with filler cuts you can review and no per-minute price. Open source.`,
@@ -451,6 +455,11 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: "automate-youtube-shorts-n8n",
+    visual: {
+      kind: "terminal",
+      lines: ["POST /api/mcp tools/call create_project", "→ project.done, a signed webhook", "→ each clip queued in Buffer"],
+      partners: [{ name: "n8n", logo: "n8n.png" }],
+    },
     metaTitle: t(msg`Automate YouTube Shorts with n8n: clip and post every new upload`),
     metaDescription: t(
       msg`Free n8n workflows that turn every new YouTube upload into vertical clips with captions and queue them in Buffer. Signed webhooks, no polling, self-hosted or hosted Reelsaw.`,
@@ -561,7 +570,7 @@ export const GUIDES: Guide[] = [
       {
         q: t(msg`Can I use it with Make, Zapier or a script instead of n8n?`),
         a: t(
-          msg`Yes. The workflows are plain HTTP: POST a JSON-RPC tools/call to /api/mcp with your API key as a Bearer token. The same calls work from any tool that can send an HTTP request, and agents can use the MCP server directly. For instant triggers, Zapier and Make can subscribe a catch hook with the create_webhook tool (delete_webhook unsubscribes); deliveries are signed with the Standard Webhooks scheme. The repository has a Make version of this pipeline (docs/make) built from Make's MCP Client and Custom webhook modules, and a Zapier app.`,
+          msg`Yes. The workflows are plain HTTP: POST a JSON-RPC tools/call to /api/mcp with your API key as a Bearer token. The same calls work from any tool that can send an HTTP request, and agents can use the MCP server directly. For instant triggers, Zapier and Make can subscribe a catch hook with the create_webhook tool (delete_webhook unsubscribes); deliveries are signed with the Standard Webhooks scheme. The same pipeline is ready-made for Make (two scenarios on Make's MCP Client and Custom webhook modules), and Reelsaw has a Zapier app with instant triggers; each has its own guide.`,
         ),
       },
     ],
@@ -574,6 +583,241 @@ export const GUIDES: Guide[] = [
       { href: "https://developers.buffer.com/examples/create-video-post.html", label: t(msg`Buffer API: create a video post`) },
       { href: "https://www.standardwebhooks.com", label: t(msg`Standard Webhooks specification`) },
       { href: "https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.webhook/", label: t(msg`n8n docs: Webhook node`) },
+    ],
+  },
+  {
+    slug: "automate-youtube-shorts-make",
+    visual: {
+      kind: "terminal",
+      lines: ["MCP Client: Call a tool create_project", "→ project.done to a Custom webhook", "→ each clip queued in Buffer"],
+      partners: [{ name: "Make", logo: "make.svg" }],
+    },
+    metaTitle: t(msg`Automate YouTube Shorts with Make: clip and post every new upload`),
+    metaDescription: t(
+      msg`Two Make scenarios that turn every new YouTube upload into captioned vertical clips and queue them in Buffer. Make's own MCP Client and Custom webhook modules, no custom app, hosted or self-hosted Reelsaw.`,
+    ),
+    h1: t(msg`Automate YouTube Shorts with Make: clip and post every new upload`),
+    intro: [
+      t(
+        msg`Make is good at moving files between apps. It cannot pick the 30 seconds of a long video worth posting, reframe a landscape shot to 9:16 or time captions to the words. That is the step Reelsaw does, and it plugs into Make through two modules Make already has: MCP Client to start a project, and Custom webhook to hear when the clips are ready.`,
+      ),
+      t(
+        msg`The result is two scenarios. One watches your channel and sends each new upload to Reelsaw; the other wakes when Reelsaw has rendered the clips and queues each one in Buffer with its caption and hashtags. There is no custom app to install and no polling in between. It works against the hosted service, Free plan included, or a Reelsaw you host yourself.`,
+      ),
+    ],
+    sections: [
+      {
+        heading: t(msg`What the scenarios do`),
+        bullets: [
+          t(
+            msg`Start: RSS, Watch RSS feed items on your channel's YouTube feed fires for each new upload. MCP Client, Call a tool runs create_project with the video's link, a clip cap, an optional focus such as 'Find clips about pricing', and metadata that tags the project as this scenario's. Then it ends.`,
+          ),
+          t(
+            msg`Signal: when the clips are rendered, Reelsaw sends a signed project.done webhook to the second scenario's Custom webhook with every clip's title, caption, hashtags, score and a share link that downloads without a credential. Deliveries are retried for about a day if Make does not answer.`,
+          ),
+          t(
+            msg`Publish: a filter keeps only projects the start scenario created, so a project you start by hand is not posted. An Iterator walks the clips (or only the best few by score), JSON, Create JSON builds the Buffer post, and HTTP, Make a request queues it.`,
+          ),
+          t(
+            msg`Instead of Buffer: Instagram for Business, Create a Reel Post takes the share link as its video URL, and HTTP, Get a file plus YouTube, Upload a Video posts a Short directly.`,
+          ),
+        ],
+      },
+      {
+        heading: t(msg`Why it needs no custom Make app`),
+        paragraphs: [
+          t(
+            msg`Reelsaw's automation surface is an MCP server at /api/mcp, the same tools Claude and Cursor use. Make's MCP Client connects to it with the address and an API key, loads Reelsaw's tools and lets you pick create_project from a list. If you would rather not use the MCP Client (it is in open beta at Make), an HTTP, Make a request module does the same call: the endpoint is stateless and answers plain JSON to one POST with a tools/call body.`,
+          ),
+          t(
+            msg`Make runs in the cloud, so a self-hosted Reelsaw must be reachable from the internet for the start scenario. The publish scenario only needs Reelsaw to reach Make, which it always can.`,
+          ),
+        ],
+      },
+      {
+        heading: t(msg`Set it up`),
+        bullets: [
+          t(msg`Create an API key in Reelsaw under Settings, API keys and MCP.`),
+          t(
+            msg`Start scenario: add RSS, Watch RSS feed items with https://www.youtube.com/feeds/videos.xml?channel_id= and your channel id, starting from now so the back catalogue is not clipped. Add MCP Client, Call a tool with a new MCP server at https://app.reelsaw.com/api/mcp (or your own host) and the key, pick create_project and map the item's URL to sourceUrl.`,
+          ),
+          t(
+            msg`Publish scenario: add Webhooks, Custom webhook and copy its address. Add it in Reelsaw under Settings, Webhooks for project.done, then let Make learn the payload by finishing one project or pressing Resend on a past delivery.`,
+          ),
+          t(
+            msg`Add Webhooks, Webhook response (200) right after the trigger, a filter on type and metadata, an Iterator over the clips, and the Buffer post. The setup guide on GitHub has every field, the Buffer GraphQL body and the expressions.`,
+          ),
+        ],
+      },
+      {
+        heading: t(msg`How it compares to clipping apps on Make`),
+        table: {
+          columns: ["", t(msg`Reelsaw + Make`), t(msg`Hosted clipping APIs`)],
+          rows: [
+            [t(msg`Price`), t(msg`$0 self-hosted; hosted Free, then $12 to $59 a month`), t(msg`API access on higher plans, metered per minute or credit`)],
+            [
+              t(msg`Make setup`),
+              t(msg`Make's own MCP Client, Custom webhook and HTTP modules`),
+              t(msg`A vendor app if one exists, else HTTP against its REST API`),
+            ],
+            [t(msg`Clips-ready trigger`), t(msg`Signed webhooks on every plan, Free included`), t(msg`Polling, or webhooks on some plans`)],
+            [t(msg`Where the video goes`), t(msg`Your machine (self-hosted) or Reelsaw's hosted service`), t(msg`The vendor's servers`)],
+            [t(msg`Models`), t(msg`Any provider, or fully local with Ollama and Whisper`), t(msg`The vendor's choice`)],
+          ],
+        },
+      },
+    ],
+    faqs: [
+      {
+        q: t(msg`Do I need a paid Reelsaw plan for the API?`),
+        a: t(
+          msg`No. The MCP server and webhooks are on every plan, the hosted Free plan included, and on every self-hosted install. Hosted plans are metered in minutes of source video, never per API call or per clip.`,
+        ),
+      },
+      {
+        q: t(msg`Why does the publish scenario get projects I made in the app?`),
+        a: t(
+          msg`A webhook receives every project on the account. The start scenario tags its projects with metadata (workflow make-shorts) and the filter after the trigger keeps only those, so a project you start by hand is never posted.`,
+        ),
+      },
+      {
+        q: t(msg`Are the webhooks verified?`),
+        a: t(
+          msg`Deliveries are signed with the Standard Webhooks scheme. The scenarios do not check the signature: the hook.make.com address is a long random secret, so treat it like a password and replace it if it leaks. A Data store keyed on the webhook-id header keeps a retried delivery from posting twice.`,
+        ),
+      },
+      {
+        q: t(msg`Can I use n8n or Zapier instead?`),
+        a: t(
+          msg`Yes. The same pipeline exists as two n8n workflows, and Reelsaw has a Zapier app with instant triggers. All three call the same MCP tools and receive the same webhooks.`,
+        ),
+      },
+    ],
+    sources: [
+      { href: "https://github.com/osbytes/reelsaw/blob/main/docs/make/README.md", label: t(msg`Reelsaw Make scenarios: every module, field and filter`) },
+      { href: "https://github.com/osbytes/reelsaw/blob/main/docs/specs/webhooks.md", label: t(msg`Reelsaw webhooks: events, payload and signatures`) },
+      { href: "https://github.com/osbytes/reelsaw#mcp-drive-reelsaw-from-an-agent", label: t(msg`Reelsaw README: MCP server and tools`) },
+      { href: "https://developers.buffer.com/examples/create-video-post.html", label: t(msg`Buffer API: create a video post`) },
+      { href: "https://www.standardwebhooks.com", label: t(msg`Standard Webhooks specification`) },
+    ],
+  },
+  {
+    slug: "zapier-ai-video-clips",
+    visual: {
+      kind: "terminal",
+      lines: ["Create Project", "→ Project Finished, an instant trigger", "→ each clip to your scheduler"],
+      partners: [{ name: "Zapier", logo: "zapier.png" }],
+    },
+    metaTitle: t(msg`Reelsaw for Zapier: AI video clips in your Zaps`),
+    metaDescription: t(
+      msg`A Zapier app for Reelsaw: create a clipping project from any trigger, and start Zaps the moment clips are rendered, with captions, hashtags and share links. Instant triggers, hosted or self-hosted.`,
+    ),
+    h1: t(msg`Reelsaw for Zapier: turn long videos into clips inside your Zaps`),
+    intro: [
+      t(
+        msg`Reelsaw turns a long video into vertical clips with captions: it picks the moments, reframes them to 9:16 and renders them. The Zapier app puts that step in a Zap. Any trigger can start a project from a video link, and Reelsaw starts your Zaps when the clips are ready, each with its title, caption, hashtags, score and a link that downloads the file.`,
+      ),
+      t(
+        msg`It talks to Reelsaw only through the same MCP tools agents use, so it works with the hosted service (Free plan included) and with a Reelsaw you host yourself. The app is private on Zapier for now: this page says how to get it.`,
+      ),
+    ],
+    sections: [
+      {
+        heading: t(msg`What is in the app`),
+        table: {
+          columns: [t(msg`Kind`), t(msg`Name`), t(msg`What it does`)],
+          rows: [
+            [
+              t(msg`Trigger`),
+              t(msg`Project Finished`),
+              t(
+                msg`One item per project when its clips are rendered: every clip as a line item with its share link, the zip, and the metadata you gave Create Project`,
+              ),
+            ],
+            [t(msg`Trigger`), t(msg`Clip Rendered`), t(msg`One item per clip render, including re-renders and clips you add by hand`)],
+            [t(msg`Trigger`), t(msg`Project Failed`), t(msg`The stage that failed and the sentence the app shows`)],
+            [t(msg`Action`), t(msg`Create Project`), t(msg`A video URL, plus an optional title, metadata, most clips and a focus`)],
+            [
+              t(msg`Action`),
+              t(msg`Get Share Links`),
+              t(msg`Links that download a clip's video, thumbnail or captions without signing in, for a scheduler or a file field`),
+            ],
+            [t(msg`Search`), t(msg`Find Project`), t(msg`A project by id; nothing found is an empty result, so the Zap can carry on`)],
+          ],
+        },
+      },
+      {
+        heading: t(msg`Instant triggers, not polling`),
+        paragraphs: [
+          t(
+            msg`Turning a Zap on subscribes it: the app calls Reelsaw's create_webhook with Zapier's hook address and one event, and turning it off removes it. The subscription shows in Reelsaw under Settings, Webhooks as 'Zapier: …', with a delivery log you can resend from, and deliveries are retried for about a day if Zapier does not answer.`,
+          ),
+          t(
+            msg`While you set a Zap up, the sample comes from one of your own recent projects. Samples leave the caption, hashtags and share links empty, so loading a sample never creates a public link to a video; real deliveries fill them in.`,
+          ),
+        ],
+      },
+      {
+        heading: t(msg`A Zap that clips and posts every new upload`),
+        bullets: [
+          t(
+            msg`Zap 1: a new-video trigger for your YouTube channel (or RSS by Zapier on its feed), then Reelsaw, Create Project with the video's link, a clip cap and metadata such as workflow: zapier-shorts.`,
+          ),
+          t(
+            msg`Zap 2: Reelsaw, Project Finished, a filter on that metadata so projects you start by hand are left alone, Looping by Zapier over the clips, then your scheduler's Zapier app with the clip's share link as the video URL and its caption and hashtags as the text.`,
+          ),
+          t(msg`To act once per clip instead, start Zap 2 from Clip Rendered and add Get Share Links for the file.`),
+        ],
+      },
+      {
+        heading: t(msg`How to get it`),
+        bullets: [
+          t(
+            msg`The app is registered on Zapier as a private integration while it is tested. Ask for an invite in a GitHub issue and it is added to your Zapier account.`,
+          ),
+          t(
+            msg`Or run your own copy: the source is in the repository (integrations/zapier), with tests that need no Zapier account, and the Zapier Platform CLI registers it as a private app on your account.`,
+          ),
+          t(
+            msg`Then connect it with two fields: your Reelsaw address (app.reelsaw.com, or your own host) and an API key from Settings, API keys and MCP. The key is sent only to that address.`,
+          ),
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: t(msg`Is Reelsaw in Zapier's app directory?`),
+        a: t(
+          msg`Not yet. The app works and is on Zapier as a private integration; a public listing goes through Zapier's review. Until then, ask for an invite or register your own copy from the source.`,
+        ),
+      },
+      {
+        q: t(msg`Do I need a paid Reelsaw plan?`),
+        a: t(
+          msg`No. The MCP tools and webhooks the app uses are on every plan, the hosted Free plan included, and on every self-hosted install. Hosted plans are metered in minutes of source video, never per Zap run or per clip.`,
+        ),
+      },
+      {
+        q: t(msg`Does it work with a self-hosted Reelsaw?`),
+        a: t(
+          msg`Yes, if Zapier can reach it: put your instance's address in the connection. Triggers only need Reelsaw to reach Zapier, which it always can; actions need Zapier to reach your instance.`,
+        ),
+      },
+      {
+        q: t(msg`Can I do this without the app?`),
+        a: t(
+          msg`Yes. Any tool that sends HTTP can call Reelsaw's MCP endpoint (one POST with a tools/call body and your API key as a Bearer token), and any catch hook can be added under Settings, Webhooks. The app saves you writing those calls and subscribing by hand. Make and n8n have ready-made versions of the same pipeline.`,
+        ),
+      },
+    ],
+    sources: [
+      {
+        href: "https://github.com/osbytes/reelsaw/blob/main/integrations/zapier/README.md",
+        label: t(msg`Reelsaw for Zapier: triggers, actions and how to run it`),
+      },
+      { href: "https://github.com/osbytes/reelsaw/blob/main/docs/specs/webhooks.md", label: t(msg`Reelsaw webhooks: events, payload and signatures`) },
+      { href: "https://github.com/osbytes/reelsaw#mcp-drive-reelsaw-from-an-agent", label: t(msg`Reelsaw README: MCP server and tools`) },
+      { href: "https://docs.zapier.com/platform/build-cli/overview", label: t(msg`Zapier Platform CLI`) },
     ],
   },
 ];

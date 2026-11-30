@@ -14,6 +14,7 @@ import transcriptFixes from "@/public/transcript-fixes.png";
 import workspace from "@/public/workspace.png";
 import { CAPTIONS_FILE, REFRAMES, clipPoster, clipVideo } from "@/content/demo";
 import { LoopVideo, MotionToggle, useInView, useReducedMotion } from "./loop-video";
+import { ReframeClip, ReframeSource } from "./reframe-media";
 
 const HASH = "see-";
 const ADVANCE_MS = 9000;
@@ -24,66 +25,19 @@ function Shot({ src, alt }: { src: StaticImageData; alt: string }) {
   return <Image src={src} alt={alt} sizes="(max-width: 1024px) 100vw, 800px" className="h-full w-full object-contain object-top" />;
 }
 
-/** Where the crop centres at `t` seconds into the excerpt (the last point at or before t). */
-function trackAt(track: [number, number][], t: number): number {
-  let x = track[0]![1];
-  for (const [at, v] of track) if (at <= t) x = v;
-  return x;
-}
-
 function Reframe({ on }: { on: boolean }) {
   const [k, setK] = useState(0);
-  const [t, setT] = useState(0);
-  // quarter seconds are enough for a marker that jumps at a speaker change, and React skips equal values
-  const onTime = useCallback((v: number) => setT(Math.floor(v * 4) / 4), []);
   const r = REFRAMES[k]!;
-  const x = r.track ? trackAt(r.track, t) : null;
   return (
     <div className="flex h-full w-full items-center justify-center gap-3 p-3 sm:gap-6 sm:p-6">
       <div className="flex min-w-0 flex-[1.7] flex-col gap-2">
-        <div className="relative aspect-video overflow-hidden rounded-[10px] border border-line bg-film">
-          <LoopVideo
-            key={r.file}
-            src={clipVideo(`${r.file}-before`)}
-            poster={clipPoster(`${r.file}-before`)}
-            play={on}
-            onTime={r.track ? onTime : undefined}
-            className="block h-full w-full object-cover"
-          />
-          <span className="absolute top-2 left-2 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-semibold text-white">{tr(msg`16:9 source`)}</span>
-          {/* What the detector found, where it found it: the regions a stack puts on top and underneath */}
-          {r.regions?.map((g) => (
-            <span
-              key={g.label}
-              className="absolute rounded-[4px] border-2 border-acc bg-acc/10"
-              style={{
-                left: `${g.box[0] * 100}%`,
-                top: `${g.box[1] * 100}%`,
-                width: `${(g.box[2] - g.box[0]) * 100}%`,
-                height: `${(g.box[3] - g.box[1]) * 100}%`,
-              }}
-            >
-              <span className="absolute bottom-1 left-1 rounded bg-acc px-1.5 py-0.5 text-[10px] font-semibold whitespace-nowrap text-acc-ink">{g.label}</span>
-            </span>
-          ))}
-          {x !== null && (
-            <span
-              className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-acc px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-acc-ink shadow-pop transition-[left] duration-500"
-              style={{ left: `${x * 100}%`, top: `${(r.y ?? 0.35) * 100}%` }}
-            >
-              {r.marker ?? tr(msg`speaking`)}
-            </span>
-          )}
-        </div>
+        <ReframeSource key={r.file} r={r} play={on} />
         <div className="flex flex-wrap gap-1.5" role="group" aria-label={tr(msg`Example`)}>
           {REFRAMES.map((e, j) => (
             <button
               key={e.file}
               type="button"
-              onClick={() => {
-                setK(j);
-                setT(0);
-              }}
+              onClick={() => setK(j)}
               aria-pressed={j === k}
               className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${j === k ? "border-acc bg-acc-soft text-acc-text" : "border-line text-ink2 hover:bg-sunk"}`}
             >
@@ -96,10 +50,7 @@ function Reframe({ on }: { on: boolean }) {
         </p>
       </div>
       <ArrowRight className="h-5 w-5 shrink-0 text-acc-text" aria-hidden />
-      <div className="relative aspect-[9/16] h-full max-h-full overflow-hidden rounded-[12px] border border-acc bg-film">
-        <LoopVideo key={r.file} src={clipVideo(r.file)} poster={clipPoster(r.file)} play={on} className="block h-full w-full object-cover" />
-        <span className="absolute right-2 bottom-2 rounded-md bg-acc px-1.5 py-0.5 text-[11px] font-semibold text-acc-ink">{r.layout}</span>
-      </div>
+      <ReframeClip key={r.file} r={r} play={on} className="h-full max-h-full" />
     </div>
   );
 }

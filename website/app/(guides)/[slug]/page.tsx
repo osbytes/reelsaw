@@ -8,6 +8,7 @@ import { CHECKED } from "@/content/reelsaw";
 import { ArticleHeader, DataTable, FaqSection, LinkList, TryIt } from "@/components/seo";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
+import { PageVisual } from "@/components/page-visual";
 import { SITE } from "@/lib/site";
 import { socialMeta } from "@/lib/social-meta";
 
@@ -56,6 +57,7 @@ export default async function GuidePage({ params }: Props) {
       <Header />
       <main id="main" className="container-page flex max-w-[880px] flex-col gap-14 py-12 sm:py-16">
         <ArticleHeader crumbs={crumbs} eyebrow={isUseCase ? t(msg`Use case`) : t(msg`Guide`)} h1={g.h1} intro={g.intro} />
+        <PageVisual visual={g.visual} />
         {g.sections.map((s) => (
           <section key={s.heading} className="flex flex-col gap-4" aria-label={s.heading}>
             <h2 className="text-[24px] font-bold tracking-tight">{s.heading}</h2>

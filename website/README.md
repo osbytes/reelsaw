@@ -109,11 +109,26 @@ stay the same animation.
     is not a selection gets the changelog's own 404 (`app/releases/not-found.tsx`) with the latest release.
 - `app/layout.tsx`: title template, description, keywords, canonical, Open Graph and Twitter cards,
   robots directives. `NEXT_PUBLIC_SITE_URL` (default `https://reelsaw.com`) is the `metadataBase`.
-- Open Graph images (Next.js file convention, built with `next/og` via `lib/og.tsx`):
-  - `app/opengraph-image.tsx` — home page and site-wide fallback for any route without its own card
+- Open Graph images (Next.js file convention, built with `next/og` via `lib/og.tsx`): one template, the brand and the
+  page's headline on the left and one piece of real output on the right, in the app's dark tokens and the site's
+  fonts (`fonts/og/*.ttf`, static instances of the variable woff2, which the renderer cannot read):
+  - `app/opengraph-image.tsx` — home page and site-wide fallback for any route without its own card (three demo clips)
+  - `app/pricing/opengraph-image.tsx` — the plans from `content/pricing.ts`
   - `app/alternatives/opengraph-image.tsx` — alternatives hub
-  - `app/alternatives/[slug]/opengraph-image.tsx` — one card per competitor (`h1` + blurb)
-  - `app/(guides)/[slug]/opengraph-image.tsx` — one card per guide
+  - `app/alternatives/[slug]/opengraph-image.tsx` — one card per competitor: Reelsaw's mark vs theirs, and the
+    competitor's `glance` rows (open source, self-host, fully local). Their mark is `public/logos/<slug>.svg` or
+    `.png` when present, else a monogram. Each mark is the vendor's own icon from its site (30 Nov 2026): the Opus
+    Clip, quso.ai and OpenShorts touch icons or favicons as served, Submagic's `icon.svg`, and Klap's, Vizard's and
+    2short.ai's header logos cropped to the square mark by `viewBox` (2short's to its "2"). They name the product
+    being compared and stay the vendors' trademarks.
+  - `app/(guides)/[slug]/opengraph-image.tsx` — one card per guide and use case, drawing the page's `visual`
+    (`content/types.ts` `PageVisual`: demo clips, a reframe from `REFRAMES`, the Most replayed heatmap, or a
+    terminal). The same `visual` is the figure under the page's intro (`components/page-visual.tsx`), playing.
+    A page about an integration gives its terminal `partners` ([{ name, logo }]), drawn as "Reelsaw + partner" on
+    the card and the page; several fan out as a hand of cards, the first on top (the Claude page lists the clients
+    it documents: Claude, Cursor, n8n, Make, Zapier). Their icons are in `public/logos/`, from each vendor's site:
+    n8n's touch icon, Claude's and Cursor's favicons, Zapier's favicon (the 192 px entry of its .ico as PNG) and the
+    symbol of Make's header logo, cropped by `viewBox`. A new integration page adds its vendor's icon there.
   Twitter large-image cards reuse the same files. `/pipeline-film` is `noindex` and inherits the
   fallback. Page metadata uses `lib/social-meta.ts` so the Twitter `card` type is never dropped.
 - `app/robots.ts`, `app/sitemap.ts`, `app/manifest.ts`, `app/icon.svg`, `app/favicon.ico`, `app/apple-icon.png` (the same files as `apps/web/public`).

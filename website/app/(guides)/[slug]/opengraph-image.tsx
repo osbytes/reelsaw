@@ -21,5 +21,6 @@ export default async function Image({ params }: { params: Promise<{ slug: string
     eyebrow: a.kind === "useCase" ? t(msg`Use case`) : t(msg`Guide`),
     title: a.page.h1,
     description: ogBlurb(a.page.metaDescription),
+    visual: a.page.visual,
   });
 }
