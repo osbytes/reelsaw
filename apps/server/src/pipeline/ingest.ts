@@ -29,7 +29,7 @@ import { LIVE_SOURCE_MESSAGE, LiveSourceError, NOT_LIVE_FILTER, announcedDuratio
 import { type StageContext, DownloadFailedError, NonRetryableError, SourceUnavailableError, exists, sourceScratchMB } from "./common.js";
 import { count, histogram, realtimeFactor } from "../metrics.js";
 import { sha256File } from "./bumpers.js";
-import { CommandError, DownloadTooLargeError, IndirectMediaError } from "../media.js";
+import { CommandError, DownloadStalledError, DownloadTooLargeError, IndirectMediaError } from "../media.js";
 import { BOT_CHECK, FFMPEG_REFUSED, isPageMissing, isPermanentDownloadFailure, largestReportedFile } from "../ytdlp-errors.js";
 import { NoEligibleProxyError } from "../ytdlp-proxy.js";
 import { ENCODE_PASS_CPU } from "../resources.js";
@@ -40,6 +40,12 @@ const UPLOAD_MISSING = "Uploaded source file is missing";
 /** The download skipped a link the lookup said was not live: a fault in Reelsaw's filter, not in the link. */
 const FILTER_CONTRADICTION_MESSAGE =
   "Could not download this link: the downloader skipped it as a live stream, but it is not one. This is a Reelsaw problem, not your link. Try again after an update, or upload the file instead (New project → Upload).";
+/**
+ * A link download that writes nothing for this long is stopped and ingest retried. A hung connection otherwise holds
+ * the project (and its download slot) until the job expires. Longer than a window's bound (windows.ts): the whole
+ * download also reads the page and playlist first, and may switch exits, before the first bytes land.
+ */
+const INGEST_STALL_MS = 10 * 60 * 1000;
 
 /** A source with sound and no picture at all: every clip's render needs a video stream to frame. */
 export const NO_VIDEO_MESSAGE =
@@ -257,7 +263,7 @@ export async function ingest(ctx: StageContext) {
             ],
             {
               signal: AbortSignal.any([ctx.signal, oversize.signal]),
-              download: { dir, maxFileBytes: limitMB * 1024 * 1024 },
+              download: { dir, maxFileBytes: limitMB * 1024 * 1024, stallMs: INGEST_STALL_MS },
               onStderr: (line) => {
                 stderrTail = (stderrTail + "\n" + line).slice(-4000);
               },
@@ -274,6 +280,11 @@ export async function ingest(ctx: StageContext) {
           .catch((err: Error) => {
             ctx.signal.throwIfAborted();
             if (oversize.signal.aborted || err instanceof DownloadTooLargeError) throw new NonRetryableError(overSizeLimitMessage(limitMB, null));
+            // a hung connection, not a refusal: the retry starts a fresh download (often through another exit)
+            if (err instanceof DownloadStalledError) {
+              ctx.log.warn({ stallMs: err.stallMs, part }, "source download stalled; retrying");
+              throw new DownloadFailedError(`The download stopped making progress for ${Math.round(err.stallMs / 60_000)} minutes`);
+            }
             // this server's download route cannot fetch parts of a video: say so, not "the site blocked it"
             if (err instanceof NoEligibleProxyError) throw new DownloadFailedError(NO_SECTION_ROUTE_MESSAGE);
             const message = describeDownloadFailure(err, stderrTail);
