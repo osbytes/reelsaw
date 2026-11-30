@@ -788,7 +788,7 @@ msgid "{shown} of {total}"
 msgstr ""
 
 #: src/mcp.ts
-msgid "{skipped, plural, one {# clip were skipped because they are still rendering or were never prepared (rerender_clip handles those one at a time).} other {# clips were skipped because they are still rendering or were never prepared (rerender_clip handles those one at a time).}}"
+msgid "{skipped, plural, one {# clip were skipped because they are still rendering or were never prepared (pass a never-prepared clip to rerender_clips on its own).} other {# clips were skipped because they are still rendering or were never prepared (pass a never-prepared clip to rerender_clips on its own).}}"
 msgstr ""
 
 #: src/mcp.ts
@@ -1343,7 +1343,7 @@ msgid "Deleted. It can be restored {restorable}. It still uses {size} until you 
 msgstr ""
 
 #: src/projects/service.ts
-msgid "Deleted. restore_clip brings it back {restorable}."
+msgid "Deleted. restore_deleted brings it back {restorable}."
 msgstr ""
 
 #: src/ai/retirement.ts

@@ -91,7 +91,7 @@ const notFound = () =>
     "NOT_FOUND",
     msg({
       id: "template.no_such_layer_template_removed",
-      message: msg`No such layer template. A removed template can be restored for ${{ restoreDays: RESTORE_DAYS }} days (restore_layer_template).`,
+      message: msg`No such layer template. A removed template can be restored for ${{ restoreDays: RESTORE_DAYS }} days (restore_deleted).`,
     }),
   );
 

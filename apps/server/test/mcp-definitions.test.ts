@@ -30,10 +30,8 @@ const EXPECTED = [
   "create_project",
   "create_webhook",
   "delete_asset",
-  "delete_clip",
   "delete_clips",
   "delete_layer_template",
-  "delete_project",
   "delete_projects",
   "delete_webhook",
   "dismiss_failures",
@@ -75,24 +73,16 @@ const EXPECTED = [
   "list_workers",
   "manage_signup_rules",
   "manage_users",
-  "purge_asset",
-  "purge_clip",
-  "purge_layer_template",
-  "purge_project",
+  "purge_deleted",
   "reanalyze_project",
   "refine_project",
   "remove_fonts",
   "report_issue",
-  "rerender_clip",
   "rerender_clips",
   "rerender_projects",
   "resend_webhook_delivery",
-  "restore_asset",
-  "restore_clip",
-  "restore_layer_template",
-  "restore_project",
+  "restore_deleted",
   "retry_failures",
-  "retry_project",
   "retry_projects",
   "review_transcript_flags",
   "revoke_media_link",
@@ -204,8 +194,8 @@ describe("mcp tool definitions", () => {
   // "The default list is small and budgeted"). A ratchet like scripts/lint-baseline.json: the count and the size of
   // tools/list may only go down, and a change that lowers them lowers these ceilings. Aim: about 30 tools, ~60k chars.
   it("keeps the tool list within its ratcheted budget", async () => {
-    const MAX_TOOLS = 88;
-    const MAX_CHARS = 150_600;
+    const MAX_TOOLS = 78;
+    const MAX_CHARS = 145_600;
     const { tools } = await listTools(false); // what an account that does not administer is sent
     const chars = JSON.stringify(tools).length;
     assert.ok(tools.length <= MAX_TOOLS, `${tools.length} tools > ${MAX_TOOLS}: extend an existing tool instead of adding one`);

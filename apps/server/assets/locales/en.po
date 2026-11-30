@@ -788,8 +788,8 @@ msgid "{shown} of {total}"
 msgstr "{shown} of {total}"
 
 #: src/mcp.ts
-msgid "{skipped, plural, one {# clip were skipped because they are still rendering or were never prepared (rerender_clip handles those one at a time).} other {# clips were skipped because they are still rendering or were never prepared (rerender_clip handles those one at a time).}}"
-msgstr "{skipped, plural, one {# clip were skipped because they are still rendering or were never prepared (rerender_clip handles those one at a time).} other {# clips were skipped because they are still rendering or were never prepared (rerender_clip handles those one at a time).}}"
+msgid "{skipped, plural, one {# clip were skipped because they are still rendering or were never prepared (pass a never-prepared clip to rerender_clips on its own).} other {# clips were skipped because they are still rendering or were never prepared (pass a never-prepared clip to rerender_clips on its own).}}"
+msgstr "{skipped, plural, one {# clip were skipped because they are still rendering or were never prepared (pass a never-prepared clip to rerender_clips on its own).} other {# clips were skipped because they are still rendering or were never prepared (pass a never-prepared clip to rerender_clips on its own).}}"
 
 #: src/mcp.ts
 msgid "{skipped, plural, one {# clip were still preparing or rendering and finish with the old setting; call rerender_clips for them once they are done.} other {# clips were still preparing or rendering and finish with the old setting; call rerender_clips for them once they are done.}}"
@@ -1343,8 +1343,8 @@ msgid "Deleted. It can be restored {restorable}. It still uses {size} until you 
 msgstr "Deleted. It can be restored {restorable}. It still uses {size} until you delete it forever."
 
 #: src/projects/service.ts
-msgid "Deleted. restore_clip brings it back {restorable}."
-msgstr "Deleted. restore_clip brings it back {restorable}."
+msgid "Deleted. restore_deleted brings it back {restorable}."
+msgstr "Deleted. restore_deleted brings it back {restorable}."
 
 #: src/ai/retirement.ts
 msgid "deprecated, no retirement date yet{instead}"
@@ -1614,7 +1614,7 @@ msgstr "It was restored meanwhile, so nothing was deleted."
 #. js-lingui-explicit-id
 #: src/projects/service.ts
 msgid "clip.restore_project_deleted"
-msgstr "Its project is deleted. Restore the project (restore_project) to bring its clips back."
+msgstr "Its project is deleted. Restore the project (restore_deleted) to bring its clips back."
 
 #: src/mcp.ts
 msgid "Keep the secret: it is not shown again. test_webhook sends a test delivery."
@@ -1871,7 +1871,7 @@ msgstr "no clip or project with that id"
 #. js-lingui-explicit-id
 #: src/projects/service.ts
 msgid "clip.not_found"
-msgstr "No clip with that id in your account (deleted clips are under Deleted; restore_clip brings one back)."
+msgstr "No clip with that id in your account (deleted clips are under Deleted; restore_deleted brings one back)."
 
 #: src/ai/retirement.ts
 msgid "no dates published by {provider}"
@@ -2002,7 +2002,7 @@ msgstr "No such delivery"
 #. js-lingui-explicit-id
 #: src/library/templates.ts
 msgid "template.no_such_layer_template_removed"
-msgstr "No such layer template. A removed template can be restored for {restoreDays} days (restore_layer_template)."
+msgstr "No such layer template. A removed template can be restored for {restoreDays} days (restore_deleted)."
 
 #. js-lingui-explicit-id
 #: src/transcript-files.ts
@@ -3105,12 +3105,12 @@ msgstr "That pattern matches every address. Change SIGNUP_MODE instead."
 #. js-lingui-explicit-id
 #: src/projects/service.ts
 msgid "project.in_deleted"
-msgstr "That project is deleted; restore_project (or Deleted in the app) brings it back."
+msgstr "That project is deleted; restore_deleted (or Deleted in the app) brings it back."
 
 #. js-lingui-explicit-id
 #: src/projects/service.ts
 msgid "project.deleted_during_retry"
-msgstr "That project was deleted while it was being retried; restore_project brings it back."
+msgstr "That project was deleted while it was being retried; restore_deleted brings it back."
 
 #. js-lingui-explicit-id
 #: src/library/providers/freesound.ts
@@ -3363,7 +3363,7 @@ msgstr "This clip never got its AI title, so it is prepared first and renders af
 #. js-lingui-explicit-id
 #: src/mcp.ts
 msgid "mcp.get_clip.gone"
-msgstr "This clip was deleted or replaced by a re-analyze. restore_clip brings it back (possible {window} after that)."
+msgstr "This clip was deleted or replaced by a re-analyze. restore_deleted brings it back (possible {window} after that)."
 
 #: src/media-links/service.ts
 msgid "This clip's files were removed after {days} days; re-render it to bring the link back."

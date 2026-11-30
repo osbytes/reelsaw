@@ -788,8 +788,8 @@ msgid "{shown} of {total}"
 msgstr "{shown} из {total}"
 
 #: src/mcp.ts
-msgid "{skipped, plural, one {# clip were skipped because they are still rendering or were never prepared (rerender_clip handles those one at a time).} other {# clips were skipped because they are still rendering or were never prepared (rerender_clip handles those one at a time).}}"
-msgstr "{skipped, plural, one {# клип пропущен, так как ещё рендерится или никогда не готовился (rerender_clip обрабатывает их по одному).} few {# клипа пропущены, так как ещё рендерятся или никогда не готовились (rerender_clip обрабатывает их по одному).} many {# клипов пропущены, так как ещё рендерятся или никогда не готовились (rerender_clip обрабатывает их по одному).} other {# клипов пропущены, так как ещё рендерятся или никогда не готовились (rerender_clip обрабатывает их по одному).}}"
+msgid "{skipped, plural, one {# clip were skipped because they are still rendering or were never prepared (pass a never-prepared clip to rerender_clips on its own).} other {# clips were skipped because they are still rendering or were never prepared (pass a never-prepared clip to rerender_clips on its own).}}"
+msgstr "{skipped, plural, one {# клип пропущен, так как ещё рендерится или никогда не готовился (такой клип передайте в rerender_clips отдельно).} few {# клипа пропущены, так как ещё рендерятся или никогда не готовились (такой клип передайте в rerender_clips отдельно).} many {# клипов пропущены, так как ещё рендерятся или никогда не готовились (такой клип передайте в rerender_clips отдельно).} other {# клипов пропущены, так как ещё рендерятся или никогда не готовились (такой клип передайте в rerender_clips отдельно).}}"
 
 #: src/mcp.ts
 msgid "{skipped, plural, one {# clip were still preparing or rendering and finish with the old setting; call rerender_clips for them once they are done.} other {# clips were still preparing or rendering and finish with the old setting; call rerender_clips for them once they are done.}}"
@@ -1343,8 +1343,8 @@ msgid "Deleted. It can be restored {restorable}. It still uses {size} until you 
 msgstr "Удалено. Можно восстановить {restorable}. Оно занимает {size}, пока вы не удалите его навсегда."
 
 #: src/projects/service.ts
-msgid "Deleted. restore_clip brings it back {restorable}."
-msgstr "Удалено. restore_clip вернёт его {restorable}."
+msgid "Deleted. restore_deleted brings it back {restorable}."
+msgstr "Удалено. restore_deleted вернёт его {restorable}."
 
 #: src/ai/retirement.ts
 msgid "deprecated, no retirement date yet{instead}"
@@ -1614,7 +1614,7 @@ msgstr "Тем временем оно уже было восстановлен�
 #. js-lingui-explicit-id
 #: src/projects/service.ts
 msgid "clip.restore_project_deleted"
-msgstr "Его проект удалён. Восстановите проект (restore_project), чтобы вернуть его клипы."
+msgstr "Его проект удалён. Восстановите проект (restore_deleted), чтобы вернуть его клипы."
 
 #: src/mcp.ts
 msgid "Keep the secret: it is not shown again. test_webhook sends a test delivery."
@@ -1871,7 +1871,7 @@ msgstr "нет клипа или проекта с таким id"
 #. js-lingui-explicit-id
 #: src/projects/service.ts
 msgid "clip.not_found"
-msgstr "Клипа с таким id нет в вашем аккаунте (удалённые клипы — в разделе «Удалённые»; restore_clip вернёт клип)."
+msgstr "Клипа с таким id нет в вашем аккаунте (удалённые клипы — в разделе «Удалённые»; restore_deleted вернёт клип)."
 
 #: src/ai/retirement.ts
 msgid "no dates published by {provider}"
@@ -2002,7 +2002,7 @@ msgstr "Такой доставки нет"
 #. js-lingui-explicit-id
 #: src/library/templates.ts
 msgid "template.no_such_layer_template_removed"
-msgstr "Такого шаблона слоёв нет. Удалённый шаблон можно восстановить в течение {restoreDays} дн. (restore_layer_template)."
+msgstr "Такого шаблона слоёв нет. Удалённый шаблон можно восстановить в течение {restoreDays} дн. (restore_deleted)."
 
 #. js-lingui-explicit-id
 #: src/transcript-files.ts
@@ -3105,12 +3105,12 @@ msgstr "Этот шаблон подходит ко всем адресам. В�
 #. js-lingui-explicit-id
 #: src/projects/service.ts
 msgid "project.in_deleted"
-msgstr "Этот проект удалён; restore_project (или раздел «Удалённые» в приложении) вернёт его."
+msgstr "Этот проект удалён; restore_deleted (или раздел «Удалённые» в приложении) вернёт его."
 
 #. js-lingui-explicit-id
 #: src/projects/service.ts
 msgid "project.deleted_during_retry"
-msgstr "Этот проект был удалён во время повтора; restore_project вернёт его."
+msgstr "Этот проект был удалён во время повтора; restore_deleted вернёт его."
 
 #. js-lingui-explicit-id
 #: src/library/providers/freesound.ts
@@ -3363,7 +3363,7 @@ msgstr "Этот клип не получил название от ИИ, поэ
 #. js-lingui-explicit-id
 #: src/mcp.ts
 msgid "mcp.get_clip.gone"
-msgstr "Этот клип удалён или заменён при повторном анализе. restore_clip вернёт его (окно восстановления — {window})."
+msgstr "Этот клип удалён или заменён при повторном анализе. restore_deleted вернёт его (окно восстановления — {window})."
 
 #: src/media-links/service.ts
 msgid "This clip's files were removed after {days} days; re-render it to bring the link back."

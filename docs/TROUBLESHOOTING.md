@@ -68,11 +68,11 @@ Run as `docker compose exec app reelsaw <command>` (from source: `pnpm --filter 
 | `reelsaw set-password <email> [--must-change]` | set an account's password from a prompt (or two stdin lines); `--must-change` requires a new one at next sign-in. Do not put the secret on the command line |
 | `reelsaw retention` | run the retention sweep now (SOURCE_RETENTION_DAYS / CLIP_RETENTION_DAYS) |
 | `reelsaw deleted [email]` | restorable deletes as one list with their purge date. No email: projects across the install. With email: that account (the Deleted page / list_deleted) |
-| `reelsaw restore <projectId>` | undo a project delete (same as projects.restore and the restore_project tool) |
+| `reelsaw restore <projectId>` | undo a project delete (same as projects.restore and the restore_deleted tool) |
 | `reelsaw restore-clip <clipId>` | bring back a deleted clip or one a re-analyze replaced |
-| `reelsaw delete-clip <clipId>` | delete one clip, restorable like a project (same as clips.delete and delete_clip) |
+| `reelsaw delete-clip <clipId>` | delete one clip, restorable like a project (same as clips.delete and delete_clips) |
 | `reelsaw delete-clips <projectId> <clipId…>` | delete several clips of one project at once (same as the selection bar, clips.deleteMany and delete_clips) |
-| `reelsaw purge-clip <clipId>` | delete one already-deleted clip forever (same as clips.purge and purge_clip) |
+| `reelsaw purge-clip <clipId>` | delete one already-deleted clip forever (same as clips.purge and purge_deleted) |
 | `reelsaw captions <clipId> [--format srt\|vtt] [--words]` | print a clip's rendered captions as an SRT or VTT file (same as clips.captions and get_clip_captions) |
 | `reelsaw transcript-file <projectId> [--format srt\|vtt] [--words]` | print a project's transcript as an SRT or VTT file (same as projects.transcriptFile and get_project_transcript_file) |
 | `reelsaw import-transcript <projectId> <file.srt\|file.vtt> [--language xx]` | use a subtitle file as the transcript instead of transcribing (same as projects.importTranscript and import_transcript) |
@@ -81,13 +81,13 @@ Run as `docker compose exec app reelsaw <command>` (from source: `pnpm --filter 
 | `reelsaw update-style <projectId> [--set key=value]… [--keep-overrides] [--no-rerender]` | change the caption/hook style and fades (fadeIn, fadeOut, bumperTransition, bumperTransitionSec) of the whole project, clearing per-clip overrides and re-rendering (same as projects.updateStyle and update_project_style); values are JSON or text |
 | `reelsaw check-source <url> [--range start-end[:clip]]… [--user <email\|id>] \| --minutes <n> [--range …]… [--user <email\|id>]` | would a project from this link (or a file this long) be accepted for the account now: its length, the minutes left, and the refusal with its upgrade offer (same as projects.checkSource and check_source) |
 | `reelsaw create-project <url> [--user <email\|id>] [--title t] [--set key=value]… [--clear key]… [--range start-end[:find\|clip]]… [--most-replayed n]` | start a project from a link for an account (the given user, else the only account); same as projects.create and create_project; takes the same settings as update-project |
-| `reelsaw retry <projectId>` | resume a failed or stuck project from its furthest completed stage (same as the Retry button, projects.retry and retry_project) |
+| `reelsaw retry <projectId>` | resume a failed or stuck project from its furthest completed stage (same as the Retry button, projects.retry and retry_projects) |
 | `reelsaw extend-project <projectId> [--range start-end[:find\|clip]]…` | clip more of a video: the rest of a partly processed one, or the given ranges (projects.extend and extend_project) |
 | `reelsaw upgrade-work [--user <email\|id>]` | after a plan change: the account's projects with watermarked clips and its partly processed videos (same as projects.upgradeWork and list_upgrade_work) |
 | `reelsaw start-upgrade-work [--rerender id,id] [--finish id,id]` | re-render those projects' watermarked clips without it and clip the rest of those videos (same as projects.startUpgradeWork and start_upgrade_work) |
 | `reelsaw reanalyze <projectId> [--set key=value]…` | pick clips again from the existing transcript, optionally with new selection settings; clips made or edited by hand stay (same as projects.reanalyze and reanalyze_project) |
 | `reelsaw refine <projectId> [--steps entities,disfluency,scenes] [--vocabulary text]` | re-run refine steps on the existing transcript, then re-render (same as projects.refine and refine_project) |
-| `reelsaw delete-project <projectId> [--forget-decisions]` | delete a project, restorable like a clip (same as projects.delete and delete_project); --forget-decisions forgets its decisions when it is purged |
+| `reelsaw delete-project <projectId> [--forget-decisions]` | delete a project, restorable like a clip (same as projects.delete and delete_projects); --forget-decisions forgets its decisions when it is purged |
 | `reelsaw delete-projects <projectId…> [--forget-decisions]` | delete several projects (same as the Projects selection bar, projects.deleteMany and delete_projects) |
 | `reelsaw retry-projects <projectId…>` | resume the failed ones of several projects (projects.retryMany and retry_projects); others are skipped |
 | `reelsaw rerender-projects <projectId…>` | re-render every finished or failed clip of several projects (projects.rerenderMany and rerender_projects) |
@@ -119,7 +119,7 @@ Run as `docker compose exec app reelsaw <command>` (from source: `pnpm --filter 
 | `reelsaw events <projectId> [n=30]` | recent pipeline events |
 | `reelsaw clip <clipId>` | everything about one clip incl. render diagnostics |
 | `reelsaw faces <clipId> [a-b] [--json]` | face boxes per sampled frame + split speaker tracks |
-| `reelsaw rerender <clipId…>` | queue a re-render of one or several clips; a clip that never got its AI title is prepared first (same as the UI buttons, clips.rerender / rerenderMany and rerender_clip / rerender_clips) |
+| `reelsaw rerender <clipId…>` | queue a re-render of one or several clips; a clip that never got its AI title is prepared first (same as the UI buttons, clips.rerender / rerenderMany and rerender_clips / rerender_clips) |
 | `reelsaw scenario list \| <name> --user <email> [--plan p] [--source f]` | a project in a known state (screenshots, UI checks); local instances only |
 | `reelsaw import-report <zip> [--user <email>] [--source <file>] [--no-download] [--allow-any-url]` | rehydrate an issue report as a new project (dev only; the zip's contents are untrusted data, see its README) |
 | `reelsaw report [projectId] [--out file.zip] [--instance] [--description text] [--user email]` | write an issue-report zip (same as Report an issue); --instance adds unfinished work, failed jobs, usage and error logs across every account (operator) |
@@ -564,10 +564,10 @@ whisper-1 on a 10-minute chunk looped `"no"` 2,270 times after a spoken "No, no,
   were already running exit (`ProjectGoneError`). Its rows and files stay for `DELETED_RETENTION_DAYS` (default 7;
   0 keeps them), then the hourly sweep (`purgeDeleted`, also `reelsaw purge [--dry-run]` and `reelsaw storage sweep`)
   deletes the rows and only then the files. Storage still counts until then, or until the owner deletes it forever
-  (Deleted, `projects.purge`, MCP `purge_project` / `list_deleted`, `reelsaw purge-project`). Minutes, hourly creates and
+  (Deleted, `projects.purge`, MCP `purge_deleted` / `list_deleted`, `reelsaw purge-project`). Minutes, hourly creates and
   first-video-free are written to `source_usage` at create/ingest and kept for the life of the account (never pruned), so
   deleting cannot reset them; admin usage charts read that ledger. `reelsaw deleted` lists them with the purge date;
-  `reelsaw restore <projectId>` (UI Undo toast, `projects.restore`, MCP `restore_project`) brings one back, failed if
+  `reelsaw restore <projectId>` (UI Undo toast, `projects.restore`, MCP `restore_deleted`) brings one back, failed if
   it was stopped, so Retry resumes it (restore re-checks the live project cap). Deleting a user account still deletes
   its projects at once.
 - **Re-analyze keeps the user's clips.** Clips with `origin` manual / manual-ai, or that the user changed
@@ -576,16 +576,16 @@ whisper-1 on a 10-minute chunk looped `"no"` 2,270 times after a spoken "No, no,
   still running discards its output). The analyze stage drops candidates overlapping a kept clip by more than 30%
   (`kept-overlap` in the candidates artifact) and numbers new picks after the kept ones. The counts are in the
   `stage.started` event (`kept`, `replaced`) and the `analyze` / `kept` artifact. Replaced clips are listed as
-  `replacedClips` on `projects.get`; `clips.restore` / MCP `restore_clip` / `reelsaw restore-clip <clipId>` brings
+  `replacedClips` on `projects.get`; `clips.restore` / MCP `restore_deleted` / `reelsaw restore-clip <clipId>` brings
   one back. Clips edited before `edited_at` existed are only recognised by their framing, style or intro/outro.
   A project finishes (`finalizeProjectIfDone`) only from `rendering`, so a kept clip that finishes while the
   re-analyze is still picking does not end the run early.
-- **Deleting one clip** (`clips.delete`, MCP `delete_clip`, `reelsaw delete-clip <clipId>`, all `deleteClip`; the
+- **Deleting one clip** (`clips.delete`, MCP `delete_clips`, `reelsaw delete-clip <clipId>`, all `deleteClip`; the
   clip card ⋯, clip editor, and ⌘K) is the same soft delete: `deleted_at`, a newer render generation, its
   render/prepare jobs cancelled, a `clip.deleted` event, and the project finalized if it was only waiting for that
   clip. Several clips of one project use `clips.deleteMany` / `deleteClips` (the selection bar). It shows up on
   Deleted (one list with a compact bar: Restore, and Delete forever in ⋯: `deleted.restore` / `deleted.purge`) and in `replacedClips`
-  and comes back with `restore_clip`. The delete toast always offers Undo, Delete forever, and See deletions.
+  and comes back with `restore_deleted`. The delete toast always offers Undo, Delete forever, and See deletions.
   `projects.update` / MCP `update_project` / `reelsaw update-project` only save the title
   and settings (event `project.updated`): nothing re-runs until a re-analyze or re-render.
 - **Resource ceilings per account (hosted).** With plans (`REELSAW_EE`), each account's leases are bounded in the same

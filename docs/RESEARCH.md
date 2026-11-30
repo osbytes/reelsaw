@@ -240,8 +240,13 @@ sees tool choice degrade, and Cursor is reported to send only the first 40. Cons
 [Amplitude](https://amplitude.com/blog/lessons-from-consolidating-our-mcp-server)): tools per agent job,
 not per screen or endpoint; one tool per object with an `action` where risk matches; a small default
 set; `tools/list` filtered by what the caller may do (the 2026-07-28 spec allows it to vary by
-authorization). Admin tools are listed only to admin keys (done). Open: merge `_one` / `_many` pairs and
-delete / restore / purge per object; a `concise` detail level on the large reads. The rule is in
+authorization). Done: admin tools are listed only to admin keys; the single / bulk pairs are merged
+(`delete_clips`, `delete_projects`, `retry_projects`, `rerender_clips` take one id or many) and restore /
+purge are one tool each over every kind (`restore_deleted`, `purge_deleted`); `get_project` has
+`detail: "concise"`. That is 78 tools and about 146k characters for an account that does not
+administer. Open: six tools carry about 69k of that because each inlines the full project settings or
+layer schema (`create_project`, `update_project`, `reanalyze_project`, `update_clip`,
+`save_layer_template`, `update_layer_template`); the webhook (8) and share-link (4) tools. The rule is in
 [PRINCIPLES.md](PRINCIPLES.md#surfaces-ui-mcp-cli) and `mcp-definitions.test.ts` ratchets the size.
 
 ## Top 10 next moves (prioritised)

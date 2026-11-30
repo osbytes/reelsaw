@@ -5,7 +5,8 @@
  * cannot drift (`test/mcp.test.ts` checks they advertise the same tools and schemas).
  */
 import { objectKeys } from "ts-extras";
-import { z } from "zod";
+import { z, type ZodRawShape } from "zod";
+import type { ToolAnnotations } from "@modelcontextprotocol/server";
 import {
   DECISION_KINDS,
   CLEARABLE_SETTINGS,
@@ -24,6 +25,7 @@ import {
   MAX_RANGES,
   rangeSchema,
 } from "@reelsaw/shared";
+import { deletedItemRefSchema } from "./deleted.js";
 import { applyLayerTemplateInput, saveLayerTemplateInput, templateIdSchema } from "./library/templates.js";
 import { addAssetInput, bumperNameSchema, setClipBumpersInput, setProjectBumpersInput } from "./library/service.js";
 import { startUpgradeWorkInput } from "./projects/after-upgrade.js";
@@ -50,11 +52,11 @@ Which tool when:
 - fix the transcript: list_transcript_flags (the automatic and suggested fixes with ids), review_transcript_flags (accept or reject them), add_transcript_correction (captions say other words for a span), add_transcript_cut (drop a span from the video)
 - change: update_clip (one clip's text, bounds, framing, style, layers), create_clip (a new moment from a time range), update_project (title and settings, nothing re-run), update_project_style (caption look, font and fades for every clip, re-renders; fonts from list_fonts), set_project_source_text (hide or keep text burned into the source, re-renders), reanalyze_project (pick clips again); get_project_defaults / set_project_defaults (the settings every new project starts with; the spoken language codes are list_languages)
 - reuse a look: save_layer_template (from a clip) then apply_layer_template (to clips); layerTemplateId in update_project covers future clips only. One framing for the whole video (slides, a fixed camera): set it on one clip with update_clip, then apply_framing
-- recover: retry_project (resume a failed project where it stopped; retry_projects for several) vs reanalyze_project (different clips); extend_project (a long video processed only from its start: clip the rest); render: rerender_clip (one clip) vs rerender_clips (many clips of a project) vs rerender_projects (every clip of several projects)
-Your library (search_assets, add_asset, update_asset, delete_asset, restore_asset, asset_usage) holds videos, images, GIFs, SVGs and sounds. Bumpers are short intro/outro videos or images (max 10 s) from it that are joined around every clip; set one as your default for new projects (set_default_bumper), per project (set_project_bumpers) or per clip (set_clip_bumpers). Bumpers are burned into the rendered video, so a change only shows after a re-render: pass rerender: true to re-render just the affected clips. The same library items go on a clip as layers over a time range: update_clip { layers: [{ kind: "asset", id, assetId, start, end, x, y, w }, { kind: "text", id, text, start, end, x, y, size, color, box }, { kind: "audio", id, assetId, start, end, volume, duck, fade, loop }] } (a sound effect is an audio layer with loop false, duck false, fade 0).
-Layer templates (list_layer_templates, save_layer_template, update_layer_template, delete_layer_template, restore_layer_template, apply_layer_template) are sets of layers whose timing fits any clip length (head = first seconds, tail = last seconds, fill = whole clip, relative = fractions of the clip), optionally with an intro and outro: save one from a clip you styled, then apply_layer_template puts it on chosen clips (clips keep their own copy of the layers and get the template's intro / outro as their own choice), and update_project { settings: { layerTemplateId } } gives every clip created afterwards the template.
-Deleting is reversible for a while: delete_project / delete_projects, delete_clip / delete_clips and the clips a reanalyze_project replaces can be brought back (restore_project, restore_clip); clips you made or edited survive a re-analyze. list_deleted is the Deleted page: one list of projects, clips of live projects, library items and templates with when they auto-remove. A deleted item still counts toward storage until you purge it (purge_project, purge_clip, purge_asset, purge_layer_template) or the retention sweep does; minutes, hourly creates and first-video-free are never refunded.
-Reelsaw learns from what you decide: accepts, rejects, cuts, corrections and clip edits go in your decision log (list_decisions, export_decisions for evals), which outlives deleted projects; forget_decisions or purge_project forgetDecisions: true removes entries, set_learning turns recording off.
+- recover: retry_projects (resume failed projects where they stopped; one id also resumes a stuck one) vs reanalyze_project (different clips); extend_project (a long video processed only from its start: clip the rest); render: rerender_clips (one or many clips) vs rerender_projects (every clip of several projects)
+Your library (search_assets, add_asset, update_asset, delete_asset, asset_usage) holds videos, images, GIFs, SVGs and sounds. Bumpers are short intro/outro videos or images (max 10 s) from it that are joined around every clip; set one as your default for new projects (set_default_bumper), per project (set_project_bumpers) or per clip (set_clip_bumpers). Bumpers are burned into the rendered video, so a change only shows after a re-render: pass rerender: true to re-render just the affected clips. The same library items go on a clip as layers over a time range: update_clip { layers: [{ kind: "asset", id, assetId, start, end, x, y, w }, { kind: "text", id, text, start, end, x, y, size, color, box }, { kind: "audio", id, assetId, start, end, volume, duck, fade, loop }] } (a sound effect is an audio layer with loop false, duck false, fade 0).
+Layer templates (list_layer_templates, save_layer_template, update_layer_template, delete_layer_template, apply_layer_template) are sets of layers whose timing fits any clip length (head = first seconds, tail = last seconds, fill = whole clip, relative = fractions of the clip), optionally with an intro and outro: save one from a clip you styled, then apply_layer_template puts it on chosen clips (clips keep their own copy of the layers and get the template's intro / outro as their own choice), and update_project { settings: { layerTemplateId } } gives every clip created afterwards the template.
+Deleting is reversible for a while: what delete_projects, delete_clips, delete_asset and delete_layer_template remove, and the clips a reanalyze_project replaces, restore_deleted brings back (any mix in one call); clips you made or edited survive a re-analyze. list_deleted is the Deleted page: one list of projects, clips of live projects, library items and templates with when they auto-remove. A deleted item still counts toward storage until purge_deleted removes it for good or the retention sweep does; minutes, hourly creates and first-video-free are never refunded.
+Reelsaw learns from what you decide: accepts, rejects, cuts, corrections and clip edits go in your decision log (list_decisions, export_decisions for evals), which outlives deleted projects; forget_decisions or purge_deleted forgetDecisions: true removes entries, set_learning turns recording off.
 You only see and change your own projects and library. Admins may pass instance: true on report_issue to include unfinished work and errors across the instance. All ids are strings. Times are seconds from the start of the source video. Media URLs (get_clip's video and thumbnail links) need an API key from Settings as the Authorization header; an OAuth sign-in from your MCP client does not open them and your shell does not hold it. To download clips yourself, use get_media_links (one share link per clip, no sign-in) or export_project (a zip, a share link by default when signed in through your client); share links also suit schedulers, Instagram and Zapier. Reelsaw answers 401 or 404, never 403: a 403 on a download comes from your own sandbox's network allowlist, so ask the user to allow this server's host there.`;
 
 const projectDefaultsShape = userProjectDefaultsSchema.omit({ introAssetId: true, outroAssetId: true }).shape;
@@ -125,8 +127,14 @@ export const TOOLS = {
   get_project: {
     title: "Get project",
     description:
-      "One of your projects: status, settings, effective intro/outro, transcript summary, and every clip (id, title, hook, bounds, score, status, download links); replacedClips lists deleted or replaced clips for restore_clip; partial (non-null): only the video's start was processed (extend_project clips more). Returns the project object. For one clip's full detail use get_clip, for the words get_transcript, for the pipeline history get_project_events.",
-    inputSchema: { id: projectId() },
+      "One of your projects: status, settings, effective intro/outro, transcript summary, and every clip (id, title, hook, bounds, score, status, download links); replacedClips lists deleted or replaced clips for restore_deleted; partial (non-null): only the video's start was processed (extend_project clips more). Returns the project object (detail concise: status and a short line per clip). For one clip's full detail use get_clip, for the words get_transcript, for the pipeline history get_project_events.",
+    inputSchema: {
+      id: projectId(),
+      detail: z
+        .enum(["full", "concise"])
+        .default("full")
+        .describe("full (default): everything above; concise: status, error and per clip only id, title, status, bounds and score, a fraction of the size"),
+    },
     annotations: { readOnlyHint: true },
   },
   check_source: {
@@ -338,7 +346,7 @@ export const TOOLS = {
       rerender: z
         .boolean()
         .default(true)
-        .describe("Re-render when a burned-in field changed (default true, same as the app); false = keep the old video until rerender_clip"),
+        .describe("Re-render when a burned-in field changed (default true, same as the app); false = keep the old video until rerender_clips"),
     },
   },
   create_clip: {
@@ -353,36 +361,22 @@ export const TOOLS = {
       mode: z.enum(["exact", "ai"]).default("exact").describe("exact = these bounds (default); ai = best moment inside them"),
     },
   },
-  delete_clip: {
-    title: "Delete clip",
-    description:
-      "Delete one clip of a live project; a render in progress stops. It shows up on Deleted (list_deleted). Reversible: restore_clip brings it back for DELETED_RETENTION_DAYS (7 days by default). Storage still counts until purge_clip. For several clips of one project use delete_clips. Returns { changed, stoppedRender (a render in flight was stopped), renderQueued: false, restorable, storedBytes }.",
-    inputSchema: { id: clipId() },
-    annotations: { destructiveHint: true, idempotentHint: true },
-  },
   delete_clips: {
     title: "Delete clips",
     description:
-      "Delete several clips of one live project in one step (the selection bar's Delete); renders in progress stop. Each shows up on Deleted (list_deleted) and restore_clip brings it back for DELETED_RETENTION_DAYS. Already-deleted ids are skipped. Storage still counts until purge_clip. Returns { deleted, skipped, stoppedRenders, renderQueued: false, restorable, storedBytes }.",
+      "Delete one or more clips of one live project (the selection bar's Delete); renders in progress stop. Each shows up on Deleted (list_deleted) and restore_deleted brings it back for DELETED_RETENTION_DAYS (7 days by default). Already-deleted ids are skipped. Storage still counts until purge_deleted. Returns { deleted, skipped, stoppedRenders, renderQueued: false, restorable, storedBytes }.",
     inputSchema: {
-      projectId: projectId(),
+      projectId: projectId().optional().describe("The clips' project (get_project); optional, read from the first clip when left out"),
       clipIds: z.array(z.string()).min(1).max(200).describe("Clip ids of that project (get_project), 1-200"),
     },
     annotations: { destructiveHint: true, idempotentHint: true },
   },
-  rerender_clip: {
-    title: "Re-render clip",
-    description:
-      "Queue one clip for rendering again (after rerender: false edits, a failure, or an intro/outro change). Async: the new video replaces the old when done (usually under a minute); poll get_clip. Returns { step: render | prepare, renderQueued, hint } (prepare = it never got its AI title, which runs first and renders afterwards). For several clips of a project use rerender_clips.",
-    inputSchema: { id: clipId("Clip id, not a project id") },
-    annotations: { idempotentHint: true },
-  },
   rerender_clips: {
     title: "Re-render clips",
     description:
-      "Queue several clips of one project for rendering again in one step (after edits or failures). Finished and failed clips are queued, clips still rendering are skipped; each new video replaces the old when done. Returns { requested, rerendered, skipped, renderQueued, hint }; poll get_project or wait_for_project. For a single clip rerender_clip is enough.",
+      "Queue one or more clips of one project for rendering again (after rerender: false edits, a failure, or an intro/outro change). Finished and failed clips are queued, clips still rendering are skipped; a single clip that never got its AI title is prepared first (step: prepare). Each new video replaces the old when done (usually under a minute). Returns { requested, rerendered, skipped, renderQueued, hint }; poll get_project or wait_for_project. For a single clip rerender_clip is enough.",
     inputSchema: {
-      projectId: projectId(),
+      projectId: projectId().optional().describe("The clips' project (get_project); optional, read from the first clip when left out"),
       clipIds: z.array(z.string()).min(1).max(200).describe("Clip ids of that project (get_project), 1-200"),
     },
     annotations: { idempotentHint: true },
@@ -583,18 +577,11 @@ export const TOOLS = {
       "Start the picked projects from list_upgrade_work: finish clips the rest of each video as far as the minutes go (like extend_project), rerender renders each project's watermarked clips again without the watermark. Each project on its own, so one refusal (minutes, the hour's re-render limit) leaves the others started. Returns { rerenderedClips, extendedProjects, failed, sentence, results: [{ id, action, ok, error? }] }; then wait_for_project.",
     inputSchema: startUpgradeWorkInput,
   },
-  retry_project: {
-    title: "Retry project",
-    annotations: { destructiveHint: false },
-    description:
-      "Resume a failed or stuck project from its furthest completed stage: re-render unfinished clips if there are clips, else pick clips, refine or transcribe again. Finished clips, the transcript and the source are kept. Returns { queue } (the stage restarted); then wait_for_project. To pick different clips use reanalyze_project instead.",
-    inputSchema: { id: projectId() },
-  },
   retry_projects: {
     title: "Retry projects",
     annotations: { destructiveHint: false },
     description:
-      "Resume several failed projects, each from its furthest completed stage (as retry_project). Projects that are not failed are skipped and left as they are; one project's failure does not stop the others. Returns { retried, skipped, failed, results: [{ id, ok, retried?, error? }] }; then wait_for_project on each.",
+      "Resume failed projects, each from its furthest completed stage: re-render unfinished clips if there are clips, else pick clips, refine or transcribe again; finished clips, the transcript and the source are kept. With several ids, projects that are not failed are skipped; a single id also resumes a stuck one. To pick different clips use reanalyze_project; one project's failure does not stop the others. Returns { retried, skipped, failed, results: [{ id, ok, retried?, error? }] }; then wait_for_project on each.",
     inputSchema: { ids: z.array(z.string()).min(1).max(200).describe("Project ids (from list_projects), 1-200") },
   },
   rerender_projects: {
@@ -619,7 +606,7 @@ export const TOOLS = {
     title: "Re-analyze project",
     annotations: { destructiveHint: true },
     description:
-      "Pick clips again from the existing transcript (needs one), optionally with new settings. Clips you created or edited are kept; untouched AI picks are replaced and restorable with restore_clip for a while. Returns { kept, replaced } at once; the picking runs in the background, so follow with wait_for_project. To only save settings use update_project; to resume a failure use retry_project.",
+      "Pick clips again from the existing transcript (needs one), optionally with new settings. Clips you created or edited are kept; untouched AI picks are replaced and restorable with restore_deleted for a while. Returns { kept, replaced } at once; the picking runs in the background, so follow with wait_for_project. To only save settings use update_project; to resume a failure use retry_project.",
     inputSchema: { id: projectId(), settings: settingsInput.optional() },
   },
 
@@ -636,7 +623,7 @@ export const TOOLS = {
       cursor: z.string().max(200).optional().describe("nextCursor from the previous page; omit for the first page"),
       limit: z.number().int().min(1).max(60).default(24).describe("Results per page (1-60, default 24)"),
       license: z.enum(["cc0", "by"]).optional().describe("freesound only: cc0 (default) or by (CC0 and CC-BY, attribution is stored)"),
-      deleted: z.boolean().optional().describe("library only: list your deleted items instead (their ids go to restore_asset)"),
+      deleted: z.boolean().optional().describe("library only: list your deleted items instead (their ids go to restore_deleted, kind asset)"),
     },
     annotations: { readOnlyHint: true },
   },
@@ -662,18 +649,11 @@ export const TOOLS = {
   delete_asset: {
     title: "Delete library asset",
     description:
-      "Delete one of your uploads: it leaves the library and your defaults and goes to Deleted. Projects and clips already using it keep rendering with it. Undo with restore_asset (list_deleted says how long it is kept); check asset_usage first. Returns { ok }.",
+      "Delete one of your uploads: it leaves the library and your defaults and goes to Deleted. Projects and clips already using it keep rendering with it. Undo with restore_deleted (list_deleted says how long it is kept); check asset_usage first. Returns { ok }.",
     inputSchema: { assetId: assetIdInput() },
     annotations: { destructiveHint: true },
   },
 
-  restore_asset: {
-    title: "Restore library asset",
-    description:
-      "Bring one of your deleted library items back (the id from delete_asset or list_deleted); restoring an item that is not deleted changes nothing. It does not become a default again. Returns { ok }.",
-    inputSchema: { assetId: assetIdInput("delete_asset") },
-    annotations: { idempotentHint: true },
-  },
   asset_usage: {
     title: "Where a library asset is used",
     description:
@@ -734,18 +714,11 @@ export const TOOLS = {
   delete_layer_template: {
     title: "Delete layer template",
     description:
-      "Delete a template (it goes to Deleted) and drop it from your project defaults; clips that already got its layers keep them. Undo with restore_layer_template (list_deleted says how long it is kept). Returns { ok, clearedDefault } (it was your default and no longer is)",
+      "Delete a template (it goes to Deleted) and drop it from your project defaults; clips that already got its layers keep them. Undo with restore_deleted (list_deleted says how long it is kept). Returns { ok, clearedDefault } (it was your default and no longer is)",
     inputSchema: { templateId: templateIdSchema },
     annotations: { destructiveHint: true, idempotentHint: true },
   },
 
-  restore_layer_template: {
-    title: "Restore layer template",
-    description:
-      "Bring back a deleted layer template (the id from list_layer_templates deleted or list_deleted). It does not become a default again. Returns the template.",
-    inputSchema: { templateId: templateIdSchema },
-    annotations: { idempotentHint: true },
-  },
   apply_framing: {
     title: "Apply framing to the project",
     description:
@@ -772,87 +745,56 @@ export const TOOLS = {
     inputSchema: applyLayerTemplateInput,
     annotations: { destructiveHint: true },
   },
-  delete_project: {
-    title: "Delete project",
-    description:
-      "Delete one of your projects and all its clips; work in progress stops. Reversible: restore_project brings it back for DELETED_RETENTION_DAYS (7 days by default). Storage still counts until purge_project (or the retention sweep) removes it for good; minutes already used stay counted. Returns { changed, restorable, storedBytes, forgetDecisions, message }.",
-    inputSchema: {
-      id: projectId(),
-      forgetDecisions: z
-        .boolean()
-        .default(false)
-        .describe(
-          "Forget what Reelsaw learned from it (its decision log entries) when it is deleted for good, by purge_project or the retention sweep; restoring it cancels that. Default false keeps them",
-        ),
-    },
-    annotations: { destructiveHint: true, idempotentHint: true },
-  },
   delete_projects: {
     title: "Delete projects",
     description:
-      "Delete several of your projects in one step (the Projects page selection bar's Delete); work in progress stops. Each is restorable like delete_project (restore_project, for DELETED_RETENTION_DAYS) and still counts toward storage until purged. Already-deleted ids are skipped; one project's failure does not stop the others. Returns { deleted, skipped, failed, restorable, storedBytes, results: [{ id, ok, changed?, error? }] }.",
+      "Delete one or more of your projects and all their clips (the Projects page selection bar's Delete); work in progress stops. Each is restorable with restore_deleted for DELETED_RETENTION_DAYS (7 days by default) and still counts toward storage until purge_deleted (or the retention sweep); minutes already used stay counted. Already-deleted ids are skipped; one project's failure does not stop the others. Returns { deleted, skipped, failed, restorable, storedBytes, results: [{ id, ok, changed?, error? }] }.",
     inputSchema: {
       ids: z.array(z.string()).min(1).max(200).describe("Project ids (from list_projects), 1-200"),
       forgetDecisions: z
         .boolean()
         .default(false)
-        .describe("Forget what Reelsaw learned from them when they are deleted for good (as delete_project). Default false keeps them"),
+        .describe(
+          "Forget what Reelsaw learned from them (their decision log entries) when they are deleted for good, by purge_deleted or the retention sweep; restoring one cancels that. Default false keeps them",
+        ),
     },
     annotations: { destructiveHint: true, idempotentHint: true },
-  },
-  purge_project: {
-    title: "Delete project forever",
-    description:
-      "Permanently remove a deleted project and its files so the storage is freed (find it with list_deleted or list_projects deleted: true). Minutes, hourly creates and first-video-free are not refunded. A project that is not deleted is refused: call delete_project first. What you decided about it (accepted and rejected fixes, clip edits) stays in your decision log so Reelsaw keeps learning from it, unless forgetDecisions is true. Returns { storedBytes, forgottenDecisions, message }.",
-    inputSchema: {
-      id: projectId("list_projects with deleted: true"),
-      forgetDecisions: z
-        .boolean()
-        .default(false)
-        .describe("Also forget what Reelsaw learned from this project (its entries in the decision log); default false keeps them"),
-    },
-    annotations: { destructiveHint: true, idempotentHint: true },
-  },
-  restore_project: {
-    title: "Restore project",
-    description:
-      "Bring back a deleted project with its clips and files (find it with list_deleted or list_projects deleted: true); restoring a project that is not deleted changes nothing. Refused if the account is already at its live project cap. A project that was processing comes back failed: retry_project resumes it. Returns { changed, status }.",
-    inputSchema: { id: projectId("list_projects with deleted: true") },
-    annotations: { idempotentHint: true },
-  },
-  restore_clip: {
-    title: "Restore clip",
-    description:
-      "Bring back a deleted clip or one a re-analyze replaced (list_deleted or get_project → replacedClips); it keeps its number unless a live clip took it meanwhile, else it goes to the end of the project's clips. Returns { changed, status, needsRerender }; needsRerender means it never finished, so call rerender_clip.",
-    inputSchema: { id: z.string().describe("Clip id (from list_deleted or get_project → replacedClips)") },
-    annotations: { idempotentHint: true },
   },
   list_deleted: {
     title: "List deleted items",
     description:
-      "Restorable deletes (the Deleted page): one newest-first list of projects, clips of live projects, library items and templates. Returns { items: [{ kind, id, title, deletedAt, purgeAt, storedBytes, canPurge, … }], total, truncated } (max 200) plus keepDays / libraryDays / templateDays. purgeAt null = kept until deleted forever. restore_project / restore_clip / restore_asset / restore_layer_template bring them back; purge_project / purge_clip / purge_asset / purge_layer_template remove them for good.",
+      "Restorable deletes (the Deleted page): one newest-first list of projects, clips of live projects, library items and templates. Returns { items: [{ kind, id, title, deletedAt, purgeAt, storedBytes, canPurge, … }], total, truncated } (max 200) plus keepDays / libraryDays / templateDays. purgeAt null = kept until deleted forever. restore_deleted brings them back and purge_deleted removes them for good, any mix of kinds in one call.",
     inputSchema: {},
     annotations: { readOnlyHint: true },
   },
-  purge_clip: {
-    title: "Delete clip forever",
+  restore_deleted: {
+    title: "Restore deleted items",
     description:
-      "Permanently remove a deleted clip of a live project and its rendered file so the storage is freed (find it with list_deleted). A clip that is not deleted is refused: call delete_clip first. Clips of a deleted project go with purge_project. Returns { storedBytes, message }.",
-    inputSchema: { id: z.string().describe("Clip id (from list_deleted)") },
-    annotations: { destructiveHint: true, idempotentHint: true },
+      "Bring back deleted projects, clips (also ones a re-analyze replaced), library items and layer templates, any mix (ids from list_deleted or get_project → replacedClips); one not deleted is unchanged. A project that was processing comes back failed (retry_projects resumes it); a clip with needsRerender needs rerender_clips. One failure does not stop the others. Returns { restored, failed, results: [{ kind, id, ok, status?, needsRerender?, error? }] }.",
+    inputSchema: {
+      items: z
+        .array(deletedItemRefSchema)
+        .min(1)
+        .max(200)
+        .describe("What to restore, 1-200: { kind: project | clip | asset | template, id } (kind and id as list_deleted shows them)"),
+    },
+    annotations: { idempotentHint: true },
   },
-  purge_asset: {
-    title: "Delete library item forever",
+  purge_deleted: {
+    title: "Delete forever",
     description:
-      "Permanently remove an already-deleted library upload and its files so the storage is freed (find it with list_deleted). Refused while a project, clip or live template still names it. An item that is not deleted is refused: call delete_asset first. Returns { storedBytes, message }.",
-    inputSchema: { assetId: assetIdInput("list_deleted") },
-    annotations: { destructiveHint: true, idempotentHint: true },
-  },
-  purge_layer_template: {
-    title: "Delete layer template forever",
-    description:
-      "Permanently remove an already-deleted layer template (find it with list_deleted). Templates hold no media files; this only drops the row. A template that is not deleted is refused: call delete_layer_template first. Returns { ok, message }.",
-    inputSchema: { templateId: templateIdSchema },
+      "Permanently remove already-deleted projects, clips, library items and layer templates and their files, freeing the storage (ids from list_deleted). Refused: something not deleted, a library item still in use. Clips of a deleted project go with it. Minutes and hourly creates are not refunded. Your decision log keeps what you decided unless forgetDecisions. Returns { purged, failed, storedBytes, results: [{ kind, id, ok, storedBytes, error? }] }.",
+    inputSchema: {
+      items: z
+        .array(deletedItemRefSchema)
+        .min(1)
+        .max(200)
+        .describe("What to remove for good, 1-200: { kind: project | clip | asset | template, id } (from list_deleted)"),
+      forgetDecisions: z
+        .boolean()
+        .default(false)
+        .describe("Also forget what Reelsaw learned from purged projects (their decision log entries); default false keeps them"),
+    },
     annotations: { destructiveHint: true, idempotentHint: true },
   },
   check_for_update: {
@@ -960,7 +902,7 @@ export const TOOLS = {
     title: "Retry failed work",
     annotations: { destructiveHint: false },
     description:
-      "Admins only: retry matching failed projects and clips through the same lifecycle as retry_project / rerender_clip (never a raw queue poke). Each item is its own transaction so live-job caps still apply. By filter it retries platform failures only unless cause is given (input and quota failures fail the same way again); ids retries exactly those rows. Cap 50 per call. Returns { retried, skipped, nextCursor }. Writes an admin event failures.retried. Hosted non-admins are refused.",
+      "Admins only: retry matching failed projects and clips through the same lifecycle as retry_projects / rerender_clips (never a raw queue poke). Each item is its own transaction so live-job caps still apply. By filter it retries platform failures only unless cause is given (input and quota failures fail the same way again); ids retries exactly those rows. Cap 50 per call. Returns { retried, skipped, nextCursor }. Writes an admin event failures.retried. Hosted non-admins are refused.",
     inputSchema: {
       q: z.string().max(200).optional().describe("Same error substring as list_failures"),
       stage: z.enum(["ingest", "transcribe", "refine", "analyze", "render", "prepare"]).optional().describe("Same stage filter as list_failures"),
@@ -1311,3 +1253,98 @@ export const ADMIN_TOOLS: ReadonlySet<ToolName> = new Set<ToolName>([
 ]);
 /** What a signed-in account that does not administer sees in tools/list. */
 export const USER_TOOL_NAMES = TOOL_NAMES.filter((n) => !ADMIN_TOOLS.has(n));
+
+/**
+ * Tools merged into others (PRINCIPLES.md, "Tools are shaped around agent jobs"): not listed, still answered on
+ * `/api/mcp` for one release so scripts and workflows that name them keep working. Each runs as its replacement
+ * (`replacedBy`); remove the entries in the release after the one that announced it in the changelog.
+ */
+export const RETIRED_TOOLS = {
+  delete_clip: {
+    replacedBy: "delete_clips",
+    title: "Delete clip",
+    inputSchema: { id: clipId() },
+    annotations: { destructiveHint: true, idempotentHint: true },
+  },
+  delete_project: {
+    replacedBy: "delete_projects",
+    title: "Delete project",
+    inputSchema: {
+      id: projectId(),
+      forgetDecisions: z
+        .boolean()
+        .default(false)
+        .describe(
+          "Forget what Reelsaw learned from it (its decision log entries) when it is deleted for good, by purge_project or the retention sweep; restoring it cancels that. Default false keeps them",
+        ),
+    },
+    annotations: { destructiveHint: true, idempotentHint: true },
+  },
+  retry_project: {
+    replacedBy: "retry_projects",
+    title: "Retry project",
+    annotations: { destructiveHint: false },
+    inputSchema: { id: projectId() },
+  },
+  rerender_clip: {
+    replacedBy: "rerender_clips",
+    title: "Re-render clip",
+    inputSchema: { id: clipId("Clip id, not a project id") },
+    annotations: { idempotentHint: true },
+  },
+  restore_project: {
+    replacedBy: "restore_deleted",
+    title: "Restore project",
+    inputSchema: { id: projectId("list_projects with deleted: true") },
+    annotations: { idempotentHint: true },
+  },
+  restore_clip: {
+    replacedBy: "restore_deleted",
+    title: "Restore clip",
+    inputSchema: { id: z.string().describe("Clip id (from list_deleted or get_project → replacedClips)") },
+    annotations: { idempotentHint: true },
+  },
+  restore_asset: {
+    replacedBy: "restore_deleted",
+    title: "Restore library asset",
+    inputSchema: { assetId: assetIdInput("delete_asset") },
+    annotations: { idempotentHint: true },
+  },
+  restore_layer_template: {
+    replacedBy: "restore_deleted",
+    title: "Restore layer template",
+    inputSchema: { templateId: templateIdSchema },
+    annotations: { idempotentHint: true },
+  },
+  purge_project: {
+    replacedBy: "purge_deleted",
+    title: "Delete project forever",
+    inputSchema: {
+      id: projectId("list_projects with deleted: true"),
+      forgetDecisions: z
+        .boolean()
+        .default(false)
+        .describe("Also forget what Reelsaw learned from this project (its entries in the decision log); default false keeps them"),
+    },
+    annotations: { destructiveHint: true, idempotentHint: true },
+  },
+  purge_clip: {
+    replacedBy: "purge_deleted",
+    title: "Delete clip forever",
+    inputSchema: { id: z.string().describe("Clip id (from list_deleted)") },
+    annotations: { destructiveHint: true, idempotentHint: true },
+  },
+  purge_asset: {
+    replacedBy: "purge_deleted",
+    title: "Delete library item forever",
+    inputSchema: { assetId: assetIdInput("list_deleted") },
+    annotations: { destructiveHint: true, idempotentHint: true },
+  },
+  purge_layer_template: {
+    replacedBy: "purge_deleted",
+    title: "Delete layer template forever",
+    inputSchema: { templateId: templateIdSchema },
+    annotations: { destructiveHint: true, idempotentHint: true },
+  },
+} satisfies Record<string, { replacedBy: ToolName; title: string; inputSchema: ZodRawShape; annotations?: ToolAnnotations }>;
+export type RetiredToolName = keyof typeof RETIRED_TOOLS;
