@@ -394,15 +394,21 @@ from auto-caption word timings (and `>>` speaker marks) checked against lip moti
 
 ## What CI runs
 
-`.github/workflows/ci.yml` (job `check`) runs, on every PR and on main:
+`.github/workflows/ci.yml` (job `check`) runs, on every PR and on main, through Turborepo
+(`turbo.json`): each task is hashed from the files it reads, and a task whose hash the cache has
+already seen replays its result instead of running. A README, `docs/` or website change runs none of
+the steps below; the media tools are only installed when a test or eval task will run. A test that
+reads a file outside `apps/server` and `packages/shared` must list it in the `test:unit` inputs in
+`turbo.json` (`test/turbo-inputs.test.ts` fails otherwise), or a change to that file would replay a
+stale pass. Locally, `pnpm check` runs the same tasks with the same cache.
 
-1. `pnpm --filter @reelsaw/server test:unit`: every file in `apps/server/test` that does **not** import
+1. `turbo run test:unit`: every file in `apps/server/test` that does **not** import
    `./helpers.js`, `./lifecycle-harness.js`, `pg` or `createServices` (`scripts/unit-tests.mjs`
    filters by those imports; today 81 of 109 files). Files that import them need the app at
    `REELSAW_URL` and Postgres on 127.0.0.1:5432, and drive `docker compose exec`; they run in the
    stack workflow below. A new test that needs no stack should simply not import them.
 2. `pnpm --filter @reelsaw/server models:download` (cached by `actions/cache`, keyed on
-   `scripts/download-models.sh`), then `pnpm --filter @reelsaw/server eval:offline`: all suites
+   `scripts/download-models.sh`), then `turbo run eval:offline`: all suites
    with `--offline`. Suites that need an LLM/STT (`cuts`, `selection-model`, `transcription`) are
    skipped; suites whose source video is not in git (`scenes`, `speakers`, the overlay aggregates) skip
    those cases; the rest (selection, framing, pauses, alignment, overlay frames, disfluency rules)

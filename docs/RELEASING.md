@@ -15,7 +15,9 @@ versioned on their own.
    step, a behaviour that changed), add an `**Upgrade:**` line to the changeset. It ends up in the
    changelog and the GitHub release.
 4. CI (`ci.yml`) typechecks, builds both bundles, runs the stack-free tests and refuses a PR
-   without a changeset.
+   without a changeset. Those tasks run through Turborepo and replay from its cache when their
+   inputs did not change; `site` and `language-matrix` are skipped when nothing they read changed
+   (a skipped required check counts as passed).
 
 ## Versions (before 1.0)
 

@@ -1,6 +1,12 @@
 # CI on every pull request and on main: typecheck, build the web bundle and the server bundle,
 # run the tests that need no running stack, and make sure the PR carries a changeset. The tests
 # that need the compose stack are stack.yml.
+#
+# The package tasks run through Turborepo (turbo.json): each task's hash covers the files it reads,
+# and the cache (.turbo/cache, kept in the GitHub cache) replays a task whose hash it has already
+# seen, so a PR that only touches the README, docs/ or the website replays typecheck, the tests and
+# the evals instead of running them. `changes` skips the jobs that are not turbo tasks (the website,
+# the language matrix) when nothing they read changed; a skipped required check counts as passed.
 name: ci
 
 on:
@@ -17,8 +23,41 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # which of the jobs below the change can affect: the PR's diff against its base, or the push's
+  # commits; a push with no previous commit (a new branch) runs everything
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      website: ${{ steps.diff.outputs.website }}
+      image: ${{ steps.diff.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! files=$(git diff --name-only "$BASE...$HEAD"); then
+            echo "website=true" >> "$GITHUB_OUTPUT"; echo "image=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          printf '%s\n' "$files"
+          # reelsaw.com: its own tree, plus this workflow (the job's own steps)
+          echo "website=$(printf '%s\n' "$files" | grep -Eq '^(website/|\.github/workflows/ci\.yml$)' && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          # the image: anything but prose, the website and changesets (what stack.yml ignores)
+          echo "image=$(printf '%s\n' "$files" | grep -Ev '^(docs/|website/|\.changeset/)|\.md$' | grep -q . && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
   check:
     runs-on: ubuntu-latest
+    env:
+      # turbo.json hashes these into test:unit and eval:offline: set once, for the plan and the runs
+      REQUIRE_YTDLP: "1"
+      FFMPEG_BUILD: ffmpeg-n8.1.3-24-g92611900bb-linux64-gpl-8.1
+      TURBO_TELEMETRY_DISABLED: "1"
+      # the path actions/cache saves and the prune step reads (a git worktree would share the main one's)
+      TURBO_CACHE_DIR: .turbo/cache
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,58 +74,67 @@ jobs:
           ps_yaml=$(sed -n "/^\\\$composeYaml = @'\$/,/^'@\$/p" deploy/install.ps1 | sed '1d;$d')
           [ -n "$sh_yaml" ] && [ "$sh_yaml" = "$ps_yaml" ] || { echo "compose templates differ"; diff <(echo "$sh_yaml") <(echo "$ps_yaml"); exit 1; }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
+      # the turbo cache: restored from the newest one this branch (or main) saved, saved per commit,
+      # and pruned below to this commit's tasks so it does not grow with every run
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-
+      # typecheck, the i18n catalogues (docs/I18N.md), the generated docs (pnpm docs:gen) and both
+      # bundles; a task whose inputs are unchanged replays from the cache
+      - run: pnpm exec turbo run typecheck i18n:check docs:check bundle @reelsaw/web#build --summarize
+      # the media tools below only when a test or eval task will run, not replay
+      - id: plan
+        run: |
+          misses=$(pnpm exec turbo run test:unit eval:offline --dry=json | jq -r '[.tasks[] | select(.cache.status == "MISS" and .command != "<NONEXISTENT>") | .taskId] | join(" ")')
+          echo "to run: ${misses:-nothing}"
+          echo "media=$([ -n "$misses" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
       # Biome lint (biome.json); warnings show as annotations, errors fail the job
       - run: pnpm exec biome ci
       # repo guards: no vendor-specific agent files (AGENTS.md only), the dup-of: ledger (a third use is due),
       # and the ratchet (Biome rules old code still breaks, Knip unused exports and types: counts in
       # scripts/lint-baseline.json may only go down; unused files and dependencies fail outright)
       - run: pnpm guards
-      # the English catalogue (apps/web/src/locales/en.po) matches the messages in the code (docs/I18N.md)
-      - run: pnpm --filter @reelsaw/web i18n:check
-      - run: pnpm --filter @reelsaw/server i18n:check
       # clone pairs (jscpd) that touch a file this PR changed, in the job summary; reports, never fails
       - if: github.event_name == 'pull_request'
         run: node scripts/clones.mjs origin/main
-      # .env.example, docs/CONFIG.md and the CLI/suite tables are generated from the code (pnpm docs:gen)
-      - run: pnpm docs:check
       # packages/shared/src/whisper-languages.ts is Whisper's own table at a pinned commit (the script regenerates it)
       - run: pnpm languages:check
-      - run: pnpm --filter @reelsaw/web build
-      - run: pnpm --filter @reelsaw/server bundle
       # the Dockerfile's pinned, checksummed yt-dlp, so test/live-filter.test.ts runs the real --match-filter
       - name: Install yt-dlp (Dockerfile pin)
+        if: steps.plan.outputs.media == 'true'
         run: |
           v=$(sed -n 's/^ARG YTDLP_VERSION=//p' Dockerfile); sum=$(sed -n 's/^ARG YTDLP_SHA256=//p' Dockerfile)
           curl -fsSL "https://github.com/yt-dlp/yt-dlp/releases/download/$v/yt-dlp" -o "$RUNNER_TEMP/yt-dlp"
           echo "$sum  $RUNNER_TEMP/yt-dlp" | sha256sum -c -
           chmod +x "$RUNNER_TEMP/yt-dlp" && echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       # every test file that does not import test/helpers.ts (no app, no Postgres); see docs/EVALS.md
-      - run: pnpm --filter @reelsaw/server test:unit
-        env:
-          REQUIRE_YTDLP: "1"
+      - run: pnpm exec turbo run test:unit --summarize
       - run: node --test scripts/hook.test.mjs
       # the ONNX models behind the framing, pauses, alignment, speakers and overlays suites
       # (same script the Dockerfile runs); cached so CI does not download ~100 MB per run
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.plan.outputs.media == 'true'
         with:
           path: apps/server/models
           key: onnx-models-${{ hashFiles('scripts/download-models.sh') }}
-      - run: pnpm --filter @reelsaw/server models:download
+      - if: steps.plan.outputs.media == 'true'
+        run: pnpm --filter @reelsaw/server models:download
       # ffmpeg + ffprobe for the media suites: one static BtbN build, pinned by release and sha256,
       # kept in the GitHub cache (apt-get install ffmpeg pulled hundreds of packages and took over
       # five minutes per run). To bump: pick a build from https://github.com/BtbN/FFmpeg-Builds/releases,
-      # update the three values below and the cache key together.
+      # update FFMPEG_BUILD (the job's env) and the two values below together.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.plan.outputs.media == 'true'
         id: ffmpeg
         with:
           path: ~/ffmpeg
-          key: ffmpeg-n8.1.3-24-g92611900bb-linux64-gpl-8.1
+          key: ${{ env.FFMPEG_BUILD }}
       - name: Download ffmpeg (cache miss)
-        if: steps.ffmpeg.outputs.cache-hit != 'true'
+        if: steps.plan.outputs.media == 'true' && steps.ffmpeg.outputs.cache-hit != 'true'
         env:
           FFMPEG_RELEASE: autobuild-2026-10-23-13-04
-          FFMPEG_BUILD: ffmpeg-n8.1.3-24-g92611900bb-linux64-gpl-8.1
           FFMPEG_SHA256: d0eb612b8994407f78413e2929cb4b073bc699c8ab79e198b31624736fdc2f93
         run: |
           curl -fsSL -o ffmpeg.tar.xz "https://github.com/BtbN/FFmpeg-Builds/releases/download/$FFMPEG_RELEASE/$FFMPEG_BUILD.tar.xz"
@@ -94,10 +142,21 @@ jobs:
           mkdir -p ~/ffmpeg
           tar -xJf ffmpeg.tar.xz --strip-components=2 -C ~/ffmpeg "$FFMPEG_BUILD/bin/ffmpeg" "$FFMPEG_BUILD/bin/ffprobe"
           rm ffmpeg.tar.xz
-      - run: echo "$HOME/ffmpeg" >> "$GITHUB_PATH" && ~/ffmpeg/ffmpeg -version | head -1 && ~/ffmpeg/ffprobe -version | head -1
+      - if: steps.plan.outputs.media == 'true'
+        run: echo "$HOME/ffmpeg" >> "$GITHUB_PATH" && ~/ffmpeg/ffmpeg -version | head -1 && ~/ffmpeg/ffprobe -version | head -1
       # model-free eval suites against the committed baselines; suites whose media is not in git
       # skip themselves under --offline, and any regression fails the job
-      - run: pnpm --filter @reelsaw/server eval:offline
+      - run: pnpm exec turbo run eval:offline --summarize
+      # keep only this commit's task outputs in the saved cache (the run summaries name their hashes)
+      - name: Prune the turbo cache
+        run: |
+          keep=$(jq -r '.tasks[].hash' .turbo/runs/*.json | sort -u)
+          for f in .turbo/cache/*; do
+            [ -e "$f" ] || continue
+            h=$(basename "$f"); h=${h%%[.-]*}
+            printf '%s\n' "$keep" | grep -qx "$h" || rm -f "$f"
+          done
+          du -sh .turbo/cache || true
       # a PR that changes the app must say what changed (pnpm changeset); docs-only PRs add an empty one
       - if: github.event_name == 'pull_request' && github.head_ref != 'changeset-release/main'
         run: pnpm exec changeset status --since=origin/main
@@ -113,6 +172,8 @@ jobs:
   # test/language-matrix.test.ts fails on a letter no installed font draws and on any libass "failed to find any
   # fallback with glyph"; the frame per language is kept as an artifact.
   language-matrix:
+    needs: changes
+    if: needs.changes.outputs.image == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -143,6 +204,8 @@ jobs:
 
   # reelsaw.com (website/): its own pnpm root with its own lockfile, so it is checked on its own
   site:
+    needs: changes
+    if: needs.changes.outputs.website == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:

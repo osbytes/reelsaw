@@ -31,6 +31,7 @@ git push --force-with-lease`.
 Everyday commands:
 
 ```bash
+pnpm check                                            # CI's package tasks via Turborepo (cached; turbo.json)
 pnpm --filter @reelsaw/web build                      # web bundle (served by the app)
 (cd apps/server && npx tsc --noEmit -p .)             # typecheck server
 pnpm format && pnpm lint && pnpm guards               # Biome format + lint (biome.json), repo guards; CI fails on any

@@ -1,0 +1,75 @@
+{
+  "$schema": "https://turborepo.com/schema.json",
+  "ui": "stream",
+  "envMode": "loose",
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"]
+    },
+    "typecheck": {
+      "dependsOn": ["^typecheck", "^build"],
+      "outputs": []
+    },
+    "i18n:check": {
+      "outputs": []
+    },
+    "@reelsaw/server#bundle": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist-bundle/**"]
+    },
+    "@reelsaw/server#docs:check": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/docs/CONFIG.md",
+        "$TURBO_ROOT$/docs/TROUBLESHOOTING.md",
+        "$TURBO_ROOT$/docs/EVALS.md",
+        "$TURBO_ROOT$/README.md",
+        "$TURBO_ROOT$/.env.example",
+        "$TURBO_ROOT$/deploy/.env.example"
+      ],
+      "outputs": []
+    },
+    "@reelsaw/server#test:unit": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/web/**",
+        "!$TURBO_ROOT$/apps/web/e2e/**",
+        "$TURBO_ROOT$/deploy/**",
+        "$TURBO_ROOT$/Dockerfile",
+        "$TURBO_ROOT$/scripts/**",
+        "$TURBO_ROOT$/website/app/apple-icon.png",
+        "$TURBO_ROOT$/website/app/favicon.ico",
+        "$TURBO_ROOT$/website/app/globals.css",
+        "$TURBO_ROOT$/website/app/icon.svg",
+        "$TURBO_ROOT$/website/components/feature-tabs.tsx",
+        "$TURBO_ROOT$/website/components/logo.tsx",
+        "$TURBO_ROOT$/website/components/loop-video.tsx",
+        "$TURBO_ROOT$/website/public/icon-512.png",
+        "$TURBO_ROOT$/website/content/**",
+        "$TURBO_ROOT$/website/lib/locales.ts",
+        "$TURBO_ROOT$/website/locales/**",
+        "!$TURBO_ROOT$/**/*.md"
+      ],
+      "env": ["REQUIRE_YTDLP", "YTDLP_VERSION", "FFMPEG_BUILD"],
+      "outputs": []
+    },
+    "@reelsaw/server#eval:offline": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/eval/**",
+        "$TURBO_ROOT$/scripts/download-models.sh",
+        "!$TURBO_ROOT$/**/*.md"
+      ],
+      "env": ["FFMPEG_BUILD"],
+      "outputs": []
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    }
+  }
+}
