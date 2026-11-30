@@ -818,7 +818,7 @@ export async function bumperAssetUsage(db: Db, userId: string, assetId: string):
   return { projects: [...out.values()], templates };
 }
 
-/** Undo a removal of one of your uploads. tRPC `library.restore`, MCP `restore_asset` and Deleted all call this. */
+/** Undo a removal of one of your uploads. tRPC `library.restore`, MCP `restore_deleted` and Deleted all call this. */
 export async function restoreOwnedAsset(svc: Services, userId: string, assetId: string) {
   return svc.tx(async (u) => {
     const r = await u.db

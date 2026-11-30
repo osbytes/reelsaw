@@ -91,37 +91,32 @@ describe("mcp", () => {
       "get_clip",
       "update_clip",
       "create_clip",
-      "rerender_clip",
       "rerender_clips",
       "export_project",
-      "delete_project",
-      "purge_project",
+      "delete_projects",
+      "purge_deleted",
       "search_assets",
       "set_default_bumper",
       "set_project_bumpers",
       "set_clip_bumpers",
-      "restore_project",
-      "restore_clip",
+      "restore_deleted",
       "update_project",
-      "delete_clip",
+      "delete_clips",
       "add_asset",
       "update_asset",
       "delete_asset",
-      "restore_asset",
       "asset_usage",
       "list_layer_templates",
       "save_layer_template",
       "update_layer_template",
       "delete_layer_template",
       "refine_project",
-      "restore_layer_template",
       "apply_layer_template",
       "list_deleted",
-      "purge_clip",
-      "purge_asset",
-      "purge_layer_template",
     ])
       assert.ok(names.includes(n), n);
+    // an account that does not administer is not shown the admin tools (ADMIN_TOOLS); their procedures refuse anyway
+    for (const n of ["list_users", "get_queue", "set_instance_settings", "add_font"]) assert.ok(!names.includes(n), n);
   });
 
   it("sees only the caller's projects", async () => {
@@ -207,12 +202,13 @@ describe("mcp", () => {
     assert.equal((await call("update_project", { id: theirs, title: "Mine now" })).isError, true);
   });
 
-  it("delete_clip hides a clip until restore_clip brings it back", async () => {
+  it("delete_clips hides a clip until restore_deleted brings it back", async () => {
     const p = (await call<{ clips: Array<{ id: string }> }>("get_project", { id: mine })).data;
     const id = p.clips[0]!.id;
-    const del = await call<{ changed: boolean; restorable: string }>("delete_clip", { id });
+    // projectId is read from the clip when left out
+    const del = await call<{ deleted: number }>("delete_clips", { clipIds: [id] });
     assert.equal(del.isError, false, del.text);
-    assert.equal(del.data.changed, true);
+    assert.equal(del.data.deleted, 1);
     const after = (await call<{ clips: unknown[]; replacedClips: Array<{ id: string }> }>("get_project", { id: mine })).data;
     assert.equal(after.clips.length, 0);
     assert.deepEqual(
@@ -221,13 +217,31 @@ describe("mcp", () => {
     );
     const gone = await call("get_clip", { id });
     assert.equal(gone.isError, true);
-    assert.match(gone.text, /restore_clip/);
-    assert.equal((await call<{ changed: boolean }>("delete_clip", { id })).data.changed, false);
-    const back = await call<{ changed: boolean }>("restore_clip", { id });
-    assert.equal(back.data.changed, true);
+    assert.match(gone.text, /restore_deleted/);
+    const back = await call<{ restored: number; results: Array<{ ok: boolean }> }>("restore_deleted", { items: [{ kind: "clip", id }] });
+    assert.equal(back.data.restored, 1, back.text);
     assert.equal((await call<{ clips: unknown[] }>("get_project", { id: mine })).data.clips.length, 1);
     const theirClip = (await pool.query(`select id from clips where project_id = $1`, [theirs])).rows[0]!.id as string;
-    assert.equal((await call("delete_clip", { id: theirClip })).isError, true);
+    assert.equal((await call("delete_clips", { clipIds: [theirClip] })).isError, true);
+  });
+
+  it("get_project detail concise leaves out settings and links", async () => {
+    const full = await call("get_project", { id: mine });
+    const short = await call<{ settings?: unknown; clips: Array<{ id: string; videoUrl?: unknown }> }>("get_project", { id: mine, detail: "concise" });
+    assert.equal(short.data.settings, undefined);
+    assert.equal(short.data.clips[0]?.videoUrl, undefined);
+    assert.ok(short.text.length < full.text.length / 2, `${short.text.length} vs ${full.text.length}`);
+  });
+
+  // RETIRED_TOOLS: merged names are not listed but still answered for a release, as their replacement
+  it("answers a retired tool name it no longer lists", async () => {
+    const names = (await client.listTools()).tools.map((t) => t.name);
+    assert.ok(!names.includes("delete_clip") && !names.includes("restore_clip"));
+    const id = (await call<{ clips: Array<{ id: string }> }>("get_project", { id: mine })).data.clips[0]?.id ?? "";
+    const del = await call<{ changed: boolean }>("delete_clip", { id });
+    assert.equal(del.data.changed, true, del.text);
+    const back = await call<{ restored: number }>("restore_clip", { id });
+    assert.equal(back.data.restored, 1, back.text);
   });
 
   it("update_asset renames only the caller's library items", async () => {

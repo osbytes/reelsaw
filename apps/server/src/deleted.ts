@@ -18,8 +18,8 @@ import { addDays } from "date-fns";
 const LIST_CAP = 200;
 
 export const deletedItemRefSchema = z.object({
-  kind: z.enum(["project", "clip", "asset", "template"]),
-  id: z.string().min(1).max(100),
+  kind: z.enum(["project", "clip", "asset", "template"]).describe("What it is: project, clip, asset (library item) or template (layer template)"),
+  id: z.string().min(1).max(100).describe("Its id (as list_deleted shows it)"),
 });
 
 function until(from: Date, days: number): string | null {
@@ -212,6 +212,14 @@ async function purgeOne(svc: Services, actor: Actor & { id: string }, item: { ki
   return purgeLayerTemplate(svc, actor.id, item.id);
 }
 
+function restoredDetail(r: unknown): { status?: string; needsRerender?: boolean } {
+  if (!r || typeof r !== "object") return {};
+  return {
+    ...("status" in r && typeof r.status === "string" ? { status: r.status } : {}),
+    ...("needsRerender" in r && typeof r.needsRerender === "boolean" ? { needsRerender: r.needsRerender } : {}),
+  };
+}
+
 function storedOf(r: unknown): number {
   if (r && typeof r === "object" && "storedBytes" in r && typeof r.storedBytes === "number") return r.storedBytes;
   return 0;
@@ -219,20 +227,21 @@ function storedOf(r: unknown): number {
 
 /**
  * Restore several Deleted rows (the selection bar). Each kind uses its existing service (own transaction);
- * one failure does not roll the others back. tRPC `deleted.restore`; MCP loops the per-kind tools.
+ * one failure does not roll the others back. tRPC `deleted.restore`, MCP `restore_deleted`.
  */
 export async function restoreDeleted(svc: Services, actor: Actor & { id: string }, items: Array<{ kind: DeletedKind; id: string }>) {
   const out = await eachItem(svc, { module: "deleted", action: "restore", empty: "Pick at least one item" }, uniqueBy(items, refKey), (it) =>
     restoreOne(svc, actor, it),
   );
-  const results = out.map((r) => ({ kind: r.item.kind, id: r.item.id, ok: r.ok, ...(r.ok ? {} : { error: r.error }) }));
+  // a restored project's status (it comes back failed if it was processing) and whether a restored clip needs a render
+  const results = out.map((r) => ({ kind: r.item.kind, id: r.item.id, ok: r.ok, ...(r.ok ? restoredDetail(r.value) : { error: r.error }) }));
   const restored = results.filter((r) => r.ok).length;
   return { ok: true as const, restored, failed: results.length - restored, results };
 }
 
 /**
  * Remove several already-deleted rows for good (the selection bar). Each kind uses its existing service;
- * a referenced library item is refused and the rest continue. tRPC `deleted.purge`; MCP loops the per-kind tools.
+ * a referenced library item is refused and the rest continue. tRPC `deleted.purge`, MCP `purge_deleted`.
  */
 export async function purgeDeleted(
   svc: Services,

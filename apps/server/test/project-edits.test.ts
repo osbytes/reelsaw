@@ -1,5 +1,5 @@
 /**
- * The service functions behind delete_clip and update_project (and clips.delete / projects.update / the CLI):
+ * The service functions behind delete_clips and update_project (and clips.delete / projects.update / the CLI):
  * a deleted clip stops its render, finishes a project that was only waiting for it and comes back with
  * restoreClip; a project update writes only the keys it is given and re-runs nothing.
  * Postgres only.  node --import tsx --test test/project-edits.test.ts

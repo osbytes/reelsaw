@@ -144,7 +144,7 @@ export function retryQueueFor(s: {
 
 /**
  * Resume a project from the furthest completed stage (each stage skips work that already exists).
- * Same path as the owner's Retry button; admin bulk retry and MCP retry_project call this too.
+ * Same path as the owner's Retry button; admin bulk retry and MCP retry_projects call this too.
  * The project's retry lock comes first (advisory, before any row lock), then transcript → clip → project. Returns
  * null when the project is gone or deleted, or, with `onlyIfFailed` (admin and automatic retries), when it is no
  * longer failed: a retry that waited on the lock sees the run the other one started and leaves it alone.
@@ -368,7 +368,7 @@ export async function purgeClip(
   return { projectId: c.projectId, files };
 }
 
-/** Remove one already-deleted clip of a live project for good (owner or admin). Clips of a deleted project go with purge_project. */
+/** Remove one already-deleted clip of a live project for good (owner or admin). Clips of a deleted project go with purge_deleted. */
 export async function purgeOwnedClip(svc: Services, actor: Actor, clipId: string) {
   return svc.tx(async (u) => {
     const [c] = await u.db.select().from(schema.clips).where(eq(schema.clips.id, clipId)).for("update");
@@ -431,7 +431,7 @@ export async function deleteClip(svc: Services, actor: Actor, clipId: string) {
       stoppedRender: changed && c.status !== "done" && c.status !== "failed",
       restorable: restorableFor(svc),
       storedBytes: stored,
-      message: t(msg`Deleted. restore_clip brings it back ${{ restorable: restorableFor(svc) }}.`),
+      message: t(msg`Deleted. restore_deleted brings it back ${{ restorable: restorableFor(svc) }}.`),
     };
   });
 }
@@ -484,7 +484,7 @@ export async function restoreClip(svc: Services, actor: Actor, clipId: string) {
     if (p.deletedAt)
       throw new AppError(
         "BAD_REQUEST",
-        msg({ id: "clip.restore_project_deleted", message: "Its project is deleted. Restore the project (restore_project) to bring its clips back." }),
+        msg({ id: "clip.restore_project_deleted", message: "Its project is deleted. Restore the project (restore_deleted) to bring its clips back." }),
       );
     if (!c.deletedAt) return { ok: true, changed: false, clipId, status: c.status };
     const [{ next, taken } = { next: 0, taken: false }] = await u.db
@@ -821,14 +821,14 @@ export async function findProject(db: Db, actor: Actor, projectId: string, o: { 
   });
   throw new AppError(
     "NOT_FOUND",
-    inDeleted ? msg({ id: "project.in_deleted", message: "That project is deleted; restore_project (or Deleted in the app) brings it back." }) : noProject(),
+    inDeleted ? msg({ id: "project.in_deleted", message: "That project is deleted; restore_deleted (or Deleted in the app) brings it back." }) : noProject(),
   );
 }
 /** The sentence for a project id that is not the caller's or never existed. */
 export const noProject = () => msg({ id: "project.not_found", message: "No project with that id in your account." });
 /** The same for a clip; deleted clips are listed under Deleted. */
 export const noClip = () =>
-  msg({ id: "clip.not_found", message: "No clip with that id in your account (deleted clips are under Deleted; restore_clip brings one back)." });
+  msg({ id: "clip.not_found", message: "No clip with that id in your account (deleted clips are under Deleted; restore_deleted brings one back)." });
 const clipGone = (svc: Services) =>
   msg({ id: "clip.gone", message: msg`No such clip. Deleted items can be restored ${{ restorable: restorableFor(svc) }}; after that they are gone for good.` });
 
@@ -1584,7 +1584,7 @@ async function addRanges(svc: Services, actor: Actor, projectId: string, input: 
   return out;
 }
 
-/** Resume a project from its furthest completed stage (the Retry button, retry_project, `reelsaw retry`). */
+/** Resume a project from its furthest completed stage (the Retry button, retry_projects, `reelsaw retry`). */
 export async function retryOwnedProject(svc: Services, actor: Actor, projectId: string) {
   return svc.tx(async (u) => {
     const p = await findProject(u.db, actor, projectId, { deleted: false });
@@ -1592,7 +1592,7 @@ export async function retryOwnedProject(svc: Services, actor: Actor, projectId: 
     if (!r)
       throw new AppError(
         "NOT_FOUND",
-        msg({ id: "project.deleted_during_retry", message: "That project was deleted while it was being retried; restore_project brings it back." }),
+        msg({ id: "project.deleted_during_retry", message: "That project was deleted while it was being retried; restore_deleted brings it back." }),
       );
     return r;
   });

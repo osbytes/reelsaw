@@ -7,6 +7,8 @@
  *
  *   REELSAW_URL      the instance to drive (default http://localhost:$PORT, i.e. the app in this container)
  *   REELSAW_API_KEY  an API key from Settings → API keys and MCP (required for every call)
+ *   REELSAW_ADMIN_TOOLS  "true" also lists the admin tools, for an admin's key allowed to administer
+ *                    (`/api/mcp` decides from the key; the bridge lists without connecting, so it is told)
  *
  * stdout is the protocol channel, so nothing else may write to it; logs go to stderr.
  */
@@ -18,7 +20,7 @@ import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { Client, StreamableHTTPClientTransport, type Transport } from "@modelcontextprotocol/client";
 import { z, type ZodRawShape } from "zod";
 import { createLogger, type Logger } from "./log.js";
-import { INSTRUCTIONS, TOOLS, argSummary, fail } from "./mcp-tools.js";
+import { ADMIN_TOOLS, INSTRUCTIONS, TOOLS, argSummary, fail } from "./mcp-tools.js";
 
 export interface StdioEnv {
   REELSAW_URL?: string;
@@ -26,6 +28,7 @@ export interface StdioEnv {
   PORT?: string;
   REELSAW_VERSION?: string;
   CLI_LOG_LEVEL?: string;
+  REELSAW_ADMIN_TOOLS?: string;
 }
 
 /** The longest a forwarded call may take: wait_for_project blocks for up to 120 s, plus slack. */
@@ -97,7 +100,9 @@ export function createStdioBridge(env: StdioEnv, log: Logger, connect: RemoteFac
     }
   };
 
+  const admin = env.REELSAW_ADMIN_TOOLS === "true";
   for (const [name, tool] of objectEntries(TOOLS)) {
+    if (!admin && ADMIN_TOOLS.has(name)) continue;
     const config: ToolConfig = tool;
     // the SDK passes (args, extra) to a tool with an input schema and only (extra) to one without
     const { inputSchema, ...rest } = config;

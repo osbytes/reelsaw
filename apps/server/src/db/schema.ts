@@ -470,7 +470,7 @@ export type AssetRef = typeof assetRefs.$inferSelect;
  * Layer templates: a named set of layers whose windows are placed by a timing mode (head / tail / fill /
  * relative) instead of absolute seconds, so one template fits a 15 s clip and a 90 s clip (docs/specs/layer-templates.md).
  * Applying one materialises ordinary `clips.layers`; the template itself is never read at render time.
- * Removal is a soft delete, restorable from Deleted or `restore_layer_template`.
+ * Removal is a soft delete, restorable from Deleted or `restore_deleted`.
  */
 export const layerTemplates = pgTable(
   "layer_templates",

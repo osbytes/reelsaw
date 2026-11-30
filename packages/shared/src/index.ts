@@ -1329,7 +1329,7 @@ export const PROJECT_EVENT_TYPES = [
   "project.restored",
   /** a clip a re-analyze replaced (or that was deleted) was brought back */
   "clip.restored",
-  /** one clip soft-deleted (clips.delete / delete_clip); payload { clipId, index, title, days } */
+  /** one clip soft-deleted (clips.delete / delete_clips); payload { clipId, index, title, days } */
   "clip.deleted",
   /** title or settings changed without re-running anything (projects.update / update_project); payload { changed } */
   "project.updated",

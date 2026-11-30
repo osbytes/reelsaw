@@ -61,11 +61,11 @@ import { t } from "./i18n.js";
  *   retention                               run the retention sweep now (SOURCE_RETENTION_DAYS / CLIP_RETENTION_DAYS)
  *   deleted [email]                         restorable deletes as one list with their purge date. No email: projects
  *                                           across the install. With email: that account (the Deleted page / list_deleted)
- *   restore <projectId>                     undo a project delete (same as projects.restore and the restore_project tool)
+ *   restore <projectId>                     undo a project delete (same as projects.restore and the restore_deleted tool)
  *   restore-clip <clipId>                   bring back a deleted clip or one a re-analyze replaced
- *   delete-clip <clipId>                    delete one clip, restorable like a project (same as clips.delete and delete_clip)
+ *   delete-clip <clipId>                    delete one clip, restorable like a project (same as clips.delete and delete_clips)
  *   delete-clips <projectId> <clipId…>      delete several clips of one project at once (same as the selection bar, clips.deleteMany and delete_clips)
- *   purge-clip <clipId>                     delete one already-deleted clip forever (same as clips.purge and purge_clip)
+ *   purge-clip <clipId>                     delete one already-deleted clip forever (same as clips.purge and purge_deleted)
  *   captions <clipId> [--format srt|vtt] [--words]   print a clip's rendered captions as an SRT or VTT file (same as clips.captions and get_clip_captions)
  *   transcript-file <projectId> [--format srt|vtt] [--words]   print a project's transcript as an SRT or VTT file (same as projects.transcriptFile and get_project_transcript_file)
  *   import-transcript <projectId> <file.srt|file.vtt> [--language xx]   use a subtitle file as the transcript instead of transcribing (same as projects.importTranscript and import_transcript)
@@ -83,7 +83,7 @@ import { t } from "./i18n.js";
  *   create-project <url> [--user <email|id>] [--title t] [--set key=value]… [--clear key]… [--range start-end[:find|clip]]… [--most-replayed n]
  *                                           start a project from a link for an account (the given user, else the only account);
  *                                           same as projects.create and create_project; takes the same settings as update-project
- *   retry <projectId>                       resume a failed or stuck project from its furthest completed stage (same as the Retry button, projects.retry and retry_project)
+ *   retry <projectId>                       resume a failed or stuck project from its furthest completed stage (same as the Retry button, projects.retry and retry_projects)
  *   extend-project <projectId> [--range start-end[:find|clip]]…
  *                                           clip more of a video: the rest of a partly processed one, or the given ranges (projects.extend and extend_project)
  *   upgrade-work [--user <email|id>]        after a plan change: the account's projects with watermarked clips and its partly processed videos
@@ -96,7 +96,7 @@ import { t } from "./i18n.js";
  *                                           by hand stay (same as projects.reanalyze and reanalyze_project)
  *   refine <projectId> [--steps entities,disfluency,scenes] [--vocabulary text]
  *                                           re-run refine steps on the existing transcript, then re-render (same as projects.refine and refine_project)
- *   delete-project <projectId> [--forget-decisions]   delete a project, restorable like a clip (same as projects.delete and delete_project); --forget-decisions forgets its decisions when it is purged
+ *   delete-project <projectId> [--forget-decisions]   delete a project, restorable like a clip (same as projects.delete and delete_projects); --forget-decisions forgets its decisions when it is purged
  *   delete-projects <projectId…> [--forget-decisions]   delete several projects (same as the Projects selection bar, projects.deleteMany and delete_projects)
  *   retry-projects <projectId…>             resume the failed ones of several projects (projects.retryMany and retry_projects); others are skipped
  *   rerender-projects <projectId…>          re-render every finished or failed clip of several projects (projects.rerenderMany and rerender_projects)
@@ -145,7 +145,7 @@ import { t } from "./i18n.js";
  *   events  <projectId> [n=30]              recent pipeline events
  *   clip <clipId>                           everything about one clip incl. render diagnostics
  *   faces <clipId> [a-b] [--json]           face boxes per sampled frame + split speaker tracks
- *   rerender <clipId…>                      queue a re-render of one or several clips; a clip that never got its AI title is prepared first (same as the UI buttons, clips.rerender / rerenderMany and rerender_clip / rerender_clips)
+ *   rerender <clipId…>                      queue a re-render of one or several clips; a clip that never got its AI title is prepared first (same as the UI buttons, clips.rerender / rerenderMany and rerender_clips / rerender_clips)
  *   scenario list | <name> --user <email> [--plan p] [--source f]   a project in a known state (screenshots, UI checks); local instances only
  *   import-report <zip> [--user <email>] [--source <file>] [--no-download] [--allow-any-url]
  *                                           rehydrate an issue report as a new project (dev only;
@@ -796,7 +796,7 @@ ${usage}`);
       })),
     );
   },
-  /** Undo a delete: `reelsaw restore <projectId>`. Same function as projects.restore and the restore_project tool. */
+  /** Undo a delete: `reelsaw restore <projectId>`. Same function as projects.restore and the restore_deleted tool. */
   async restore(svc) {
     if (!pos[0]) throw new Error("usage: reelsaw restore <projectId>   (reelsaw deleted lists them)");
     const r = await restoreProject(svc, null, pos[0]);
@@ -820,7 +820,7 @@ ${usage}`);
         : t(msg`${{ id: pos[0] }} was not deleted`),
     );
   },
-  /** Soft-delete one clip: `reelsaw delete-clip <clipId>`. Same function as clips.delete and the delete_clip tool. */
+  /** Soft-delete one clip: `reelsaw delete-clip <clipId>`. Same function as clips.delete and the delete_clips tool. */
   async "delete-clip"(svc) {
     if (!pos[0]) throw new Error("usage: reelsaw delete-clip <clipId>");
     const r = await deleteClip(svc, null, pos[0]);
@@ -845,7 +845,7 @@ ${usage}`);
           ),
     );
   },
-  /** Delete one already-deleted clip forever: `reelsaw purge-clip <clipId>`. Same as clips.purge and the purge_clip tool. */
+  /** Delete one already-deleted clip forever: `reelsaw purge-clip <clipId>`. Same as clips.purge and the purge_deleted tool. */
   async "purge-clip"(svc) {
     if (!pos[0]) throw new Error("usage: reelsaw purge-clip <clipId>   (must already be deleted; clips of a deleted project go with purge-project)");
     const r = await purgeOwnedClip(svc, null, pos[0]);
@@ -977,7 +977,7 @@ ${usage}`);
       for (const c of p.ranges.changes) console.log(`  ${c.kind.replace(/_/g, " ")}: ${JSON.stringify(c)}`);
     }
   },
-  /** Resume a project from where it stopped: `reelsaw retry <projectId>`. Same function as projects.retry and the retry_project tool. */
+  /** Resume a project from where it stopped: `reelsaw retry <projectId>`. Same function as projects.retry and the retry_projects tool. */
   async retry(svc) {
     if (!pos[0]) throw new Error("usage: reelsaw retry <projectId>");
     const r = await retryOwnedProject(svc, null, pos[0]);
@@ -1076,7 +1076,7 @@ ${usage}`);
     const r = await refineProject(svc, null, pos[0], { steps: steps.length ? steps : undefined, vocabulary: flag("vocabulary") });
     console.log(t(msg`refining ${{ id: pos[0] }}: ${{ steps: r.steps.join(", ") }}; clips re-render afterwards`));
   },
-  /** Soft-delete a project: `reelsaw delete-project <projectId>`. Same function as projects.delete and the delete_project tool. */
+  /** Soft-delete a project: `reelsaw delete-project <projectId>`. Same function as projects.delete and the delete_projects tool. */
   async "delete-project"(svc) {
     if (!pos[0]) throw new Error("usage: reelsaw delete-project <projectId> [--forget-decisions]");
     const r = await deleteOwnedProject(svc, null, pos[0], { forgetDecisions: args.includes("--forget-decisions") });
@@ -1212,7 +1212,7 @@ ${usage}`);
           ),
     );
   },
-  /** Delete one already-deleted project forever: `reelsaw purge-project <projectId>`. Same as projects.purge and the purge_project tool. */
+  /** Delete one already-deleted project forever: `reelsaw purge-project <projectId>`. Same as projects.purge and the purge_deleted tool. */
   async "purge-project"(svc) {
     if (!pos[0]) throw new Error("usage: reelsaw purge-project <projectId> [--forget-decisions]   (reelsaw deleted lists them; they must already be deleted)");
     const r = await purgeOwnedProject(svc, null, pos[0], { forgetDecisions: args.includes("--forget-decisions") });

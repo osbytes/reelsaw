@@ -17,15 +17,15 @@ import { msg, plural } from "@lingui/core/runtime-macro";
 import { exportPlan } from "./export.js";
 import { readClip } from "./clips/service.js";
 import type { Services } from "./services.js";
-import type { AuthUser, Requester } from "./auth.js";
+import { actsAsAdmin, type AuthUser, type Requester } from "./auth.js";
 import { appRouter } from "./trpc/router.js";
 import type { Context } from "./trpc/context.js";
 import { schema } from "./db/index.js";
 import { resolveRequestId, type AppEnv } from "./request-log.js";
 import { assetMap, clipBumpersCall, effectiveBumpers, projectBumpersCall } from "./library/service.js";
 import { assetVisibleTo } from "./library/visible.js";
-import type { TranscriptFlag } from "@reelsaw/shared";
-import { INSTRUCTIONS, TOOLS, argSummary, fail, text } from "./mcp-tools.js";
+import type { DeletedKind, TranscriptFlag } from "@reelsaw/shared";
+import { ADMIN_TOOLS, INSTRUCTIONS, RETIRED_TOOLS, TOOLS, argSummary, fail, text, type RetiredToolName, type ToolName } from "./mcp-tools.js";
 import { AppError, scopeAccount, t as tr } from "./i18n.js";
 
 import { listReleasesResult } from "./releases.js";
@@ -69,6 +69,8 @@ export function createMcpServer(
   access: Pick<Requester, "via" | "canAdminister">,
   req: Request,
   requestId = resolveRequestId(req.headers.get("x-request-id")),
+  /** Answer the retired tool names too (a tools/call request; never on tools/list). */
+  retired = false,
 ): McpServer {
   const log = svc.log.child({ module: "mcp", userId: user.id, requestId });
   const ctx: Context = {
@@ -87,23 +89,27 @@ export function createMcpServer(
   const client = mcpClientName(req.headers.get("user-agent"));
   // every tool call is logged the same way: one info line (tool, ms, outcome), the argument ids at debug
   const register = server.registerTool.bind(server) as unknown as (name: string, config: unknown, cb: (...a: unknown[]) => unknown) => unknown;
+  // admin tools are not listed to a caller that cannot use them (ADMIN_TOOLS); the procedures refuse on their own too
+  const admin = actsAsAdmin({ user, canAdminister: access.canAdminister });
   (server as unknown as { registerTool: typeof register }).registerTool = (name, config, cb) =>
-    register(name, config, async (...a: unknown[]) => {
-      const tlog = log.child({ tool: name });
-      tlog.debug({ args: argSummary(a[0]) }, "mcp tool call");
-      const res = (await cb(...a)) as { isError?: boolean; content?: Array<{ text?: string }> };
-      const code = res?.isError ? /^([A-Z_]{4,}):/.exec(res.content?.[0]?.text ?? "")?.[1] : undefined;
-      tlog[res?.isError ? "warn" : "info"]({ ok: !res?.isError, ...(res?.isError ? { code: code ?? "ERROR" } : {}) }, "mcp tool");
-      // which tools agents use and which fail, by client; never the arguments or the result
-      svc.telemetry.capture("mcp.tool_called", user.id, {
-        tool: name,
-        ok: !res?.isError,
-        ...(res?.isError ? { code: code ?? "ERROR" } : {}),
-        client,
-        auth: access.via,
-      });
-      return res;
-    });
+    !admin && ADMIN_TOOLS.has(name as ToolName)
+      ? undefined
+      : register(name, config, async (...a: unknown[]) => {
+          const tlog = log.child({ tool: name });
+          tlog.debug({ args: argSummary(a[0]) }, "mcp tool call");
+          const res = (await cb(...a)) as { isError?: boolean; content?: Array<{ text?: string }> };
+          const code = res?.isError ? /^([A-Z_]{4,}):/.exec(res.content?.[0]?.text ?? "")?.[1] : undefined;
+          tlog[res?.isError ? "warn" : "info"]({ ok: !res?.isError, ...(res?.isError ? { code: code ?? "ERROR" } : {}) }, "mcp tool");
+          // which tools agents use and which fail, by client; never the arguments or the result
+          svc.telemetry.capture("mcp.tool_called", user.id, {
+            tool: name,
+            ok: !res?.isError,
+            ...(res?.isError ? { code: code ?? "ERROR" } : {}),
+            client,
+            auth: access.via,
+          });
+          return res;
+        });
 
   /** Run a tool body; tRPC errors become tool errors the model can read instead of protocol failures. */
   const run = async (fn: () => Promise<unknown>) => {
@@ -187,10 +193,34 @@ export function createMcpServer(
     }),
   );
 
-  server.registerTool("get_project", TOOLS.get_project, ({ id }) =>
+  server.registerTool("get_project", TOOLS.get_project, ({ id, detail }) =>
     run(async () => {
       const p = await api.projects.get({ id });
       const { clips, transcript, ...rest } = p;
+      // concise: what a status check or a pick of clips needs, without settings, links and the transcript summary
+      if (detail === "concise")
+        return {
+          id: p.id,
+          title: p.title,
+          status: p.status,
+          stage: p.stage,
+          stageProgress: p.stageProgress,
+          error: p.error,
+          durationSec: p.durationSec,
+          partial: p.partial,
+          url: abs(`/p/${p.id}`),
+          clips: clips.map((c) => ({
+            id: c.id,
+            index: c.index,
+            title: c.title,
+            status: c.status,
+            startSec: c.startSec,
+            endSec: c.endSec,
+            score: c.score,
+            error: c.error,
+          })),
+          replacedClips: p.replacedClips.length,
+        };
       const assets = await assetsByIds([p.settings.introAssetId, p.settings.outroAssetId, ...clips.flatMap((c) => [c.bumpers?.intro, c.bumpers?.outro])]);
       return {
         ...rest,
@@ -352,7 +382,7 @@ export function createMcpServer(
           "NOT_FOUND",
           msg({
             id: "mcp.get_clip.gone",
-            message: msg`This clip was deleted or replaced by a re-analyze. restore_clip brings it back (possible ${{ window: restorableFor(svc) }} after that).`,
+            message: msg`This clip was deleted or replaced by a re-analyze. restore_deleted brings it back (possible ${{ window: restorableFor(svc) }} after that).`,
           }),
         );
       const ownStyle = clip.style && Object.keys(clip.style).length ? clip.style : null;
@@ -402,7 +432,7 @@ export function createMcpServer(
           ? "Saved. Nothing burned into the video changed, so no re-render was needed."
           : rerendered
             ? "Saved. Re-rendering in the background (about a minute); poll get_clip until status is done."
-            : "Saved, but the video still shows the old version. rerender_clip applies it.";
+            : "Saved, but the video still shows the old version. rerender_clips applies it.";
       return { ...clipSummary(clip), changed, needsRerender, rerendered, hint };
     }),
   );
@@ -418,54 +448,88 @@ export function createMcpServer(
     }),
   );
 
-  server.registerTool("delete_clip", TOOLS.delete_clip, ({ id }) =>
+  // ── one tool per job, any number of items (PRINCIPLES.md, "Tools are shaped around agent jobs") ──
+  /** The clips' project: given, or read from the first clip (owner-scoped). */
+  const projectOfClips = async (projectId: string | undefined, clipIds: string[]) =>
+    projectId ?? (await readClip(db, { id: user.id, admin: false }, clipIds[0] ?? "")).projectId;
+
+  server.registerTool("delete_clips", TOOLS.delete_clips, ({ projectId, clipIds }) =>
     run(async () => {
-      const r = await api.clips.delete({ id });
+      const r = await api.clips.deleteMany({ projectId: await projectOfClips(projectId, clipIds), clipIds });
       return { ...r, renderQueued: false };
     }),
   );
 
-  server.registerTool("delete_clips", TOOLS.delete_clips, (input) =>
-    run(async () => {
-      const r = await api.clips.deleteMany(input);
-      return { ...r, renderQueued: false };
-    }),
-  );
-
-  server.registerTool("rerender_clip", TOOLS.rerender_clip, ({ id }) =>
-    run(async () => {
-      const r = await api.clips.rerender({ id });
+  const rerenderClips = async ({ projectId, clipIds }: { projectId?: string | undefined; clipIds: string[] }) => {
+    // one clip goes through the single path, which also prepares a clip that never got its AI title
+    const [only] = clipIds;
+    if (only !== undefined && clipIds.length === 1) {
+      const r = await api.clips.rerender({ id: only });
       return {
+        requested: 1,
+        rerendered: 1,
+        skipped: 0,
         ...r,
         hint:
           r.step === "prepare"
             ? tr(msg`This clip never got its AI title, so it is prepared first and renders after. Poll get_clip.`)
             : tr(msg`Queued. The new video replaces the old when done; poll get_clip.`),
       };
-    }),
-  );
+    }
+    const r = await api.clips.rerenderMany({ projectId: await projectOfClips(projectId, clipIds), clipIds });
+    return {
+      ...r,
+      ...(r.skipped
+        ? {
+            hint: tr(
+              msg`${plural(
+                { skipped: r.skipped },
+                {
+                  one: "# clip were skipped because they are still rendering or were never prepared (pass a never-prepared clip to rerender_clips on its own).",
+                  other:
+                    "# clips were skipped because they are still rendering or were never prepared (pass a never-prepared clip to rerender_clips on its own).",
+                },
+              )}`,
+            ),
+          }
+        : {}),
+    };
+  };
+  server.registerTool("rerender_clips", TOOLS.rerender_clips, (input) => run(() => rerenderClips(input)));
 
-  server.registerTool("rerender_clips", TOOLS.rerender_clips, (input) =>
-    run(async () => {
-      const r = await api.clips.rerenderMany(input);
-      return {
-        ...r,
-        ...(r.skipped
-          ? {
-              hint: tr(
-                msg`${plural(
-                  { skipped: r.skipped },
-                  {
-                    one: "# clip were skipped because they are still rendering or were never prepared (rerender_clip handles those one at a time).",
-                    other: "# clips were skipped because they are still rendering or were never prepared (rerender_clip handles those one at a time).",
-                  },
-                )}`,
-              ),
-            }
-          : {}),
-      };
-    }),
-  );
+  // one project also resumes a stuck (not failed) one, as the project's Retry button does
+  const retryProjects = ({ ids }: { ids: string[] }) =>
+    ids.length === 1 && ids[0] !== undefined
+      ? api.projects.retry({ id: ids[0] }).then((r) => ({ retried: 1, skipped: 0, failed: 0, ...r }))
+      : api.projects.retryMany({ ids });
+  server.registerTool("retry_projects", TOOLS.retry_projects, (input) => run(() => retryProjects(input)));
+
+  server.registerTool("list_deleted", TOOLS.list_deleted, () => run(() => api.deleted.list()));
+  server.registerTool("restore_deleted", TOOLS.restore_deleted, ({ items }) => run(() => api.deleted.restore({ items })));
+  server.registerTool("purge_deleted", TOOLS.purge_deleted, ({ items, forgetDecisions }) => run(() => api.deleted.purge({ items, forgetDecisions })));
+
+  // Retired names (RETIRED_TOOLS): not listed, still answered for a release as their replacement. Registered only on a
+  // tools/call request: the server is built per request, so a tools/list never sees them.
+  if (retired) {
+    type Old = { id?: string; assetId?: string; templateId?: string; forgetDecisions?: boolean };
+    const as = (name: RetiredToolName, cb: (a: Old) => Promise<unknown>) =>
+      server.registerTool(name, RETIRED_TOOLS[name] as never, (a: Old) => run(() => cb(a)));
+    const id = (a: Old) => a.id ?? a.assetId ?? a.templateId ?? "";
+    const restore = (kind: DeletedKind) => (a: Old) => api.deleted.restore({ items: [{ kind, id: id(a) }] });
+    const purge = (kind: DeletedKind) => (a: Old) => api.deleted.purge({ items: [{ kind, id: id(a) }], forgetDecisions: a.forgetDecisions === true });
+    as("delete_clip", (a) => api.clips.delete({ id: id(a) }).then((r) => ({ ...r, renderQueued: false })));
+    as("delete_project", (a) => api.projects.delete({ id: id(a), forgetDecisions: a.forgetDecisions === true }));
+    as("retry_project", (a) => retryProjects({ ids: [id(a)] }));
+    as("rerender_clip", (a) => rerenderClips({ clipIds: [id(a)] }));
+    as("restore_project", restore("project"));
+    as("restore_clip", restore("clip"));
+    as("restore_asset", restore("asset"));
+    as("restore_layer_template", restore("template"));
+    as("purge_project", purge("project"));
+    as("purge_clip", purge("clip"));
+    as("purge_asset", purge("asset"));
+    as("purge_layer_template", purge("template"));
+  }
 
   server.registerTool("get_media_links", TOOLS.get_media_links, ({ projectId, clipIds, kinds, export: zip, ttlDays, label }) =>
     run(async () => {
@@ -605,8 +669,6 @@ export function createMcpServer(
     }),
   );
 
-  server.registerTool("retry_project", TOOLS.retry_project, ({ id }) => run(() => api.projects.retry({ id })));
-
   server.registerTool("reanalyze_project", TOOLS.reanalyze_project, ({ id, settings }) => run(() => api.projects.reanalyze({ id, settings })));
   server.registerTool("extend_project", TOOLS.extend_project, ({ id, ranges }) => run(() => api.projects.extend({ id, ranges })));
   server.registerTool("list_upgrade_work", TOOLS.list_upgrade_work, () => run(() => api.projects.upgradeWork()));
@@ -620,8 +682,6 @@ export function createMcpServer(
   server.registerTool("add_asset", TOOLS.add_asset, (input) => run(async () => ({ ...(await api.library.add(input)), isDefault: input.setDefault ?? null })));
   server.registerTool("update_asset", TOOLS.update_asset, ({ assetId, ...patch }) => run(() => api.library.update({ id: assetId, ...patch })));
   server.registerTool("delete_asset", TOOLS.delete_asset, ({ assetId }) => run(() => api.library.delete({ id: assetId })));
-  server.registerTool("restore_asset", TOOLS.restore_asset, ({ assetId }) => run(() => api.library.restore({ id: assetId })));
-  server.registerTool("purge_asset", TOOLS.purge_asset, ({ assetId }) => run(() => api.library.purge({ id: assetId })));
   server.registerTool("asset_usage", TOOLS.asset_usage, ({ assetId }) => run(() => api.library.usage({ id: assetId })));
 
   // ── layer templates ──────────────────────────────────────────────────────
@@ -656,7 +716,6 @@ export function createMcpServer(
     run(() => api.layerTemplates.update({ id: templateId, ...patch })),
   );
   server.registerTool("delete_layer_template", TOOLS.delete_layer_template, ({ templateId }) => run(() => api.layerTemplates.delete({ id: templateId })));
-  server.registerTool("restore_layer_template", TOOLS.restore_layer_template, ({ templateId }) => run(() => api.layerTemplates.restore({ id: templateId })));
   server.registerTool("apply_layer_template", TOOLS.apply_layer_template, (input) => run(() => api.layerTemplates.applyToClips(input)));
   server.registerTool("apply_framing", TOOLS.apply_framing, ({ clipId, at, keepOverrides, rerender }) =>
     run(async () => {
@@ -730,15 +789,9 @@ export function createMcpServer(
     run(() => api.billing.checkout({ plan, interval, fromProjectId })),
   );
 
-  server.registerTool("delete_project", TOOLS.delete_project, ({ id, forgetDecisions }) => run(() => api.projects.delete({ id, forgetDecisions })));
-
   server.registerTool("delete_projects", TOOLS.delete_projects, (input) => run(() => api.projects.deleteMany(input)));
 
-  server.registerTool("retry_projects", TOOLS.retry_projects, (input) => run(() => api.projects.retryMany(input)));
-
   server.registerTool("rerender_projects", TOOLS.rerender_projects, (input) => run(() => api.projects.rerenderMany(input)));
-
-  server.registerTool("purge_project", TOOLS.purge_project, ({ id, forgetDecisions }) => run(() => api.projects.purge({ id, forgetDecisions })));
 
   server.registerTool("list_decisions", TOOLS.list_decisions, (input) =>
     run(async () => {
@@ -759,16 +812,6 @@ export function createMcpServer(
         : tr(msg`New decisions are no longer recorded; what is kept stays until forget_decisions.`),
     })),
   );
-
-  server.registerTool("restore_project", TOOLS.restore_project, ({ id }) => run(() => api.projects.restore({ id })));
-
-  server.registerTool("restore_clip", TOOLS.restore_clip, ({ id }) => run(() => api.clips.restore({ id })));
-
-  server.registerTool("list_deleted", TOOLS.list_deleted, () => run(() => api.deleted.list()));
-
-  server.registerTool("purge_clip", TOOLS.purge_clip, ({ id }) => run(() => api.clips.purge({ id })));
-
-  server.registerTool("purge_layer_template", TOOLS.purge_layer_template, ({ templateId }) => run(() => api.layerTemplates.purge({ id: templateId })));
 
   server.registerTool("list_transcript_flags", TOOLS.list_transcript_flags, ({ id, status, limit }) =>
     run(async () => {
@@ -884,15 +927,27 @@ export function createMcpServer(
   return server;
 }
 
+/** The tool a `tools/call` POST names, read from a copy of the body; undefined for anything else. */
+export async function calledTool(req: Request): Promise<string | undefined> {
+  if (req.method !== "POST") return undefined;
+  const body = (await req
+    .clone()
+    .json()
+    .catch(() => null)) as { method?: unknown; params?: { name?: unknown } } | null;
+  return body?.method === "tools/call" && typeof body.params?.name === "string" ? body.params.name : undefined;
+}
+
 /** Hono handler for `/api/mcp`: one server and transport per request, no session state. */
 export async function handleMcp(c: HonoContext, svc: Services, user: AuthUser, access: Pick<Requester, "via" | "canAdminister">): Promise<Response> {
   touchLastActive(svc.database.db, svc.log, user.id);
   // result sentences and errors in the account's language (an agent sends no locale header)
   scopeAccount(user);
   const requestId = (c as HonoContext<AppEnv>).get("requestId");
+  // retired tool names are answered on a call that names one and never listed (RETIRED_TOOLS)
+  const retired = await calledTool(c.req.raw).then((name) => !!name && Object.hasOwn(RETIRED_TOOLS, name));
   return serveMcpRequest(
     c.req.raw,
-    () => createMcpServer(svc, user, access, c.req.raw, requestId),
+    () => createMcpServer(svc, user, access, c.req.raw, requestId, retired),
     (err) => svc.log.debug({ module: "mcp", requestId, err }, "mcp request refused or failed"),
   );
 }

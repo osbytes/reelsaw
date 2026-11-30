@@ -119,7 +119,7 @@ describe("listDeleted and purge", { skip: notReady ?? false }, () => {
     const clip = await h.makeClip(p, 0, "done");
     await deleteClip(h.svc, actor, clip);
     await h.pool.query(`update projects set deleted_at = now() where id = $1`, [p]);
-    await assert.rejects(restoreClip(h.svc, actor, clip), /restore_project/);
+    await assert.rejects(restoreClip(h.svc, actor, clip), /restore_deleted/);
     await h.pool.query(`update projects set deleted_at = null where id = $1`, [p]);
     await assert.rejects(purgeOwnedProject(h.svc, actor, p), /Delete it first/);
     const still = await h.pool.query(`select id from projects where id = $1`, [p]);

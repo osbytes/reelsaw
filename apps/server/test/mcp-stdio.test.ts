@@ -13,7 +13,7 @@ import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { createStdioBridge, resolveUrl } from "../src/mcp-stdio.js";
-import { TOOL_NAMES } from "../src/mcp-tools.js";
+import { TOOL_NAMES, USER_TOOL_NAMES } from "../src/mcp-tools.js";
 import { BASE, createKey, db, signUp } from "./helpers.js";
 
 const silent = pino({ level: "silent" });
@@ -40,7 +40,7 @@ describe("mcp stdio bridge", () => {
     const { client, bridge } = await inMemory({ REELSAW_URL: "http://127.0.0.1:1" });
     try {
       const names = (await client.listTools()).tools.map((t) => t.name).sort();
-      assert.deepEqual(names, [...TOOL_NAMES].sort());
+      assert.deepEqual(names, [...USER_TOOL_NAMES].sort());
       const r = await client.callTool({ name: "list_projects", arguments: {} });
       assert.equal(r.isError, true);
       assert.match(textOf(r), /REELSAW_API_KEY is not set/);
@@ -59,7 +59,17 @@ describe("mcp stdio bridge", () => {
       const r = await client.callTool({ name: "list_projects", arguments: {} });
       assert.equal(r.isError, true);
       assert.match(textOf(r), /Cannot reach Reelsaw at http:\/\/127\.0\.0\.1:1\/api\/mcp/);
-      assert.equal((await client.listTools()).tools.length, TOOL_NAMES.length);
+      assert.equal((await client.listTools()).tools.length, USER_TOOL_NAMES.length);
+    } finally {
+      await client.close();
+      await bridge.close();
+    }
+  });
+
+  it("lists the admin tools only when told the key administers", async () => {
+    const { client, bridge } = await inMemory({ REELSAW_URL: "http://127.0.0.1:1", REELSAW_ADMIN_TOOLS: "true" });
+    try {
+      assert.deepEqual((await client.listTools()).tools.map((t) => t.name).sort(), [...TOOL_NAMES].sort());
     } finally {
       await client.close();
       await bridge.close();
