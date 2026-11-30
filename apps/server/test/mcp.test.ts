@@ -122,6 +122,8 @@ describe("mcp", () => {
       "purge_layer_template",
     ])
       assert.ok(names.includes(n), n);
+    // an account that does not administer is not shown the admin tools (ADMIN_TOOLS); their procedures refuse anyway
+    for (const n of ["list_users", "get_queue", "set_instance_settings", "add_font"]) assert.ok(!names.includes(n), n);
   });
 
   it("sees only the caller's projects", async () => {

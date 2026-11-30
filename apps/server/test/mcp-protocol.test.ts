@@ -13,7 +13,7 @@ import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/cli
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { serveMcpRequest } from "../src/mcp.js";
 import { createStdioBridge } from "../src/mcp-stdio.js";
-import { TOOL_NAMES } from "../src/mcp-tools.js";
+import { USER_TOOL_NAMES } from "../src/mcp-tools.js";
 
 const log = pino({ level: "silent" });
 const url = new URL("http://reelsaw.test/api/mcp");
@@ -35,7 +35,7 @@ describe("/api/mcp protocol eras", () => {
       const client = await connect(mode);
       try {
         const { tools } = await client.listTools();
-        assert.deepEqual(tools.map((t) => t.name).sort(), [...TOOL_NAMES].sort());
+        assert.deepEqual(tools.map((t) => t.name).sort(), [...USER_TOOL_NAMES].sort());
         // no API key in the bridge's env: the call comes back as a tool error that says what to set, not a protocol error
         const res = await client.callTool({ name: "list_projects", arguments: {} });
         assert.equal(res.isError, true);
@@ -65,7 +65,7 @@ describe("reelsaw mcp (stdio) protocol eras", () => {
       await client.connect(transport);
       try {
         const { tools } = await client.listTools();
-        assert.equal(tools.length, TOOL_NAMES.length);
+        assert.equal(tools.length, USER_TOOL_NAMES.length);
         const res = await client.callTool({ name: "list_projects", arguments: {} });
         assert.match(JSON.stringify(res.content), /REELSAW_API_KEY/);
       } finally {

@@ -10,7 +10,7 @@ import fs from "node:fs";
 import { pino } from "pino";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { createStdioBridge } from "../src/mcp-stdio.js";
-import { INSTRUCTIONS, TOOL_NAMES } from "../src/mcp-tools.js";
+import { ADMIN_TOOLS, INSTRUCTIONS, TOOL_NAMES } from "../src/mcp-tools.js";
 
 const EXPECTED = [
   "add_asset",
@@ -135,8 +135,9 @@ function undescribed(schema: Json, at: string, out: string[] = []): string[] {
   return out;
 }
 
-async function listTools() {
-  const bridge = createStdioBridge({ REELSAW_URL: "http://127.0.0.1:1" }, pino({ level: "silent" }));
+async function listTools(admin = true) {
+  const env = { REELSAW_URL: "http://127.0.0.1:1", ...(admin ? { REELSAW_ADMIN_TOOLS: "true" } : {}) };
+  const bridge = createStdioBridge(env, pino({ level: "silent" }));
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await bridge.server.connect(serverSide);
   const client = new Client({ name: "test", version: "0" });
@@ -159,6 +160,14 @@ describe("mcp tool definitions", () => {
   it("binds every tool on /api/mcp too", () => {
     const src = fs.readFileSync(new URL("../src/mcp.ts", import.meta.url), "utf8");
     for (const name of EXPECTED) assert.match(src, new RegExp(`"${name}",\\s*TOOLS\\.${name},`), `mcp.ts registers ${name}`);
+  });
+
+  // a tool over an admin procedure is listed only to admins: every registration that calls api.admin.* is in ADMIN_TOOLS
+  it("lists exactly the tools over admin procedures as admin tools", () => {
+    const src = fs.readFileSync(new URL("../src/mcp.ts", import.meta.url), "utf8");
+    const blocks = src.split(/server\.registerTool\(/).slice(1);
+    const overAdmin = blocks.filter((b) => /api\.admin\./.test(b)).map((b) => /^\s*"(\w+)"/.exec(b)?.[1]);
+    assert.deepEqual(overAdmin.sort(), [...ADMIN_TOOLS].sort());
   });
 
   it("describes every input property, nested ones included", async () => {
@@ -195,9 +204,9 @@ describe("mcp tool definitions", () => {
   // "The default list is small and budgeted"). A ratchet like scripts/lint-baseline.json: the count and the size of
   // tools/list may only go down, and a change that lowers them lowers these ceilings. Aim: about 30 tools, ~60k chars.
   it("keeps the tool list within its ratcheted budget", async () => {
-    const MAX_TOOLS = 108;
-    const MAX_CHARS = 191_100;
-    const { tools } = await listTools();
+    const MAX_TOOLS = 88;
+    const MAX_CHARS = 150_600;
+    const { tools } = await listTools(false); // what an account that does not administer is sent
     const chars = JSON.stringify(tools).length;
     assert.ok(tools.length <= MAX_TOOLS, `${tools.length} tools > ${MAX_TOOLS}: extend an existing tool instead of adding one`);
     assert.ok(chars <= MAX_CHARS, `tools/list is ${chars} chars > ${MAX_CHARS}: trim descriptions or merge tools`);

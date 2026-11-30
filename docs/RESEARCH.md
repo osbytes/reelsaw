@@ -240,7 +240,7 @@ sees tool choice degrade, and Cursor is reported to send only the first 40. Cons
 [Amplitude](https://amplitude.com/blog/lessons-from-consolidating-our-mcp-server)): tools per agent job,
 not per screen or endpoint; one tool per object with an `action` where risk matches; a small default
 set; `tools/list` filtered by what the caller may do (the 2026-07-28 spec allows it to vary by
-authorization). Open: list admin tools only to admin keys; merge `_one` / `_many` pairs and
+authorization). Admin tools are listed only to admin keys (done). Open: merge `_one` / `_many` pairs and
 delete / restore / purge per object; a `concise` detail level on the large reads. The rule is in
 [PRINCIPLES.md](PRINCIPLES.md#surfaces-ui-mcp-cli) and `mcp-definitions.test.ts` ratchets the size.
 

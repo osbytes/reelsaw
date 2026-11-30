@@ -1280,3 +1280,34 @@ export type ToolName = keyof typeof TOOLS;
 /** Tools that only do something on a hosted instance with billing (ee); elsewhere they answer with a sentence. */
 export const EE_TOOLS: ToolName[] = ["get_billing", "billing_checkout_url", "billing_portal_url"];
 export const TOOL_NAMES = objectKeys(TOOLS);
+
+/**
+ * Tools over admin procedures (`api.admin.*`): listed only to a caller that acts as an admin (`actsAsAdmin`: the admin
+ * role and a key allowed to administer, never an OAuth connector), so every other account's agent does not pay for
+ * about 40k characters of tools it would only be refused (PRINCIPLES.md, "The default list is small and budgeted").
+ * The procedures still refuse on their own; `mcp-definitions.test.ts` checks every `api.admin.*` tool is here.
+ */
+export const ADMIN_TOOLS: ReadonlySet<ToolName> = new Set<ToolName>([
+  "add_font",
+  "check_for_update",
+  "check_model_retirements",
+  "dismiss_failures",
+  "get_failure",
+  "get_instance_settings",
+  "get_queue",
+  "list_failures",
+  "list_models",
+  "list_signup_rules",
+  "list_users",
+  "list_workers",
+  "manage_signup_rules",
+  "manage_users",
+  "remove_fonts",
+  "retry_failures",
+  "set_instance_settings",
+  "set_user_queue_priority",
+  "set_user_resources",
+  "test_model",
+]);
+/** What a signed-in account that does not administer sees in tools/list. */
+export const USER_TOOL_NAMES = TOOL_NAMES.filter((n) => !ADMIN_TOOLS.has(n));

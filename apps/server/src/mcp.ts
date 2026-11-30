@@ -17,7 +17,7 @@ import { msg, plural } from "@lingui/core/runtime-macro";
 import { exportPlan } from "./export.js";
 import { readClip } from "./clips/service.js";
 import type { Services } from "./services.js";
-import type { AuthUser, Requester } from "./auth.js";
+import { actsAsAdmin, type AuthUser, type Requester } from "./auth.js";
 import { appRouter } from "./trpc/router.js";
 import type { Context } from "./trpc/context.js";
 import { schema } from "./db/index.js";
@@ -25,7 +25,7 @@ import { resolveRequestId, type AppEnv } from "./request-log.js";
 import { assetMap, clipBumpersCall, effectiveBumpers, projectBumpersCall } from "./library/service.js";
 import { assetVisibleTo } from "./library/visible.js";
 import type { TranscriptFlag } from "@reelsaw/shared";
-import { INSTRUCTIONS, TOOLS, argSummary, fail, text } from "./mcp-tools.js";
+import { ADMIN_TOOLS, INSTRUCTIONS, TOOLS, argSummary, fail, text, type ToolName } from "./mcp-tools.js";
 import { AppError, scopeAccount, t as tr } from "./i18n.js";
 
 import { listReleasesResult } from "./releases.js";
@@ -87,23 +87,27 @@ export function createMcpServer(
   const client = mcpClientName(req.headers.get("user-agent"));
   // every tool call is logged the same way: one info line (tool, ms, outcome), the argument ids at debug
   const register = server.registerTool.bind(server) as unknown as (name: string, config: unknown, cb: (...a: unknown[]) => unknown) => unknown;
+  // admin tools are not listed to a caller that cannot use them (ADMIN_TOOLS); the procedures refuse on their own too
+  const admin = actsAsAdmin({ user, canAdminister: access.canAdminister });
   (server as unknown as { registerTool: typeof register }).registerTool = (name, config, cb) =>
-    register(name, config, async (...a: unknown[]) => {
-      const tlog = log.child({ tool: name });
-      tlog.debug({ args: argSummary(a[0]) }, "mcp tool call");
-      const res = (await cb(...a)) as { isError?: boolean; content?: Array<{ text?: string }> };
-      const code = res?.isError ? /^([A-Z_]{4,}):/.exec(res.content?.[0]?.text ?? "")?.[1] : undefined;
-      tlog[res?.isError ? "warn" : "info"]({ ok: !res?.isError, ...(res?.isError ? { code: code ?? "ERROR" } : {}) }, "mcp tool");
-      // which tools agents use and which fail, by client; never the arguments or the result
-      svc.telemetry.capture("mcp.tool_called", user.id, {
-        tool: name,
-        ok: !res?.isError,
-        ...(res?.isError ? { code: code ?? "ERROR" } : {}),
-        client,
-        auth: access.via,
-      });
-      return res;
-    });
+    !admin && ADMIN_TOOLS.has(name as ToolName)
+      ? undefined
+      : register(name, config, async (...a: unknown[]) => {
+          const tlog = log.child({ tool: name });
+          tlog.debug({ args: argSummary(a[0]) }, "mcp tool call");
+          const res = (await cb(...a)) as { isError?: boolean; content?: Array<{ text?: string }> };
+          const code = res?.isError ? /^([A-Z_]{4,}):/.exec(res.content?.[0]?.text ?? "")?.[1] : undefined;
+          tlog[res?.isError ? "warn" : "info"]({ ok: !res?.isError, ...(res?.isError ? { code: code ?? "ERROR" } : {}) }, "mcp tool");
+          // which tools agents use and which fail, by client; never the arguments or the result
+          svc.telemetry.capture("mcp.tool_called", user.id, {
+            tool: name,
+            ok: !res?.isError,
+            ...(res?.isError ? { code: code ?? "ERROR" } : {}),
+            client,
+            auth: access.via,
+          });
+          return res;
+        });
 
   /** Run a tool body; tRPC errors become tool errors the model can read instead of protocol failures. */
   const run = async (fn: () => Promise<unknown>) => {

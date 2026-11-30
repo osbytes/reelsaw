@@ -569,12 +569,14 @@ key cannot change instance settings". Keys created before permissions existed we
 database upgraded, so they keep working; it shows on the key in Settings, where you can revoke it
 or replace the key. A key with no permission record is never an administrator.
 Connectors that sign in through OAuth (`MCP_OAUTH=true`) never get the admin tools, whoever
-signs in.
+signs in. The admin tools are only listed to a caller that can use them (an admin's key with that
+permission), so every other account's agent is not sent definitions it would only be refused.
 
 Clients that launch a command instead of calling a URL with a header (Claude Desktop without
 `MCP_OAUTH`, Cursor's stdio entries) use `reelsaw mcp`: the same tools over stdio, forwarded to a
 running instance. It needs no database or models, only `REELSAW_URL` (default: the app in the same
-container) and `REELSAW_API_KEY`:
+container) and `REELSAW_API_KEY`. It lists tools without connecting, so it shows the admin tools
+only when told to with `REELSAW_ADMIN_TOOLS=true` (for an admin's key that may administer):
 
 ```json
 { "mcpServers": { "reelsaw": { "command": "docker", "args": ["exec", "-i", "-e", "REELSAW_API_KEY=rs_…", "reelsaw-app-1", "reelsaw", "mcp"] } } }
