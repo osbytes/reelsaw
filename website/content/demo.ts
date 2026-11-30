@@ -13,6 +13,7 @@
  * catalogue.
  */
 import { msg } from "@lingui/core/runtime-macro";
+import type { Box } from "@/lib/frame-box";
 import { t } from "@/lib/i18n";
 
 export type DemoSource = {
@@ -41,7 +42,6 @@ export type DemoPick = {
 };
 
 /** A rectangle on the source, as fractions of its width and height: [x1, y1, x2, y2]. */
-type Box = [number, number, number, number];
 
 export type DemoReframe = {
   /** The layout as the editor names it, and a plain-words title for it. */
