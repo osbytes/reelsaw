@@ -59,6 +59,7 @@ export const COMPETITORS: Competitor[] = [
         msg`Yearly prices and per-plan minute allowances were not shown as plain numbers on the page when checked; usage is metered in credits the page does not define. The Free plan is advertised as one posted clip a day.`,
       ),
     },
+    glance: { openSource: "no", selfHost: "no", local: "no" },
     them: {
       entry: t(msg`$15/mo (Starter) for watermark-free export; $0 with a watermark`),
       free: t(msg`Yes: watermarked captions, 3-day export window, 3-day media storage`),
@@ -162,6 +163,7 @@ export const COMPETITORS: Competitor[] = [
         msg`A clip is each short Klap generates; source length does not count. The free trial is one video, which can be previewed and edited but not downloaded or posted. Export resolution was not stated. The API is priced separately per video, short and export.`,
       ),
     },
+    glance: { openSource: "no", selfHost: "no", local: "no" },
     them: {
       entry: t(msg`$29/mo, or $14.50/mo billed yearly (Basic, 100 clips/mo)`),
       free: t(msg`No free plan: a one-video trial you can preview and edit but not download or post`),
@@ -267,6 +269,7 @@ export const COMPETITORS: Competitor[] = [
         msg`Paid credits start at 600 a month and go up to 6,200 at higher prices; the figures above are the entry Creator and Business prices when checked.`,
       ),
     },
+    glance: { openSource: "no", selfHost: "no", local: "no" },
     them: {
       entry: t(msg`$29/mo, or $14.50/mo billed yearly (Creator)`),
       free: t(msg`Yes: 60 upload minutes a month, 720p export, 3-day storage`),
@@ -379,6 +382,7 @@ export const COMPETITORS: Competitor[] = [
         msg`Each plan also has monthly credits (45, 120 or 300) that AI features draw on; a Magic Clips run costs 8. The trial is 15 credits once, with a watermark. API minutes are 10 a month on Starter and Pro and 100 on Business, with packs from $57 for 250 minutes.`,
       ),
     },
+    glance: { openSource: "no", selfHost: "no", local: "no" },
     them: {
       entry: t(msg`$19/mo, or $12/mo billed yearly (Starter)`),
       free: t(msg`No free plan; a one-time 15-credit trial with a watermark, no card`),
@@ -476,6 +480,7 @@ export const COMPETITORS: Competitor[] = [
       ],
       note: t(msg`Yearly prices were not listed. The page says 'goodbye to watermarks' as a general feature without tying it to a plan.`),
     },
+    glance: { openSource: "no", selfHost: "no", local: "no" },
     them: {
       entry: t(msg`$9.90/mo (Lite, 5 hours of analysis)`),
       free: t(msg`Yes: 30 minutes of analysis a month`),
@@ -558,6 +563,7 @@ export const COMPETITORS: Competitor[] = [
       ],
       note: t(msg`Free exports are 720p with a quso.ai watermark. Paid plans list 1080p clips and do not mention a watermark.`),
     },
+    glance: { openSource: "no", selfHost: "no", local: "no" },
     them: {
       entry: t(msg`$29/mo, or $174/yr (Lite, 100 credits)`),
       free: t(msg`Yes: 75 credits a month at 720p with a watermark, 7-day retention`),
@@ -661,6 +667,7 @@ export const COMPETITORS: Competitor[] = [
       ],
       note: t(msg`The hosted prices are the same on purpose: pick on the pipeline and the licence, not the bill.`),
     },
+    glance: { openSource: "yes", selfHost: "yes", local: "partly" },
     them: {
       local: t(
         msg`Partly. Moment picking can use a local OpenAI-compatible server, but Gemini is still needed for layout picking and silent videos, so a Google API key stays required`,

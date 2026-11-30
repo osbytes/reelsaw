@@ -47,6 +47,7 @@ const COST_PARAGRAPH = t(
 export const USE_CASES: UseCase[] = [
   {
     slug: "gta-6-clips",
+    visual: { kind: "reframe", file: "game" },
     nav: t(msg`GTA 6 clips`),
     hint: t(msg`launch streams and captures`),
     updated: UPDATED,
@@ -166,6 +167,7 @@ export const USE_CASES: UseCase[] = [
   },
   {
     slug: "gta-rp-clips",
+    visual: { kind: "reframe", file: "game" },
     nav: t(msg`GTA 5 and GTA RP clips`),
     hint: t(msg`long RP streams`),
     updated: UPDATED,
@@ -245,6 +247,7 @@ export const USE_CASES: UseCase[] = [
   },
   {
     slug: "twitch-clips-to-tiktok",
+    visual: { kind: "reframe", file: "game" },
     nav: t(msg`Twitch to TikTok`),
     hint: t(msg`VODs to vertical clips`),
     updated: UPDATED,
@@ -322,6 +325,7 @@ export const USE_CASES: UseCase[] = [
   },
   {
     slug: "kick-clips",
+    visual: { kind: "reframe", file: "game" },
     nav: t(msg`Kick clips`),
     hint: t(msg`Kick streams to Shorts`),
     updated: UPDATED,
@@ -376,6 +380,7 @@ export const USE_CASES: UseCase[] = [
   },
   {
     slug: "clipping-campaigns",
+    visual: { kind: "clips" },
     nav: t(msg`Clipping campaigns`),
     hint: t(msg`paid per view`),
     updated: UPDATED,
@@ -464,6 +469,7 @@ export const USE_CASES: UseCase[] = [
   },
   {
     slug: "most-replayed-heatmap-clips",
+    visual: { kind: "heatmap" },
     nav: t(msg`Most replayed clips`),
     hint: t(msg`heatmap-driven AI clipping`),
     updated: "2026-11-24",
@@ -591,6 +597,7 @@ export const USE_CASES: UseCase[] = [
   },
   {
     slug: "webinar-to-clips",
+    visual: { kind: "reframe", file: "talk" },
     nav: t(msg`Webinar and Zoom clips`),
     hint: t(msg`slides and a webcam tile`),
     updated: "2026-11-24",
@@ -680,6 +687,17 @@ export const USE_CASES: UseCase[] = [
   },
   {
     slug: "clip-videos-with-claude",
+    visual: {
+      kind: "terminal",
+      lines: ["> Clip the best moments of this video", "create_project", "wait_for_project", "→ 17 clips, ranked and captioned"],
+      partners: [
+        { name: "Claude", logo: "claude.svg" },
+        { name: "Cursor", logo: "cursor.svg" },
+        { name: "n8n", logo: "n8n.png" },
+        { name: "Make", logo: "make.svg" },
+        { name: "Zapier", logo: "zapier.png" },
+      ],
+    },
     nav: t(msg`Clip with Claude (MCP)`),
     hint: t(msg`agents that make shorts`),
     updated: "2026-11-24",

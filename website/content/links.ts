@@ -16,4 +16,6 @@ export const GUIDE_NAV: Link[] = [
   { href: "/youtube-to-shorts-converter", label: t(msg`YouTube to Shorts converter`) },
   { href: "/podcast-to-shorts", label: t(msg`Podcast to shorts`) },
   { href: "/automate-youtube-shorts-n8n", label: t(msg`Automate Shorts with n8n`) },
+  { href: "/automate-youtube-shorts-make", label: t(msg`Automate Shorts with Make`) },
+  { href: "/zapier-ai-video-clips", label: t(msg`Reelsaw for Zapier`) },
 ];

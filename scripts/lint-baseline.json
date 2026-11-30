@@ -11,7 +11,7 @@
   "correctness/useExhaustiveDependencies": 126,
   "knip/exports": 313,
   "knip/types": 217,
-  "performance/noImgElement": 3,
+  "performance/noImgElement": 2,
   "style/noNonNullAssertion": 2019,
   "suspicious/noArrayIndexKey": 58,
   "suspicious/noConfusingVoidType": 1,
