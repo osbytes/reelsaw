@@ -25,3 +25,5 @@ CLAUDE.md
 e2e/.auth/
 test-results/
 playwright-report/
+# turbo task cache (turbo.json)
+.turbo/

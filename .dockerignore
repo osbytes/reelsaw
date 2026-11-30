@@ -6,3 +6,4 @@ data
 .git
 *.log
 **/dist-bundle
+.turbo

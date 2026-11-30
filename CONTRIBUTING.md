@@ -34,7 +34,8 @@ Thanks for helping. A few things keep the project easy to run and easy to licens
   UI changes in the browser at phone width. Desktop device mode does not simulate the URL bar;
   a bottom bar that only fails on a real phone is the `100vh` gap ([docs/UI.md](docs/UI.md)).
   CI runs the stack-free tests (`test:unit`), `eval:offline` (all model-free eval suites against
-  the baselines) and, unless the change is only docs or Markdown, the stack tests against a mock
+  the baselines; both through Turborepo, so a change that cannot affect them replays the cached
+  result, and `pnpm check` runs the same locally) and, unless the change is only docs or Markdown, the stack tests against a mock
   model (`test:stack`, [docs/EVALS.md](docs/EVALS.md#stack-tests-in-ci)), so `pnpm eval` with a
   model is on you.
 - `pnpm eval <suite> --update` refuses to record regressions; pass `--accept-regressions "<reason>"`

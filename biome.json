@@ -39,7 +39,8 @@
         "noImplicitAnyLet": "off",
         "useIterableCallbackReturn": "off",
         "noArrayIndexKey": "warn",
-        "noExplicitAny": "warn"
+        "noExplicitAny": "warn",
+        "noUndeclaredEnvVars": "off"
       },
       "correctness": {
         "useExhaustiveDependencies": "warn",

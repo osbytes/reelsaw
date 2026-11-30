@@ -5,7 +5,8 @@ the app's design tokens (`apps/web/src/index.css`), fonts and logo. Home, altern
 (`content/use-cases.ts`, served at `/<slug>` beside the guides), pricing, legal, releases and the pipeline film.
 
 It is a standalone package with its own lockfile, outside the pnpm workspace, so the app's Docker
-image, CI and `pnpm dev` are unaffected.
+image, CI and `pnpm dev` are unaffected. `vercel.json` pins the build to `pnpm build`: the repo root's
+`turbo.json` would otherwise make Vercel build through Turborepo, which does not know this package.
 
 ```bash
 cd website
