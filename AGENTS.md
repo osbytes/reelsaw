@@ -21,7 +21,7 @@ Radix), `packages/shared` (zod schemas, shared geometry/caption helpers; rebuild
 
 Before writing a helper or a module, search for an existing one. If you copy or mirror existing code on
 purpose, mark the copy `// dup-of: <path>#<symbol>`; `pnpm guards` (the dup-of ledger, the lint ratchet in
-`scripts/lint-baseline.json`, no vendor agent files) fails CI when a third use is due or a lint count rises.
+`scripts/lint-baseline.json`, no vendor agent files, `--retry` on every curl download) fails CI when a third use is due or a lint count rises.
 The recurring audit is `.agents/skills/project-audit/`.
 
 Every `git commit` uses `-s` so the DCO trailer is on the commit (`CONTRIBUTING.md`); the

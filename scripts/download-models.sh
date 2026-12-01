@@ -13,7 +13,7 @@ DIR="${1:-apps/server/models}"
 mkdir -p "$DIR/wav2vec2-base-960h" "$DIR/lr-asd"
 # get <url> <dest> <sha256>
 get() {
-  [ -s "$2" ] || { echo "downloading $(basename "$2")"; curl -fsSL -o "$2.part" "$1" && mv "$2.part" "$2"; }
+  [ -s "$2" ] || { echo "downloading $(basename "$2")"; curl -fsSL --retry 3 --retry-all-errors -o "$2.part" "$1" && mv "$2.part" "$2"; }
   echo "$3  $2" | sha256sum -c - >/dev/null || { echo "sha256 mismatch for $2 (from $1); delete it and retry, or update the pin" >&2; exit 1; }
 }
 GH_CVZOO=48b10fa505aeb51fbd127fc60a5c660040e823b7       # opencv/opencv_zoo (git LFS: served from media.githubusercontent.com)
