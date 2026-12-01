@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { upgradeFromProject } from "@reelsaw/shared";
+import { upgradeLink } from "@reelsaw/shared";
 import { track } from "../lib/telemetry";
 import { Trans, useLingui } from "@lingui/react/macro";
 
@@ -35,8 +35,8 @@ export function SourceQualityOffer({
           <Trans>{height}p preview</Trans>
         </span>
         {offer && (
-          <a href={upgradeFromProject(offer.href, projectId)} className="font-semibold text-acc-text no-underline" title={offer.label} onClick={click}>
-            <Trans>Upgrade for HD</Trans>
+          <a href={upgradeLink(offer.href, placement, projectId)} className="font-semibold text-acc-text no-underline" title={offer.label} onClick={click}>
+            <Trans>Edit in HD</Trans>
           </a>
         )}
       </span>
@@ -44,16 +44,16 @@ export function SourceQualityOffer({
   return (
     <div className="pointer-events-none absolute inset-x-1.5 top-1.5 z-10 flex items-start justify-between gap-2">
       <span className="rounded-[6px] bg-black/65 px-1.5 py-0.5 font-mono text-[10px] text-white" title={what}>
-        <Trans>{height}p preview · clips in HD</Trans>
+        <Trans>{height}p editing preview · clips render in HD</Trans>
       </span>
       {offer && (
         <a
-          href={upgradeFromProject(offer.href, projectId)}
+          href={upgradeLink(offer.href, placement, projectId)}
           className="btn-primary pointer-events-auto px-2 py-0.5 text-[11px] no-underline shadow-pop"
           title={offer.label}
           onClick={click}
         >
-          <Trans>Upgrade for HD</Trans>
+          <Trans>Edit in HD</Trans>
         </a>
       )}
     </div>

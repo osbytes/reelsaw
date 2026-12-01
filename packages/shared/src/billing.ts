@@ -31,10 +31,34 @@ export function billingPlanPath(plan: string, interval: BillingInterval): string
   return `${BILLING_PATH}?${PLAN_PARAM}=${encodeURIComponent(plan)}&${INTERVAL_PARAM}=${interval}`;
 }
 
-/** An upgrade offer's link (the Billing page, absolute or not) carrying the project it was shown on. */
-export function upgradeFromProject(href: string, projectId: string): string {
+/** Which upgrade offer sent someone to the Billing page: the page leads with what that offer promised, and analytics reads each offer's path to checkout. */
+export const OFFER_PARAM = "offer";
+
+/**
+ * Every place the app offers an upgrade (also the `placement` of `upgrade_offer_shown` / `upgrade_clicked`):
+ * the Download ask (from a clip or the command palette) and the watermark notice, a video clipped only in part (on the project, or before it is created),
+ * a quota refusal or precheck, the low-resolution editing preview (player and editor), and clips waiting for render capacity.
+ */
+export const UPGRADE_OFFERS = [
+  "download",
+  "palette_download",
+  "watermark",
+  "partial_project",
+  "partial_precheck",
+  "refusal",
+  "precheck",
+  "source_preview",
+  "editor_source_preview",
+  "capacity_wait",
+] as const;
+export type UpgradeOffer = (typeof UPGRADE_OFFERS)[number];
+export const isUpgradeOffer = (v: string | null | undefined): v is UpgradeOffer => UPGRADE_OFFERS.includes(v as UpgradeOffer);
+
+/** An upgrade offer's link (the Billing page, absolute or not) carrying the offer and, when it was shown on one, the project. */
+export function upgradeLink(href: string, offer: UpgradeOffer, projectId?: string): string {
   const [path, query = ""] = href.split("?", 2) as [string, string?];
   const q = new URLSearchParams(query);
-  q.set(FROM_PROJECT_PARAM, projectId);
+  q.set(OFFER_PARAM, offer);
+  if (projectId) q.set(FROM_PROJECT_PARAM, projectId);
   return `${path}?${q.toString()}`;
 }

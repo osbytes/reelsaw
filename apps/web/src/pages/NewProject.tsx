@@ -29,6 +29,7 @@ import {
   type Style,
   formatTime,
   RANGE_PAD_SEC,
+  upgradeLink,
 } from "@reelsaw/shared";
 import { PeakChips, RangeList, RangeTimeline, type DraftRange } from "../components/RangeTimeline";
 import { VerticalPreview, type PreviewLayout, type PreviewWord } from "../components/VerticalPreview";
@@ -988,7 +989,7 @@ function PartialFit({ partial }: { partial: NonNullable<SourceCheck["partial"]> 
       {partial.upgrade && (
         <div>
           <a
-            href={partial.upgrade.href}
+            href={upgradeLink(partial.upgrade.href, "partial_precheck")}
             className="btn-ghost py-1.5 text-xs no-underline"
             onClick={() => track("upgrade_clicked", { placement: "partial_precheck", minutes: partial.minutes, totalMinutes: partial.totalMinutes })}
           >

@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { upgradeFromProject } from "@reelsaw/shared";
+import { upgradeLink, type UpgradeOffer } from "@reelsaw/shared";
 import { useMe } from "../lib/account";
 import { track } from "../lib/telemetry";
 import { Modal } from "./ui";
@@ -8,13 +8,13 @@ import { Modal } from "./ui";
 /**
  * Downloading a finished clip. When the clip carries the watermark and a plan takes it off, the download asks first:
  * the moment someone downloads is when the watermark matters to them. The link carries the clip's project
- * (`upgradeFromProject`), and an upgrade re-renders that project's clips without it by itself (the server's
+ * (`upgradeLink`), and an upgrade re-renders that project's clips without it by itself (the server's
  * `rerenderWithoutWatermark` handler); the welcome dialog after checkout offers the account's other projects.
  * Every Download goes through `downloadClip` (the clip card's button, the ⌘K palette's action), and one
  * `DownloadOfferHost` (mounted in App) asks; `upgrade_offer_shown` / `upgrade_clicked` carry the placement it came from.
  */
 type DownloadClip = { id: string; videoUrl: string; watermark?: boolean | undefined };
-type Ask = { clip: DownloadClip; projectId: string; placement: string };
+type Ask = { clip: DownloadClip; projectId: string; placement: UpgradeOffer };
 
 let asking: Ask | null = null;
 const listeners = new Set<() => void>();
@@ -33,7 +33,7 @@ function save(href: string) {
 }
 
 /** Download `clip`, asking about the watermark first when it has one and a plan removes it (the host decides). */
-export function downloadClip(clip: DownloadClip, projectId: string, placement: string) {
+export function downloadClip(clip: DownloadClip, projectId: string, placement: Extract<UpgradeOffer, "download" | "palette_download">) {
   if (clip.watermark && listeners.size) setAsking({ clip, projectId, placement });
   else save(hrefOf(clip));
 }
@@ -85,7 +85,7 @@ export function DownloadOfferHost() {
         </a>
         <a
           className="btn-primary py-1.5 text-xs no-underline"
-          href={upgradeFromProject(offer.href, ask.projectId)}
+          href={upgradeLink(offer.href, ask.placement, ask.projectId)}
           onClick={() => track("upgrade_clicked", props)}
         >
           {offer.label}

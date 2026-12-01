@@ -19,6 +19,8 @@ import {
   FROM_PROJECT_PARAM,
   INTERVAL_PARAM,
   isCheckoutOutcome,
+  isUpgradeOffer,
+  OFFER_PARAM,
   PLAN_PARAM,
   formatDay,
   formatMb,
@@ -27,6 +29,7 @@ import {
 } from "@reelsaw/shared";
 import { Pending, Skeleton, SkeletonRegion } from "../../components/ui";
 import { UpgradeWelcome, UpgradeWorkPicker } from "./UpgradeWelcome";
+import { OfferPanel } from "./OfferPanel";
 
 const num = { format: (n: number) => formatNumber(n) };
 /** Plan prices come in whole US dollars; money is shown from minor units with its currency. */
@@ -64,10 +67,15 @@ export default function BillingSection() {
   const intervalShown: Interval = interval ?? (q.data?.subscription?.interval === "year" ? "year" : "month");
   // the project an upgrade offer was shown on (UpgradeNotice, the Download ask, a refusal): read once, sent with checkout
   const [fromProjectId] = useState(() => new URLSearchParams(loc.search).get(FROM_PROJECT_PARAM) || undefined);
+  // which offer sent them (upgradeLink): the page leads with what it promised, and checkout carries it for analytics
+  const [offer] = useState(() => {
+    const v = new URLSearchParams(loc.search).get(OFFER_PARAM);
+    return isUpgradeOffer(v) ? v : undefined;
+  });
   const checkout = useMutation({
     ...trpc.billing.checkout.mutationOptions(),
     onSuccess: ({ url, kind }, vars) => {
-      track("checkout_started", { plan: vars.plan, interval: vars.interval ?? "month", kind, fromProject: !!vars.fromProjectId });
+      track("checkout_started", { plan: vars.plan, interval: vars.interval ?? "month", kind, fromProject: !!vars.fromProjectId, offer: vars.offer ?? null });
       storeBefore(q.data?.plan.name ?? null);
       window.location.assign(url);
     },
@@ -84,6 +92,14 @@ export default function BillingSection() {
 
   // arriving with a plan picked on the website (/signup?plan=): go straight to Checkout once the state is known
   const wanted = new URLSearchParams(loc.search).get(PLAN_PARAM);
+  // one view per visit, with how it was reached: an offer (and which), a plan picked on the website, a Stripe return, or none
+  const viewed = useRef(false);
+  useEffect(() => {
+    if (viewed.current) return;
+    viewed.current = true;
+    const ret = new URLSearchParams(loc.search).get(CHECKOUT_PARAM);
+    track("billing_viewed", { offer: offer ?? null, fromProject: !!fromProjectId, planPicked: !!wanted, returned: isCheckoutOutcome(ret) ? ret : null });
+  }, [offer, fromProjectId, wanted, loc.search]);
   const wantedInterval: Interval = new URLSearchParams(loc.search).get(INTERVAL_PARAM) === "year" ? "year" : "month";
   const started = useRef(false);
   useEffect(() => {
@@ -96,9 +112,9 @@ export default function BillingSection() {
     if (q.data.plan.name === wanted) return void toast(t`You are on ${label} already`);
     setInterval_(wantedInterval);
     toast(t`Taking you to Stripe for ${label}…`);
-    checkout.mutate({ plan: wanted, interval: wantedInterval, fromProjectId });
+    checkout.mutate({ plan: wanted, interval: wantedInterval, fromProjectId, offer });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wanted, !!q.data, t]);
+  }, [wanted, !!q.data, t, offer]);
 
   // back from Stripe: say so once, then poll a few times until the sync has landed (the webhook races the redirect)
   const raw = new URLSearchParams(loc.search).get(CHECKOUT_PARAM);
@@ -109,6 +125,7 @@ export default function BillingSection() {
   const [welcome, setWelcome] = useState<{ before: string } | null>(null);
   useEffect(() => {
     if (!outcome) return;
+    track("checkout_returned", { outcome });
     if (outcome === "success") toast(t`Thanks! Your plan updates as soon as Stripe confirms the payment`);
     else if (outcome === "changed") toast(t`Plan change confirmed; it shows here in a moment`);
     else if (outcome === "canceled") toast(t`Checkout canceled; nothing changed`);
@@ -187,6 +204,17 @@ export default function BillingSection() {
     <>
       {welcome && welcomePlan && d && (
         <UpgradeWelcome before={d.plans.find((p) => p.name === welcome.before)} after={welcomePlan} onClose={() => setWelcome(null)} />
+      )}
+      {offer && !welcome && (
+        <OfferPanel
+          offer={offer}
+          forProject={!!fromProjectId}
+          plan={d?.plan.next ? d.plans.find((p) => p.name === d.plan.next) : undefined}
+          loading={q.isPending}
+          interval={intervalShown}
+          busy={checkout.isPending}
+          onCheckout={(plan) => checkout.mutate({ plan, interval: intervalShown, fromProjectId, offer })}
+        />
       )}
       <section className="flex flex-col gap-3 rounded-[16px] border border-line bg-panel p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -415,7 +443,7 @@ export default function BillingSection() {
                     <button
                       className={`${d?.plan.name === p.name ? "btn-ghost" : "btn-ink"} h-9 w-full`}
                       disabled={checkout.isPending || !d || (d.plan.name === p.name && (d.subscription?.interval ?? "month") === intervalShown)}
-                      onClick={() => checkout.mutate({ plan: p.name, interval: intervalShown, fromProjectId })}
+                      onClick={() => checkout.mutate({ plan: p.name, interval: intervalShown, fromProjectId, offer })}
                     >
                       {checkout.isPending && checkout.variables?.plan === p.name
                         ? "…"

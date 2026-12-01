@@ -526,6 +526,16 @@ msgstr ""
 msgid "{0} {1}–{2} · drag to move, edges to trim (min {min} s)"
 msgstr ""
 
+#. placeholder {0}: usd(plan.price.month)
+#: src/ee/billing/OfferPanel.tsx
+msgid "{0} a month"
+msgstr ""
+
+#. placeholder {0}: usd(plan.price.year)
+#: src/ee/billing/OfferPanel.tsx
+msgid "{0} a year"
+msgstr ""
+
 #. placeholder {0}: dupes.size
 #: src/components/CommandPaletteDialog.tsx
 msgid "{0} already exist and are skipped · default settings"
@@ -913,11 +923,11 @@ msgid "{head} · re-rendering {rerendered}"
 msgstr ""
 
 #: src/components/SourceQualityOffer.tsx
-msgid "{height}p preview"
+msgid "{height}p editing preview · clips render in HD"
 msgstr ""
 
 #: src/components/SourceQualityOffer.tsx
-msgid "{height}p preview · clips in HD"
+msgid "{height}p preview"
 msgstr ""
 
 #: src/pages/AdminUsers.tsx
@@ -972,6 +982,30 @@ msgstr ""
 
 #: src/components/BumperField.tsx
 msgid "{label} choice"
+msgstr ""
+
+#: src/ee/billing/OfferPanel.tsx
+msgid "{label} gives {minutes} minutes of video a month, and Reelsaw finishes this video by itself after checkout."
+msgstr ""
+
+#: src/ee/billing/OfferPanel.tsx
+msgid "{label} gives {minutes} minutes of video a month."
+msgstr ""
+
+#: src/ee/billing/OfferPanel.tsx
+msgid "{label} loads your video at full quality in the editor. Your clips already render in HD on every plan."
+msgstr ""
+
+#: src/ee/billing/OfferPanel.tsx
+msgid "{label} removes the watermark from your clips."
+msgstr ""
+
+#: src/ee/billing/OfferPanel.tsx
+msgid "{label} removes the watermark, and Reelsaw renders this project's clips again without it by itself."
+msgstr ""
+
+#: src/ee/billing/OfferPanel.tsx
+msgid "{label} starts your jobs ahead of Free and runs more of them at once."
 msgstr ""
 
 #: src/components/CropDialog.tsx
@@ -3232,6 +3266,10 @@ msgstr ""
 msgid "Checkout canceled; nothing changed"
 msgstr ""
 
+#: src/ee/billing/OfferPanel.tsx
+msgid "Checkout is on Stripe. Every plan is compared below."
+msgstr ""
+
 #: src/components/SignupRules.tsx
 msgid "Checks the rules only; nobody is signed up."
 msgstr ""
@@ -3463,6 +3501,10 @@ msgstr ""
 msgid "Clip the rest of the video"
 msgstr ""
 
+#: src/ee/billing/OfferPanel.tsx
+msgid "Clip the whole video"
+msgstr ""
+
 #: src/components/BumperField.tsx
 msgid "Clip’s own"
 msgstr ""
@@ -3541,6 +3583,10 @@ msgstr ""
 
 #: src/components/ReportDialog.tsx
 msgid "Clips the problem shows up in"
+msgstr ""
+
+#: src/ee/billing/OfferPanel.tsx
+msgid "Clips without the watermark"
 msgstr ""
 
 #: src/components/BumperField.tsx
@@ -3642,6 +3688,10 @@ msgstr ""
 
 #: src/components/Timeline.tsx
 msgid "content right {pct}%"
+msgstr ""
+
+#: src/ee/billing/OfferPanel.tsx
+msgid "Continue with {label}"
 msgstr ""
 
 #: src/components/ClipEditor.tsx
@@ -4797,6 +4847,14 @@ msgstr ""
 #: src/components/CommandPaletteDialog.tsx
 #: src/pages/Project.tsx
 msgid "Edit clip"
+msgstr ""
+
+#: src/ee/billing/OfferPanel.tsx
+msgid "Edit from the full-quality video"
+msgstr ""
+
+#: src/components/SourceQualityOffer.tsx
+msgid "Edit in HD"
 msgstr ""
 
 #: src/components/ClipEditor.tsx
@@ -10863,6 +10921,10 @@ msgstr ""
 msgid "Start of the new range"
 msgstr ""
 
+#: src/ee/billing/OfferPanel.tsx
+msgid "Start your renders sooner"
+msgstr ""
+
 #: src/components/TemplateEditor.tsx
 msgid "Start, percent of the clip"
 msgstr ""
@@ -12041,10 +12103,6 @@ msgstr ""
 msgid "Upgrade"
 msgstr ""
 
-#: src/components/SourceQualityOffer.tsx
-msgid "Upgrade for HD"
-msgstr ""
-
 #: src/components/UpdateNotice.tsx
 msgid "Upgrade guide ↗"
 msgstr ""
@@ -12750,6 +12808,10 @@ msgstr ""
 
 #: src/lib/auth.ts
 msgid "Your password is changed. Sign in with the new one; other devices are signed out."
+msgstr ""
+
+#: src/ee/billing/OfferPanel.tsx
+msgid "Your plan already includes the most there is. Every plan is compared below."
 msgstr ""
 
 #: src/lib/activity.ts

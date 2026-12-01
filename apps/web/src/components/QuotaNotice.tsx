@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { upgradeFromProject, type QuotaAction, type QuotaRefusal } from "@reelsaw/shared";
+import { upgradeLink, type QuotaAction, type QuotaRefusal } from "@reelsaw/shared";
 import { openReport } from "../lib/report";
 import { track } from "../lib/telemetry";
 import { t } from "@lingui/core/macro";
@@ -52,7 +52,7 @@ function Action({
     );
   }
   // an upgrade from a project's own refusal is that project's upgrade: it is finished by itself after the plan change
-  const href = action.kind === "upgrade" && projectId ? upgradeFromProject(action.href, projectId) : action.href;
+  const href = action.kind === "upgrade" ? upgradeLink(action.href, placement, projectId) : action.href;
   if (href.startsWith("http")) {
     return (
       <a href={href} className={cls} onClick={clicked}>
@@ -70,7 +70,7 @@ function Action({
 /**
  * Sentence plus the upgrade / request / free-space actions the server attached to a quota refusal. A `precheck` notice
  * is a heads-up before anything was submitted, so it reads as a warning, not an error. `projectId`: the refusal is about
- * that project, so its upgrade link carries it (`upgradeFromProject`).
+ * that project, so its upgrade link carries it (`upgradeLink`).
  */
 export function QuotaNotice({
   message,

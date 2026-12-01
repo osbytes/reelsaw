@@ -136,7 +136,7 @@ import {
   restoreOwnedAsset,
   purgeOwnedAsset,
 } from "../library/service.js";
-import { providerOf, templateBumpersSchema } from "@reelsaw/shared";
+import { providerOf, templateBumpersSchema, UPGRADE_OFFERS } from "@reelsaw/shared";
 import {
   applyLayerTemplate,
   applyLayerTemplateInput,
@@ -664,12 +664,23 @@ const headRouter = router({
           plan: z.string().min(1).max(40),
           interval: z.enum(["month", "year"]).default("month"),
           fromProjectId: z.string().min(1).max(100).optional(),
+          /** the upgrade offer that led here (analytics only) */
+          offer: z.enum(UPGRADE_OFFERS).optional(),
         }),
       )
       .mutation(async ({ ctx, input }) => {
         const r = await billingOf(ctx.svc).checkout(ctx.user, input.plan, input.interval);
         // the project the upgrade starts from is finished and rendered without the watermark by itself (projects/after-upgrade.ts)
         if (input.fromProjectId) await recordUpgradeProject(ctx.svc.database.db, ctx.user.id, input.fromProjectId);
+        // server-side, so a blocked browser script cannot hide a checkout start (the web's `checkout_started` can be)
+        ctx.svc.telemetry.capture("checkout.started", ctx.user.id, {
+          plan: input.plan,
+          interval: input.interval,
+          kind: r.kind,
+          offer: input.offer ?? null,
+          fromProject: !!input.fromProjectId,
+          surface: ctx.surface ?? (ctx.who.via === "session" ? "web" : "api"),
+        });
         return r;
       }),
     /** The Stripe Billing Portal (invoices, card, cancel at period end). */

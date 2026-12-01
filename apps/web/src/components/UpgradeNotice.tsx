@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { formatList, upgradeFromProject, type PartialSource } from "@reelsaw/shared";
+import { formatList, upgradeLink, type PartialSource } from "@reelsaw/shared";
 import { plural } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useTRPC } from "../lib/trpc";
@@ -15,7 +15,7 @@ type Offer = { label: string; href: string };
  * clipped (the account's minutes covered that much) and/or the finished clips carry the watermark. One upgrade link
  * names every benefit that applies and the plan's price, so two offers never stack. "Clip the rest" shows when the
  * minutes cover more now (projects.extend, the same service as MCP extend_project). The link carries this project
- * (`upgradeFromProject`): upgrading from here finishes this video and re-renders its clips without the watermark by
+ * (`upgradeLink`): upgrading from here finishes this video and re-renders its clips without the watermark by
  * itself, and the welcome dialog after checkout offers the other projects. `upgrade_offer_shown` / `upgrade_clicked` keep placement
  * "partial_project" (or "watermark" when that is the only reason), with `watermark` saying whether it was part of it.
  * `capacity`: clips whose render went back to the queue for the account's plan ceiling or the busy-hours reserve
@@ -81,7 +81,7 @@ export function UpgradeNotice({
             <>
               {facts.length > 0 && ". "}
               <a
-                href={upgradeFromProject(upgrade.href, projectId)}
+                href={upgradeLink(upgrade.href, placement, projectId)}
                 className="font-semibold text-acc-text no-underline"
                 onClick={() => track("upgrade_clicked", props)}
               >

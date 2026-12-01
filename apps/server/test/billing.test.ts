@@ -10,6 +10,8 @@ import { mapSubscription, rowDiffers, subscriptionIdOf } from "../src/ee/billing
 import { PLANS, planByLookupKey, planOf, ALL_LOOKUP_KEYS } from "../src/ee/billing/plans.js";
 import { periodFor, type Grants } from "../src/quota.js";
 import type { BillingSubscriptionRow } from "../src/db/schema.js";
+import { isUpgradeOffer, upgradeLink } from "@reelsaw/shared";
+import { publicPlan } from "../src/ee/billing/plans.js";
 
 const now = new Date("2026-10-19T12:00:00Z");
 const row = (o: Partial<BillingSubscriptionRow>): BillingSubscriptionRow => ({
@@ -249,5 +251,37 @@ describe("plans", () => {
         first: p.firstVideoFreeMinutes,
       })),
     );
+  });
+});
+
+describe("upgrade offer links", () => {
+  it("carry the offer and the project, keeping the link's own query", () => {
+    const u = new URL(upgradeLink("https://app.example/settings/billing?x=1", "download", "p_1"));
+    assert.equal(u.pathname, "/settings/billing");
+    assert.equal(u.searchParams.get("x"), "1");
+    assert.equal(u.searchParams.get("offer"), "download");
+    assert.equal(u.searchParams.get("from"), "p_1");
+  });
+
+  it("leave out the project when the offer was not shown on one", () => {
+    assert.equal(upgradeLink("/settings/billing", "partial_precheck"), "/settings/billing?offer=partial_precheck");
+  });
+
+  it("only take offers the app shows", () => {
+    assert.equal(isUpgradeOffer("source_preview"), true);
+    assert.equal(isUpgradeOffer("pricing"), false);
+    assert.equal(isUpgradeOffer(null), false);
+  });
+
+  it("name the plan an upgrade offers, so Billing can lead with it", () => {
+    for (const p of PLANS) {
+      const next = publicPlan(p).next;
+      if (next)
+        assert.ok(
+          PLANS.some((x) => x.name === next),
+          `${p.name} → ${next}`,
+        );
+    }
+    assert.equal(publicPlan(planOf("free")).next, "starter");
   });
 });

@@ -132,4 +132,6 @@ export const publicPlan = (p: Plan) => ({
   /** how far ahead of Free the plan's jobs start (one point = one job of backlog; 0 = none) */
   queuePriority: p.queuePriority,
   blurb: p.blurb,
+  /** the plan an upgrade from this one offers (null at the top) */
+  next: p.next,
 });
