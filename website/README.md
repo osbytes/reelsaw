@@ -68,6 +68,21 @@ dark theme, device scale 1. Workspace is the podcast seeked into its talk (`/p/<
 with the fixes list open and its name fix selected (`#fix=<id>`), editor is the podcast's clip #2 with the playhead
 mid-clip. Retake them whenever those screens change.
 
+## The promo video
+
+`public/reelsaw-promo.mp4` (16:9) and `public/reelsaw-promo-9x16.mp4` (9:16) are the two-minute tour under the hero
+(`#watch`; the hero's "Watch the tour" links to it): one player for the screen, 16:9 from `md` up and 9:16 on phones
+(no taller than the visible viewport), each with a `.jpg` poster and a `.vtt` of its on-screen titles (the tour has no
+speech). They play only when clicked (`preload="none"`), so the hidden cut costs nothing. The product shots are a local build at 1920×1080, driven headless; the source is a synthetic episode
+(text-to-speech over generated slides), and the framing shots and opener reuse the CC BY demo runs above, credited
+on screen. The finished cut was run through Reelsaw itself as one exact-clip range (captions and hook off), which
+added the logo intro and the outro card. Re-encode a new cut for the web with:
+
+```bash
+ffmpeg -i promo.mp4 -c:v libx264 -preset veryslow -crf 26 -tune stillimage -pix_fmt yuv420p -c:a aac -b:a 112k -movflags +faststart reelsaw-promo.mp4
+ffmpeg -ss 5 -i reelsaw-promo.mp4 -frames:v 1 -vf scale=1280:-1 -q:v 4 reelsaw-promo.jpg
+```
+
 ## The pipeline film
 
 `components/pipeline-film.tsx` is the animation under "How it works": one video going through the five
