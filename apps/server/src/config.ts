@@ -34,7 +34,8 @@ export const envSchema = z.object({
   LOG_FORMAT: z.enum(["auto", "json", "pretty"]).default("auto"),
   PORT: z.coerce.number().default(3000),
   APP_URL: z.string().default("http://localhost:3000"),
-  // the Vite dev server's port: apps/web/vite.config.ts listens on it, and browserOrigins() trusts it outside production
+  // the Vite dev server's port, a second origin next to APP_URL (the server itself, which serves the built app, the
+  // auth cookies, OAuth and email links): apps/web/vite.config.ts listens on it and browserOrigins() trusts it outside production
   DEV_WEB_PORT: z.coerce.number().int().min(1).max(65535).default(5173),
   // baked into the image at build time (Dockerfile build args); "dev" when running from source
   REELSAW_VERSION: z.string().default("dev"),
