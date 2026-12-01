@@ -526,6 +526,16 @@ msgstr "{0} (ссылка на этот элемент)"
 msgid "{0} {1}–{2} · drag to move, edges to trim (min {min} s)"
 msgstr "{0} {1}–{2} · перетащите, чтобы переместить, тяните края, чтобы подрезать (мин. {min} с)"
 
+#. placeholder {0}: usd(plan.price.month)
+#: src/ee/billing/OfferPanel.tsx
+msgid "{0} a month"
+msgstr "{0} в месяц"
+
+#. placeholder {0}: usd(plan.price.year)
+#: src/ee/billing/OfferPanel.tsx
+msgid "{0} a year"
+msgstr "{0} в год"
+
 #. placeholder {0}: dupes.size
 #: src/components/CommandPaletteDialog.tsx
 msgid "{0} already exist and are skipped · default settings"
@@ -913,12 +923,12 @@ msgid "{head} · re-rendering {rerendered}"
 msgstr "{head} · перерендериваем {rerendered}"
 
 #: src/components/SourceQualityOffer.tsx
-msgid "{height}p preview"
-msgstr "превью {height}p"
+msgid "{height}p editing preview · clips render in HD"
+msgstr "превью {height}p для монтажа · клипы рендерятся в HD"
 
 #: src/components/SourceQualityOffer.tsx
-msgid "{height}p preview · clips in HD"
-msgstr "превью {height}p · клипы в HD"
+msgid "{height}p preview"
+msgstr "превью {height}p"
 
 #: src/pages/AdminUsers.tsx
 msgid "{help} · signed up from {ip}. Click to list everyone flagged for this."
@@ -973,6 +983,30 @@ msgstr "{kind} · автор {by}"
 #: src/components/BumperField.tsx
 msgid "{label} choice"
 msgstr "выбор {label}"
+
+#: src/ee/billing/OfferPanel.tsx
+msgid "{label} gives {minutes} minutes of video a month, and Reelsaw finishes this video by itself after checkout."
+msgstr "{label} даёт {minutes} минут видео в месяц, а после оплаты Reelsaw сам доделает это видео."
+
+#: src/ee/billing/OfferPanel.tsx
+msgid "{label} gives {minutes} minutes of video a month."
+msgstr "{label} даёт {minutes} минут видео в месяц."
+
+#: src/ee/billing/OfferPanel.tsx
+msgid "{label} loads your video at full quality in the editor. Your clips already render in HD on every plan."
+msgstr "{label} открывает ваше видео в редакторе в полном качестве. Клипы и так рендерятся в HD на любом тарифе."
+
+#: src/ee/billing/OfferPanel.tsx
+msgid "{label} removes the watermark from your clips."
+msgstr "{label} убирает водяной знак с ваших клипов."
+
+#: src/ee/billing/OfferPanel.tsx
+msgid "{label} removes the watermark, and Reelsaw renders this project's clips again without it by itself."
+msgstr "{label} убирает водяной знак, и Reelsaw сам заново отрендерит клипы этого проекта без него."
+
+#: src/ee/billing/OfferPanel.tsx
+msgid "{label} starts your jobs ahead of Free and runs more of them at once."
+msgstr "На тарифе {label} ваши задачи запускаются раньше, чем на Free, и одновременно их идёт больше."
 
 #: src/components/CropDialog.tsx
 msgid "{label}, percent of the source"
@@ -3232,6 +3266,10 @@ msgstr "Проверка…"
 msgid "Checkout canceled; nothing changed"
 msgstr "Оплата отменена; ничего не изменилось"
 
+#: src/ee/billing/OfferPanel.tsx
+msgid "Checkout is on Stripe. Every plan is compared below."
+msgstr "Оплата проходит на Stripe. Все тарифы сравниваются ниже."
+
 #: src/components/SignupRules.tsx
 msgid "Checks the rules only; nobody is signed up."
 msgstr "Только проверка правил; никто не регистрируется."
@@ -3463,6 +3501,10 @@ msgstr "Нарезать оставшиеся {remaining} мин"
 msgid "Clip the rest of the video"
 msgstr "Нарезать остальное видео"
 
+#: src/ee/billing/OfferPanel.tsx
+msgid "Clip the whole video"
+msgstr "Нарезать всё видео"
+
 #: src/components/BumperField.tsx
 msgid "Clip’s own"
 msgstr "Собственные у клипа"
@@ -3542,6 +3584,10 @@ msgstr "Клипы, которые ещё готовятся или рендер
 #: src/components/ReportDialog.tsx
 msgid "Clips the problem shows up in"
 msgstr "Клипы, в которых проявляется проблема"
+
+#: src/ee/billing/OfferPanel.tsx
+msgid "Clips without the watermark"
+msgstr "Клипы без водяного знака"
 
 #: src/components/BumperField.tsx
 #: src/components/ClipCard.tsx
@@ -3643,6 +3689,10 @@ msgstr "контент слева {pct}%"
 #: src/components/Timeline.tsx
 msgid "content right {pct}%"
 msgstr "контент справа {pct}%"
+
+#: src/ee/billing/OfferPanel.tsx
+msgid "Continue with {label}"
+msgstr "Перейти на {label}"
 
 #: src/components/ClipEditor.tsx
 msgid "Copied “{text}” · ⌘V pastes it at the playhead"
@@ -4798,6 +4848,14 @@ msgstr "Редактировать"
 #: src/pages/Project.tsx
 msgid "Edit clip"
 msgstr "Редактировать клип"
+
+#: src/ee/billing/OfferPanel.tsx
+msgid "Edit from the full-quality video"
+msgstr "Монтаж по видео в полном качестве"
+
+#: src/components/SourceQualityOffer.tsx
+msgid "Edit in HD"
+msgstr "Монтаж в HD"
 
 #: src/components/ClipEditor.tsx
 #: src/components/TemplateEditor.tsx
@@ -10863,6 +10921,10 @@ msgstr "Начало диапазона {n}"
 msgid "Start of the new range"
 msgstr "Начало нового диапазона"
 
+#: src/ee/billing/OfferPanel.tsx
+msgid "Start your renders sooner"
+msgstr "Рендер начнётся раньше"
+
 #: src/components/TemplateEditor.tsx
 msgid "Start, percent of the clip"
 msgstr "Начало, процент от клипа"
@@ -12041,10 +12103,6 @@ msgstr "Обновляет стиль проекта и перерендерив
 msgid "Upgrade"
 msgstr "Улучшить тариф"
 
-#: src/components/SourceQualityOffer.tsx
-msgid "Upgrade for HD"
-msgstr "Улучшите тариф ради HD"
-
 #: src/components/UpdateNotice.tsx
 msgid "Upgrade guide ↗"
 msgstr "Руководство по обновлению ↗"
@@ -12751,6 +12809,10 @@ msgstr "Ваши другие проекты"
 #: src/lib/auth.ts
 msgid "Your password is changed. Sign in with the new one; other devices are signed out."
 msgstr "Пароль изменён. Войдите с новым; другие устройства выйдут из системы."
+
+#: src/ee/billing/OfferPanel.tsx
+msgid "Your plan already includes the most there is. Every plan is compared below."
+msgstr "В вашем тарифе уже есть максимум. Все тарифы сравниваются ниже."
 
 #: src/lib/activity.ts
 msgid "Your plan changed: clipping minutes {fromMin}–{untilMin}, keeping the clips you have"
