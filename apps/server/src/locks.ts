@@ -25,6 +25,8 @@ export const txLock = {
   sharedAsset: (provider: string, externalId: string, variant: string) => `shared-asset:${provider}:${externalId}:${variant}`,
   /** an account's webhook endpoints, counted against MAX_WEBHOOKS_PER_USER when one is added (webhooks/service.ts) */
   webhooks: (userId: string) => `webhooks:${userId}`,
+  /** an account's layer templates, counted against MAX_LAYER_TEMPLATES_PER_USER when one is added (library/templates.ts) */
+  layerTemplates: (userId: string) => `layer-templates:${userId}`,
   /** an account's share links: the reuse lookup and the insert it falls back to (media-links/service.ts getOrCreateLink) */
   mediaLinks: (userId: string) => `media-links:${userId}`,
   /** the resource leases of one host (its volume): a job's claim is checked against the live totals and recorded under it (resource-leases.ts) */

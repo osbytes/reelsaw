@@ -609,6 +609,11 @@ msgid "{n, plural, one {Revoked # share link; it stops working now.} other {Revo
 msgstr "{n, plural, one {Revoked # share link; it stops working now.} other {Revoked # share links; they stop working now.}}"
 
 #. js-lingui-explicit-id
+#: src/library/templates.ts
+msgid "template.too_many"
+msgstr "{n, plural, one {You have # layer template, the most this account may keep (removed ones count until they are deleted forever or 30 days pass). Delete one forever to save another.} other {You have # layer templates, the most this account may keep (removed ones count until they are deleted forever or 30 days pass). Delete one forever to save another.}}"
+
+#. js-lingui-explicit-id
 #: src/webhooks/service.ts
 msgid "webhook.too_many"
 msgstr "{n, plural, one {You have # webhook, the most this account may have. Delete one to add another.} other {You have # webhooks, the most this account may have. Delete one to add another.}}"
@@ -3451,6 +3456,11 @@ msgstr "This project has no transcript yet. Export it once the project has been 
 #: src/cli.ts
 msgid "this server's IP (set YTDLP_PROXY)"
 msgstr "this server's IP (set YTDLP_PROXY)"
+
+#. js-lingui-explicit-id
+#: src/library/service.ts
+msgid "library.svg_too_complex"
+msgstr "This SVG is too complex to draw. Simplify it, or export it as a PNG."
 
 #. js-lingui-explicit-id
 #: src/library/service.ts

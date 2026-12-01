@@ -87,6 +87,9 @@ mode per layer, never the default.
 - **Templates page** (`/templates`, nav next to Library; `#template=<id>` deep link): a list of templates
   (name, layer count, updated), New template, and per row Edit / Rename / Duplicate / Remove. Removed
   templates are restorable from Deleted (`/deleted`) for 30 days. Loading is a skeleton, empty is a sentence only after the query resolves.
+  An account keeps at most `MAX_LAYER_TEMPLATES_PER_USER` (default 100; per-user override on the Users page);
+  removed ones count while restorable, so removing and saving again cannot grow the table past the cap per
+  30 days. Saving one more is refused with a sentence that says to delete one forever.
 - **Template editor** (`/templates/:id`): the clip editor slimmed to what a template is. A 9:16 canvas with
   a neutral stand-in frame (no source video), the Layers lane (reused `Timeline`, one "auto" section, no
   words or scene cuts, clip handles disabled) and the Layers inspector (reused `LayerCard` fields plus a

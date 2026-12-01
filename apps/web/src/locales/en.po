@@ -6186,6 +6186,10 @@ msgstr "Kept because removal couldn’t be verified (the audio stays; captions s
 msgid "cutstate.kept"
 msgstr "Kept in audio"
 
+#: src/pages/AdminUsers.tsx
+msgid "kept now, and removed ones still restorable"
+msgstr "kept now, and removed ones still restorable"
+
 #: src/pages/Deleted.tsx
 msgid "kept until you delete it forever"
 msgstr "kept until you delete it forever"
@@ -6417,9 +6421,17 @@ msgstr "Layer template saved"
 msgid "Layer template…"
 msgstr "Layer template…"
 
+#: src/pages/AdminUsers.tsx
+msgid "Layer templates"
+msgstr "Layer templates"
+
 #: src/components/CommandPaletteDialog.tsx
 msgid "layer templates for any clip length"
 msgstr "layer templates for any clip length"
+
+#: src/components/InstanceSettings.tsx
+msgid "Layer templates per account"
+msgstr "Layer templates per account"
 
 #: src/components/ClipEditor.tsx
 #: src/components/TemplateEditor.tsx
@@ -11089,6 +11101,11 @@ msgstr "Template name"
 #: src/components/Timeline.tsx
 msgid "Template…"
 msgstr "Template…"
+
+#: src/components/InstanceSettings.tsx
+#: src/pages/AdminUsers.tsx
+msgid "templates"
+msgstr "templates"
 
 #: src/App.tsx
 #: src/components/TemplateEditor.tsx

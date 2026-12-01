@@ -1428,6 +1428,7 @@ type LimitKey =
   | "MAX_REQUESTS_PER_MINUTE"
   | "MAX_REQUESTS_PER_HOUR"
   | "MAX_WEBHOOKS_PER_USER"
+  | "MAX_LAYER_TEMPLATES_PER_USER"
   | "MAX_MANUAL_CLIPS_PER_USER";
 const LIMITS: Array<{ key: LimitKey; label: MessageDescriptor; window: MessageDescriptor; unit: MessageDescriptor | string }> = [
   { key: "MAX_PROJECTS_PER_USER", label: msg`Projects kept`, window: msg`all projects the account has now`, unit: msg`projects` },
@@ -1440,6 +1441,7 @@ const LIMITS: Array<{ key: LimitKey; label: MessageDescriptor; window: MessageDe
   { key: "MAX_REQUESTS_PER_MINUTE", label: msg`Changes per minute`, window: msg`API mutations and MCP tool calls, this minute`, unit: msg`requests` },
   { key: "MAX_REQUESTS_PER_HOUR", label: msg`Changes per hour`, window: msg`the last 60 minutes`, unit: msg`requests` },
   { key: "MAX_WEBHOOKS_PER_USER", label: msg`Webhooks`, window: msg`endpoints the account has now`, unit: msg`webhooks` },
+  { key: "MAX_LAYER_TEMPLATES_PER_USER", label: msg`Layer templates`, window: msg`kept now, and removed ones still restorable`, unit: msg`templates` },
   { key: "MAX_MANUAL_CLIPS_PER_USER", label: msg`Clips made by hand`, window: msg`every clip the account added by hand, deleted ones too`, unit: msg`clips` },
 ];
 

@@ -39,9 +39,9 @@ another editor. Today branding is added by hand. Appetite: about 3 days for phas
 ### Accepted assets and limits
 | Type | Accepted | Limits |
 |---|---|---|
-| Video | mp4, mov, webm | at most 10 s, at most 50 MB, any size/fps/codec ffmpeg reads |
-| Image | png, jpg, webp, gif, svg (still) | at most 20 MB and 8192 px a side, shown 1 to 10 s, default 3 s, user sets seconds; an SVG is rasterised at 1080 px by resvg first |
-| Animation | gif, animated webp | read as a silent video: at most 10 s and 50 MB, own length (animated WebP needs an ffmpeg that can decode it) |
+| Video | mp4, mov, webm | at most 10 s, at most 50 MB, at most 4096 px a side (4K UHD fits), any fps/codec ffmpeg reads |
+| Image | png, jpg, webp, gif, svg (still) | at most 20 MB and 8192 px a side, shown 1 to 10 s, default 3 s, user sets seconds; an SVG is rasterised at 1080 px by resvg first, in a child process killed after 10 s (too complex = refused) |
+| Animation | gif, animated webp | read as a silent video: at most 10 s, 50 MB and 4096 px a side, own length (animated WebP needs an ffmpeg that can decode it) |
 | Sound (phase 3) | mp3, m4a, wav | under an image, clipped to its length |
 
 Checked server-side with ffprobe, not by file name. Errors are sentences: "This video is 14 s long.

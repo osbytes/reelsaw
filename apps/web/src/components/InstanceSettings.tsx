@@ -104,6 +104,7 @@ export const LIMIT_FIELDS: Field[] = [
   { key: "MAX_SOURCE_FILE_MB", label: msg`Largest link download`, kind: "int", min: 1, unit: "MB" },
   { key: "ALLOW_PRIVATE_SOURCE_URLS", label: msg`Links to private networks`, kind: "bool", on: msg`Allowed`, off: msg`Blocked` },
   { key: "MAX_WEBHOOKS_PER_USER", label: msg`Webhooks per account`, kind: "int", unit: msg`webhooks`, zero: msg`unlimited` },
+  { key: "MAX_LAYER_TEMPLATES_PER_USER", label: msg`Layer templates per account`, kind: "int", unit: msg`templates`, zero: msg`unlimited` },
   { key: "ALLOW_PRIVATE_WEBHOOK_URLS", label: msg`Webhooks to private networks`, kind: "bool", on: msg`Allowed`, off: msg`Blocked` },
   { key: "MEDIA_LINK_TTL_DAYS", label: msg`Share links last`, kind: "int", min: 1, unit: msg`days` },
   { key: "MEDIA_LINK_ALLOW_NEVER", label: msg`Share links that never expire`, kind: "bool", on: msg`Allowed`, off: msg`Not allowed` },

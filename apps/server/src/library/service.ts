@@ -34,7 +34,7 @@ import {
   ensureBumperThumb,
   sha256File,
 } from "../pipeline/bumpers.js";
-import { svgSize, svgHasExternalRefs } from "../pipeline/raster.js";
+import { svgHasExternalRefs, svgSizeBounded, SvgTooComplexError } from "../pipeline/raster.js";
 import { takeTxLock, txLock } from "../locks.js";
 import { assertStorageRoom } from "../quota.js";
 import { assetVisibleTo } from "./visible.js";
@@ -246,7 +246,16 @@ export async function createAsset(svc: Services, input: CreateAssetInput): Promi
         "BAD_REQUEST",
         msg({ id: "library.svg_links_other_files_embed", message: "This SVG links to other files. Embed its images, or export it as a PNG." }),
       );
-    const svgDims = svgText ? svgSize(svgText) : null;
+    const svgDims = svgText
+      ? await svgSizeBounded(svgText).catch((err) => {
+          if (err instanceof SvgTooComplexError)
+            throw new AppError(
+              "BAD_REQUEST",
+              msg({ id: "library.svg_too_complex", message: "This SVG is too complex to draw. Simplify it, or export it as a PNG." }),
+            );
+          return null;
+        })
+      : null;
     const probe =
       ext === ".svg"
         ? svgDims

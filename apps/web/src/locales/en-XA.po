@@ -6186,6 +6186,10 @@ msgstr ""
 msgid "cutstate.kept"
 msgstr ""
 
+#: src/pages/AdminUsers.tsx
+msgid "kept now, and removed ones still restorable"
+msgstr ""
+
 #: src/pages/Deleted.tsx
 msgid "kept until you delete it forever"
 msgstr ""
@@ -6417,8 +6421,16 @@ msgstr ""
 msgid "Layer template…"
 msgstr ""
 
+#: src/pages/AdminUsers.tsx
+msgid "Layer templates"
+msgstr ""
+
 #: src/components/CommandPaletteDialog.tsx
 msgid "layer templates for any clip length"
+msgstr ""
+
+#: src/components/InstanceSettings.tsx
+msgid "Layer templates per account"
 msgstr ""
 
 #: src/components/ClipEditor.tsx
@@ -11088,6 +11100,11 @@ msgstr ""
 #: src/components/TemplatePicker.tsx
 #: src/components/Timeline.tsx
 msgid "Template…"
+msgstr ""
+
+#: src/components/InstanceSettings.tsx
+#: src/pages/AdminUsers.tsx
+msgid "templates"
 msgstr ""
 
 #: src/App.tsx

@@ -6186,6 +6186,10 @@ msgstr "Оставлено, поскольку удаление не удало�
 msgid "cutstate.kept"
 msgstr "Оставлено в аудио"
 
+#: src/pages/AdminUsers.tsx
+msgid "kept now, and removed ones still restorable"
+msgstr "текущие и удалённые, которые ещё можно восстановить"
+
 #: src/pages/Deleted.tsx
 msgid "kept until you delete it forever"
 msgstr "хранится, пока вы не удалите навсегда"
@@ -6417,9 +6421,17 @@ msgstr "Шаблон слоев сохранен"
 msgid "Layer template…"
 msgstr "Шаблон слоев…"
 
+#: src/pages/AdminUsers.tsx
+msgid "Layer templates"
+msgstr "Шаблоны слоёв"
+
 #: src/components/CommandPaletteDialog.tsx
 msgid "layer templates for any clip length"
 msgstr "шаблоны слоев для любой длины клипа"
+
+#: src/components/InstanceSettings.tsx
+msgid "Layer templates per account"
+msgstr "Шаблонов слоёв на аккаунт"
 
 #: src/components/ClipEditor.tsx
 #: src/components/TemplateEditor.tsx
@@ -11089,6 +11101,11 @@ msgstr "Название шаблона"
 #: src/components/Timeline.tsx
 msgid "Template…"
 msgstr "Шаблон…"
+
+#: src/components/InstanceSettings.tsx
+#: src/pages/AdminUsers.tsx
+msgid "templates"
+msgstr "шаблоны"
 
 #: src/App.tsx
 #: src/components/TemplateEditor.tsx

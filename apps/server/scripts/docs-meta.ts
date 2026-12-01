@@ -102,6 +102,7 @@ export const DOCS: Record<string, [GroupId, string]> = {
   MAX_REQUESTS_PER_MINUTE: ["limits", "Changes (API mutations, MCP tool calls) an account may make per minute. 0 = unlimited."],
   MAX_REQUESTS_PER_HOUR: ["limits", "Changes an account may make per hour. 0 = unlimited."],
   MAX_WEBHOOKS_PER_USER: ["limits", "Webhook endpoints an account may add. 0 = unlimited."],
+  MAX_LAYER_TEMPLATES_PER_USER: ["limits", "Layer templates an account may keep; removed ones count while they can be restored (30 days). 0 = unlimited."],
   ALLOW_PRIVATE_WEBHOOK_URLS: [
     "limits",
     "`true` lets webhook URLs point at LAN or loopback hosts (a self-hosted n8n next to Reelsaw), over http too. Off, they must be public https; every delivery is checked again and pinned to the checked address.",

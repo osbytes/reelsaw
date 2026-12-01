@@ -29,6 +29,7 @@ export const LIMIT_KEYS = [
   "MAX_REQUESTS_PER_MINUTE",
   "MAX_REQUESTS_PER_HOUR",
   "MAX_WEBHOOKS_PER_USER",
+  "MAX_LAYER_TEMPLATES_PER_USER",
   "MAX_MANUAL_CLIPS_PER_USER",
 ] as const;
 export type LimitKey = (typeof LIMIT_KEYS)[number];
@@ -499,6 +500,19 @@ export async function checkProjectQuota(db: Db, instance: InstanceLimits, userId
       );
     }
   }
+}
+
+/** Removed layer templates stay restorable this long (library/templates.ts); after that they drop off the list (the row remains until purge). */
+export const TEMPLATE_RESTORE_DAYS = 30;
+
+/**
+ * Layer templates counted against MAX_LAYER_TEMPLATES_PER_USER: the live ones and the removed ones still restorable, so
+ * removing and adding again cannot grow the table faster than the cap per restore window.
+ */
+export async function layerTemplatesKept(db: Pick<Db, "$count">, userId: string): Promise<number> {
+  const T = schema.layerTemplates;
+  const cutoff = new Date(Date.now() - TEMPLATE_RESTORE_DAYS * 86_400_000);
+  return db.$count(T, and(eq(T.userId, userId), sql`(${T.deletedAt} is null or ${T.deletedAt} > ${cutoff})`));
 }
 
 /** Clips the account has added by hand (create_clip, "manual" or "manual-ai"), deleted ones included: deleting one does not give it back. */
@@ -1163,6 +1177,7 @@ export async function limitUsage(db: Db, userId: string, grants: Grants | null =
     MAX_RERENDERS_PER_HOUR: Number(jobs?.renders ?? 0),
     MAX_STORAGE_MB: Math.round((await storedBytes(db, userId)) / 1_048_576),
     MAX_WEBHOOKS_PER_USER: await db.$count(schema.webhookEndpoints, eq(schema.webhookEndpoints.userId, userId)),
+    MAX_LAYER_TEMPLATES_PER_USER: await layerTemplatesKept(db, userId),
     MAX_MANUAL_CLIPS_PER_USER: await manualClipsMade(db, userId),
   };
 }

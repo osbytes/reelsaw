@@ -609,6 +609,11 @@ msgid "{n, plural, one {Revoked # share link; it stops working now.} other {Revo
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/library/templates.ts
+msgid "template.too_many"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/webhooks/service.ts
 msgid "webhook.too_many"
 msgstr ""
@@ -3450,6 +3455,11 @@ msgstr ""
 
 #: src/cli.ts
 msgid "this server's IP (set YTDLP_PROXY)"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/library/service.ts
+msgid "library.svg_too_complex"
 msgstr ""
 
 #. js-lingui-explicit-id
