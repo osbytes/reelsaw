@@ -47,7 +47,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hotkeys-hook": "^5.3.3",
-    "react-router": "^8.5.0",
+    "react-router": "^8.5.1",
     "sonner": "^2.0.8",
     "ts-extras": "3.0.0",
     "zod": "^4.6.7"
