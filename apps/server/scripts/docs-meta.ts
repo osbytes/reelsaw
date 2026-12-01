@@ -468,7 +468,7 @@ export const DOCS: Record<string, [GroupId, string]> = {
   POSTGRES_PASSWORD: ["compose", "Database password used by both the db and app containers (compose only)."],
   POSTGRES_PORT: [
     "compose",
-    "Host address the db container publishes Postgres on (compose only). Change it when another Postgres already holds 5432, e.g. `127.0.0.1:5434`, and point `DATABASE_URL` at the same port when running from source.",
+    "Where the db container is published on the host (compose only), e.g. `127.0.0.1:5434` when another Postgres already holds 5432. Not the same as `DATABASE_URL`: the app and worker containers always reach the database inside the compose network at `db:5432` (compose sets their `DATABASE_URL`), so this only matters to clients on the host, such as the server run from source, whose `DATABASE_URL` then names the same port.",
   ],
   STOP_GRACE_PERIOD: [
     "compose",
