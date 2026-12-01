@@ -3,7 +3,7 @@ import { Skeleton, SkeletonRegion } from "../components/ui";
 import { Navigate, useLocation } from "react-router";
 import { ThemeToggle } from "../App";
 import { AuthCardHeader } from "../components/AuthCardHeader";
-import { authClient, useSession } from "../lib/auth";
+import { authClient, authErrorText, useSession } from "../lib/auth";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { ScrollArea } from "../components/scroll-area";
 import { useDocumentTitle } from "../lib/title";
@@ -36,7 +36,7 @@ export function ConsentPage() {
   const decide = useMutation({
     mutationFn: async (accept: boolean) => {
       const r = await authClient.$fetch<{ redirect_uri: string }>("/oauth2/consent", { method: "POST", body: { accept, oauth_query: loc.search.slice(1) } });
-      if (r.error || !r.data?.redirect_uri) throw new Error(r.error?.message ?? t`Could not record the decision`);
+      if (r.error || !r.data?.redirect_uri) throw new Error(authErrorText(r.error, t`Could not record the decision`));
       return r.data.redirect_uri;
     },
     onSuccess: (uri) => window.location.assign(uri),

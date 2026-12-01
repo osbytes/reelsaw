@@ -11,7 +11,7 @@ import {
   resetPasswordFromSearch,
   resetPasswordPath,
 } from "@reelsaw/shared";
-import { accountNotice, requestPasswordReset, resetPassword } from "../lib/auth";
+import { accountNotice, authErrorText, requestPasswordReset, resetPassword } from "../lib/auth";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Captcha } from "../components/Captcha";
 import { ThemeToggle } from "../App";
@@ -55,7 +55,7 @@ export function ResetPasswordPage() {
         redirectTo: RESET_PASSWORD_CALLBACK_PATH,
         fetchOptions: captchaToken ? { headers: { "x-captcha-response": captchaToken } } : undefined,
       });
-      if (r.error) throw new Error(r.error.message ?? t`Could not send a reset link`);
+      if (r.error) throw new Error(authErrorText(r.error, t`Could not send a reset link`));
     },
     onSuccess: () => {
       consumeCaptcha();
@@ -70,7 +70,7 @@ export function ResetPasswordPage() {
       const token = fromLink.token;
       if (!token) throw new Error(t`This reset link is missing. Request a new one.`);
       const r = await resetPassword({ newPassword: password, token });
-      if (r.error) throw new Error(r.error.message ?? t`Could not change the password`);
+      if (r.error) throw new Error(authErrorText(r.error, t`Could not change the password`));
     },
     onSuccess: () => {
       track("password_reset_completed");

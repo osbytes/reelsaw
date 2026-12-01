@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { authClient } from "../lib/auth";
+import { authClient, authErrorText } from "../lib/auth";
 import { useMe } from "../lib/account";
 import { toast } from "sonner";
 import { useTRPC } from "../lib/trpc";
@@ -21,7 +21,7 @@ export function AccountSection() {
   const saveName = useMutation({
     mutationFn: async (n: string) => {
       const r = await authClient.updateUser({ name: n });
-      if (r.error) throw new Error(r.error.message ?? t`Could not save`);
+      if (r.error) throw new Error(authErrorText(r.error, t`Could not save`));
     },
     onSuccess: () => {
       toast(t`Name saved`);
@@ -33,7 +33,7 @@ export function AccountSection() {
   const changePassword = useMutation({
     mutationFn: async () => {
       const r = await authClient.changePassword({ currentPassword: cur, newPassword: next, revokeOtherSessions: true });
-      if (r.error) throw new Error(r.error.message ?? t`Could not change the password`);
+      if (r.error) throw new Error(authErrorText(r.error, t`Could not change the password`));
     },
     onSuccess: () => {
       toast(t`Password changed; other sessions signed out`);

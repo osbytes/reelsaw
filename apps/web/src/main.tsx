@@ -2,8 +2,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { TRPCClientError } from "@trpc/client";
-import { TRPCProvider, makeTrpcClient } from "./lib/trpc";
+import { TRPCProvider, isUnauthorized, makeTrpcClient } from "./lib/trpc";
 import { App } from "./App";
 import "./index.css";
 import { installDiagnostics } from "./lib/diagnostics";
@@ -25,7 +24,6 @@ async function main() {
   await activateLocale();
   // An expired session answers 401: refetch the session so the app's own redirect to /login runs without a reload.
   const refetchSession = () => authClient.$store.notify("$sessionSignal");
-  const isUnauthorized = (err: unknown) => err instanceof TRPCClientError && err.data?.code === "UNAUTHORIZED";
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: (n, err) => !isUnauthorized(err) && n < 1, staleTime: 5_000 } },
     queryCache: new QueryCache({ onError: (err) => isUnauthorized(err) && refetchSession() }),
