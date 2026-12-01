@@ -176,13 +176,16 @@ export function firstStageSeconds(runs: Run[]): Partial<Record<PipelineStage, nu
   return out;
 }
 
-const REASON: Record<string, string> = {
+/** every reason has a label: a new one fails to compile until it is named here */
+const REASON: Record<RunReason, string> = {
   created: "new project",
   retry: "retry",
   rerender: "re-render",
   refine: "refine",
   reanalyze: "re-analyze",
   clip_added: "clip added",
+  extend: "clip the rest",
+  rerun: "re-run",
 };
 
 /** One line per run, for `reelsaw status`. */

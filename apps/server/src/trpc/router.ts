@@ -58,6 +58,8 @@ import {
   purgeOwnedClip,
   purgeOwnedProject,
   reanalyzeProject,
+  rerunProject,
+  stopOwnedProject,
   extendProject,
   partialSourceOf,
   refineInput,
@@ -271,6 +273,8 @@ function publicProject(p: schema.Project) {
     /** checkpointed stages: { done, total, etaSec, unitMs } (13 of 43 parts, seconds left), else null */
     stageDetail: p.stageDetail,
     error: p.error,
+    /** failed because a person stopped it (Stop, or a delete since restored), not a failure: Resume or Re-run picks it up */
+    stopped: p.status === "failed" && p.failureCause === "stopped",
     settings: p.settings,
     /** the creator's own key/value pairs (create_project metadata), echoed in webhooks */
     metadata: p.metadata,
@@ -1623,6 +1627,16 @@ const restRouter = router({
     retry: protectedProcedure
       .input(z.object({ id: z.string() }))
       .mutation(({ ctx, input }) => retryOwnedProject(ctx.svc, { id: ctx.user.id, admin: false }, input.id)),
+
+    /** Stop a working project (to change its settings or the models): retry resumes where it stopped, rerun starts over. */
+    stop: protectedProcedure
+      .input(z.object({ id: z.string() }))
+      .mutation(({ ctx, input }) => stopOwnedProject(ctx.svc, { id: ctx.user.id, admin: false }, input.id)),
+
+    /** Start over from the video with the current settings and models: a new transcript and new picks; clips the user made or edited stay. */
+    rerun: protectedProcedure
+      .input(z.object({ id: z.string(), settings: projectSettingsPatchSchema.optional() }))
+      .mutation(({ ctx, input }) => rerunProject(ctx.svc, { id: ctx.user.id, admin: false }, input.id, input.settings)),
 
     /**
      * Process more of a partly processed video: as much of the rest as the account's minutes cover now, picking up

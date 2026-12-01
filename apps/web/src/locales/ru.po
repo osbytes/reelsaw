@@ -1774,6 +1774,8 @@ msgid "~{expected} expected · estimate"
 msgstr "~{expected} ожидается · оценка"
 
 #: src/components/TranscriptPanel.tsx
+#: src/pages/Project.tsx
+#: src/pages/Projects.tsx
 msgid "■ Stop"
 msgstr "■ Стоп"
 
@@ -3206,6 +3208,10 @@ msgstr "Изменить время показа"
 msgid "Change password"
 msgstr "Изменить пароль"
 
+#: src/pages/Project.tsx
+msgid "Change settings if you like. Resume continues where it stopped; Re-run starts over with the current settings and models."
+msgstr ""
+
 #: src/components/ModelsSection.tsx
 msgid "changed {changedAt}"
 msgstr "изменено {changedAt}"
@@ -3919,6 +3925,7 @@ msgid "Couldn’t restart"
 msgstr "Не удалось перезапустить"
 
 #: src/components/CommandPaletteDialog.tsx
+#: src/pages/Project.tsx
 msgid "Couldn’t resume"
 msgstr "Не удалось возобновить"
 
@@ -3946,6 +3953,11 @@ msgstr "Не удалось задать интро: {why}"
 #: src/components/CommandPaletteDialog.tsx
 msgid "Couldn’t set the outro: {why}"
 msgstr "Не удалось задать аутро: {why}"
+
+#: src/pages/Project.tsx
+#: src/pages/Projects.tsx
+msgid "Couldn’t stop"
+msgstr ""
 
 #: src/components/FleetSummary.tsx
 msgid "CPU busy"
@@ -7356,6 +7368,10 @@ msgstr "Новый секрет. Скопируйте его сейчас; ст�
 msgid "New template"
 msgstr "Новый шаблон"
 
+#: src/pages/Project.tsx
+msgid "New transcript and clips with the current settings"
+msgstr ""
+
 #: src/components/HeaderAlerts.tsx
 msgid "Newer version · Refresh"
 msgstr "Новая версия · Обновить"
@@ -8909,6 +8925,22 @@ msgstr "повторные рендеры и новые клипы, послед
 msgid "re-renders every clip"
 msgstr "повторно рендерит каждый клип"
 
+#: src/pages/Project.tsx
+msgid "Re-run"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "re-run from the start"
+msgstr ""
+
+#: src/pages/Project.tsx
+msgid "Re-run from the start?"
+msgstr ""
+
+#: src/pages/Project.tsx
+msgid "Re-run from the start…"
+msgstr ""
+
 #: src/components/CommandPaletteDialog.tsx
 #: src/pages/Project.tsx
 msgid "Re-run refine"
@@ -8923,6 +8955,10 @@ msgstr "Повторить дообработку?"
 #: src/pages/Project.tsx
 msgid "Re-run refine…"
 msgstr "Повторить дообработку…"
+
+#: src/pages/Project.tsx
+msgid "Re-run…"
+msgstr ""
 
 #: src/components/CommandPaletteDialog.tsx
 msgid "Re-running refine"
@@ -9503,6 +9539,10 @@ msgstr "Восстановлено: {changed}"
 #: src/pages/Deleted.tsx
 msgid "Restored {count} items"
 msgstr "Восстановлено элементов: {count}"
+
+#: src/pages/Project.tsx
+msgid "Resume"
+msgstr ""
 
 #: src/components/CommandPaletteDialog.tsx
 msgid "Resume failed projects ({failedProjectCount})"
@@ -10988,6 +11028,11 @@ msgstr "По-прежнему занимает {size}, пока вы не уда
 msgid "Stop playing in context (P) · Space pauses"
 msgstr "Остановить воспроизведение с контекстом (P) · пробел ставит паузу"
 
+#: src/pages/Project.tsx
+#: src/pages/Projects.tsx
+msgid "Stop processing, then change settings and resume or re-run"
+msgstr ""
+
 #: src/components/BumperField.tsx
 msgid "Stop using {assetName} as the default intro"
 msgstr "Перестать использовать {assetName} как интро по умолчанию"
@@ -11004,6 +11049,11 @@ msgstr "Перестать использовать как интро по ум�
 msgid "Stop using as outro default"
 msgstr "Перестать использовать как аутро по умолчанию"
 
+#: src/components/ui.tsx
+#: src/pages/Project.tsx
+msgid "Stopped"
+msgstr ""
+
 #: src/pages/Project.tsx
 msgid "Stopped before the transcript"
 msgstr "Остановлено до расшифровки"
@@ -11011,6 +11061,11 @@ msgstr "Остановлено до расшифровки"
 #: src/lib/activity.ts
 msgid "Stopped: {why}"
 msgstr "Остановлено: {why}"
+
+#: src/pages/Project.tsx
+#: src/pages/Projects.tsx
+msgid "Stopping…"
+msgstr ""
 
 #: src/ee/billing/BillingSection.tsx
 #: src/ee/billing/UpgradeWelcome.tsx
@@ -11464,6 +11519,10 @@ msgstr "Время загрузки истекло; проверьте соед�
 msgid "The video ends at {ends}."
 msgstr "Видео заканчивается на {ends}."
 
+#: src/pages/Project.tsx
+msgid "The video is transcribed again with the current settings and models, then refined and picked again. Fixes you made to the transcript are lost. Clips you made or edited stay; the AI picks you haven’t touched are replaced and can be restored."
+msgstr ""
+
 #: src/components/QueueSection.tsx
 msgid "The video, link or settings: retrying the same thing fails the same way"
 msgstr "Видео, ссылка или настройки: повтор с теми же данными завершится так же"
@@ -11475,6 +11534,10 @@ msgstr "весь кадр"
 #: src/components/RangeTimeline.tsx
 msgid "The whole video"
 msgstr "Всё видео"
+
+#: src/pages/Project.tsx
+msgid "The work in progress stops. The video is transcribed again with the current settings and models, then refined and picked again. Fixes you made to the transcript are lost. Clips you made or edited stay; the AI picks you haven’t touched are replaced and can be restored."
+msgstr ""
 
 #: src/pages/Project.tsx
 msgid "the zip of every rendered clip"

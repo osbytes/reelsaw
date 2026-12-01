@@ -21,7 +21,7 @@ export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
  * Why a run started. A run is one stretch of work on a project, from the moment it leaves idle
  * (created, or done / failed) until it is done or failed again.
  */
-export const RUN_REASONS = ["created", "retry", "rerender", "refine", "reanalyze", "clip_added", "extend"] as const;
+export const RUN_REASONS = ["created", "retry", "rerender", "refine", "reanalyze", "clip_added", "extend", "rerun"] as const;
 export type RunReason = (typeof RUN_REASONS)[number];
 
 export const PIPELINE_STAGES = ["ingest", "transcribe", "refine", "analyze", "render"] as const;
@@ -41,6 +41,13 @@ export type PipelineStage = (typeof PIPELINE_STAGES)[number];
  */
 export const FAILURE_CAUSES = ["platform", "input", "quota"] as const;
 export type FailureCause = (typeof FAILURE_CAUSES)[number];
+
+/**
+ * What a failed project or clip row records about how it ended: one of the failure causes above, or `stopped` when a
+ * person stopped the work (Stop, or deleting the project). A stop is not a failure: it is left out of the Failed work
+ * list and the failure counts, and Resume or Re-run picks it up again.
+ */
+export type EndCause = FailureCause | "stopped";
 
 /** preparing = an AI job is writing metadata (and, for "manual-ai", choosing bounds) before render */
 export const CLIP_STATUSES = ["preparing", "pending", "rendering", "done", "failed"] as const;

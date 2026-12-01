@@ -2010,6 +2010,7 @@ msgid "template.no_such_layer_template_removed"
 msgstr "Такого шаблона слоёв нет. Удалённый шаблон можно восстановить в течение {restoreDays} дн. (restore_layer_template)."
 
 #. js-lingui-explicit-id
+#: src/projects/service.ts
 #: src/transcript-files.ts
 msgid "project.no_such"
 msgstr "Такого проекта нет"
@@ -2157,6 +2158,10 @@ msgstr "Изменять нечего"
 #: src/trpc/router.ts
 msgid "Nothing to forget."
 msgstr "Забывать нечего."
+
+#: src/projects/service.ts
+msgid "Nothing to stop: the project is not working."
+msgstr ""
 
 #: src/cli.ts
 msgid "nothing waiting"
@@ -2915,6 +2920,18 @@ msgstr "Распознавание речи и языковая модель р�
 msgid "stage   {stage}"
 msgstr "этап    {stage}"
 
+#: src/projects/service.ts
+msgid "Starting over from the video with the current settings and models."
+msgstr ""
+
+#: src/projects/service.ts
+msgid "Starting over from the video with the current settings and models. {kept, plural, one {# clip you made or edited stays.} other {# clips you made or edited stay.}}"
+msgstr ""
+
+#: src/cli.ts
+msgid "starts at {stage}; replaced {replaced} clips, restorable {restorable}"
+msgstr ""
+
 #: src/cli.ts
 msgid "status"
 msgstr "статус"
@@ -2938,6 +2955,10 @@ msgstr "Отписаться от этих писем?"
 #: src/cli.ts
 msgid "stopped on its time budget; resumes after \"{cursor}\""
 msgstr "остановлено по лимиту времени; продолжение после \"{cursor}\""
+
+#: src/projects/service.ts
+msgid "Stopped. Change settings now if you like: Resume continues where it stopped, Re-run starts over with the current settings and models."
+msgstr ""
 
 #: src/cli.ts
 msgid "stored; re-render clips to apply"
@@ -3260,6 +3281,11 @@ msgstr "Сохранённое значение нельзя расшифров�
 #: src/ee/billing/service.ts
 msgid "billing.subscription_no_item_change_contact"
 msgstr "У подписки нет элемента для изменения; обратитесь в поддержку."
+
+#. js-lingui-explicit-id
+#: src/projects/service.ts
+msgid "project.rerun_source_gone"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/clips/service.ts

@@ -1,9 +1,9 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, sql, type AnyColumn } from "drizzle-orm";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { schema, type Db, type Project } from "../db/index.js";
 import type { Services } from "../services.js";
-import type { FailureCause, PipelineStage, ProjectStatus } from "@reelsaw/shared";
+import type { EndCause, FailureCause, PipelineStage, ProjectStatus } from "@reelsaw/shared";
 import type { Logger } from "../log.js";
 import type { DiskLease, LeaseIds } from "../resources.js";
 import type { UnitOfWork } from "../uow.js";
@@ -43,10 +43,13 @@ export function failureCause(err: unknown): FailureCause {
  * The one way a project or clip row becomes failed: the reason, its cause, and a fresh failure that an earlier
  * admin dismissal does not hide. Every `status: "failed"` write uses it so the Failed work list can tell causes apart.
  */
-export function failedRow(err: unknown, cause: FailureCause = failureCause(err)) {
+export function failedRow(err: unknown, cause: EndCause = failureCause(err)) {
   const message = err instanceof Error ? err.message : String(err);
   return { status: "failed" as const, error: message.slice(0, 4000), failureCause: cause, failureDismissedAt: null, updatedAt: new Date() };
 }
+
+/** A failed row that is a real failure, not work a person stopped (Stop, deleting the project): what failure lists and counts read. */
+export const notStopped = (cause: AnyColumn) => sql`coalesce(${cause}, 'platform') <> 'stopped'`;
 
 /** A failure's class for analytics and alerts (`QuotaExceededError`, `StageTimeoutError`): a name, never the message. */
 export function errorKind(err: unknown): string {
