@@ -38,7 +38,7 @@ they define scope, depth, evidence and the findings format.
 | Product and UX | PostHog (funnels, rage and dead clicks) | PostHog tools; `docs/UI.md`; `reelsaw scenario` for states |
 | Parity | `apps/server/test/mcp-definitions.test.ts` (the exact tool set and its annotations) | the test, against what merged |
 | Security | GitHub alerts, `docs/THREAT-MODEL.md` open items | `gh api` reads only |
-| Tech debt | `pnpm guards` (dup-of ledger, lint ratchet, agent files), `scripts/lint-baseline.json` | [references/tech-debt.md](references/tech-debt.md) |
+| Tech debt | `pnpm guards` (dup-of ledger, lint ratchet, agent files, curl retries), `scripts/lint-baseline.json` | [references/tech-debt.md](references/tech-debt.md) |
 
 The repo's compose file and an install in `~/reelsaw` share the Compose project name `reelsaw`. A
 local stack for a branch runs as `docker compose -p reelsaw-<slug> …` on its own port, never the

@@ -106,7 +106,7 @@ jobs:
         if: steps.plan.outputs.media == 'true'
         run: |
           v=$(sed -n 's/^ARG YTDLP_VERSION=//p' Dockerfile); sum=$(sed -n 's/^ARG YTDLP_SHA256=//p' Dockerfile)
-          curl -fsSL "https://github.com/yt-dlp/yt-dlp/releases/download/$v/yt-dlp" -o "$RUNNER_TEMP/yt-dlp"
+          curl -fsSL --retry 3 --retry-all-errors "https://github.com/yt-dlp/yt-dlp/releases/download/$v/yt-dlp" -o "$RUNNER_TEMP/yt-dlp"
           echo "$sum  $RUNNER_TEMP/yt-dlp" | sha256sum -c -
           chmod +x "$RUNNER_TEMP/yt-dlp" && echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       # every test file that does not import test/helpers.ts (no app, no Postgres); see docs/EVALS.md
@@ -137,7 +137,7 @@ jobs:
           FFMPEG_RELEASE: autobuild-2026-10-23-13-04
           FFMPEG_SHA256: d0eb612b8994407f78413e2929cb4b073bc699c8ab79e198b31624736fdc2f93
         run: |
-          curl -fsSL -o ffmpeg.tar.xz "https://github.com/BtbN/FFmpeg-Builds/releases/download/$FFMPEG_RELEASE/$FFMPEG_BUILD.tar.xz"
+          curl -fsSL --retry 3 --retry-all-errors -o ffmpeg.tar.xz "https://github.com/BtbN/FFmpeg-Builds/releases/download/$FFMPEG_RELEASE/$FFMPEG_BUILD.tar.xz"
           echo "$FFMPEG_SHA256  ffmpeg.tar.xz" | sha256sum -c -
           mkdir -p ~/ffmpeg
           tar -xJf ffmpeg.tar.xz --strip-components=2 -C ~/ffmpeg "$FFMPEG_BUILD/bin/ffmpeg" "$FFMPEG_BUILD/bin/ffprobe"
