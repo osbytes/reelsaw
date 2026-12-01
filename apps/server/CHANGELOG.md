@@ -1,5 +1,17 @@
 # @reelsaw/server
 
+## 0.56.2
+
+### Patch Changes
+
+- [#406](https://github.com/osbytes/reelsaw/pull/406) [`35fc7dc`](https://github.com/osbytes/reelsaw/commit/35fc7dcc6403701fee5ad1f67ebb45d1c5d2f13a) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Library uploads and layer templates are now bounded. An account keeps at most 100 layer templates by default (`MAX_LAYER_TEMPLATES_PER_USER`; removed ones count for the 30 days they can be restored; admins can change it under Settings → System or per user). Videos and animations added to the library can be at most 4096 px on a side. An SVG is read and drawn in a separate process that stops after 10 seconds, so a file that is too complex to draw is refused with a sentence instead of holding up the server.
+
+- [#412](https://github.com/osbytes/reelsaw/pull/412) [`18ba362`](https://github.com/osbytes/reelsaw/commit/18ba362436e3d49301476024934ffe890546aa1a) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Billing: arriving from an upgrade offer (the watermark, a video clipped in part, the editing preview, render capacity), the page now opens with what that offer gives and a button straight to checkout for the plan that gives it. The editing-preview badge now reads "Edit in HD", since clips already render in HD on every plan.
+
+- [#411](https://github.com/osbytes/reelsaw/pull/411) [`b4ae5bd`](https://github.com/osbytes/reelsaw/commit/b4ae5bd9e784946e79783b038347dd6a4d334330) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Dependencies: update cross-spawn to 7.1.2 and glob to 14.0.7 (security fixes in indirect dependencies).
+
+- [#407](https://github.com/osbytes/reelsaw/pull/407) [`efcaa65`](https://github.com/osbytes/reelsaw/commit/efcaa65a207829fc50c314ef95e6edb2d5b74cf6) Thanks [@dependabot](https://github.com/apps/dependabot)! - Dependencies: Bump react-router from 8.5.0 to 8.5.1 in the security group across 1 directory.
+
 ## 0.56.1
 
 ### Patch Changes
