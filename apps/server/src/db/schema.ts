@@ -1218,3 +1218,61 @@ export const webhookDeliveries = pgTable(
   ],
 );
 export type WebhookDeliveryRow = typeof webhookDeliveries.$inferSelect;
+
+/**
+ * Paid clipping campaigns read from the marketplaces that list them (rights/campaigns/), refreshed daily. A campaign
+ * that names a channel or video is a "the creator invites clipping" signal for projects from it. `ended_at`: the site
+ * stopped listing it or says it is over; kept a while for history, then purged by the refresh.
+ */
+export const rightsCampaigns = pgTable(
+  "rights_campaigns",
+  {
+    /** `<site>:<the site's id>` */
+    id: text("id").primaryKey(),
+    site: text("site").notNull(),
+    url: text("url").notNull(),
+    title: text("title").notNull(),
+    organization: text("organization"),
+    /** the site's own status word ("active", "paused", …) */
+    status: text("status").notNull(),
+    /** where clips may be posted */
+    platforms: jsonb("platforms").$type<string[]>().notNull().default([]),
+    /** what clips earn, per platform: cents per 1,000 views (formatted where shown) */
+    payouts: jsonb("payouts").$type<{ platform: string; centsPer1kViews: number | null; currency: string }[]>().notNull().default([]),
+    /** the site's last-modified for the listing: unchanged = not read again */
+    sourceModifiedAt: timestamp("source_modified_at", { withTimezone: true }),
+    firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).defaultNow().notNull(),
+    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).defaultNow().notNull(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+  },
+  (t) => [index("rights_campaigns_site_idx").on(t.site, t.lastSeenAt), index("rights_campaigns_ended_idx").on(t.endedAt).where(sql`${t.endedAt} is not null`)],
+);
+
+/** The channels and videos a campaign names, as refs (rights/refs.ts: `youtube:channel:UC…`, `twitch:channel:login`). */
+export const rightsCampaignRefs = pgTable(
+  "rights_campaign_refs",
+  {
+    campaignId: text("campaign_id")
+      .notNull()
+      .references(() => rightsCampaigns.id, { onDelete: "cascade" }),
+    ref: text("ref").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.campaignId, t.ref] }), index("rights_campaign_refs_ref_idx").on(t.ref)],
+);
+
+/**
+ * What a creator-level rights provider found for one channel, shared by every project from it until `expires_at`.
+ * Public facts about public channels, so not per account. Nothing found is cached too; a failed look is not.
+ */
+export const creatorRights = pgTable(
+  "creator_rights",
+  {
+    /** the channel's ref (rights/refs.ts) */
+    ref: text("ref").notNull(),
+    provider: text("provider").notNull(),
+    signals: jsonb("signals").$type<unknown[]>().notNull().default([]),
+    checkedAt: timestamp("checked_at", { withTimezone: true }).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.ref, t.provider] }), index("creator_rights_expires_idx").on(t.expiresAt)],
+);

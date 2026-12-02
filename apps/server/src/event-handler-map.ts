@@ -8,9 +8,11 @@ import { approvalRequestEmail, approvedEmail, webhookDisabledEmail } from "./not
 import { readyEmail } from "./notify/completion.js";
 import { retryRefusedWork } from "./ops/failures.js";
 import { finishPartialWork } from "./projects/after-upgrade.js";
+import { checkClipRights } from "./rights/handler.js";
 
 export const eventHandlerMap = defineEventHandlers({
   // project events
+  "stage.completed": { checkClipRights },
   "project.done": { readyEmail },
   // events
   "user.signed_up": { approvalRequestEmail },

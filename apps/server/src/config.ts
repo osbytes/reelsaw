@@ -265,6 +265,9 @@ export const envSchema = z.object({
   ICONIFY_API_URL: z.string().trim().url().default("https://api.iconify.design"),
   OPENVERSE_ENABLED: boolFalse,
 
+  // Clip rights (src/rights/, docs/specs/clip-rights.md). Runtime setting: the daily read of clipping-campaign sites.
+  CLIP_RIGHTS_CAMPAIGNS_ENABLED: boolFalse,
+
   // enterprise edition (apps/server/src/ee, docs/specs/ee.md): billing through Stripe. Off, the folder is never imported.
   REELSAW_EE: boolFalse,
   STRIPE_SECRET_KEY: z.string().optional(),

@@ -5,6 +5,7 @@ import { createLogger } from "./log.js";
 import { createApp } from "./http.js";
 import { startWorkers } from "./queue/workers.js";
 import { startWebhookWorker } from "./webhooks/deliver.js";
+import { startRightsWorker } from "./rights/campaigns/refresh.js";
 import { startReconciler, startStallWatch } from "./queue/reconcile.js";
 import { beat, startHeartbeat } from "./ops/workers.js";
 import { trackHttpServer, type HttpCloser } from "./http-shutdown.js";
@@ -88,6 +89,7 @@ async function main() {
     stopDiskGate = () => diskGate.stop();
     if (svc.ee) await svc.ee.startWorkers();
     stopWebhookSweep = await startWebhookWorker(svc);
+    await startRightsWorker(svc);
     stopReconciler = startReconciler(svc);
   } else {
     log.warn(

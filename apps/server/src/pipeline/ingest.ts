@@ -336,6 +336,11 @@ export async function ingest(ctx: StageContext) {
           thumbnail: meta["thumbnail"] ?? info["thumbnail"],
           ext: info["ext"],
           description: typeof info["description"] === "string" ? info["description"].slice(0, 4000) : undefined,
+          // what the clip-rights providers read (rights/): the platform's reuse licence and where the creator's page is
+          license: typeof info["license"] === "string" ? info["license"] : undefined,
+          channel_url: typeof info["channel_url"] === "string" ? info["channel_url"] : undefined,
+          channel_id: typeof info["channel_id"] === "string" ? info["channel_id"] : undefined,
+          uploader_id: typeof info["uploader_id"] === "string" ? info["uploader_id"] : undefined,
           tags: Array.isArray(info["tags"]) ? info["tags"].slice(0, 40) : undefined,
           chapters: Array.isArray(info["chapters"])
             ? (info["chapters"] as Array<{ title?: string }>)

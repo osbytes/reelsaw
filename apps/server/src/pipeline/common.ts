@@ -334,10 +334,7 @@ export class StageContext {
    * whisper runs near real time when it shares the machine, so a fixed 10 minutes failed every 10-minute chunk.
    */
   unitTimeoutMs(model: string, o: { audioSec?: number } = {}): number {
-    const set = this.svc.settings.get().LLM_CALL_TIMEOUT_SECONDS;
-    if (set > 0) return set * 1000;
-    if (!isSelfHostedModel({ AI_MODEL: model, OPENAI_BASE_URL: this.svc.providers.get("openai").baseUrl })) return 120_000;
-    return Math.max(600_000, Math.round((o.audioSec ?? 0) * 2000));
+    return modelCallTimeoutMs(this.svc, model, o);
   }
 
   private get runner(): StepRunner {
@@ -519,4 +516,17 @@ export function modelsUsed(svc: Services, ...which: Array<"language" | "transcri
     if (w === "aligner" && svc.aligner) out["aligner"] = path.basename(c.ALIGN_MODEL_DIR ?? "wav2vec2");
   }
   return out;
+}
+
+/**
+ * Milliseconds one model call may take, for a stage or anything else that calls a model (StageContext.unitTimeoutMs,
+ * the clip-rights handler): LLM_CALL_TIMEOUT_SECONDS, else 120 s for a hosted model and 600 s for a self-hosted one,
+ * which may have to load the model first (minutes on a shared GPU). A self-hosted transcription of `audioSec` gets at
+ * least twice the audio's length.
+ */
+export function modelCallTimeoutMs(svc: Pick<Services, "settings" | "providers">, model: string, o: { audioSec?: number } = {}): number {
+  const set = svc.settings.get().LLM_CALL_TIMEOUT_SECONDS;
+  if (set > 0) return set * 1000;
+  if (!isSelfHostedModel({ AI_MODEL: model, OPENAI_BASE_URL: svc.providers.get("openai").baseUrl })) return 120_000;
+  return Math.max(600_000, Math.round((o.audioSec ?? 0) * 2000));
 }

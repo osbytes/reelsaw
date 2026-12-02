@@ -259,6 +259,11 @@ export const RUNTIME_SETTINGS = {
     z.boolean(),
     "Show Openverse (Creative Commons images and audio, no key) in Browse. Off by default until you have checked its limits for your use.",
   ),
+  CLIP_RIGHTS_CAMPAIGNS_ENABLED: def(
+    "pipeline",
+    z.boolean(),
+    "Read the public listings of paid clipping campaigns (Content Rewards) once a day, so a project from a creator who runs one says so. Off by default: it fetches pages from those sites.",
+  ),
 } satisfies Record<string, Def>;
 
 export type RuntimeKey = keyof typeof RUNTIME_SETTINGS;

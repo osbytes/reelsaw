@@ -153,6 +153,10 @@ export const DOCS: Record<string, [GroupId, string]> = {
     "Iconify API for icon search (permissive sets only: lucide, tabler, mdi, ph, heroicons, ri, solar); point it at a self-hosted instance if you prefer. https only.",
   ],
   OPENVERSE_ENABLED: ["providers", "Show Openverse (CC0 and CC-BY images and audio, no key) in Library → Browse."],
+  CLIP_RIGHTS_CAMPAIGNS_ENABLED: [
+    "pipeline",
+    "Read public listings of paid clipping campaigns (Content Rewards) once a day, so a project from a creator who runs one says so. Off by default: it fetches pages from those sites. Runtime setting.",
+  ],
 
   REELSAW_EE: [
     "billing",
