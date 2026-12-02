@@ -286,6 +286,10 @@ export const DOCS: Record<string, [GroupId, string]> = {
     "Scan the whole video for on-screen text (burned-in captions, watermarks, slides) during refine, so captions avoid it and slides are shown whole. On by default. Instance ceiling: off skips it for every project; when on, a project may opt out via `refineScenes`. Shot cuts do not depend on it: every project detects them before clip selection.",
   ],
   RENDER_CONCURRENCY: ["pipeline", "Parallel renders per worker. `auto` follows CPUs and free memory (see the resource governor); a number pins it."],
+  STAGE_CONCURRENCY: [
+    "pipeline",
+    "Jobs of each pipeline stage (ingest, transcribe, analyze, the transcript refine steps, prepare) one worker takes at once. `auto`: for a stage that waits on a self-hosted model, what the provider gate lets that model run (`PROVIDER_CONCURRENCY`, at least 2); for a cloud model or ingest, what the worker's memory allows (1 GB a job, 2 to 8). It follows a model or provider change made while running within about 15 s. A number pins every stage. The shot-cut refine step stays at 1 and renders follow `RENDER_CONCURRENCY`.",
+  ],
   SCENE_SCAN_THREADS: [
     "pipeline",
     "Decoder threads for the shot-cut scan, a full decode of every source before clips are picked. 0 = auto: 1 to 4, from the cores no other job of this process has leased (docs/specs/resource-leases.md). A number pins it; 1 is the old behaviour.",

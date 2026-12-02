@@ -84,8 +84,11 @@ async function main() {
     svc.updates.start();
   }
   if (config.RUN_WORKERS) {
-    const { diskGate } = await startWorkers(svc);
-    stopDiskGate = () => diskGate.stop();
+    const { diskGate, stopSlots } = await startWorkers(svc);
+    stopDiskGate = () => {
+      diskGate.stop();
+      stopSlots();
+    };
     if (svc.ee) await svc.ee.startWorkers();
     stopWebhookSweep = await startWebhookWorker(svc);
     stopReconciler = startReconciler(svc);

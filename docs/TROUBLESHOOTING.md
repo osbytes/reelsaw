@@ -625,12 +625,17 @@ whisper-1 on a 10-minute chunk looped `"no"` 2,270 times after a spoken "No, no,
   `select name, priority, data->>'userId', state from pgboss.job where state in ('created','retry','active') order by priority desc, created_on`.
   Slow pickups with idle workers point at a stage nobody listens on (the Queue page says so); slow pickups with
   busy workers are a capacity question (more workers, or `RENDER_CONCURRENCY` and friends).
+  Each stage's job slots per worker are on the "workers listening" boot line (`jobSlots`) and every change on a
+  "job slots resized" line: a stage on a self-hosted model takes as many jobs as the provider gate lets that model run
+  (so more jobs would only wait on one server), a cloud model or ingest as many as the worker's memory allows
+  (`STAGE_CONCURRENCY` pins them).
 - **One model server, many jobs: `PROVIDER_CONCURRENCY`.** `ANALYZE_CONCURRENCY` / `TRANSCRIBE_CONCURRENCY` are per
   job; the provider gate (`ai/gate.ts`) caps calls per provider across all jobs and processes (default 2 for a
   self-hosted Ollama or compatible server, 1 for `openai` pointed at a local server such as Speaches, unlimited for
   cloud). A CPU whisper uses every core per call, so two at once only halve each other: on a 4-core box two projects
   transcribing together timed out every 10-minute chunk. When Ollama and Speaches share one CPU box, `compat=1` keeps
-  them from fighting as well. Each process has an in-memory semaphore, and the cross-process
+  them from fighting as well. The stages that wait on that model take that many jobs per worker (at least 2), and
+  follow a model or provider swap within about 15 s (`STAGE_CONCURRENCY`). Each process has an in-memory semaphore, and the cross-process
   limit is N Postgres session advisory locks per provider (`pg_locks` rows with `locktype = 'advisory'`) held on a
   dedicated connection for the length of the call, so each process holds at most N extra database connections
   per gated provider. A process that dies drops its slot with its connection. Calls waiting for a slot log
