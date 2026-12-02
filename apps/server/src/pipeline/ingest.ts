@@ -16,7 +16,7 @@ import { takeTxLock, txLock } from "../locks.js";
 import { randomUUID } from "node:crypto";
 import { eq, inArray, sql } from "drizzle-orm";
 import { RANGE_FETCH_GAP_SEC, RANGE_MIN_SEC, mergeSpans, planRanges, spansCover, spansSec, transcriptSpans } from "@reelsaw/shared";
-import { buildSparseSource, type SourcePiece } from "./sparse.js";
+import { buildSparseSource, keptPiece, markPiece, type SourcePiece } from "./sparse.js";
 import { rangeProblemsText } from "../projects/ranges.js";
 import type { Project, ProjectRange } from "../db/schema.js";
 import type { UnitOfWork } from "../uow.js";
@@ -297,30 +297,47 @@ export async function ingest(ctx: StageContext) {
       const sparseSpans = chosenRanges.length && announced ? mergeSpans(transcriptSpans(linkRanges, announced), RANGE_FETCH_GAP_SEC) : null;
       const t0 = performance.now();
       let proxyId = "";
+      let resumed = false;
       const pieces: SourcePiece[] = [];
       if (sparseSpans) {
         const total = spansSec(sparseSpans);
+        const format = sourceFormat(cap ?? 1080, !!cap);
         let done = 0;
+        let kept = 0;
         for (const [i, span] of sparseSpans.entries()) {
           const stem = `piece-${i}`;
+          const key = { url: project.sourceUrl ?? "", span, format };
+          // a piece an earlier attempt finished is kept: a retry picks up at the part that failed, not at part 1
+          const held = await keptPiece(dir, stem, key);
+          if (held) {
+            jsonLine ??= held.info ?? undefined;
+            pieces.push({ path: held.path, startSec: span[0], endSec: span[1] });
+            done += span[1] - span[0];
+            kept++;
+            continue;
+          }
           for (const f of await fs.readdir(dir)) if (f.startsWith(`${stem}.`)) await fs.rm(path.join(dir, f), { force: true });
           const part = `part ${i + 1} of ${sparseSpans.length}`;
           // a section's first progress line comes only once ffmpeg has found its start, which takes a while: say which now
           await ctx.progress((done / total) * 0.6, `Downloading ${part}`).catch(() => {});
+          jsonLine = undefined;
           ({ proxyId } = await fetchSource(stem, span, [done / total, (span[1] - span[0]) / total], part));
           done += span[1] - span[0];
           const name = (await fs.readdir(dir)).find((f) => f.startsWith(`${stem}.`) && f.endsWith(".mp4"));
           if (!name) throw new Error("yt-dlp finished but no file was produced for a range");
+          await markPiece(dir, stem, key, name, jsonLine ?? null);
           pieces.push({ path: path.join(dir, name), startSec: span[0], endSec: span[1] });
         }
+        // time spent on part of the video says nothing about a proxy's speed for the whole of it
+        resumed = kept > 0;
         meta = { ...meta, sparse: { spans: sparseSpans } };
-        ctx.log.info({ spans: sparseSpans, fetchedSec: Math.round(total), durationSec: announced }, "downloaded only the project's ranges");
+        ctx.log.info({ spans: sparseSpans, fetchedSec: Math.round(total), keptPieces: kept, durationSec: announced }, "downloaded only the project's ranges");
       } else {
         ({ proxyId } = await fetchSource("source", null, [0, 1]));
         const { sparse: _was, ...rest } = meta;
         meta = rest;
       }
-      download = { proxy: proxyId, sec: (performance.now() - t0) / 1000 };
+      if (!resumed) download = { proxy: proxyId, sec: (performance.now() - t0) / 1000 };
       if (jsonLine) {
         info = JSON.parse(jsonLine) as Record<string, unknown>;
         meta = {

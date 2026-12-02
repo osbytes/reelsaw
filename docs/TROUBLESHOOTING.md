@@ -470,6 +470,15 @@ whisper-1 on a 10-minute chunk looped `"no"` 2,270 times after a spoken "No, no,
   start was used. A window that cannot be had for good (the video was removed) renders from the preview and logs
   `clip.preview_source`.
 
+  A ranges project downloads each padded range (ranges closer than a few seconds are merged) as its own yt-dlp
+  process, one after another, and one refusal fails the attempt. A finished piece is kept in the project folder with a
+  `piece-N.done.json` mark (link, span, format), so the next attempt resumes at the part that failed instead of part 1.
+  The `downloaded only the project's ranges` log line counts `keptPieces`. Every `yt-dlp proxy failed` line carries a
+  `reason`: yt-dlp's fatal `ERROR:` line (or the tail of the error, as when ffmpeg refused a section), with the proxy
+  login and signed-URL queries scrubbed. A bot check (`Sign in to confirm you're not a bot`) means the exit IP is
+  flagged; `Server returned 403 Forbidden` on a section means ffmpeg left through another IP than yt-dlp (check that
+  the gateway URL has `{session}` so one process keeps one exit).
+
 - **"That address points inside this server's network."** Link sources must be public http(s) URLs: ingest resolves
   the host and refuses loopback, private (RFC1918), CGNAT, link-local, unique-local and multicast addresses, plus
   `localhost`, `host.docker.internal` and `*.internal`. To ingest from a LAN NAS, set `ALLOW_PRIVATE_SOURCE_URLS=true`.

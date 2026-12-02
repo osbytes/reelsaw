@@ -4,6 +4,7 @@ import {
   applyProxySession,
   classifyYtdlpError,
   createYtdlpProxyPool,
+  failureReason,
   parseYtdlpProxies,
   PROXY_SESSION_TOKEN,
   proxyHost,
@@ -195,5 +196,26 @@ describe("proxy pool ranking", () => {
     assert.equal(urls.length, 2);
     assert.notEqual(urls[0], urls[1]);
     assert.ok(urls.every((u) => !u.includes(PROXY_SESSION_TOKEN)));
+  });
+});
+
+describe("failureReason", () => {
+  it("is yt-dlp's fatal line, so a log tells a bot check from a refused media URL", () => {
+    const text = "yt-dlp exited with 1: [youtube] abc: Downloading webpage\nWARNING: retrying\nERROR: [youtube] abc: Sign in to confirm you're not a bot";
+    assert.equal(failureReason(text, null), "ERROR: [youtube] abc: Sign in to confirm you're not a bot");
+  });
+
+  it("falls back to the error's tail when there is no ERROR line (ffmpeg refused a section)", () => {
+    const text = "yt-dlp exited with 1: [https @ 0x1] HTTP error 403 Forbidden\nServer returned 403 Forbidden (access denied)";
+    assert.match(failureReason(text, null), /Server returned 403 Forbidden/);
+  });
+
+  it("scrubs the candidate's login, a {session} username included, and signed-URL queries", () => {
+    const url = `http://acct-sessid.${PROXY_SESSION_TOKEN}:s3cretpassword@gw.example:823`;
+    const text =
+      "ERROR: Unable to connect to proxy http://acct-sessid.9f8e7d6c5b4a3921:s3cretpassword@gw.example:823 for https://rr1.googlevideo.com/videoplayback?sig=AAAA1234&expire=1";
+    const reason = failureReason(text, url);
+    assert.doesNotMatch(reason, /s3cretpassword|acct-sessid|AAAA1234/);
+    assert.match(reason, /Unable to connect to proxy/);
   });
 });
