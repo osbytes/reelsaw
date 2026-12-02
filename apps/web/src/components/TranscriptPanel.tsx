@@ -2,7 +2,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "rea
 import { QuotaNotice, quotaFromError } from "./QuotaNotice";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import * as Popover from "@radix-ui/react-popover";
-import { ArrowDown, Check, X, Sparkles, Play, Loader2, ListChecks, Trash2, Link2 } from "lucide-react";
+import { ArrowDown, Check, X, Sparkles, Play, Loader2, ListChecks, ListX, Trash2, Link2 } from "lucide-react";
 import { useTRPC } from "../lib/trpc";
 import { toast } from "sonner";
 import { useLocation } from "react-router";
@@ -12,7 +12,7 @@ import { ScrollArea } from "./scroll-area";
 import { scrollWithin, isVisibleWithin } from "../lib/scroll";
 import type { Playback } from "../lib/playback";
 import { cutState, cutStateLabel, cutStateTitle, type CutDiagnostics, type CutState } from "../lib/cutState";
-import { formatDateTime, formatList, formatTime, type TranscriptSegment, type TranscriptFlag, type Word } from "@reelsaw/shared";
+import { formatDateTime, formatList, formatTime, sameFixes, type TranscriptSegment, type TranscriptFlag, type Word } from "@reelsaw/shared";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { msg, plural, t } from "@lingui/core/macro";
 import { i18n, type MessageDescriptor } from "@lingui/core";
@@ -472,10 +472,26 @@ export function TranscriptPanel({
   };
   const decide = (id: string, d: Decision | null) =>
     setDecisions((x) => (d ? { ...x, [id]: d } : Object.fromEntries(Object.entries(x).filter(([key]) => key !== id))));
+  // a wrong name fix that repeats ("Brown" → "Brian" four times): each fix's group of the same change, when there are several
+  const sameOf = useMemo(() => {
+    const out = new Map<string, TranscriptFlag[]>();
+    for (const f of orderedFlags) {
+      if (out.has(f.id)) continue;
+      const group = sameFixes(orderedFlags, f);
+      if (group.length > 1) for (const g of group) out.set(g.id, group);
+    }
+    return out;
+  }, [orderedFlags]);
+  // staged like any other decision, applied from the bar
+  const rejectAllLike = (f: TranscriptFlag) => {
+    const group = sameOf.get(f.id) ?? [f];
+    setDecisions((x) => ({ ...x, ...Object.fromEntries(group.map((g) => [g.id, { status: "rejected" } satisfies Decision])) }));
+  };
   useShortcuts(t`Transcript fixes`, [
     [t`Jump to the next fix to review`, "N"],
     [t`Accept the pinned fix`, "A"],
     [t`Reject the pinned fix`, "R"],
+    [t`Reject every fix like the pinned one`, "⇧ R"],
     [t`Play the pinned fix in context`, "P"],
     [t`Previous / next fix`, "↑ ↓"],
     [t`Unpin`, "Esc"],
@@ -485,6 +501,7 @@ export function TranscriptPanel({
   useShortcut("n", () => nextPending(), { enabled: orderedFlags.length > 0 });
   useShortcut("a", () => pinned && decide(pinned.id, { status: "accepted" }), { enabled: !!pinned, preventDefault: false });
   useShortcut("r", () => pinned && decide(pinned.id, { status: "rejected" }), { enabled: !!pinned, preventDefault: false });
+  useShortcut("shift+r", () => pinned && rejectAllLike(pinned), { enabled: !!pinned && sameOf.has(pinned.id), preventDefault: false });
   useShortcut("p", () => pinned && toggleLoop(pinned), { enabled: !!pinned && !!playback, preventDefault: false });
   useShortcut("escape", () => onPinClose(), { enabled: !!pinned, preventDefault: false });
   useShortcut(
@@ -623,6 +640,8 @@ export function TranscriptPanel({
     setPinnedFlag,
     setFlagCursor,
     decide,
+    sameOf,
+    rejectAllLike,
     deleteOne,
     deleting: delFlag.isPending,
     copyLink,
@@ -644,6 +663,7 @@ export function TranscriptPanel({
       visibleFlag: (f) => latest.current.visibleFlag(f),
       onSeek: (sec) => latest.current.onSeek(sec),
       decide: (id, d) => latest.current.decide(id, d),
+      rejectAllLike: (f) => latest.current.rejectAllLike(f),
       deleteOne: (f) => latest.current.deleteOne(f),
       copyLink: (p) => latest.current.copyLink(p),
       toggleLoop: (f) => latest.current.toggleLoop(f),
@@ -657,6 +677,7 @@ export function TranscriptPanel({
       openFlag,
       pinnedFlag,
       orderedFlags,
+      sameOf,
       flagIndex,
       flagCursor,
       clips,
@@ -1044,6 +1065,9 @@ interface LineCtx {
   setPinnedFlag: (id: string | null) => void;
   setFlagCursor: (i: number) => void;
   decide: (id: string, d: Decision | null) => void;
+  /** each name fix's group of fixes making the same change, for fixes that have company */
+  sameOf: Map<string, TranscriptFlag[]>;
+  rejectAllLike: (f: TranscriptFlag) => void;
   deleteOne: (f: TranscriptFlag) => Promise<void>;
   deleting: boolean;
   copyLink: (params: Record<string, string>) => unknown;
@@ -1095,6 +1119,8 @@ const Line = memo(function Line({
     setPinnedFlag,
     setFlagCursor,
     decide,
+    sameOf,
+    rejectAllLike,
     deleteOne,
     deleting,
     copyLink,
@@ -1187,6 +1213,16 @@ const Line = memo(function Line({
                   if (p) setFlagCursor(flagIndex.get(flag.id) ?? -1);
                 }}
                 onDecide={(d) => decide(flag.id, d)}
+                same={(() => {
+                  const group = sameOf.get(flag.id);
+                  return group
+                    ? {
+                        count: group.length,
+                        left: group.filter((g) => (decisions[g.id]?.status ?? g.status) !== "rejected").length,
+                        rejectAll: () => rejectAllLike(flag),
+                      }
+                    : undefined;
+                })()}
                 onDelete={() => void deleteOne(flag)}
                 deleting={deleting}
                 onCopyLink={() => copyLink({ fix: flag.id })}
@@ -1243,6 +1279,7 @@ function FlagWord({
   onOpenChange,
   onPin,
   onDecide,
+  same,
   loop,
   onDelete,
   deleting,
@@ -1275,6 +1312,8 @@ function FlagWord({
   onOpenChange: (open: boolean) => void;
   onPin: (pinned: boolean) => void;
   onDecide: (d: Decision | null) => void;
+  /** other fixes in this transcript make the same change: how many in all, how many not rejected yet */
+  same?: { count: number; left: number; rejectAll: () => void } | undefined;
 }) {
   const { t } = useLingui();
   const status = decision?.status ?? flag.status;
@@ -1324,6 +1363,8 @@ function FlagWord({
         : "border-b-2 border-dotted border-line2";
   else cls = applied ? `border-b-2 ${status === "auto" ? "border-dotted" : "border-solid"} border-acc` : "border-b-2 border-dotted border-line2";
   const kind = cutKind(flag);
+  const { heard, suggested } = flag;
+  const count = same?.count ?? 0;
   const display = isLoop ? loopChipText(flag) : isDeletion || !applied ? word.text : shown;
 
   return (
@@ -1512,6 +1553,17 @@ function FlagWord({
                     <button className="btn-ghost px-2.5 py-1.5 text-xs" onClick={() => onDecide({ status: "rejected" })}>
                       <X className="h-3.5 w-3.5" /> <Trans>Reject</Trans> <span className="kbd">R</span>
                     </button>
+                    {same && (
+                      <button
+                        type="button"
+                        className="btn-ghost px-2.5 py-1.5 text-xs"
+                        disabled={!same.left}
+                        onClick={same.rejectAll}
+                        title={t`Reject every “${heard}” → “${suggested}” fix in this transcript (⇧R)`}
+                      >
+                        <ListX className="h-3.5 w-3.5" /> <Trans>Reject all {count}</Trans>
+                      </button>
+                    )}
                   </>
                 )}
                 {onDelete &&
