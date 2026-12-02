@@ -1,5 +1,29 @@
 # @reelsaw/server
 
+## 0.58.0
+
+### Minor Changes
+
+- [#428](https://github.com/osbytes/reelsaw/pull/428) [`5f4c6ca`](https://github.com/osbytes/reelsaw/commit/5f4c6caad324ef3fa0c95f4a4cd95bad2c32dfb1) Thanks [@dillonstreator](https://github.com/dillonstreator)! - A wrong name fix that repeats through a transcript is rejected everywhere at once: the fix popover offers "Reject all N" (⇧R on a pinned fix), and `review_transcript_flags` takes `allLikeThis` on a rejected decision.
+
+- [#424](https://github.com/osbytes/reelsaw/pull/424) [`4739fd9`](https://github.com/osbytes/reelsaw/commit/4739fd9e84f52bbe566edad14b3017d01cdcf8fb) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Workers no longer take a fixed 2 jobs per pipeline stage. A stage that waits on a self-hosted model takes as many jobs as that model may run at once (`PROVIDER_CONCURRENCY`, at least 2, so a local stack behaves as before); with a cloud model, and for ingest, it takes what the worker's memory allows (2 to 8). The sizes follow a model or provider change made while running, within about 15 seconds, and `STAGE_CONCURRENCY` pins them.
+
+### Patch Changes
+
+- [#430](https://github.com/osbytes/reelsaw/pull/430) [`9eb2777`](https://github.com/osbytes/reelsaw/commit/9eb277784e74731246f86367b21f1743dcdd7c5a) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Automatic framing no longer splits the screen for a person in the background who never talks. A stand-up with the drummer behind them, or a host with a silent listener, now gets one steady crop on the person talking for the whole section, even when the microphone hides their mouth, instead of a split that puts the bystander in a pane of its own. Two people who both talk still get a split, or a crop that follows each turn. A much smaller face in the background (an audience, a band) no longer counts as a second person. A speaker who steps back from the camera for a few seconds stays in the same face crop, instead of the frame switching to a whole-frame stack and back.
+
+- [#426](https://github.com/osbytes/reelsaw/pull/426) [`6f5172a`](https://github.com/osbytes/reelsaw/commit/6f5172a918f0df050ed3b4f3b6490c0e7178ac9d) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Transcription and manual-clip preparation no longer expire while they wait for a self-hosted model: their job time limit now grows with the video's length, as analysis and refinement already did, so a second project transcribing behind the first on a local Speaches no longer uses up a retry.
+
+- [#421](https://github.com/osbytes/reelsaw/pull/421) [`739872a`](https://github.com/osbytes/reelsaw/commit/739872aac65bf706bd8ebf0d016567e7b679c8e2) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Project cards get a ⋯ menu on hover (Stop processing, Resume, Open in new tab, Copy link to zip, Select, Delete), and the project page moves Stop into its More menu.
+
+- [#425](https://github.com/osbytes/reelsaw/pull/425) [`7b50b49`](https://github.com/osbytes/reelsaw/commit/7b50b4917136f509770908eddfe5ca4371da8665) Thanks [@dillonstreator](https://github.com/dillonstreator)! - The reconciler and the stall watchdog page through active projects in batches with a handful of grouped queries per page, instead of several queries for every project and clip on every 5-minute tick: with a backlog of 300 active projects, a tick where every project has its job went from about 2,000 queries (4 s) to 10 (40 ms) while holding the fleet-wide lock.
+
+- [#422](https://github.com/osbytes/reelsaw/pull/422) [`291dd3e`](https://github.com/osbytes/reelsaw/commit/291dd3e96258f4544515bdbfd270fbceb32b8539) Thanks [@dillonstreator](https://github.com/dillonstreator)! - A link project with many ranges no longer starts its download over on every retry: the ranges an earlier attempt finished are kept, and the retry fetches only the rest, so one refused request no longer throws away minutes of downloading. When a download through a proxy fails, the server log now says why (yt-dlp's error, with the proxy login removed), so an operator can tell a bot check from a refused media URL.
+
+- [#427](https://github.com/osbytes/reelsaw/pull/427) [`0e5517b`](https://github.com/osbytes/reelsaw/commit/0e5517b3f924ffd15ceef9f8cafb83b25f37a7d3) Thanks [@dillonstreator](https://github.com/dillonstreator)! - A self-hosted model served under a custom `OPENAI_COMPATIBLE_NAME` (vLLM, llama.cpp, LM Studio…) is now treated as local everywhere: it gets the 600 s call time limit, one analyze and transcribe call at a time, one score sample and no pairwise pass, and the longer job expiry, like a model under the default name. Before, only the provider concurrency limit recognised it, so jobs on such a server could time out or flood it with parallel calls.
+
+- [#429](https://github.com/osbytes/reelsaw/pull/429) [`3f8c015`](https://github.com/osbytes/reelsaw/commit/3f8c01570685e727277543739e5058dfa14e8414) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Clips from a project with ranges (`ranges`, or `rangesFrom: { mostReplayed }`) no longer play their picture about a second behind their sound. When the first range did not start the video, the joined source took its frame rate from the black filler before it (one frame a second), and the image's ffmpeg then rendered a clip cut in several layout segments with its video late. The filler now matches the downloaded ranges' frame rate, and every render conforms the source to the clip's frame rate before cutting it, whatever rate a source states. Clips already rendered from such a project are fixed by rendering them again (Re-render, `rerender_clips`); their source does not need downloading again.
+
 ## 0.57.0
 
 ### Minor Changes
