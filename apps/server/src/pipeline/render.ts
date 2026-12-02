@@ -24,7 +24,18 @@ import { speechSegments, planPauseTrim, VAD_SR } from "../audio/vad.js";
 import { measureLoudness, speechGainDb, PEAK_LIMITER, type Loudness } from "../audio/loudness.js";
 import { clipPcm } from "../audio/pcm.js";
 import { alignWordTimes } from "../audio/align.js";
-import { activeSpeakers, speechAt, speakerPlan, followSpeakers, asksWhoTalks } from "./speaker.js";
+import {
+  activeSpeakers,
+  speechAt,
+  speakerPlan,
+  followSpeakers,
+  asksWhoTalks,
+  readsTalker,
+  shotSeatPaths,
+  followTalker,
+  FACE_SWITCH_SEC,
+  type SpeakerTimeline,
+} from "./speaker.js";
 import { refineCuts, type CutRange, type RefineResult } from "./audiocuts.js";
 import { normalizeToken, upperCase } from "@reelsaw/shared";
 import { toWords } from "./transcript.js";
@@ -550,11 +561,50 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
   );
   for (const sm of samples) log.trace(voteTrace(sm), "content vote");
   // two people on screen: follow the one talker, or whoever is talking when the turns are clear, otherwise
-  // keep the split (`speakerPlan`); a forced face crop over two people follows the talker the same way and
-  // otherwise keeps its lead seat. No setting: a section forced to Split in the editor (manual) is always left alone (`asksWhoTalks`).
-  if (svc.faces && speechProbs && segments.some(asksWhoTalks)) {
+  // keep the split (`speakerPlan`). No setting: a section forced to Split in the editor (manual) is always left alone (`asksWhoTalks`).
+  // A forced face crop ("Follow speaker") is read shot by shot over everyone in the shot, and `followTalker`
+  // decides each shot from its own reading and its neighbours' (`readsTalker`).
+  if (svc.faces && speechProbs && segments.some((sg) => asksWhoTalks(sg) || readsTalker(sg))) {
     const expanded: typeof segments = [];
+    const reads = new Map<(typeof segments)[number], SpeakerTimeline>();
     for (const sg of segments) {
+      if (readsTalker(sg)) {
+        try {
+          const faces = svc.faces;
+          const tl = await svc.resources.withCpu({ kind: "sample", cpu: SAMPLE_CPU, ids: { projectId: clip.projectId } }, (threads) =>
+            activeSpeakers(
+              { faces, ffmpegPath: svc.config.FFMPEG_PATH, threads, signal: ctx.signal, asd: svc.asd },
+              sourcePath,
+              at + sg.start,
+              sg.end - sg.start,
+              shotSeatPaths(sg),
+              speechAt(speechProbs, sg.start),
+              clipAudio!.subarray(Math.round(sg.start * VAD_SR), Math.round(sg.end * VAD_SR)),
+              { srcAspect: srcW / srcH, switchSec: FACE_SWITCH_SEC },
+            ),
+          );
+          reads.set(sg, tl);
+          if (tl.fallback) log.warn({ segment: [sg.start, sg.end], err: tl.fallback }, "active speaker model failed; used the synchrony heuristic");
+          log.info(
+            {
+              segment: [sg.start, sg.end],
+              seats: sg.decision.seats?.map((s) => Number(trackCenter(s.track).x.toFixed(2))),
+              method: tl.method,
+              confidence: tl.confidence,
+              talk: tl.talk,
+              speech: tl.speech,
+              check: tl.check,
+              runs: tl.runs,
+            },
+            "active speaker detection (follow speaker shot)",
+          );
+        } catch (err) {
+          if (ctx.signal.aborted) throw err;
+          log.warn({ err }, "active speaker detection failed; keeping the lead seat");
+        }
+        expanded.push(sg);
+        continue;
+      }
       if (!asksWhoTalks(sg)) {
         expanded.push(sg);
         continue;
@@ -588,12 +638,10 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
         expanded.push(sg);
       }
     }
-    segments = expanded;
+    segments = reads.size ? followTalker(expanded, reads) : expanded;
   }
-  // a forced face crop shows one seat: the other one was only for active speaker detection
-  segments = segments.map((sg) =>
-    sg.decision.layout === "face" && sg.decision.track2 ? { ...sg, decision: { ...sg.decision, track2: undefined, speakerSizes: undefined } } : sg,
-  );
+  // a forced face crop shows one person: its seats were only for active speaker detection
+  segments = segments.map((sg) => (sg.decision.seats ? { ...sg, decision: { ...sg.decision, seats: undefined } } : sg));
   // a small-face stack beside a face crop of the same person (a split that became one talker's face crop above) keeps that crop
   segments = holdFaceThroughStacks(segments, sceneCuts);
   // slides and documents in auto sections are shown whole: cropping a 16:9 slide to 9:16 cuts the text

@@ -131,6 +131,22 @@ export interface LayoutDecision {
   inset?: ContentRegion | undefined;
   /** "center" only: the crop follows the shot's moving subject (no face; `subjectFraming`), not the frame's centre */
   focus?: "subject" | undefined;
+  /** a forced face crop's shot only: the people in it, lead seat first (`shotSeats`), for active speaker detection (`followTalker`); dropped after it */
+  seats?: Seat[] | undefined;
+}
+
+/** One person in a shot (`shotSeats`). Clip clock. */
+export interface Seat {
+  /** the crop's path on them (`tripodTrack`) */
+  track: LayoutDecision["track"];
+  /** where their face is, per sample (lightly smoothed): for active speaker detection to find their face */
+  path: Array<{ t: number; x: number }>;
+  /** median face height */
+  size: number;
+  /** share of the shot's samples they are seen in */
+  seen: number;
+  /** `leadSeat` weight: size × nearness to the centre × not high in the frame, summed over the samples */
+  weight: number;
 }
 
 export interface LayoutOptions {
@@ -1024,15 +1040,79 @@ const HIGH_FACE = 0.2;
  * centre is decided by size and screen time. Active speaker detection may still move the crop (`speakerPlan`).
  */
 export function leadSeat(pair: { a: FaceSample[]; b: FaceSample[] }): 0 | 1 {
-  const score = (xs: FaceSample[]) =>
-    xs.reduce((sum, s) => {
-      if (!s.box) return sum;
-      const cx = (s.box.x1 + s.box.x2) / 2;
-      const cy = (s.box.y1 + s.box.y2) / 2;
-      const centre = 1 - Math.min(1, Math.abs(cx - 0.5) / 0.5);
-      return sum + (s.box.y2 - s.box.y1) * centre * clamp(cy / HIGH_FACE, 0.5, 1);
-    }, 0);
-  return score(pair.b) > score(pair.a) ? 1 : 0;
+  return seatWeight(pair.b) > seatWeight(pair.a) ? 1 : 0;
+}
+
+/** `leadSeat`'s score of one seat's samples. */
+function seatWeight(xs: FaceSample[]): number {
+  return xs.reduce((sum, s) => {
+    if (!s.box) return sum;
+    const cx = (s.box.x1 + s.box.x2) / 2;
+    const cy = (s.box.y1 + s.box.y2) / 2;
+    const centre = 1 - Math.min(1, Math.abs(cx - 0.5) / 0.5);
+    return sum + (s.box.y2 - s.box.y1) * centre * clamp(cy / HIGH_FACE, 0.5, 1);
+  }, 0);
+}
+
+/** A face seen in less of a shot than this is passing through, not a seat. */
+const SEAT_SEEN = 0.25;
+/** A face under this share of the biggest seat's height is in the background (an audience, a crowd), not a seat. */
+const SEAT_SIZE = 0.5;
+/** At most this many seats per shot: active speaker detection scores each. */
+const MAX_SEATS = 4;
+
+/**
+ * The people of one shot, for a forced face crop: each face track (`createFaceTracker` ids; a track that ends
+ * and one that starts where it was, without overlapping it, are the same person after a missed detection) seen
+ * in at least SEAT_SEEN of the shot's samples and at least SEAT_SIZE of the biggest one's height, lead seat
+ * first (`seatWeight`), at most MAX_SEATS. Unlike `assignPair` this is not limited to two people, so a panel of
+ * three is three seats rather than whichever face is the largest in each frame.
+ */
+export function shotSeats(samples: FaceSample[], sceneCuts: number[] = []): Seat[] {
+  if (!samples.length) return [];
+  const cx = (b: FaceBox) => (b.x1 + b.x2) / 2;
+  const cy = (b: FaceBox) => (b.y1 + b.y2) / 2;
+  type Group = { hits: Map<number, FaceBox>; last: number; lastBox: FaceBox };
+  const groups: Group[] = [];
+  const byId = new Map<number | string, Group>();
+  for (const [i, s] of samples.entries()) {
+    for (const b of s.boxes) {
+      // a box without a tracker id joins the group nearest to it in the previous sample, else starts one
+      let id: number | string | undefined = b.track;
+      if (id === undefined) {
+        const near = groups.find((g) => g.last === i - 1 && Math.abs(cx(g.lastBox) - cx(b)) < 0.08 && Math.abs(cy(g.lastBox) - cy(b)) < 0.1);
+        id = [...byId.entries()].find(([, g]) => g === near)?.[0] ?? `u${i}:${cx(b).toFixed(3)}`;
+      }
+      let g = byId.get(id);
+      if (!g) {
+        // a new track where an ended one was (and not alongside it) is that person again
+        g = groups.find((q) => q.last < i && Math.abs(cx(q.lastBox) - cx(b)) < 0.1 && Math.abs(cy(q.lastBox) - cy(b)) < 0.1);
+        if (!g) groups.push((g = { hits: new Map(), last: i, lastBox: b }));
+        byId.set(id, g);
+      }
+      if (g.hits.has(i)) continue;
+      g.hits.set(i, b);
+      g.last = i;
+      g.lastBox = b;
+    }
+  }
+  const height = (g: Group) => median([...g.hits.values()].map((b) => b.y2 - b.y1));
+  const kept = groups.filter((g) => g.hits.size >= SEAT_SEEN * samples.length);
+  const biggest = Math.max(0, ...kept.map(height));
+  return kept
+    .filter((g) => height(g) >= SEAT_SIZE * biggest)
+    .map((g) => {
+      const own: FaceSample[] = samples.map((s, i) => ({ t: s.t, box: g.hits.get(i) ?? null, boxes: [] }));
+      return {
+        track: tripodTrack(own, sceneCuts),
+        path: smoothTrack(own, 3).map((p) => ({ t: p.t, x: p.x })),
+        size: Number(height(g).toFixed(3)),
+        seen: Number((g.hits.size / samples.length).toFixed(2)),
+        weight: Number(seatWeight(own).toFixed(3)),
+      };
+    })
+    .sort((a, b) => b.weight - a.weight)
+    .slice(0, MAX_SEATS);
 }
 
 /** Use the detector's tracks but force the layout the user asked for. */
@@ -1040,9 +1120,34 @@ export function forcedDecision(samples: FaceSample[], layout: Layout, config: La
   if (!samples.length || !samples.some((s) => s.box))
     return staticDecision(layout === "face" || layout === "split" || layout === "stack" ? "center" : layout, "manual (no face found, centre crop)");
   const decided = decideLayout(samples, config, sceneCuts);
-  // two people in the shot but one crop asked for: the crop shows the lead seat, not whichever sits on the left.
-  // A face crop keeps the other seat as `track2` for active speaker detection (the render drops it after).
-  const base = layout === "face" || layout === "stack" ? oneSeat(decided, samples, layout === "face") : decided;
+  // "Follow speaker": the people of the shot as seats (two, or a panel of three), the crop on the lead seat until
+  // active speaker detection says who talks (`followTalker`, which drops the seats). Never the largest face of
+  // each frame, which hops between people of about the same size.
+  if (layout === "face") {
+    const seats = shotSeats(samples, sceneCuts);
+    const lead = seats[0];
+    if (lead) {
+      const at = (s: Seat) => `${Math.round(trackCenter(s.track).x * 100)}%`;
+      const others = seats.slice(1).map(at);
+      return {
+        ...decided,
+        layout,
+        track: lead.track,
+        track2: undefined,
+        speakerSizes: undefined,
+        faceSize: lead.size,
+        seats,
+        reason: others.length
+          ? `manual; the face at ${at(lead)} of ${seats.length} (nearer the centre or larger than the ones at ${others.join(", ")})`
+          : "manual",
+        content: undefined,
+        contentSignals: undefined,
+        tile: undefined,
+      };
+    }
+  }
+  // two people in the shot but one crop asked for: the crop shows the lead seat, not whichever sits on the left
+  const base = layout === "stack" ? oneSeat(decided, samples) : decided;
   if (layout === "split" && !base.track2) {
     const pair = assignPair(samples);
     return { ...base, layout, reason: "manual", track: tripodTrack(pair.a, sceneCuts), track2: tripodTrack(pair.b, sceneCuts), speakerSizes: pairSizes(pair) };
@@ -1056,8 +1161,8 @@ export function forcedDecision(samples: FaceSample[], layout: Layout, config: La
   return { ...base, layout, reason: base.reason.startsWith("manual") ? base.reason : "manual", content: undefined, contentSignals: undefined, tile: undefined };
 }
 
-/** A two-seat decision (`track2`) narrowed to the `leadSeat` for one crop; `keepOther` keeps the other seat as `track2`. */
-function oneSeat(d: LayoutDecision, samples: FaceSample[], keepOther: boolean): LayoutDecision {
+/** A two-seat decision (`track2`) narrowed to the `leadSeat` for one crop. */
+function oneSeat(d: LayoutDecision, samples: FaceSample[]): LayoutDecision {
   if (!d.track2?.length) return d;
   const pair = assignPair(samples);
   const seat = leadSeat(pair);
@@ -1067,8 +1172,8 @@ function oneSeat(d: LayoutDecision, samples: FaceSample[], keepOther: boolean): 
   return {
     ...d,
     track,
-    track2: keepOther ? track2 : undefined,
-    speakerSizes: keepOther ? sizes : undefined,
+    track2: undefined,
+    speakerSizes: undefined,
     faceSize: sizes[0],
     reason: `manual; the face at ${at(track)}% of two (nearer the centre or larger than the one at ${at(track2)}%)`,
   };
@@ -1217,6 +1322,16 @@ export function resolveSegments(
       continue;
     }
     const layout = pc.mode;
+    // "Follow speaker" is decided shot by shot: who is on screen changes at every cut (the comic's close-up, then
+    // the panel), so seats from one shot are never paired with faces from another. A crop the user pointed or
+    // nudged follows that person across the cuts instead (`adjustDecision`).
+    if (layout === "face" && hasDetector && !cleanAdjust(pc.adjust)) {
+      for (const [a, b] of shotSpans(pc.start, pc.end, cutsIn)) {
+        const within = samples.filter((s) => s.t >= a && s.t < b);
+        out.push({ start: a, end: b, decision: forcedDecision(within, layout, config, []), manual: pc.manual, adjust: pc.adjust });
+      }
+      continue;
+    }
     const needsTrack = layout === "face" || layout === "split" || layout === "stack";
     const decision = needsTrack
       ? hasDetector
@@ -1239,6 +1354,9 @@ export function resolveSegments(
     const last = merged[merged.length - 1];
     if (
       last &&
+      // the shots of a forced face crop stay apart: active speaker detection reads each one on its own
+      !last.decision.seats &&
+      !seg.decision.seats &&
       sameFraming(last.decision, seg.decision) &&
       last.manual === seg.manual &&
       sameAdjust(last.adjust, seg.adjust) &&
@@ -1254,6 +1372,22 @@ export function resolveSegments(
     } else merged.push({ ...seg, decision: { ...seg.decision } });
   }
   return merged;
+}
+
+/** A forced face crop shorter than this between two cuts is folded into the shot before it (a flash cut is not a shot to reframe for). */
+const MIN_FACE_SHOT = 1.5;
+
+/** [start, end] split at the scene cuts inside it, shots under MIN_FACE_SHOT folded into a neighbour. */
+export function shotSpans(start: number, end: number, cuts: number[]): Array<[number, number]> {
+  const edges = [start, ...cuts.filter((c) => c > start && c < end).sort((a, b) => a - b), end];
+  const out: Array<[number, number]> = [];
+  for (const [i, e] of edges.slice(1).entries()) {
+    const span: [number, number] = [edges[i] ?? start, e];
+    const last = out.at(-1);
+    if (last && (span[1] - span[0] < MIN_FACE_SHOT || last[1] - last[0] < MIN_FACE_SHOT)) last[1] = span[1];
+    else out.push(span);
+  }
+  return out;
 }
 
 /** Median of a track's x/y for the browser preview. */
