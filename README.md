@@ -915,17 +915,17 @@ open http://localhost:5173      # Vite + HMR; /api and /media proxied to the ser
 docker compose exec app reelsaw stuck
 ```
 
-Models for running outside Docker: `pnpm models:download` (face, on-screen text, voice activity, forced alignment; ~105 MB).
-
+Running from source instead (Node 22.9+, CI and the image use 24; pnpm via `corepack enable`, or `npm i -g pnpm` on Node 25+, which no longer ships corepack):
 
 ```bash
 pnpm install
+pnpm models:download   # face, on-screen text, voice activity, forced alignment; ~105 MB
 docker compose up -d db
-cp .env.example .env   # set DATABASE_URL=postgres://reelsaw:reelsaw@localhost:5432/reelsaw
-pnpm dev               # server on :3000 (tsx watch), web on :5173 (vite, proxies /api and /media)
+cp .env.example .env   # set DATABASE_URL=postgres://reelsaw:reelsaw@localhost:5432/reelsaw and a working AI_MODEL + TRANSCRIPTION_MODEL
+pnpm dev               # server on PORT (3000, tsx watch), web on DEV_WEB_PORT (5173, vite, proxies /api and /media)
 ```
 
-Requires ffmpeg, ffprobe and yt-dlp on your PATH for local dev. Schema changes: edit `apps/server/src/db/schema.ts`, then `pnpm db:generate`; migrations run automatically on boot.
+Both apps read the repo-root `.env`. Requires ffmpeg, ffprobe and yt-dlp on your PATH (open a new terminal after installing them). The server will not start until both models answer: the transcription model is checked with a real test call, so a placeholder key does not get past it; with no keys, use the fully local preset at the top of `.env.example` (`docker compose --profile local-ai up -d speaches` for transcription, Ollama for the language model) with `localhost` URLs instead of the container names. A port already taken by another project: set `POSTGRES_PORT` (and the port in `DATABASE_URL`), `PORT` (and `APP_URL`) or `DEV_WEB_PORT` in `.env`; Vite stops with an error on a busy port instead of moving to another one, which the server would not trust. Don't run this and the Docker dev loop above at once: both take `PORT` and `DEV_WEB_PORT`. Schema changes: edit `apps/server/src/db/schema.ts`, then `pnpm db:generate`; migrations run automatically on boot.
 
 Most tests run against the local stack (they create and delete their own users and data); CI runs only the ones that need no stack, so run the ones you touched against yours:
 

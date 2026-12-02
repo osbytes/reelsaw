@@ -23,6 +23,7 @@ either; `pnpm docs:check` fails when this file is stale.
 | `NODE_ENV` | `development` | `production` enforces a 32+ character BETTER_AUTH_SECRET. The image sets it. |
 | `PORT` | `3000` | Port the HTTP server listens on. |
 | `APP_URL` | `http://localhost:3000` | Public URL people open in the browser; used for auth cookies, CORS, the OAuth issuer and links in emails. |
+| `DEV_WEB_PORT` | `5173` | Development only: the port of the Vite dev server (`pnpm dev`, docker-compose.dev.yml). Vite refuses to start when it is busy rather than moving to another port, and outside production the server trusts `http://localhost:<DEV_WEB_PORT>` for sign-in and CORS. Vite sends `/api` and `/media` to the server on `PORT`. |
 | `REELSAW_VERSION` | `dev` | Release version baked into the image at build time (`dev` from source). |
 | `REELSAW_COMMIT` | `unknown` | Git commit baked into the image at build time. |
 | `REELSAW_BUILT_AT` | `unknown` | Build timestamp baked into the image. |
@@ -266,6 +267,8 @@ either; `pnpm docs:check` fails when this file is stale.
 | Variable | Default | Description |
 | --- | --- | --- |
 | `POSTGRES_PASSWORD` | `reelsaw` | Database password used by both the db and app containers (compose only). |
+| `POSTGRES_PORT` | `127.0.0.1:5432` | Where the db container is published on the host (compose only), e.g. `127.0.0.1:5434` when another Postgres already holds 5432. Not the same as `DATABASE_URL`: the app and worker containers always reach the database inside the compose network at `db:5432` (compose sets their `DATABASE_URL`), so this only matters to clients on the host, such as the server run from source, whose `DATABASE_URL` then names the same port. |
+| `STOP_GRACE_PERIOD` | `330s` | How long compose waits for the app and worker containers to exit on stop before killing them (compose only). Keep it at least `SHUTDOWN_GRACE_SECONDS` + 30s. |
 | `REELSAW_IMAGE` | `ghcr.io/osbytes/reelsaw:latest` | Image the compose file runs (compose only). |
 | `WHISPER_MODEL` | `Systran/faster-whisper-small` | Speech model the Speaches container downloads. `Systran/faster-whisper-small` runs about real-time on a CPU; with a GPU use `Systran/faster-whisper-medium` (under 16 GB VRAM) or `Systran/faster-whisper-large-v3` (the installer picks). Compose only. |
 | `SPEACHES_IMAGE` | `ghcr.io/speaches-ai/speaches:latest-cpu` | Speaches image: `ghcr.io/speaches-ai/speaches:latest-cuda` with an NVIDIA GPU handed to the container by docker-compose.gpu.yml (`COMPOSE_FILE=docker-compose.yml:docker-compose.gpu.yml` on Linux/macOS, `;` instead of `:` on Windows; the installer picks it). Compose only. |

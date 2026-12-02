@@ -15,6 +15,7 @@ import { Readable, Transform } from "node:stream";
 import { and, eq, isNull } from "drizzle-orm";
 import type { Services } from "./services.js";
 import { injectOtelBoot } from "./otel-config.js";
+import { browserOrigins } from "./config.js";
 import { isSpaIndexPath } from "./spa-index.js";
 import { appRouter } from "./trpc/router.js";
 import { contextFactory, type Context as Ctx } from "./trpc/context.js";
@@ -132,8 +133,8 @@ export function createApp(svc: Services) {
   app.use(
     "/api/*",
     cors({
-      // the Vite dev server only outside production: any local process on :5173 could otherwise call in with the user's cookie
-      origin: config.NODE_ENV === "production" ? [config.APP_URL] : [config.APP_URL, "http://localhost:5173"],
+      // the Vite dev server only outside production: any local process on its port could otherwise call in with the user's cookie
+      origin: browserOrigins(config),
       credentials: true,
       allowHeaders: [
         "Content-Type",

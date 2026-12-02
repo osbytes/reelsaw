@@ -37,6 +37,10 @@ msgid " Star on GitHub"
 msgstr ""
 
 #: app/page.tsx
+msgid " Watch the tour"
+msgstr ""
+
+#: app/page.tsx
 msgid " Windows (PowerShell)"
 msgstr ""
 
@@ -695,6 +699,10 @@ msgstr ""
 msgid "A webinar recording is the worst case for a face-tracking clipper: the speaker is a small webcam tile in a corner, the content is a slide deck, and a crop that follows the face throws the slides away."
 msgstr ""
 
+#: app/page.tsx
+msgid "A worker dies mid-render, the transcript mishears a name, a model goes away: watch Reelsaw carry on. The product shots are the real app, recorded on a local install."
+msgstr ""
+
 #: content/guides.ts
 msgid "A YouTube Data API v3 videos.insert body per clip (private by default) and a TikTok Content Posting API body, so a script or agent can upload."
 msgstr ""
@@ -1087,6 +1095,10 @@ msgstr ""
 
 #: app/page.tsx
 msgid "Built for people who publish every week and want their own pipeline, not a credit meter."
+msgstr ""
+
+#: app/page.tsx
+msgid "Built for when things go wrong."
 msgstr ""
 
 #: components/feature-tabs.tsx
@@ -1733,6 +1745,10 @@ msgstr ""
 
 #: content/legal.ts
 msgid "Ending the agreement"
+msgstr ""
+
+#: app/page.tsx
+msgid "English"
 msgstr ""
 
 #: components/pipeline-film.tsx
@@ -3977,6 +3993,10 @@ msgstr ""
 msgid "Reelsaw hosted pricing"
 msgstr ""
 
+#: app/page.tsx
+msgid "Reelsaw in two minutes"
+msgstr ""
+
 #: content/use-cases.ts
 msgid "Reelsaw is an open-source AI clipper. Paste a Twitch or YouTube VOD link (or upload a capture) and it transcribes what you said, has a language model pick the moments worth posting, stacks your facecam under the gameplay in 9:16, burns in word-level captions and renders the clips. It runs free on your own machine, or hosted at app.reelsaw.com."
 msgstr ""
@@ -4976,6 +4996,10 @@ msgstr ""
 
 #: content/use-cases.ts
 msgid "Two people on camera: the crop follows whoever is talking, checked with an audio-visual model so a nod or a laugh is not taken for speech, and stacks both when it is not sure."
+msgstr ""
+
+#: app/page.tsx
+msgid "Two-minute tour"
 msgstr ""
 
 #: content/guides.ts
