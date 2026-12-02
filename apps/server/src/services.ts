@@ -15,7 +15,7 @@ import { createModelLifecycle, type ModelLifecycleChecker } from "./ai/retiremen
 import { createAsr, type Asr } from "./ai/asr.js";
 import { createLlmTracer, type LlmTracer } from "./ai/trace.js";
 import { registerAiTelemetry } from "./ai/otel-ai.js";
-import { createProviderGate } from "./ai/gate.js";
+import { createProviderGate, type ProviderGate } from "./ai/gate.js";
 import path from "node:path";
 import { createMediaTools, type MediaTools } from "./media.js";
 import { createEventBus, type EventBus } from "./events.js";
@@ -64,6 +64,8 @@ export interface Services {
   models: ModelSettings;
   /** provider keys and base URLs in force: environment, or what an admin entered (ai/providers.ts) */
   providers: ProviderSettings;
+  /** model calls in flight per provider across every process (ai/gate.ts); the stage job slots follow it (queue/slots.ts) */
+  gate: ProviderGate;
   /** what the configured providers offer, and downloads onto Ollama / Speaches (ai/catalog.ts) */
   catalog: ModelCatalog;
   /** when the models in use retire, from the providers' listings (ai/retirement.ts); shown to admins */
@@ -460,6 +462,7 @@ export async function createServices(env: NodeJS.ProcessEnv = process.env): Prom
     settings,
     models,
     providers,
+    gate,
     catalog,
     modelLifecycle,
     llmTrace,
