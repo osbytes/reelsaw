@@ -7,7 +7,9 @@
     "sistercircle-threeshot-unsure": true,
     "oxford-qa-offcamera-interviewer": true,
     "oxford-offcamera-monologue": true,
-    "killtony-comic-drummer-behind": true
+    "killtony-comic-drummer-behind": true,
+    "killtony-follow-comic-across-cuts": true,
+    "killtony-follow-three-at-the-desk": true
   },
   "metrics": {}
 }
