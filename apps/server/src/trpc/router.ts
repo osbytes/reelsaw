@@ -1,6 +1,7 @@
 import { deleteProjects, projectIdsInput, rerenderProjects, retryProjects } from "../projects/bulk.js";
 import { MAX_REVIEW_DECISIONS } from "../lib/request-limits.js";
 import { rendersFromWindows } from "../pipeline/windows.js";
+import { uploadAvoids } from "../pipeline/ingest.js";
 import { processedSecOf, projectRangesOf, publicRanges } from "../projects/ranges.js";
 import { z } from "zod";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
@@ -271,6 +272,15 @@ function publicProject(p: schema.Project) {
     error: p.error,
     /** failed because a person stopped it (Stop, or a delete since restored), not a failure: Resume or Re-run picks it up */
     stopped: p.status === "failed" && p.failureCause === "stopped",
+    /**
+     * Why it failed and what gets past it; null unless failed (a stop is `stopped`). cause: platform = Retry after the
+     * instance is fixed, input = the same video fails the same way, quota = waits on the plan or limits. uploadInstead:
+     * the link's video could not be fetched (blocked, age-restricted, private, gone), and uploading the file skips that.
+     */
+    failure:
+      p.status === "failed" && p.failureCause !== "stopped"
+        ? { cause: p.failureCause ?? ("platform" as const), uploadInstead: p.sourceType === "url" && uploadAvoids(p.error) }
+        : null,
     settings: p.settings,
     /** the creator's own key/value pairs (create_project metadata), echoed in webhooks */
     metadata: p.metadata,

@@ -28,7 +28,18 @@ export function normalizeSourceUrl(raw: string | null | undefined): string | nul
   }
 }
 
+/** `?source=upload` opens the page on Upload; `?title=` fills the title box. */
+export const SOURCE_MODE_PARAM = "source";
+export const TITLE_PARAM = "title";
+
 /** The New project page with `sourceUrl` in its link box. */
 export function newProjectPath(sourceUrl: string): string {
   return `${NEW_PROJECT_PATH}?${SOURCE_URL_PARAM}=${encodeURIComponent(sourceUrl)}`;
+}
+
+/** The New project page open on Upload, titled `title` (a link that could not be downloaded, uploaded as a file instead). */
+export function newUploadPath(title?: string | null): string {
+  const q = new URLSearchParams({ [SOURCE_MODE_PARAM]: "upload" });
+  if (title) q.set(TITLE_PARAM, title);
+  return `${NEW_PROJECT_PATH}?${q}`;
 }

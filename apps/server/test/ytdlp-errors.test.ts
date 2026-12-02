@@ -1,6 +1,14 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { classifyYtdlpError, fatalYtdlpLine, isDownloadBlocked, isPageMissing, isPermanentDownloadFailure, largestReportedFile } from "../src/ytdlp-errors.js";
+import {
+  classifyYtdlpError,
+  fatalYtdlpLine,
+  isAgeRestricted,
+  isDownloadBlocked,
+  isPageMissing,
+  isPermanentDownloadFailure,
+  largestReportedFile,
+} from "../src/ytdlp-errors.js";
 
 const PAGE_404 = "ERROR: [generic] zapier-logo: Unable to download webpage: HTTP Error 404: Not Found (caused by <HTTPError 404: Not Found>)";
 
@@ -68,5 +76,18 @@ describe("isDownloadBlocked", () => {
     assert.ok(!isDownloadBlocked("ERROR: unable to download video data: HTTP Error 403: Forbidden"));
     assert.ok(!isDownloadBlocked("[download] Got error: HTTP Error 403: Forbidden. Retrying (1/10)...\nERROR: Read timed out"));
     assert.ok(!isDownloadBlocked("ERROR: [youtube] abc: Video unavailable. This video has been removed by the uploader"));
+  });
+});
+
+describe("isAgeRestricted", () => {
+  const AGE = "ERROR: [youtube] abc: Sign in to confirm your age. This video may be inappropriate for some users.";
+  it("is YouTube's age check, on every exit alike, and not a bot check", () => {
+    assert.ok(isAgeRestricted(AGE));
+    assert.equal(classifyYtdlpError(AGE), "content");
+    assert.ok(!isDownloadBlocked(AGE));
+  });
+  it("is not a page or a 403 whose words merely contain 'age'", () => {
+    assert.ok(!isAgeRestricted("ERROR: [youtube] abc: Unable to download webpage: HTTP Error 403: Forbidden"));
+    assert.ok(!isAgeRestricted("[youtube] abc: confirm your age? no\nERROR: Read timed out"));
   });
 });

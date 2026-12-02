@@ -45,6 +45,11 @@ function mmss(s: number) {
   return `${m}:${String(Math.floor(s - m * 60)).padStart(2, "0")}`;
 }
 
+/** The way past a link whose video could not be fetched (`failure.uploadInstead`): the same video as a file. */
+function uploadInsteadHint(): string {
+  return tr(msg`The link's video could not be downloaded. Get the video file, POST it to /api/upload, then create_project with the uploadId it returns.`);
+}
+
 /** The follow-up for a settings change that re-renders: `skipped` clips were still preparing or rendering and finish with the old settings. */
 function rerenderHint(rerendered: number, skipped: number): string {
   const base = rerendered
@@ -128,6 +133,7 @@ export function createMcpServer(
     stageProgress: p.stageProgress,
     stageDetail: p.stageDetail,
     error: p.error,
+    failure: p.failure,
     sourceUrl: p.sourceUrl,
     durationSec: p.durationSec,
     clips: `${p.clipsDone}/${p.clipCount} rendered`,
@@ -200,6 +206,7 @@ export function createMcpServer(
         exportZipUrl: abs(`/api/projects/${p.id}/export.zip`),
         transcript,
         clips: clips.map((c) => ({ ...clipSummary(c), bumpers: effectiveBumpers(p.settings, c, assets) })),
+        ...(p.failure?.uploadInstead ? { hint: uploadInsteadHint() } : {}),
       };
     }),
   );
@@ -256,8 +263,10 @@ export function createMcpServer(
             stageProgress: p.stageProgress,
             stageDetail: p.stageDetail,
             error: p.error,
+            failure: p.failure,
             clips: p.clips.map((c) => ({ id: c.id, title: c.title, status: c.status })),
             ...(finished ? {} : { hint: tr(msg`Still running. Call wait_for_project again.`) }),
+            ...(p.failure?.uploadInstead ? { hint: uploadInsteadHint() } : {}),
           };
         }
         await new Promise((r) => setTimeout(r, 2000));

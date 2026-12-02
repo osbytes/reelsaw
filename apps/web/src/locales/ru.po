@@ -9739,6 +9739,10 @@ msgstr "Повтор {count, plural, one {# клипа} few {# клипов} man
 msgid "Retrying {step} (attempt {attempt} of {max}) after: {reason}"
 msgstr "Повтор {step} (попытка {attempt} из {max}) после: {reason}"
 
+#: src/pages/Project.tsx
+msgid "Retrying the same video fails the same way: change the source or settings first."
+msgstr "Повтор с тем же видео закончится так же: сначала измените источник или настройки."
+
 #: src/components/TranscriptPanel.tsx
 msgid "review"
 msgstr "проверить"
@@ -10441,10 +10445,6 @@ msgstr "Задать точку начала по курсору (I)"
 #: src/components/ClipEditor.tsx
 msgid "Set the out point at the playhead (O)"
 msgstr "Задать точку конца по курсору (O)"
-
-#: src/lib/errors.ts
-msgid "Set YTDLP_COOKIES_FILE on the server if you need age-restricted links."
-msgstr "Задайте YTDLP_COOKIES_FILE на сервере, если нужны ссылки с возрастным ограничением."
 
 #: src/lib/errors.ts
 msgid "Set YTDLP_PROXY or YTDLP_COOKIES_FILE on the server."
@@ -11890,6 +11890,10 @@ msgstr "до"
 msgid "To cut a stumble or a pause yourself, select it in the project transcript and choose Cut; it applies to every clip that contains it."
 msgstr "Чтобы вырезать оговорку или паузу вручную, выделите её в расшифровке проекта и выберите «Вырезать»; это применится ко всем клипам, содержащим этот участок."
 
+#: src/lib/errors.ts
+msgid "To fetch these, set YTDLP_COOKIES_FILE to an age-verified account's cookies (docs/TROUBLESHOOTING.md, “Age-restricted videos”)."
+msgstr "Чтобы скачивать такие видео, укажите в YTDLP_COOKIES_FILE cookies аккаунта с подтверждённым возрастом (docs/TROUBLESHOOTING.md, «Age-restricted videos»)."
+
 #: src/components/TranscriptPanel.tsx
 msgid "To review {pendingCount}"
 msgstr "На проверку: {pendingCount}"
@@ -12271,6 +12275,10 @@ msgstr "Загрузить шрифт…"
 msgid "Upload intro / outro…"
 msgstr "Загрузить интро / аутро…"
 
+#: src/pages/Project.tsx
+msgid "Upload the file"
+msgstr "Загрузить файл"
+
 #: src/components/CommandPaletteDialog.tsx
 #: src/pages/Projects.tsx
 msgid "Upload videos…"
@@ -12288,6 +12296,10 @@ msgstr "Загруженные шрифты"
 #: src/components/FontsSection.tsx
 msgid "Uploading {0}"
 msgstr "Загрузка {0}"
+
+#: src/pages/Project.tsx
+msgid "Uploading the video file skips the download. Retry tries the link again."
+msgstr "Загрузка файла видео обходит скачивание. Повтор снова попробует ссылку."
 
 #: src/pages/NewProject.tsx
 msgid "Uploading… {uploadPctText}%"

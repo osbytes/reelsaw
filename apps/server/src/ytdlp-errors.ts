@@ -10,15 +10,20 @@ const ABORT = /\bAbortError\b|The operation was aborted|aborted by signal/i;
 /** the link or the video itself, the same through every exit and on every attempt */
 const GONE =
   /Unsupported URL|this video is private|private video|video has been removed|has been removed by the uploader|no longer available because|account associated with this video has been terminated/i;
-/** the video rather than the path, but not for good (an age check, a region, a format): stop the walk, keep the run retryable */
-const CONTENT = /video unavailable|confirm your age|age-restricted|file is larger than max-filesize|requested format is not available/i;
+/** the video rather than the path, but not for good (a region, a format; the age check is AGE_GATE): stop the walk, keep the run retryable */
+const CONTENT = /video unavailable|file is larger than max-filesize|requested format is not available/i;
 /**
  * The page (not the media) answered 404 / 410. A site can do that to one region only, so every exit is asked before the
  * run fails. A 404 on the media URL itself (signed, expiring, IP-bound) is not this and stays retryable.
  */
 const PAGE_MISSING = /Unable to download (?:webpage|JSON metadata|API page)\b[^\n]*HTTP Error (?:404|410)\b/i;
-/** YouTube's bot check, in every wording it has used; one pattern for the pool, the block check and the user's message */
-export const BOT_CHECK = /sign in to confirm|not a bot/i;
+/**
+ * YouTube's bot check, in every wording it has used; one pattern for the pool, the block check and the user's message.
+ * Its age check also opens with "Sign in to confirm", so that one is left to AGE_GATE.
+ */
+export const BOT_CHECK = /sign in to confirm(?! your age)|not a bot/i;
+/** The site wants a signed-in adult: the same through every exit, and fixed only by a cookies file of such an account. */
+const AGE_GATE = /confirm your age|age-restricted|inappropriate for some users/i;
 /**
  * ffmpeg's words for the media host turning it away (it fetches `--download-sections` itself, and yt-dlp only says
  * "ffmpeg exited with code 1"): the exit was refused, like yt-dlp's own HTTP Error 403.
@@ -47,7 +52,7 @@ export function fatalYtdlpLine(text: string): string | undefined {
 export function classifyYtdlpError(text: string): YtdlpErrorKind {
   if (ABORT.test(text)) return "abort";
   const fatal = fatalYtdlpLine(text) ?? text;
-  if (GONE.test(fatal) || CONTENT.test(fatal)) return "content";
+  if (GONE.test(fatal) || CONTENT.test(fatal) || AGE_GATE.test(fatal)) return "content";
   if (PAGE_MISSING.test(fatal)) return "other";
   if (PROXY.test(text)) return "proxy";
   return "other";
@@ -66,6 +71,14 @@ export function isPageMissing(text: string): boolean {
 export function isPermanentDownloadFailure(text: string): boolean {
   const fatal = fatalYtdlpLine(text);
   return !!fatal && (GONE.test(fatal) || PAGE_MISSING.test(fatal));
+}
+
+/**
+ * yt-dlp gave up because the video needs a signed-in adult (YouTube's age check). Read from the fatal line when there is
+ * one, so a word like "webpage" in a retry notice is never read as an age check.
+ */
+export function isAgeRestricted(text: string): boolean {
+  return AGE_GATE.test(fatalYtdlpLine(text) ?? text);
 }
 
 /** The page itself (not a signed media URL, which expires and stays retryable) answered 403. */

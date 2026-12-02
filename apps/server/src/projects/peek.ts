@@ -63,8 +63,19 @@ export function isUnfinishedStream(info: { is_live?: boolean | null | undefined;
   return info.is_live === true || UNFINISHED.has(info.live_status ?? "");
 }
 
+/**
+ * A link that cannot become a project as it is (a live stream; an age-restricted, private or removed video), found by
+ * the length lookup: checking the link says so, and creating a project from it is refused, instead of a failed download.
+ */
+export class UnusableSourceError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "UnusableSourceError";
+  }
+}
+
 /** The link is a live, scheduled or still-processing stream: refused before anything is downloaded, on every attempt alike. */
-export class LiveSourceError extends Error {
+export class LiveSourceError extends UnusableSourceError {
   constructor() {
     // LIVE_SOURCE_MESSAGE in the requester's language (the constant stays English for stored failure reasons)
     super(

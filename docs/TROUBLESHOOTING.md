@@ -402,6 +402,15 @@ whisper-1 on a 10-minute chunk looped `"no"` 2,270 times after a spoken "No, no,
   plain comparison against an unset field. The lookup and the filter are both derived from one table of every `live_status` yt-dlp sets (`LIVE_STATUSES` in `projects/peek.ts`), and `test/live-filter.test.ts` runs the pinned yt-dlp's own `--match-filter` over each status, a direct file and an unknown value, so the two cannot drift apart. If the filter skips a link the lookup called not live, ingest fails with
   cause `platform` and logs `download skipped by the live filter although the lookup said not live`, rather than
   telling the user their link is a live stream.
+- **Age-restricted videos.** YouTube shows these only to a signed-in, age-verified account, so without cookies the
+  download fails with "the video is age-restricted" and the project page offers Upload the file. To fetch them, set
+  `YTDLP_COOKIES_FILE` to a Netscape-format cookies file of such an account: sign in in a private window, export the
+  youtube.com cookies (a cookies.txt extension, or `yt-dlp --cookies-from-browser <browser> --cookies cookies.txt`),
+  close the window (YouTube rotates the cookies of an open session, which voids the copy), mount the file into the app
+  container and point the variable at its path there. Use an account you can lose: every download on the instance goes
+  through it, and YouTube can flag accounts that download from a datacentre IP. The cookies expire; when age-restricted
+  links fail again, export a fresh set. The length lookup sees the age check too, so check_source and creating a
+  project refuse such a link up front when that lookup runs (a minutes limit or ranges).
 - **YouTube bot-check from a datacentre / `YTDLP_PROXY`.** yt-dlp takes one `--proxy`; Reelsaw walks an
   operator-ranked pool in the same variable (one URL still works). **Priority** is yours and never
   changes at runtime (put the cheap home Pi first). **Reliability** is a circuit breaker per candidate

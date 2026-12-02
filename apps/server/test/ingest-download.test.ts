@@ -1,6 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { describeDownloadFailure, ingestScratchMB, parseDownloadTick } from "../src/pipeline/ingest.js";
+import { describeDownloadFailure, ingestScratchMB, parseDownloadTick, uploadAvoids } from "../src/pipeline/ingest.js";
+import { LIVE_SOURCE_MESSAGE } from "../src/projects/peek.js";
 import { lineSplitter } from "../src/media.js";
 
 describe("ingestScratchMB", () => {
@@ -86,6 +87,45 @@ describe("describeDownloadFailure", () => {
       describeDownloadFailure(new Error("x"), "[download] Got error: HTTP Error 404: Not Found. Retrying (1/10)...\nERROR: Connection reset by peer"),
       /no longer exists/i,
     );
+  });
+});
+
+describe("describeDownloadFailure: which reason", () => {
+  const why = (stderr: string) => describeDownloadFailure(new Error("x"), stderr);
+  it("names YouTube's age check as age-restricted, not as a block", () => {
+    assert.match(why("ERROR: [youtube] abc: Sign in to confirm your age. This video may be inappropriate for some users."), /age-restricted/);
+  });
+  it("does not read 'webpage' in a refused page as an age check", () => {
+    const msg = why("ERROR: [youtube] abc: Unable to download webpage: HTTP Error 403: Forbidden");
+    assert.match(msg, /blocked the download/);
+    assert.doesNotMatch(msg, /age-restricted/);
+  });
+  it("names a private or unavailable video from yt-dlp's fatal line", () => {
+    assert.match(why("ERROR: [youtube] abc: Private video. Sign in if you've been granted access to this video"), /is private/);
+    assert.match(why("ERROR: [youtube] abc: Video unavailable"), /is unavailable/);
+  });
+});
+
+describe("uploadAvoids", () => {
+  it("holds every download failure, so the project page can offer Upload for it", () => {
+    for (const stderr of [
+      "ERROR: Tunnel connection failed: 407 NO_USER",
+      "ERROR: [youtube] abc: Sign in to confirm your age",
+      "ERROR: [youtube] abc: Sign in to confirm you're not a bot",
+      "ERROR: [youtube] abc: Private video",
+      "ERROR: [youtube] abc: Video unavailable",
+      "ERROR: [generic] x: Unable to download webpage: HTTP Error 404: Not Found",
+      "ERROR: Unsupported URL: https://example.com/",
+      "ERROR: Something obscure broke",
+      "",
+    ])
+      assert.ok(uploadAvoids(describeDownloadFailure(new Error("yt-dlp exited with code 1"), stderr)), stderr);
+    assert.ok(uploadAvoids(LIVE_SOURCE_MESSAGE));
+    assert.ok(uploadAvoids("Download failed: an older row"));
+  });
+  it("leaves the failures uploading would hit too", () => {
+    assert.ok(!uploadAvoids("Source has no audio track; nothing to transcribe"));
+    assert.ok(!uploadAvoids(null));
   });
 });
 
