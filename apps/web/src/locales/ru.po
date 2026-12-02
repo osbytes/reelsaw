@@ -2992,6 +2992,10 @@ msgstr "Впечатанные субтитры скрываются в клип
 msgid "Burned-in captions are shown in clips."
 msgstr "Впечатанные субтитры показываются в клипах."
 
+#: src/lib/activity.ts
+msgid "burned-in text"
+msgstr "вшитый текст"
+
 #: src/pages/Project.tsx
 msgid "Burned-in text and logos are hidden in clips."
 msgstr "Впечатанный текст и логотипы скрываются в клипах."
@@ -3130,6 +3134,10 @@ msgstr "Цвет выделения субтитров"
 msgid "Caption overlaps the {n} buttons."
 msgstr "Субтитры перекрывают {n} кнопок."
 
+#: src/lib/activity.ts
+msgid "caption position"
+msgstr "положение субтитров"
+
 #: src/components/ClipEditor.tsx
 msgid "Caption position"
 msgstr "Положение субтитров"
@@ -3142,9 +3150,17 @@ msgstr "Субтитры находятся под областью описан
 msgid "Caption sits under the {n} top bar."
 msgstr "Субтитры находятся под верхней панелью ({n})."
 
+#: src/lib/activity.ts
+msgid "caption size"
+msgstr "размер субтитров"
+
 #: src/components/TranscriptPanel.tsx
 msgid "Caption this stretch"
 msgstr "Описать этот фрагмент"
+
+#: src/lib/activity.ts
+msgid "captions"
+msgstr "субтитры"
 
 #: src/components/FontsSection.tsx
 #: src/pages/NewProject.tsx
@@ -3163,6 +3179,10 @@ msgstr "Субтитры (VTT)"
 #: src/components/ClipEditor.tsx
 msgid "captions and hook"
 msgstr "субтитры и хук"
+
+#: src/lib/activity.ts
+msgid "captions between panes"
+msgstr "субтитры между панелями"
 
 #: src/components/AssetFinder.tsx
 #: src/lib/library.ts
@@ -3468,6 +3488,10 @@ msgstr "Клип с ошибкой"
 #: src/components/ClipEditor.tsx
 msgid "Clip in and out points"
 msgstr "Точки начала и конца клипа"
+
+#: src/lib/activity.ts
+msgid "clip length"
+msgstr "длина клипа"
 
 #: src/pages/NewProject.tsx
 msgid "Clip length"
@@ -5127,6 +5151,10 @@ msgstr "Только кадрирование на лицо и по центру
 msgid "Face detection"
 msgstr "Распознавание лиц"
 
+#: src/lib/activity.ts
+msgid "fade in"
+msgstr "появление"
+
 #: src/components/ClipEditor.tsx
 msgid "Fade in"
 msgstr "Появление"
@@ -5144,6 +5172,10 @@ msgstr "Появление / исчезновение"
 #: src/components/ProjectDefaults.tsx
 msgid "Fade in from black"
 msgstr "Появление из черного"
+
+#: src/lib/activity.ts
+msgid "fade out"
+msgstr "затухание"
 
 #: src/components/ClipEditor.tsx
 msgid "Fade out"
@@ -5255,6 +5287,10 @@ msgstr "Удаление слов-паразитов и повторов"
 #: src/components/TranscriptPanel.tsx
 msgid "Filler cut"
 msgstr "Вырезано слово-паразит"
+
+#: src/lib/activity.ts
+msgid "filler cuts"
+msgstr "вырезка слов-паразитов"
 
 #: src/components/ListToolbar.tsx
 msgid "Filter"
@@ -5381,6 +5417,10 @@ msgstr "флаги {verdictFlags}"
 msgid "Flow"
 msgstr "Поток"
 
+#: src/lib/activity.ts
+msgid "focus"
+msgstr "фокус"
+
 #: src/pages/NewProject.tsx
 msgid "Focus <0>optional</0>"
 msgstr "Тема <0>необязательно</0>"
@@ -5445,6 +5485,10 @@ msgstr "следует за объектом"
 msgid "follows transcription"
 msgstr "как в транскрипции"
 
+#: src/lib/activity.ts
+msgid "font"
+msgstr "шрифт"
+
 #: src/components/ClipEditor.tsx
 #: src/components/TemplateEditor.tsx
 msgid "Font"
@@ -5498,6 +5542,10 @@ msgstr "Забыли пароль?"
 #: src/lib/activity.ts
 msgid "Found a moment: “{title}”"
 msgstr "Найден момент: «{title}»"
+
+#: src/lib/activity.ts
+msgid "framing"
+msgstr "кадрирование"
 
 #: src/components/ClipEditor.tsx
 #: src/components/Timeline.tsx
@@ -5770,6 +5818,10 @@ msgstr "Выделение {c}"
 msgid "Highlight captions"
 msgstr "Выделение субтитров"
 
+#: src/lib/activity.ts
+msgid "highlight colour"
+msgstr "цвет выделения"
+
 #: src/pages/Project.tsx
 msgid "history"
 msgstr "история"
@@ -5791,10 +5843,22 @@ msgstr "удерживайте Alt"
 msgid "Hold, block or let in particular sign-ups by address, email, domain or abuse flag, whatever the sign-up mode says. Block beats allow beats hold. A held account sees the usual “waiting for approval” and is never told why. Rules apply to new sign-ups; for accounts that exist, use Require approval on the Users page."
 msgstr "Удерживать, блокировать или пропускать отдельные регистрации по адресу, email, домену или флагу злоупотребления независимо от режима регистрации. Блокировка важнее пропуска, пропуск важнее удержания. Удержанный аккаунт видит обычное «ожидает одобрения» и никогда не узнает причину. Правила применяются к новым регистрациям; для существующих аккаунтов используйте «Требовать одобрения» на странице «Пользователи»."
 
+#: src/lib/activity.ts
+msgid "hook"
+msgstr "хук"
+
 #: src/components/ClipCard.tsx
 #: src/components/VerticalPreview.tsx
 msgid "Hook"
 msgstr "Хук"
+
+#: src/lib/activity.ts
+msgid "hook length"
+msgstr "длительность хука"
+
+#: src/lib/activity.ts
+msgid "hook position"
+msgstr "положение хука"
 
 #: src/components/ClipEditor.tsx
 msgid "Hook position"
@@ -5969,17 +6033,22 @@ msgstr "настройка инстанса"
 msgid "Instance-wide diagnostics"
 msgstr "Диагностика всего инстанса"
 
+#: src/lib/activity.ts
+msgid "instructions"
+msgstr "инструкции"
+
 #: src/components/ProjectDefaults.tsx
 msgid "Instructions for the model"
 msgstr "Инструкции для модели"
 
+#: src/components/TemplatePicker.tsx
+#: src/lib/activity.ts
+msgid "intro"
+msgstr "интро"
+
 #. js-lingui-explicit-id
 #: src/lib/clipMeta.ts
 msgid "clipmeta.intro"
-msgstr "интро"
-
-#: src/components/TemplatePicker.tsx
-msgid "intro"
 msgstr "интро"
 
 #: src/components/BumperField.tsx
@@ -6039,6 +6108,10 @@ msgstr "Интро и аутро этого клипа"
 #: src/lib/activity.ts
 msgid "Intro and outro skipped: {reason}"
 msgstr "Интро и аутро пропущены: {reason}"
+
+#: src/lib/activity.ts
+msgid "intro and outro transition"
+msgstr "переход к интро и аутро"
 
 #: src/components/ClipCard.tsx
 #: src/pages/Project.tsx
@@ -6317,6 +6390,14 @@ msgstr "Ключ отозван"
 msgid "Key word"
 msgstr "Ключевое слово"
 
+#: src/lib/activity.ts
+msgid "key word colour"
+msgstr "цвет ключевых слов"
+
+#: src/lib/activity.ts
+msgid "key words"
+msgstr "ключевые слова"
+
 #: src/components/ClipEditor.tsx
 msgid "Key words"
 msgstr "Ключевые слова"
@@ -6355,6 +6436,10 @@ msgstr "Метка (необязательно)"
 #: src/components/ClipEditor.tsx
 msgid "Landscape 16:9"
 msgstr "Горизонтальный 16:9"
+
+#: src/lib/activity.ts
+msgid "language"
+msgstr "язык"
 
 #: src/components/LocaleSection.tsx
 msgid "Language"
@@ -6494,6 +6579,10 @@ msgstr "Позиция слоя по вертикали"
 #: src/components/ClipEditor.tsx
 msgid "Layer start"
 msgstr "Начало слоя"
+
+#: src/lib/activity.ts
+msgid "layer template"
+msgstr "шаблон слоёв"
 
 #: src/components/ProjectDefaults.tsx
 #: src/components/TemplateEditor.tsx
@@ -7008,6 +7097,10 @@ msgstr "Объединить со следующим"
 msgid "Merge with previous"
 msgstr "Объединить с предыдущим"
 
+#: src/lib/activity.ts
+msgid "metadata"
+msgstr "метаданные"
+
 #: src/components/LogLevelSection.tsx
 msgid "milestones (default)"
 msgstr "контрольные точки (по умолчанию)"
@@ -7130,6 +7223,10 @@ msgstr "Совпадений больше, чем показано. Продол
 msgid "More ways to add"
 msgstr "Другие способы добавления"
 
+#: src/lib/activity.ts
+msgid "most clips"
+msgstr "максимум клипов"
+
 #: src/components/ProjectDefaults.tsx
 msgid "Most clips per project"
 msgstr "Больше всего клипов на проект"
@@ -7213,6 +7310,10 @@ msgstr "исправление имени"
 #: src/components/TranscriptPanel.tsx
 msgid "Name fix"
 msgstr "Исправление имени"
+
+#: src/lib/activity.ts
+msgid "name fixes"
+msgstr "исправление имён"
 
 #: src/components/InstanceSettings.tsx
 msgid "Name fixes after transcription"
@@ -8182,13 +8283,14 @@ msgstr "С обводкой"
 msgid "Outlined captions"
 msgstr "Субтитры с обводкой"
 
+#: src/components/TemplatePicker.tsx
+#: src/lib/activity.ts
+msgid "outro"
+msgstr "аутро"
+
 #. js-lingui-explicit-id
 #: src/lib/clipMeta.ts
 msgid "clipmeta.outro"
-msgstr "аутро"
-
-#: src/components/TemplatePicker.tsx
-msgid "outro"
 msgstr "аутро"
 
 #: src/components/BumperField.tsx
@@ -8308,6 +8410,10 @@ msgstr "приостановлено"
 #: src/components/WorkersSection.tsx
 msgid "Paused"
 msgstr "Приостановлено"
+
+#: src/lib/activity.ts
+msgid "pauses"
+msgstr "паузы"
 
 #: src/components/ProjectDefaults.tsx
 #: src/pages/NewProject.tsx
@@ -8805,6 +8911,10 @@ msgstr "Псевдолокаль (en-XA)"
 #: src/components/InstanceSettings.tsx
 msgid "public key"
 msgstr "открытый ключ"
+
+#: src/lib/activity.ts
+msgid "punch-in zooms"
+msgstr "приближения на ключевых словах"
 
 #: src/components/QueueSection.tsx
 #: src/pages/Settings.tsx
@@ -9989,6 +10099,10 @@ msgstr "Смена сцены {0}"
 msgid "scene changes"
 msgstr "смены сцен"
 
+#: src/lib/activity.ts
+msgid "scene detection"
+msgstr "поиск смены сцен"
+
 #: src/components/ClipEditor.tsx
 #: src/pages/NewProject.tsx
 msgid "Screen"
@@ -10414,6 +10528,10 @@ msgstr "Вкладки настроек"
 #: src/components/CommandPaletteDialog.tsx
 msgid "several start a project each"
 msgstr "несколько, каждый запускает проект"
+
+#: src/lib/activity.ts
+msgid "shape"
+msgstr "формат"
 
 #: src/components/ClipEditor.tsx
 msgid "Shape"
@@ -11794,6 +11912,10 @@ msgstr "Часовой пояс"
 msgid "Timing"
 msgstr "Тайминги"
 
+#: src/lib/activity.ts
+msgid "title"
+msgstr "название"
+
 #: src/components/ClipEditor.tsx
 #: src/pages/NewProject.tsx
 #: src/pages/Projects.tsx
@@ -12224,6 +12346,10 @@ msgstr "Загрузка… {uploadPctText}%"
 msgid "Uploads"
 msgstr "Загрузки"
 
+#: src/lib/activity.ts
+msgid "uppercase"
+msgstr "заглавные буквы"
+
 #: src/components/ClipEditor.tsx
 msgid "Uppercase"
 msgstr "Заглавными"
@@ -12411,6 +12537,10 @@ msgstr "Видео: MP4, MOV или WebM до 10 с и 50 МБ. Изображе
 #: src/components/AssetTile.tsx
 msgid "View {0}"
 msgstr "Просмотреть {0}"
+
+#: src/lib/activity.ts
+msgid "vocabulary"
+msgstr "словарь"
 
 #: src/components/ProjectDefaults.tsx
 msgid "Vocabulary (names, brands, jargon)"
@@ -12700,6 +12830,10 @@ msgstr "Без исходного видео проблемы, зависящи�
 #: src/components/Timeline.tsx
 msgid "Words"
 msgstr "Слова"
+
+#: src/lib/activity.ts
+msgid "words on screen"
+msgstr "слов на экране"
 
 #: src/components/ClipEditor.tsx
 msgid "Words on screen"

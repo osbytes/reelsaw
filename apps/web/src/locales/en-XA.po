@@ -2992,6 +2992,10 @@ msgstr ""
 msgid "Burned-in captions are shown in clips."
 msgstr ""
 
+#: src/lib/activity.ts
+msgid "burned-in text"
+msgstr ""
+
 #: src/pages/Project.tsx
 msgid "Burned-in text and logos are hidden in clips."
 msgstr ""
@@ -3130,6 +3134,10 @@ msgstr ""
 msgid "Caption overlaps the {n} buttons."
 msgstr ""
 
+#: src/lib/activity.ts
+msgid "caption position"
+msgstr ""
+
 #: src/components/ClipEditor.tsx
 msgid "Caption position"
 msgstr ""
@@ -3142,8 +3150,16 @@ msgstr ""
 msgid "Caption sits under the {n} top bar."
 msgstr ""
 
+#: src/lib/activity.ts
+msgid "caption size"
+msgstr ""
+
 #: src/components/TranscriptPanel.tsx
 msgid "Caption this stretch"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "captions"
 msgstr ""
 
 #: src/components/FontsSection.tsx
@@ -3162,6 +3178,10 @@ msgstr ""
 
 #: src/components/ClipEditor.tsx
 msgid "captions and hook"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "captions between panes"
 msgstr ""
 
 #: src/components/AssetFinder.tsx
@@ -3467,6 +3487,10 @@ msgstr ""
 
 #: src/components/ClipEditor.tsx
 msgid "Clip in and out points"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "clip length"
 msgstr ""
 
 #: src/pages/NewProject.tsx
@@ -5127,6 +5151,10 @@ msgstr ""
 msgid "Face detection"
 msgstr ""
 
+#: src/lib/activity.ts
+msgid "fade in"
+msgstr ""
+
 #: src/components/ClipEditor.tsx
 msgid "Fade in"
 msgstr ""
@@ -5143,6 +5171,10 @@ msgstr ""
 #: src/components/ClipEditor.tsx
 #: src/components/ProjectDefaults.tsx
 msgid "Fade in from black"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "fade out"
 msgstr ""
 
 #: src/components/ClipEditor.tsx
@@ -5254,6 +5286,10 @@ msgstr ""
 
 #: src/components/TranscriptPanel.tsx
 msgid "Filler cut"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "filler cuts"
 msgstr ""
 
 #: src/components/ListToolbar.tsx
@@ -5381,6 +5417,10 @@ msgstr ""
 msgid "Flow"
 msgstr ""
 
+#: src/lib/activity.ts
+msgid "focus"
+msgstr ""
+
 #: src/pages/NewProject.tsx
 msgid "Focus <0>optional</0>"
 msgstr ""
@@ -5445,6 +5485,10 @@ msgstr ""
 msgid "follows transcription"
 msgstr ""
 
+#: src/lib/activity.ts
+msgid "font"
+msgstr ""
+
 #: src/components/ClipEditor.tsx
 #: src/components/TemplateEditor.tsx
 msgid "Font"
@@ -5497,6 +5541,10 @@ msgstr ""
 
 #: src/lib/activity.ts
 msgid "Found a moment: “{title}”"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "framing"
 msgstr ""
 
 #: src/components/ClipEditor.tsx
@@ -5770,6 +5818,10 @@ msgstr ""
 msgid "Highlight captions"
 msgstr ""
 
+#: src/lib/activity.ts
+msgid "highlight colour"
+msgstr ""
+
 #: src/pages/Project.tsx
 msgid "history"
 msgstr ""
@@ -5791,9 +5843,21 @@ msgstr ""
 msgid "Hold, block or let in particular sign-ups by address, email, domain or abuse flag, whatever the sign-up mode says. Block beats allow beats hold. A held account sees the usual “waiting for approval” and is never told why. Rules apply to new sign-ups; for accounts that exist, use Require approval on the Users page."
 msgstr ""
 
+#: src/lib/activity.ts
+msgid "hook"
+msgstr ""
+
 #: src/components/ClipCard.tsx
 #: src/components/VerticalPreview.tsx
 msgid "Hook"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "hook length"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "hook position"
 msgstr ""
 
 #: src/components/ClipEditor.tsx
@@ -5969,17 +6033,22 @@ msgstr ""
 msgid "Instance-wide diagnostics"
 msgstr ""
 
+#: src/lib/activity.ts
+msgid "instructions"
+msgstr ""
+
 #: src/components/ProjectDefaults.tsx
 msgid "Instructions for the model"
+msgstr ""
+
+#: src/components/TemplatePicker.tsx
+#: src/lib/activity.ts
+msgid "intro"
 msgstr ""
 
 #. js-lingui-explicit-id
 #: src/lib/clipMeta.ts
 msgid "clipmeta.intro"
-msgstr ""
-
-#: src/components/TemplatePicker.tsx
-msgid "intro"
 msgstr ""
 
 #: src/components/BumperField.tsx
@@ -6038,6 +6107,10 @@ msgstr ""
 
 #: src/lib/activity.ts
 msgid "Intro and outro skipped: {reason}"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "intro and outro transition"
 msgstr ""
 
 #: src/components/ClipCard.tsx
@@ -6317,6 +6390,14 @@ msgstr ""
 msgid "Key word"
 msgstr ""
 
+#: src/lib/activity.ts
+msgid "key word colour"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "key words"
+msgstr ""
+
 #: src/components/ClipEditor.tsx
 msgid "Key words"
 msgstr ""
@@ -6354,6 +6435,10 @@ msgstr ""
 
 #: src/components/ClipEditor.tsx
 msgid "Landscape 16:9"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "language"
 msgstr ""
 
 #: src/components/LocaleSection.tsx
@@ -6493,6 +6578,10 @@ msgstr ""
 
 #: src/components/ClipEditor.tsx
 msgid "Layer start"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "layer template"
 msgstr ""
 
 #: src/components/ProjectDefaults.tsx
@@ -7008,6 +7097,10 @@ msgstr ""
 msgid "Merge with previous"
 msgstr ""
 
+#: src/lib/activity.ts
+msgid "metadata"
+msgstr ""
+
 #: src/components/LogLevelSection.tsx
 msgid "milestones (default)"
 msgstr ""
@@ -7130,6 +7223,10 @@ msgstr ""
 msgid "More ways to add"
 msgstr ""
 
+#: src/lib/activity.ts
+msgid "most clips"
+msgstr ""
+
 #: src/components/ProjectDefaults.tsx
 msgid "Most clips per project"
 msgstr ""
@@ -7212,6 +7309,10 @@ msgstr ""
 
 #: src/components/TranscriptPanel.tsx
 msgid "Name fix"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "name fixes"
 msgstr ""
 
 #: src/components/InstanceSettings.tsx
@@ -8182,13 +8283,14 @@ msgstr ""
 msgid "Outlined captions"
 msgstr ""
 
+#: src/components/TemplatePicker.tsx
+#: src/lib/activity.ts
+msgid "outro"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/lib/clipMeta.ts
 msgid "clipmeta.outro"
-msgstr ""
-
-#: src/components/TemplatePicker.tsx
-msgid "outro"
 msgstr ""
 
 #: src/components/BumperField.tsx
@@ -8307,6 +8409,10 @@ msgstr ""
 #: src/components/HeaderAlerts.tsx
 #: src/components/WorkersSection.tsx
 msgid "Paused"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "pauses"
 msgstr ""
 
 #: src/components/ProjectDefaults.tsx
@@ -8804,6 +8910,10 @@ msgstr ""
 
 #: src/components/InstanceSettings.tsx
 msgid "public key"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "punch-in zooms"
 msgstr ""
 
 #: src/components/QueueSection.tsx
@@ -9989,6 +10099,10 @@ msgstr ""
 msgid "scene changes"
 msgstr ""
 
+#: src/lib/activity.ts
+msgid "scene detection"
+msgstr ""
+
 #: src/components/ClipEditor.tsx
 #: src/pages/NewProject.tsx
 msgid "Screen"
@@ -10413,6 +10527,10 @@ msgstr ""
 
 #: src/components/CommandPaletteDialog.tsx
 msgid "several start a project each"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "shape"
 msgstr ""
 
 #: src/components/ClipEditor.tsx
@@ -11794,6 +11912,10 @@ msgstr ""
 msgid "Timing"
 msgstr ""
 
+#: src/lib/activity.ts
+msgid "title"
+msgstr ""
+
 #: src/components/ClipEditor.tsx
 #: src/pages/NewProject.tsx
 #: src/pages/Projects.tsx
@@ -12224,6 +12346,10 @@ msgstr ""
 msgid "Uploads"
 msgstr ""
 
+#: src/lib/activity.ts
+msgid "uppercase"
+msgstr ""
+
 #: src/components/ClipEditor.tsx
 msgid "Uppercase"
 msgstr ""
@@ -12410,6 +12536,10 @@ msgstr ""
 #. placeholder {0}: tile.name
 #: src/components/AssetTile.tsx
 msgid "View {0}"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "vocabulary"
 msgstr ""
 
 #: src/components/ProjectDefaults.tsx
@@ -12699,6 +12829,10 @@ msgstr ""
 
 #: src/components/Timeline.tsx
 msgid "Words"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "words on screen"
 msgstr ""
 
 #: src/components/ClipEditor.tsx

@@ -1,5 +1,6 @@
-import { formatNumber, formatTime, languageLabel, type ProjectEvent } from "@reelsaw/shared";
-import { plural, t } from "@lingui/core/macro";
+import { formatList, formatNumber, formatTime, languageLabel, type ProjectEvent, type ProjectSettings } from "@reelsaw/shared";
+import { msg, plural, t } from "@lingui/core/macro";
+import { i18n, type MessageDescriptor } from "@lingui/core";
 import { summarizeError } from "./errors";
 
 /** Stage, step and run-reason names in the active locale (read when a line is written, never at module load). */
@@ -19,6 +20,66 @@ const stepName = (step: string): string => {
   const names: Record<string, string> = { entities: t`names`, disfluency: t`disfluencies`, scenes: t`scene changes`, overlays: t`on-screen text` };
   return names[step] ?? step;
 };
+
+/**
+ * What a person calls each thing `project.updated` can name. Typed by ProjectSettings, so a new setting does not
+ * compile until it has a name here; the activity feed never shows a raw key.
+ */
+const CHANGED_LABEL: Record<keyof ProjectSettings | "title" | "metadata", MessageDescriptor> = {
+  title: msg`title`,
+  metadata: msg`metadata`,
+  shape: msg`shape`,
+  captions: msg`captions`,
+  font: msg`font`,
+  captionSize: msg`caption size`,
+  captionX: msg`caption position`,
+  captionY: msg`caption position`,
+  captionPosition: msg`caption position`,
+  captionSeam: msg`captions between panes`,
+  highlightColor: msg`highlight colour`,
+  wordsPerLine: msg`words on screen`,
+  uppercase: msg`uppercase`,
+  emphasis: msg`key words`,
+  emphasisColor: msg`key word colour`,
+  punchIn: msg`punch-in zooms`,
+  punchInScale: msg`punch-in zooms`,
+  showHook: msg`hook`,
+  hookX: msg`hook position`,
+  hookY: msg`hook position`,
+  hookSeconds: msg`hook length`,
+  fadeIn: msg`fade in`,
+  fadeOut: msg`fade out`,
+  bumperTransition: msg`intro and outro transition`,
+  bumperTransitionSec: msg`intro and outro transition`,
+  maxClips: msg`most clips`,
+  minClipSeconds: msg`clip length`,
+  maxClipSeconds: msg`clip length`,
+  pauses: msg`pauses`,
+  sourceText: msg`burned-in text`,
+  reframe: msg`framing`,
+  reframeAdjust: msg`framing`,
+  language: msg`language`,
+  focus: msg`focus`,
+  instructions: msg`instructions`,
+  vocabulary: msg`vocabulary`,
+  refineEntities: msg`name fixes`,
+  refineDisfluency: msg`filler cuts`,
+  disfluencyLlm: msg`filler cuts`,
+  refineScenes: msg`scene detection`,
+  introAssetId: msg`intro`,
+  outroAssetId: msg`outro`,
+  introSec: msg`intro`,
+  outroSec: msg`outro`,
+  layerTemplateId: msg`layer template`,
+};
+
+/** The changed fields of a `project.updated` event, as a person reads them; an unknown key reads "settings". Pure. */
+export function changedText(changed: unknown): string {
+  if (!Array.isArray(changed) || !changed.length) return t`settings`;
+  const names = changed.map((k) => (typeof k === "string" && k in CHANGED_LABEL ? i18n._(CHANGED_LABEL[k as keyof typeof CHANGED_LABEL]) : t`settings`));
+  return formatList([...new Set(names)]);
+}
+
 export type Tone = "ok" | "run" | "warn" | "err";
 
 export const reasonLabel = (r: unknown) => {
@@ -218,7 +279,7 @@ export function describeEvent(e: ProjectEvent, opts?: DescribeOpts | ((stage: st
       };
     }
     case "project.updated": {
-      const changed = Array.isArray(p["changed"]) ? p["changed"].join(", ") : t`settings`;
+      const changed = changedText(p["changed"]);
       return { text: t`Project updated: ${changed}`, tone: "ok" };
     }
     case "transcript.imported": {
