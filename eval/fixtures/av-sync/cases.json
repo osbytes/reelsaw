@@ -1,0 +1,41 @@
+{
+  "note": "Clips whose renders came out with picture and sound 1.5-2.7 s apart (2026-12-02). Each is the range its ranged project downloaded (span), in the format it downloaded (YouTube itag video+audio), and the clip with the pause trims its render applied, all on the source clock. Standard licence: no media in git, the range is downloaded into eval/.cache/media.",
+  "cases": [
+    {
+      "id": "pauses-7-cuts-el_oC5zPJO0-5060",
+      "url": "https://www.youtube.com/watch?v=el_oC5zPJO0",
+      "format": "137+140",
+      "span": [4982, 5160],
+      "clip": [5060.59, 5086.43],
+      "cuts": [[5060.59, 5060.76], [5062.938, 5063.298], [5068.73, 5070.082], [5075.514, 5075.714], [5080.506, 5080.77], [5081.882, 5082.85], [5086.276, 5086.43]],
+      "note": "was video 20.2 s, audio 22.4 s"
+    },
+    {
+      "id": "pauses-2-cuts-SHT3ebi_rk-4897",
+      "url": "https://www.youtube.com/watch?v=-SHT3ebi_rk",
+      "format": "137+140",
+      "span": [4806, 5038],
+      "clip": [4897.03, 4922.99],
+      "cuts": [[4902.866, 4903.322], [4909.138, 4909.914]],
+      "note": "was video 22.1 s, audio 24.7 s"
+    },
+    {
+      "id": "no-cuts-SHT3ebi_rk-2348",
+      "url": "https://www.youtube.com/watch?v=-SHT3ebi_rk",
+      "format": "137+140",
+      "span": [1970, 2446],
+      "clip": [2348.75, 2400.99],
+      "cuts": [],
+      "note": "was video 53.8 s, audio 52.2 s"
+    },
+    {
+      "id": "no-cuts-SHT3ebi_rk-4937",
+      "url": "https://www.youtube.com/watch?v=-SHT3ebi_rk",
+      "format": "137+140",
+      "span": [4806, 5038],
+      "clip": [4937.85, 4962.37],
+      "cuts": [],
+      "note": "was video 26.4 s, audio 24.5 s"
+    }
+  ]
+}

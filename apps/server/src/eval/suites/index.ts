@@ -6,6 +6,7 @@ import { overlaysSuite } from "./overlays.js";
 import { framingSuite } from "./framing.js";
 import { scenesSuite } from "./scenes.js";
 import { pausesSuite } from "./pauses.js";
+import { avSyncSuite } from "./av-sync.js";
 import { alignmentSuite } from "./alignment.js";
 import { speakersSuite } from "./speakers.js";
 import { selectionSuite, selectionModelSuite } from "./selection.js";
@@ -18,6 +19,7 @@ export const suites: Suite[] = [
   asrLoopsSuite,
   scenesSuite,
   pausesSuite,
+  avSyncSuite,
   alignmentSuite,
   speakersSuite,
   overlaysSuite,
