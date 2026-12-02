@@ -661,20 +661,6 @@ export function ProjectPage() {
         </div>
       </div>
       <div className="flex items-center gap-2">
-        {active && (
-          <button
-            type="button"
-            className="btn-ghost py-2"
-            disabled={stop.isPending}
-            aria-busy={stop.isPending}
-            title={t`Stop processing, then change settings and resume or re-run`}
-            onClick={() => void pendingToast(t`Stopping…`, stop.mutateAsync({ id }), (r) => (invalidate(), r.message), t`Couldn’t stop`)}
-          >
-            <Pending busy={stop.isPending}>
-              <Trans>■ Stop</Trans>
-            </Pending>
-          </button>
-        )}
         {readyCount > 0 ? (
           <a
             className="btn-primary py-2 no-underline"
@@ -695,6 +681,21 @@ export function ProjectPage() {
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
             <DropdownMenu.Content side="bottom" align="end" sideOffset={6} className="menu w-[270px]">
+              {active && (
+                <>
+                  <DropdownMenu.Item
+                    className="menu-item block"
+                    disabled={stop.isPending}
+                    onSelect={() => void pendingToast(t`Stopping…`, stop.mutateAsync({ id }), (r) => (invalidate(), r.message), t`Couldn’t stop`)}
+                  >
+                    <Trans>Stop processing</Trans>
+                    <div className="text-xs text-ink3">
+                      <Trans>Then change settings and resume or re-run</Trans>
+                    </div>
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Separator className="mx-1.5 my-1 h-px bg-line" />
+                </>
+              )}
               <DropdownMenu.Item
                 className="menu-item block"
                 disabled={!readyCount}
