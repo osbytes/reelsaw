@@ -3,6 +3,9 @@
   "private": true,
   "license": "AGPL-3.0-only",
   "packageManager": "pnpm@11.17.0",
+  "engines": {
+    "node": ">=22.9"
+  },
   "scripts": {
     "predev": "turbo run build --filter=@reelsaw/shared",
     "dev": "pnpm -r --parallel dev",

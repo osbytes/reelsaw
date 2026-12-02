@@ -331,7 +331,13 @@ export async function createServices(env: NodeJS.ProcessEnv = process.env): Prom
 
   await step(`ai model check (${models.get().language}, ${models.get().transcription})`, async () => {
     const eff = models.get();
-    await ai.check(eff);
+    // verify's messages also serve Settings → Models, which cannot be opened while boot is failing: say what works from here
+    await ai.check(eff).catch((err: Error) => {
+      throw new Error(
+        `${err.message}\nSet these in .env (or the container's environment) and restart: Settings → Models opens only once Reelsaw is running. Both models must work at boot, and the transcription model is checked with a real test call, so a placeholder key is not enough. No keys? Use the fully local preset at the top of .env.example (Ollama for AI_MODEL, Speaches for TRANSCRIPTION_MODEL).`,
+        { cause: err },
+      );
+    });
     // an unreachable environment default only matters if it is what runs; with an override in force, warn
     for (const [envVar, kind, envId, effId] of [
       ["AI_MODEL", "language", config.AI_MODEL, eff.language],

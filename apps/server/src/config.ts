@@ -34,6 +34,9 @@ export const envSchema = z.object({
   LOG_FORMAT: z.enum(["auto", "json", "pretty"]).default("auto"),
   PORT: z.coerce.number().default(3000),
   APP_URL: z.string().default("http://localhost:3000"),
+  // the Vite dev server's port, a second origin next to APP_URL (the server itself, which serves the built app, the
+  // auth cookies, OAuth and email links): apps/web/vite.config.ts listens on it and browserOrigins() trusts it outside production
+  DEV_WEB_PORT: z.coerce.number().int().min(1).max(65535).default(5173),
   // baked into the image at build time (Dockerfile build args); "dev" when running from source
   REELSAW_VERSION: z.string().default("dev"),
   REELSAW_COMMIT: z.string().default("unknown"),
@@ -366,6 +369,15 @@ export function makePaths(dataDir: string): Paths {
 }
 
 export class ConfigError extends Error {}
+
+/**
+ * Browser origins allowed to call the API with the user's cookie: auth's trustedOrigins and the CORS
+ * allow-list. Outside production the Vite dev server (DEV_WEB_PORT) too, the one port vite.config.ts
+ * listens on (strictPort), so the two cannot drift apart into an INVALID_ORIGIN on every sign-up.
+ */
+export function browserOrigins(config: Pick<Config, "NODE_ENV" | "APP_URL" | "DEV_WEB_PORT">): string[] {
+  return config.NODE_ENV === "production" ? [config.APP_URL] : [config.APP_URL, `http://localhost:${config.DEV_WEB_PORT}`];
+}
 
 /**
  * Parse configuration from the environment (12-factor). Empty strings count as unset: `.env`

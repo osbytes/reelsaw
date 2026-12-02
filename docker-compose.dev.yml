@@ -18,7 +18,8 @@ services:
       SHUTDOWN_GRACE_SECONDS: "10"
       LOG_FORMAT: pretty
     ports:
-      - "${DEV_WEB_PORT:-5173}:5173"
+      # same port on both sides: Vite listens on DEV_WEB_PORT (strictPort) and the server trusts exactly that origin
+      - "${DEV_WEB_PORT:-5173}:${DEV_WEB_PORT:-5173}"
     volumes:
       - ./apps/server/src:/app/apps/server/src
       - ./apps/server/drizzle:/app/apps/server/drizzle
