@@ -24,6 +24,7 @@ overrides:
   # keeps a single core instance (two break the plugin types in auth.ts)
   better-call: 1.4.4
   # GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249: rimraf 5 (via the OTel GCP detector), @sentry/bundler-plugins
-  # and archiver's readdir-glob pin glob/minimatch majors below the fixes; their APIs are unchanged
+  # and archiver's readdir-glob pin glob/minimatch majors below the fixes; their APIs are unchanged.
+  # GHSA-cf2h-pxjq-68xw, GHSA-hqmv-qgp3-jx75, GHSA-c859-jr93-m5j4: minimatch 11.0.8 is the first fixed 11.x
   "glob@>=9.0.0 <14.0.2": "^14.0.3"
-  "minimatch@<11.0.1": "^11.0.3"
+  "minimatch@<11.0.8": "^11.0.8"
