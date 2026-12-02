@@ -16,7 +16,7 @@ import {
   parseAttributionHeader,
   unverifiedSignInMessage,
 } from "@reelsaw/shared";
-import type { Config } from "./config.js";
+import { browserOrigins, type Config } from "./config.js";
 import { schema, type Db } from "./db/index.js";
 import type { Email } from "./email.js";
 import { templates } from "./email.js";
@@ -123,7 +123,7 @@ export function createAuth(config: Config, db: Db, email: Email, log: Logger, se
   return betterAuth({
     baseURL: config.APP_URL,
     secret: config.BETTER_AUTH_SECRET,
-    trustedOrigins: config.NODE_ENV === "production" ? [config.APP_URL] : [config.APP_URL, "http://localhost:5173"],
+    trustedOrigins: browserOrigins(config),
     database: drizzleAdapter(db, {
       provider: "pg",
       schema: {

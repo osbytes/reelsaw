@@ -70,6 +70,14 @@ async function envRows(): Promise<Row[]> {
   }
   for (const name of Object.keys(meta.DOCS))
     if (!rows.some((r) => r.name === name)) problems.push(`docs-meta.ts documents ${name}, which is neither in config.ts nor EXTRA_DEFAULTS`);
+  // a knob a compose file reads (`${POSTGRES_PORT:-…}`) is one an operator needs, e.g. when a port is taken: document it too
+  for (const file of ["docker-compose.yml", "docker-compose.dev.yml", "docker-compose.gpu.yml", "deploy/docker-compose.yml"]) {
+    const p = path.join(repo, file);
+    if (!fs.existsSync(p)) continue;
+    for (const [, name] of fs.readFileSync(p, "utf8").matchAll(/\$\{([A-Z][A-Z0-9_]*)/g))
+      if (!rows.some((r) => r.name === name))
+        problems.push(`env ${name} is read by ${file} but not documented: add it to DOCS and EXTRA_DEFAULTS in docs-meta.ts`);
+  }
   const order: string[] = meta.GROUPS.map((g) => g[0]);
   // stable: schema order inside a group
   return rows
