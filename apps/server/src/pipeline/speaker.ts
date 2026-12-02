@@ -17,6 +17,10 @@
  * Both share the rest: the leader must lead for 0.6 s to take the turn (a nod or a laugh isn't a turn),
  * otherwise the previous speaker holds, and runs shorter than `minShot` fold into their neighbours.
  *
+ * What the render makes of the result is `speakerPlan`: one talker's face crop for the whole section when one
+ * seat does nearly all the clearly led talking (a second face that never talks is a bystander, not a reason
+ * to split), a crop per turn when the turns are clear, else the split.
+ *
  * Contract: exactly two speakers at the positions the split layout found. When a third face of
  * comparable size persists (posters and photos excluded), who is talking is ambiguous, so the result is
  * "unsure" (no runs, confidence 0) and the caller keeps its default framing instead of guessing wrong.
@@ -27,7 +31,7 @@ import { ASD_CROP, ASD_FPS, faceCrop, type AsdModel } from "../vision/asd.js";
 import { mfcc as mfccOf } from "../audio/mfcc.js";
 import { decodeThreadArgs, rgbFramesToPipe } from "../media.js";
 import { VAD_FRAME_SEC, VAD_SR } from "../audio/vad.js";
-import { dropStaticFaces } from "./layout.js";
+import { dropStaticFaces, type ResolvedSegment } from "./layout.js";
 
 export interface SpeakerRun {
   start: number;
@@ -40,11 +44,15 @@ export interface SpeakerTimeline {
   runs: SpeakerRun[];
   /** fraction of speech frames where one speaker clearly led */
   confidence: number;
+  /** per seat (A, B): fraction of speech frames that seat clearly led; [0, 0] when unsure (too short, a third person) */
+  talk: [number, number];
   frames: number;
   /** which detector produced the runs: the learned model, or the synchrony heuristic */
   method: "model" | "heuristic";
   /** why the model was not used when one was loaded (it failed on this segment) */
   fallback?: string;
+  /** the synchrony heuristic's reading of the same section, taken when the model's was ambiguous (`speakerPlan`) */
+  check?: Pick<SpeakerTimeline, "talk" | "confidence" | "method">;
 }
 
 export interface SpeakerOptions {
@@ -77,13 +85,25 @@ export async function activeSpeakers(
   opts: SpeakerOptions = {},
 ): Promise<SpeakerTimeline> {
   if (deps.asd) {
+    let tl: SpeakerTimeline;
     try {
-      return await modelSpeakers(deps, deps.asd, source, start, duration, speakers, speechProb, audio, opts);
+      tl = await modelSpeakers(deps, deps.asd, source, start, duration, speakers, speechProb, audio, opts);
     } catch (err) {
       if (deps.signal?.aborted) throw err;
       const tl = await heuristicSpeakers(deps, source, start, duration, speakers, speechProb, audio, opts);
       return { ...tl, fallback: (err as Error).message.slice(0, 200) };
     }
+    // both seats led some speech but neither the turns nor one talker are clear: ask the synchrony heuristic,
+    // an independent detector, whether one of them is a bystander (`speakerPlan` takes it only if it agrees)
+    if (speakerPlan(tl).kind === "split" && tl.runs.length) {
+      try {
+        const h = await heuristicSpeakers(deps, source, start, duration, speakers, speechProb, audio, opts);
+        tl = { ...tl, check: { talk: h.talk, confidence: h.confidence, method: h.method } };
+      } catch (err) {
+        if (deps.signal?.aborted) throw err;
+      }
+    }
+    return tl;
   }
   return heuristicSpeakers(deps, source, start, duration, speakers, speechProb, audio, opts);
 }
@@ -239,19 +259,23 @@ function followTurns(
   duration: number,
   minShot: number,
   initial: 0 | 1,
-): { runs: SpeakerRun[]; confidence: number } {
+): { runs: SpeakerRun[]; confidence: number; talk: [number, number] } {
   const n = leader.length;
   const who: Array<0 | 1> = [];
   let cur = initial;
   let speechFrames = 0;
   let clear = 0;
+  const led: [number, number] = [0, 0];
   let lead = 0;
   const switchFrames = Math.round(0.6 * fps);
   for (let i = 0; i < n; i++) {
     if (speech[i]) {
       speechFrames++;
       const l = leader[i]!;
-      if (l !== -1) clear++;
+      if (l !== -1) {
+        clear++;
+        led[l]++;
+      }
       if (l !== -1 && l !== cur) {
         lead++;
         if (lead >= switchFrames) {
@@ -291,10 +315,100 @@ function followTurns(
   }
   runs[0]!.start = 0;
   runs[runs.length - 1]!.end = duration;
+  const share = (k: number) => Number((speechFrames ? k / speechFrames : 0).toFixed(2));
   return {
     runs: runs.map((r) => ({ ...r, start: Number(r.start.toFixed(2)), end: Number(r.end.toFixed(2)) })),
-    confidence: Number((speechFrames ? clear / speechFrames : 0).toFixed(2)),
+    confidence: share(clear),
+    talk: [share(led[0]), share(led[1])],
   };
+}
+
+/** Evidence a single talker needs: this share of the section's speech frames clearly led by them... */
+const SOLO_EVIDENCE = 0.2;
+/**
+ * ...and at least this many times the other seat's share: below a quarter of the talker's leads, the other
+ * seat's are the detector's noise on someone who is not talking (a nod, a laugh, a dark face behind a drum
+ * kit), not a second speaker. On the speakers eval the main speaker of a real conversation led at most 2.2×
+ * the other (model 1.2-2.0×, the synchrony heuristic 2.2×); a bystander, 4.8× and more.
+ */
+const SOLO_LEAD = 4;
+/** Turn following is trusted when this share of the speech frames had a clear leader. */
+const TURN_CONFIDENCE = 0.5;
+
+export type SpeakerPlan =
+  /** one person does (nearly) all the talking: one steady face crop on them for the whole section */
+  | { kind: "solo"; who: 0 | 1; reason: string }
+  /** both speak and the turns are clear: a face crop that follows whoever is talking */
+  | { kind: "turns"; runs: SpeakerRun[]; reason: string }
+  /** both speak but the turns are not clear, or the detector is unsure: keep the split */
+  | { kind: "split"; reason: string };
+
+/** The seat that does (nearly) all the clearly led talking by one detector's reading, if any. */
+function soloSeat(r: Pick<SpeakerTimeline, "talk">): 0 | 1 | undefined {
+  const [a, b] = r.talk;
+  const top = Math.max(a, b);
+  const minor = Math.min(a, b);
+  return top >= SOLO_EVIDENCE && top >= SOLO_LEAD * minor ? (b > a ? 1 : 0) : undefined;
+}
+
+/**
+ * What a two-person section becomes once active speaker detection has run. A split is for two people who
+ * both talk: a second face that never speaks (a band member behind a stand-up, a listener who only nods)
+ * is a bystander, and the section follows the one talker for its whole length, even when the per-frame
+ * leads are too sparse to follow turns (`confidence` under TURN_CONFIDENCE). When the model's reading is
+ * ambiguous (both seats led some speech, turns unclear) the synchrony heuristic's reading (`check`) may call
+ * one talker, but only the seat the model also favours. Unsure (no clear leads, a third person) keeps the
+ * split, which shows both rather than guessing wrong.
+ *
+ * Measured on a Kill Tony stage shot (comic at the mic, holding it in front of the mouth; the drummer behind
+ * them): the model gave the drummer 0.07-0.16 of the speech frames and the comic 0.23-0.30 (by encode and seat
+ * position), the heuristic 0.03-0.13 and 0.48-0.62.
+ */
+export function speakerPlan(tl: Pick<SpeakerTimeline, "runs" | "confidence" | "talk" | "method" | "check">): SpeakerPlan {
+  const side = (w: 0 | 1) => (w === 0 ? "left" : "right");
+  const talk = `talk ${tl.talk[0]}/${tl.talk[1]}, ${tl.method}`;
+  const solo = soloSeat(tl);
+  if (solo !== undefined) return { kind: "solo", who: solo, reason: `only the ${side(solo)} speaker talks (${talk})` };
+  if (tl.confidence >= TURN_CONFIDENCE && tl.runs.length) {
+    // the clear turns agree on one person all along: one crop, no cut
+    const first = tl.runs[0];
+    const only = first && tl.runs.every((r) => r.who === first.who) ? first.who : undefined;
+    if (only !== undefined) return { kind: "solo", who: only, reason: `active speaker ${side(only)} (${talk}, confidence ${tl.confidence})` };
+    return { kind: "turns", runs: tl.runs, reason: `${talk}, confidence ${tl.confidence}` };
+  }
+  const check = tl.check;
+  const checked = check ? soloSeat(check) : undefined;
+  if (check && checked !== undefined && tl.talk[checked] > tl.talk[checked === 0 ? 1 : 0])
+    return {
+      kind: "solo",
+      who: checked,
+      reason: `only the ${side(checked)} speaker talks (${talk}; ${check.method} talk ${check.talk[0]}/${check.talk[1]})`,
+    };
+  return { kind: "split", reason: tl.talk[0] + tl.talk[1] === 0 ? "active speaker unsure" : `turns unclear (${talk}, confidence ${tl.confidence})` };
+}
+
+/**
+ * A split section as the render shows it under `plan`: one face crop on the talker for the whole section
+ * ("solo"), a face crop per turn ("turns"), or the split as it was ("split", its reason noting why). The face
+ * pieces keep the section's adjustments (the tracks already carry them), so the editor can take them back out.
+ */
+export function followSpeakers<S extends ResolvedSegment>(sg: S, plan: SpeakerPlan): S[] {
+  if (plan.kind === "split") return [{ ...sg, decision: { ...sg.decision, reason: `${sg.decision.reason}; ${plan.reason}` } }];
+  const runs = plan.kind === "solo" ? [{ start: 0, end: sg.end - sg.start, who: plan.who }] : plan.runs;
+  return runs.map((r) => ({
+    ...sg,
+    start: sg.start + r.start,
+    end: sg.start + r.end,
+    manual: false,
+    decision: {
+      ...sg.decision,
+      layout: "face" as const,
+      track: r.who === 0 ? sg.decision.track : (sg.decision.track2 ?? sg.decision.track),
+      track2: undefined,
+      faceSize: sg.decision.speakerSizes?.[r.who] ?? sg.decision.faceSize,
+      reason: plan.kind === "solo" ? plan.reason : `active speaker ${r.who === 0 ? "left" : "right"} (${plan.reason})`,
+    },
+  }));
 }
 
 // ---------- the learned model ----------
@@ -373,9 +487,9 @@ async function modelSpeakers(
   });
   for (const i of [...pending.keys()].sort((a, b) => a - b)) cropFrame(i);
   const n = det.length;
-  if (n < fps) return { runs: [], confidence: 0, frames: n, method: "model" };
+  if (n < fps) return { runs: [], confidence: 0, talk: [0, 0], frames: n, method: "model" };
   const samples: Detections[] = det.flatMap((boxes, f) => (boxes ? [{ t: f / fps, boxes, thumbs: thumbs[f]! }] : []));
-  if (thirdPersonPresent(samples, speakers)) return { runs: [], confidence: 0, frames: n, method: "model" }; // unsure, not wrong
+  if (thirdPersonPresent(samples, speakers)) return { runs: [], confidence: 0, talk: [0, 0], frames: n, method: "model" }; // unsure, not wrong
 
   const feats = mfccOf(audio, VAD_SR).data;
   const scores: [Float32Array, Float32Array] = [new Float32Array(n).fill(Number.NaN), new Float32Array(n).fill(Number.NaN)];
@@ -415,8 +529,8 @@ async function modelSpeakers(
     leader.push(l);
   }
   const firstClear = leader.find((l, i) => speech[i] && l !== -1);
-  const { runs, confidence } = followTurns(leader, speech, fps, duration, minShot, firstClear === 1 ? 1 : 0);
-  return { runs, confidence, frames: n, method: "model" };
+  const { runs, confidence, talk } = followTurns(leader, speech, fps, duration, minShot, firstClear === 1 ? 1 : 0);
+  return { runs, confidence, talk, frames: n, method: "model" };
 }
 
 // ---------- the synchrony heuristic (fallback) ----------
@@ -479,8 +593,8 @@ async function heuristicSpeakers(
     prevGray = g;
   });
   const n = samples.length;
-  if (n < fps) return { runs: [], confidence: 0, frames: n, method: "heuristic" };
-  if (thirdPersonPresent(samples, speakers)) return { runs: [], confidence: 0, frames: n, method: "heuristic" };
+  if (n < fps) return { runs: [], confidence: 0, talk: [0, 0], frames: n, method: "heuristic" };
+  if (thirdPersonPresent(samples, speakers)) return { runs: [], confidence: 0, talk: [0, 0], frames: n, method: "heuristic" };
   const envelope = envelopeAt(audio, 0);
   const env = samples.map((s) => envelope(s.t));
   // motion change rate is what tracks syllables; use frame-to-frame motion as is (already a difference)
@@ -533,8 +647,8 @@ async function heuristicSpeakers(
     const bv = Number.isFinite(b) ? b : -1;
     leader.push(av - bv >= margin && av > 0.1 ? 0 : bv - av >= margin && bv > 0.1 ? 1 : -1);
   }
-  const { runs, confidence } = followTurns(leader, speech, fps, duration, minShot, early(0) >= early(1) ? 0 : 1);
-  return { runs, confidence, frames: n, method: "heuristic" };
+  const { runs, confidence, talk } = followTurns(leader, speech, fps, duration, minShot, early(0) >= early(1) ? 0 : 1);
+  return { runs, confidence, talk, frames: n, method: "heuristic" };
 }
 
 /** speech probability lookup over a VAD probability array starting at `offset` seconds */

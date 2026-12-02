@@ -1,14 +1,16 @@
 /**
  * speakers: active speaker detection on real two-person footage with known talkers.
- * Agreement = fraction of the labelled time where the chosen speaker matches the truth (unlabelled
+ * Agreement = fraction of the labelled time where the speaker the render follows matches the truth (unlabelled
  * stretches, e.g. uncertain hand-overs, are not scored). A case with `expectUnsure` (more than two
- * people in the shot) passes only when the detector declines to answer (no runs).
+ * people in the shot) passes only when the detector declines to answer (no runs). With `expectPlan`, what
+ * the render makes of the section (`speakerPlan`: one talker's face crop, turns, or the split kept) must match
+ * too: a bystander who never talks (a drummer behind a stand-up) must not keep a split.
  */
 import fs from "node:fs/promises";
 import path from "node:path";
 import { loadFaceDetector } from "../../vision/faces.js";
 import { loadVad, VAD_SR } from "../../audio/vad.js";
-import { activeSpeakers, speechAt } from "../../pipeline/speaker.js";
+import { activeSpeakers, speechAt, speakerPlan, type SpeakerPlan } from "../../pipeline/speaker.js";
 import { loadAsdModel, type AsdModel } from "../../vision/asd.js";
 import { materialize, MediaDriftError, type CaseResult, type MediaSource, type Suite } from "../framework.js";
 
@@ -21,13 +23,14 @@ interface Spec {
     truth: Array<{ start: number; end: number; who: 0 | 1 }>;
     minAgreement: number;
     expectUnsure?: boolean;
+    expectPlan?: SpeakerPlan["kind"];
   }>;
 }
 
 export const speakersSuite: Suite = {
   name: "speakers",
   description:
-    "active speaker detection (LR-ASD audio-visual model; the mouth-motion × audio synchrony fallback with --set ASD_MODEL=false) vs known talkers, incl. a drinking listener",
+    "active speaker detection (LR-ASD audio-visual model; the mouth-motion × audio synchrony fallback with --set ASD_MODEL=false) vs known talkers, incl. a drinking listener and a silent drummer behind a stand-up, and what the render makes of each section (one talker's face crop, turns, or the split kept)",
   needs: ["media"],
   async run(ctx) {
     const cfg = ctx.config();
@@ -89,13 +92,15 @@ export const speakersSuite: Suite = {
           srcAspect: srcW! / srcH!,
         });
         const ms = Date.now() - t0;
-        // agreement over 0.1 s steps
+        // agreement over 0.1 s steps, with whom the render follows: one talker for the whole section, else the turns
+        const plan = speakerPlan(tl);
+        const shown = plan.kind === "solo" ? [{ start: 0, end: s1 - s0, who: plan.who }] : tl.runs;
         let agree = 0;
         let total = 0;
         for (let t = 0; t < s1 - s0; t += 0.1) {
           const truth = c.truth.find((r) => t >= r.start && t < r.end);
           if (!truth) continue;
-          const got = tl.runs.find((r) => t >= r.start && t < r.end);
+          const got = shown.find((r) => t >= r.start && t < r.end);
           total++;
           if (got?.who === truth.who) agree++;
         }
@@ -103,7 +108,7 @@ export const speakersSuite: Suite = {
         const unsure = tl.runs.length === 0;
         out.push({
           id: c.id,
-          pass: c.expectUnsure ? unsure : agreement >= c.minAgreement,
+          pass: (c.expectUnsure ? unsure : agreement >= c.minAgreement) && (!c.expectPlan || plan.kind === c.expectPlan),
           metrics: {
             agreement: Number(agreement.toFixed(2)),
             confidence: tl.confidence,
@@ -112,6 +117,7 @@ export const speakersSuite: Suite = {
             ms,
           },
           notes:
+            `talk ${tl.talk[0]}/${tl.talk[1]}${tl.check ? ` (heuristic ${tl.check.talk[0]}/${tl.check.talk[1]})` : ""} → ${plan.kind}${c.expectPlan && plan.kind !== c.expectPlan ? ` (expected ${c.expectPlan})` : ""}; ` +
             (tl.fallback ? `model failed (${tl.fallback}), heuristic: ` : "") +
             (unsure ? "unsure (no runs)" : tl.runs.map((r) => `${r.who === 0 ? "A" : "B"} ${r.start}-${r.end}`).join(", ")),
         });

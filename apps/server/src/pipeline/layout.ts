@@ -9,7 +9,7 @@ import { probeDivider, detectContentRegion, contentReason, frameVote, type Conte
 import { probeTiles, aggregateTile, tileContent, tileReason, TILE, type TileProbe } from "./webcam-tile.js";
 import { probeInset, insetRuns, insetReason, type InsetProbe } from "./inset.js";
 import { motionProber, subjectFraming, subjectReason, type MotionProbe } from "./saliency.js";
-import { clamp } from "lodash-es";
+import { clamp, minBy } from "lodash-es";
 
 /**
  * Layout thresholds config. Face sizes are normalized to the frame height, so their meaning shifts
@@ -29,6 +29,33 @@ export function faceFloor(frac: number, config: { srcAspect?: number }): number 
 
 /** Smallest second face (fraction of min(srcW, srcH)) that makes a shot a two-person shot. */
 const MIN_SECOND_FACE = 0.08;
+
+/**
+ * A second face is a second person on camera (a two-shot worth a split) only when it is comparable to the
+ * main face: at least PEER_FACE of its height, or EDGE_PEER_FACE when its centre sits in the outer EDGE_BAND
+ * of the width (half cut off by the frame). A smaller face is a bystander: the audience, a band behind a
+ * stand-up, a passer-by. In real two-shots the second face is at least 0.83 of the first in 90% of frames
+ * (the framing fixtures) and no speaker's centre is within 0.13 of a side edge; a corner webcam's on-screen
+ * second face is about half the size.
+ */
+const PEER_FACE = 0.6;
+const EDGE_PEER_FACE = 0.8;
+const EDGE_BAND = 0.08;
+
+function isPeerFace(b: FaceBox, main: FaceBox): boolean {
+  const r = (b.y2 - b.y1) / Math.max(1e-6, main.y2 - main.y1);
+  const cx = (b.x1 + b.x2) / 2;
+  return r >= (cx < EDGE_BAND || cx > 1 - EDGE_BAND ? EDGE_PEER_FACE : PEER_FACE);
+}
+
+/** The second person in a frame: a face other than the largest that clears the second-face floor and is a peer of the largest (`isPeerFace`). */
+export function secondPerson(s: FaceSample, config: LayoutConfig): FaceBox | undefined {
+  // the largest box (not `s.box` by reference: samples read back from JSON hold a copy of it)
+  const main = s.boxes.reduce<FaceBox | undefined>((m, b) => (!m || b.y2 - b.y1 > m.y2 - m.y1 ? b : m), undefined);
+  if (!main) return undefined;
+  const floor = faceFloor(MIN_SECOND_FACE, config);
+  return s.boxes.find((b) => b !== main && b.y2 - b.y1 >= floor && isPeerFace(b, main));
+}
 
 /**
  * Shortest piece a real shot change may bound. Detected cuts are reliable edges (unlike a flicker of
@@ -256,8 +283,7 @@ export function decideLayout(samples: FaceSample[], config: LayoutConfig, sceneC
   if (crowd >= 0.5)
     return { ...base, layout: "fit", reason: `${Math.round(faceCount)} people across the frame in ${Math.round(crowd * 100)}% of frames, shown whole` };
   // two people on screen most of the time (interview / podcast wide shot) → one crop per speaker
-  const twoFaces =
-    samples.filter((s) => s.boxes.length >= 2 && s.boxes[1]!.y2 - s.boxes[1]!.y1 >= faceFloor(MIN_SECOND_FACE, config)).length / Math.max(1, samples.length);
+  const twoFaces = samples.filter((s) => secondPerson(s, config)).length / Math.max(1, samples.length);
   if (twoFaces >= 0.5) {
     const pair = assignPair(samples);
     const t1 = tripodTrack(pair.a, sceneCuts);
@@ -593,7 +619,7 @@ export function segmentLayouts(
   // per-sample framing state, smoothed over ±2 samples of the same shot
   const raw = samples.map((s) => {
     const big = !!s.box && s.box.y2 - s.box.y1 >= faceFloor(config.LAYOUT_MIN_FACE_SIZE, config);
-    const two = s.boxes.length >= 2 && s.boxes[1]!.y2 - s.boxes[1]!.y1 >= faceFloor(MIN_SECOND_FACE, config);
+    const two = !!secondPerson(s, config);
     return isCrowd(s, config) ? "crowd" : two ? "split" : big ? "face" : "none";
   });
   type State = (typeof raw)[number];
@@ -703,7 +729,7 @@ export function segmentLayouts(
   }
   // merge neighbours with the same layout
   const merged: LayoutSegment[] = [];
-  for (const seg of segs) {
+  for (const seg of holdFaceThroughStacks(segs, cuts)) {
     const last = merged[merged.length - 1];
     if (last && sameFraming(last.decision, seg.decision)) {
       last.end = seg.end;
@@ -733,6 +759,49 @@ export function segmentLayouts(
     else acc.push(seg);
     return acc;
   }, []);
+}
+
+/**
+ * A whole-frame stack (the small-face rule: the frame on top, the face below) right beside a face crop of the
+ * same person, with no scene cut between them, is the same shot with the speaker a little farther from the
+ * camera or the face detector measuring them a little smaller (a stand-up stepping back from the mic). Keep
+ * the face crop through it instead of flipping layouts for a few seconds: the stack is folded into its face
+ * neighbour. Same person = the crops sit within 0.1 of the width of each other at the shared edge and the
+ * face sizes are within 40% (the rule that holds a split through a missed face). Runs in `segmentLayouts`
+ * and again after active speaker detection, which turns a split with one talker into a face crop. A manual
+ * or adjusted section, a webcam tile and a content region (an app screen, a title card) are left alone.
+ */
+export function holdFaceThroughStacks<S extends LayoutSegment & { manual?: boolean; adjust?: SectionAdjust | undefined }>(segments: S[], cuts: number[]): S[] {
+  const out = segments.slice();
+  const xAt = (track: LayoutDecision["track"], t: number) => minBy(track, (p) => Math.abs(p.t - t))?.x ?? 0.5;
+  for (let i = 0; i < out.length; i++) {
+    const sg = out[i];
+    if (!sg) continue;
+    const d = sg.decision;
+    if (d.layout !== "stack" || sg.manual || d.tile || !isFullFrame(d.content) || !d.track.length) continue;
+    for (const j of [i - 1, i + 1]) {
+      const nb = out[j];
+      if (!nb || nb.manual || nb.decision.layout !== "face" || !nb.decision.track.length || !sameAdjust(nb.adjust, sg.adjust)) continue;
+      const edge = j < i ? sg.start : sg.end;
+      if (cuts.some((c) => Math.abs(c - edge) < 0.05)) continue;
+      const [ds, ns] = [d.faceSize, nb.decision.faceSize];
+      if (Math.abs(xAt(d.track, edge) - xAt(nb.decision.track, edge)) >= 0.1 || Math.abs(ds - ns) > 0.4 * Math.max(ds, ns)) continue;
+      const held: S = {
+        ...nb,
+        start: Math.min(nb.start, sg.start),
+        end: Math.max(nb.end, sg.end),
+        decision: {
+          ...nb.decision,
+          track: j < i ? [...nb.decision.track, ...d.track] : [...d.track, ...nb.decision.track],
+          reason: `${nb.decision.reason}; held through ${Math.round(sg.end - sg.start)}s with the face smaller`,
+        },
+      };
+      out.splice(Math.min(i, j), 2, held);
+      i = Math.min(i, j) - 1;
+      break;
+    }
+  }
+  return out;
 }
 
 /**

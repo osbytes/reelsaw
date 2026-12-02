@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-22T17:10:01.790Z",
+  "updatedAt": "2026-12-02T06:15:50.214Z",
   "acceptedRegressions": [
     {
       "metric": "passRate",
@@ -45,7 +45,7 @@
     "shots-4x3-interview-cutaways": true,
     "shots-couch-multicam": true,
     "shots-pov-hands-no-face": true,
-    "shots-screencast-corner-webcam": false,
+    "shots-screencast-corner-webcam": true,
     "shots-vertical-source": true,
     "split-couch-two-shot": true,
     "track-4x3-interview": true,
@@ -68,7 +68,7 @@
       "tolerance": 6
     },
     "passRate": {
-      "value": 0.86,
+      "value": 0.91,
       "better": "higher"
     },
     "worstShotAgreement": {
