@@ -15,12 +15,12 @@ import { createModelLifecycle, type ModelLifecycleChecker } from "./ai/retiremen
 import { createAsr, type Asr } from "./ai/asr.js";
 import { createLlmTracer, type LlmTracer } from "./ai/trace.js";
 import { registerAiTelemetry } from "./ai/otel-ai.js";
-import { createProviderGate } from "./ai/gate.js";
+import { createProviderGate, type ProviderGate } from "./ai/gate.js";
 import path from "node:path";
 import { createMediaTools, type MediaTools } from "./media.js";
 import { createEventBus, type EventBus } from "./events.js";
 import { createQueue, type Queue } from "./queue/boss.js";
-import { isSelfHostedModel } from "./ai/self-hosted.js";
+import { isSelfHostedModel, isSelfHostedProvider } from "./ai/self-hosted.js";
 import { createUnitOfWork, type RunInTx } from "./uow.js";
 import { eventHandlerMap } from "./event-handler-map.js";
 import { eventHandlerQueues, type EventHandlerMap } from "./event-handlers.js";
@@ -64,6 +64,8 @@ export interface Services {
   models: ModelSettings;
   /** provider keys and base URLs in force: environment, or what an admin entered (ai/providers.ts) */
   providers: ProviderSettings;
+  /** model calls in flight per provider across every process (ai/gate.ts); the stage job slots follow it (queue/slots.ts) */
+  gate: ProviderGate;
   /** what the configured providers offer, and downloads onto Ollama / Speaches (ai/catalog.ts) */
   catalog: ModelCatalog;
   /** when the models in use retire, from the providers' listings (ai/retirement.ts); shown to admins */
@@ -193,7 +195,7 @@ export async function createServices(env: NodeJS.ProcessEnv = process.env): Prom
     createProviderGate(
       config.PROVIDER_CONCURRENCY,
       config.OPENAI_COMPATIBLE_NAME,
-      (p) => (p === config.OPENAI_COMPATIBLE_NAME || p === "openai") && !!providers.get(p).baseUrl,
+      (p) => isSelfHostedProvider({ config, providers }, p),
       log.child({ module: "ai" }),
     ),
   );
@@ -431,7 +433,7 @@ export async function createServices(env: NodeJS.ProcessEnv = process.env): Prom
       database.pool,
       otel.enabled,
       log.child({ module: "queue" }),
-      () => isSelfHostedModel({ AI_MODEL: models.get().language, OPENAI_BASE_URL: providers.get("openai").baseUrl }),
+      (model) => isSelfHostedModel({ config, providers }, models.get()[model]),
       eventHandlerQueues(...eventHandlers),
     );
     await q.start();
@@ -460,6 +462,7 @@ export async function createServices(env: NodeJS.ProcessEnv = process.env): Prom
     settings,
     models,
     providers,
+    gate,
     catalog,
     modelLifecycle,
     llmTrace,

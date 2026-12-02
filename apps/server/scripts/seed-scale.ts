@@ -4,7 +4,11 @@
  * (docs/specs/scale.md, docs/TROUBLESHOOTING.md "Measuring at scale").
  *
  *   SEED_SCALE=1 DATABASE_URL=postgres://reelsaw:reelsaw@localhost:5442/reelsaw \
- *     npx tsx scripts/seed-scale.ts [--users 20] [--projects 1000] [--clips 50] [--hours 2] [--events 600] [--clean]
+ *     npx tsx scripts/seed-scale.ts [--users 20] [--projects 1000] [--clips 50] [--hours 2] [--events 600] [--active 0] [--clean]
+ *
+ * `--active N` leaves the last N projects mid-pipeline (spread over queued, ingesting, transcribing, refining,
+ * analyzing and rendering, a rendering one's clips still pending, their last event an hour old) with no pg-boss job:
+ * the backlog the reconciler and the stall watchdog scan (queue/reconcile.ts).
  *
  * Refuses to run without SEED_SCALE=1 (it writes thousands of rows) and without an explicit
  * DATABASE_URL. Everything it creates has an id starting with "seed-", and `--clean` removes
@@ -37,6 +41,9 @@ const PROJECTS = num("projects", 1000);
 const CLIPS = num("clips", 50); // per project
 const HOURS = num("hours", 2); // length of the longest source; others are 5-100% of it
 const EVENTS = num("events", 600); // per project (three quarters are progress ticks, as in real runs)
+const ACTIVE = num("active", 0); // the last N projects are mid-pipeline (see the header)
+const ACTIVE_STATUSES = ["queued", "ingesting", "transcribing", "refining", "analyzing", "rendering"] as const;
+const STAGE_OF = { queued: "ingest", ingesting: "ingest", transcribing: "transcribe", refining: "refine", analyzing: "analyze", rendering: "render" };
 const WORDS_PER_SEC = 3.3; // measured on the bench database
 
 // deterministic, so two runs produce the same data
@@ -80,11 +87,13 @@ for (let p0 = 0; p0 < PROJECTS; p0 += 50) {
   const projects: (typeof schema.projects.$inferInsert)[] = [];
   const transcripts: (typeof schema.transcripts.$inferInsert)[] = [];
   const clips: (typeof schema.clips.$inferInsert)[] = [];
-  const events: (typeof schema.projectEvents.$inferInsert)[] = [];
+  const events: (typeof schema.events.$inferInsert)[] = [];
   for (let i = p0; i < Math.min(PROJECTS, p0 + 50); i++) {
     const id = `seed-p${i}`;
     const dur = Math.round(HOURS * 3600 * (0.05 + rnd() * 0.95));
-    const created = new Date(now - Math.floor(rnd() * 180 * 86_400_000));
+    const active = i >= PROJECTS - ACTIVE ? (ACTIVE_STATUSES[i % ACTIVE_STATUSES.length] ?? null) : null;
+    // an active project started a few hours ago and has been quiet for an hour: past any STALL_MINUTES
+    const created = active ? new Date(now - 3 * 3_600_000) : new Date(now - Math.floor(rnd() * 180 * 86_400_000));
     projects.push({
       id,
       userId: users[i % USERS]!.id,
@@ -95,11 +104,12 @@ for (let p0 = 0; p0 < PROJECTS; p0 += 50) {
       durationSec: dur,
       width: 1920,
       height: 1080,
-      status: "done",
+      status: active ?? "done",
+      ...(active ? { stage: STAGE_OF[active] } : {}),
       sourceBytes: dur * 400_000,
       settings,
       createdAt: created,
-      updatedAt: new Date(created.getTime() + 3_600_000),
+      updatedAt: new Date(active ? now - 3_600_000 : created.getTime() + 3_600_000),
     });
     // words: {text,start,end}, the transcriber's shape and size (rawWords duplicates it, as in real rows)
     const nw = Math.round(dur * WORDS_PER_SEC);
@@ -110,7 +120,18 @@ for (let p0 = 0; p0 < PROJECTS; p0 += 50) {
     }));
     const segments = Array.from({ length: Math.ceil(dur / 6) }, (_, k) => ({ text: sentence(18), start: k * 6, end: k * 6 + 6 }));
     nWords += nw;
-    transcripts.push({ projectId: id, language: "en", text: sentence(Math.min(nw, 2000)), words, rawWords: words, flags: [], deletedFlags: [], segments });
+    const refine = active === "refining" ? { entities: "done" as const, disfluency: "running" as const, scenes: "queued" as const } : {};
+    transcripts.push({
+      projectId: id,
+      language: "en",
+      text: sentence(Math.min(nw, 2000)),
+      words,
+      rawWords: words,
+      flags: [],
+      deletedFlags: [],
+      segments,
+      refine,
+    });
     for (let c = 0; c < CLIPS; c++) {
       const start = Math.floor(rnd() * Math.max(1, dur - 60));
       const cid = `seed-c${i}-${c}`;
@@ -126,7 +147,8 @@ for (let p0 = 0; p0 < PROJECTS; p0 += 50) {
         reasoning: sentence(40),
         caption: sentence(30),
         hashtags: ["#seed", "#scale", "#clips"],
-        status: "done",
+        // a rendering project has rendered its first half; the rest wait for a render job
+        status: active === "rendering" && c >= CLIPS / 2 ? "pending" : "done",
         outputKey: `clips/${id}/${cid}.mp4`,
         thumbnailKey: `clips/${id}/${cid}.jpg`,
         createdAt: created,
@@ -137,11 +159,12 @@ for (let p0 = 0; p0 < PROJECTS; p0 += 50) {
       const progress = e % 4 !== 3;
       events.push({
         projectId: id,
+        userId: `seed-u${i % USERS}`,
         type: progress ? "stage.progress" : "clip.done",
         payload: progress
           ? { stage: "render", progress: (e % 100) / 100, message: "Rendering" }
           : { clipId: `seed-c${i}-${e % Math.max(1, CLIPS)}`, index: e % Math.max(1, CLIPS) },
-        createdAt: new Date(created.getTime() + e * 1500),
+        createdAt: new Date(active ? now - 3_600_000 - (EVENTS - e) * 1500 : created.getTime() + e * 1500),
       });
     }
     nProjects++;
@@ -149,7 +172,7 @@ for (let p0 = 0; p0 < PROJECTS; p0 += 50) {
   await insertBatches(projects, 200, (b) => db.insert(schema.projects).values(b).onConflictDoNothing());
   await insertBatches(transcripts, 10, (b) => db.insert(schema.transcripts).values(b).onConflictDoNothing());
   await insertBatches(clips, 1000, (b) => db.insert(schema.clips).values(b).onConflictDoNothing());
-  await insertBatches(events, 2000, (b) => db.insert(schema.projectEvents).values(b));
+  await insertBatches(events, 2000, (b) => db.insert(schema.events).values(b));
   nClips += clips.length;
   nEvents += events.length;
   process.stdout.write(`\r${nProjects}/${PROJECTS} projects, ${nClips} clips, ${nEvents} events`);

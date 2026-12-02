@@ -9,10 +9,10 @@
   "a11y/useSemanticElements": 16,
   "complexity/noBannedTypes": 1,
   "correctness/useExhaustiveDependencies": 126,
-  "knip/exports": 313,
+  "knip/exports": 312,
   "knip/types": 215,
   "performance/noImgElement": 2,
-  "style/noNonNullAssertion": 2015,
+  "style/noNonNullAssertion": 2014,
   "suspicious/noArrayIndexKey": 58,
   "suspicious/noConfusingVoidType": 1,
   "suspicious/noExplicitAny": 10

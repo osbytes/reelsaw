@@ -591,11 +591,11 @@ export async function analyze(ctx: StageContext) {
   };
   if (hasChosenRanges && !findRanges.length) return endWithoutPicks("Every range is an exact clip.");
   const languageId = svc.models.get().language;
-  const selfHosted = isSelfHostedModel({ AI_MODEL: languageId, OPENAI_BASE_URL: svc.providers.get("openai").baseUrl });
+  const selfHosted = isSelfHostedModel(svc, languageId);
   const concurrency = svc.config.ANALYZE_CONCURRENCY || (selfHosted ? 1 : 4);
   // the judge (scoring + pairwise) may be a different model; its hosting decides the sampling cost
   const judgeId = svc.config.ANALYZE_JUDGE_MODEL;
-  const judgeSelfHosted = judgeId ? isSelfHostedModel({ AI_MODEL: judgeId, OPENAI_BASE_URL: svc.providers.get("openai").baseUrl }) : selfHosted;
+  const judgeSelfHosted = judgeId ? isSelfHostedModel(svc, judgeId) : selfHosted;
   const samples = svc.config.ANALYZE_SCORE_SAMPLES || (judgeSelfHosted ? 1 : 3);
   const pairwise = svc.config.ANALYZE_PAIRWISE === "on" || (svc.config.ANALYZE_PAIRWISE === "auto" && !judgeSelfHosted);
   const passes = svc.config.ANALYZE_PAIRWISE_PASSES;

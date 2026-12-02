@@ -1153,7 +1153,7 @@ export const TOOLS = {
     title: "Review transcript fixes",
     annotations: { idempotentHint: true },
     description:
-      "Accept or reject suggested transcript fixes (ids from list_transcript_flags), optionally with your own replacement text for an accepted name fix. The transcript is rebuilt; with rerender true (default) clips whose captions overlap a change are re-rendered. Returns { changed, rerendered, needsRerender, flags: [{ id, status, replacement }], hint }.",
+      "Accept or reject suggested transcript fixes (ids from list_transcript_flags), optionally with your own replacement text for an accepted name fix. The transcript is rebuilt. Returns { changed, rerendered, needsRerender, flags: [{ id, status, replacement }], hint }.",
     inputSchema: {
       id: projectId(),
       decisions: z
@@ -1162,15 +1162,13 @@ export const TOOLS = {
             flagId: z.string().min(1).describe("Fix id from list_transcript_flags"),
             status: z.enum(["accepted", "rejected"]).describe("accepted applies the fix, rejected keeps the words as heard"),
             replacement: z.string().max(80).optional().describe("Text to use instead of the suggestion (accepted fixes only)"),
+            allLikeThis: z.boolean().optional().describe("With rejected: also reject every name fix with the same heard → suggested"),
           }),
         )
         .min(1)
         .max(200)
         .describe("One decision per fix"),
-      rerender: z
-        .boolean()
-        .default(true)
-        .describe("Re-render the finished clips whose captions overlap a change (default true); false only saves, re-render later with rerender_clips"),
+      rerender: z.boolean().default(true).describe("Re-render clips whose captions overlap a change (default true); false only saves"),
     },
   },
   add_transcript_correction: {

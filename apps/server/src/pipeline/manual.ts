@@ -219,7 +219,7 @@ export async function prepareClip(ctx: StageContext, clipId: string, mode: "exac
   const unitMs = ctx.unitTimeoutMs(modelId);
   // each call is a saved, clip-scoped step with its own limit (inside a step the step's signal carries it)
   const o: LlmOpts = { model: await svc.ai.languageModel(), signal: ctx.signal, telemetry: svc.otel.enabled, log, timeoutMs: unitMs };
-  const selfHosted = isSelfHostedModel({ AI_MODEL: modelId, OPENAI_BASE_URL: svc.providers.get("openai").baseUrl });
+  const selfHosted = isSelfHostedModel(svc, modelId);
   const concurrency = svc.config.ANALYZE_CONCURRENCY || (selfHosted ? 1 : 4);
   const selLen = clip.endSec - clip.startSec;
 

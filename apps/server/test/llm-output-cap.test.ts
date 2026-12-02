@@ -37,11 +37,15 @@ describe("model output ceiling", () => {
   });
 
   it("applies to hosted providers, not to a self-hosted server, and not when set to 0", () => {
-    const o = { compatName: "ollama", baseUrl: undefined, max: 16_384 };
+    const local = (urls: Record<string, string>) => ({
+      config: { OPENAI_COMPATIBLE_NAME: "ollama" },
+      providers: { get: (p: string) => (urls[p] ? { baseUrl: urls[p] } : {}) },
+    });
+    const o = { local: local({ ollama: "http://ollama:11434/v1" }), max: 16_384 };
     assert.equal(capsOutput("anthropic", o), true);
     assert.equal(capsOutput("openai", o), true);
     assert.equal(capsOutput("ollama", o), false);
-    assert.equal(capsOutput("openai", { ...o, baseUrl: "http://speaches:8000/v1" }), false);
+    assert.equal(capsOutput("openai", { ...o, local: local({ openai: "http://speaches:8000/v1" }) }), false);
     assert.equal(capsOutput("anthropic", { ...o, max: 0 }), false);
   });
 

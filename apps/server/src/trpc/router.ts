@@ -138,7 +138,7 @@ import {
   restoreOwnedAsset,
   purgeOwnedAsset,
 } from "../library/service.js";
-import { providerOf, templateBumpersSchema, UPGRADE_OFFERS } from "@reelsaw/shared";
+import { providerOf, sameFixes, templateBumpersSchema, UPGRADE_OFFERS } from "@reelsaw/shared";
 import {
   applyLayerTemplate,
   applyLayerTemplateInput,
@@ -193,12 +193,6 @@ import { AppError, t } from "../i18n.js";
 /** The models a new stage would run with, for expected-time lookups. */
 const currentModels = (svc: Services): Models => ({ language: svc.models.get().language, transcription: svc.models.get().transcription });
 /** Base URLs in force (environment or entered by an admin), for local-vs-cloud decisions. */
-const localConfig = (svc: Services) => ({
-  OPENAI_BASE_URL: svc.providers.get("openai").baseUrl,
-  OPENAI_COMPATIBLE_BASE_URL: svc.providers.get(svc.config.OPENAI_COMPATIBLE_NAME).baseUrl,
-  OPENAI_COMPATIBLE_NAME: svc.config.OPENAI_COMPATIBLE_NAME,
-});
-
 const modelId = z
   .string()
   .trim()
@@ -1330,7 +1324,7 @@ const restRouter = router({
     /** Expected vs actual seconds per stage on this machine with the current models (Settings → System → Machine; admins only, so hosted users never see the operator's hardware). */
     processingTimes: adminProcedure.query(async ({ ctx }) => {
       const models = currentModels(ctx.svc);
-      return processingTimes(models, await loadHistory(ctx.svc.database.db), defaultFactors(models, localConfig(ctx.svc)));
+      return processingTimes(models, await loadHistory(ctx.svc.database.db), defaultFactors(models, ctx.svc));
     }),
     /** Live processes (API / worker / combined) with specs and what they reported last. Same as Settings → System → Workers. */
     workers: router({
@@ -1577,7 +1571,7 @@ const restRouter = router({
       const models = currentModels(ctx.svc);
       // scaled by the time the project processes: its ranges (and their padding), not the whole video
       const processedSec = (await processedSecOf(db, [p])).get(p.id) ?? null;
-      const estimates = processedSec ? estimateStages(processedSec, models, await loadHistory(db), defaultFactors(models, localConfig(ctx.svc))) : null;
+      const estimates = processedSec ? estimateStages(processedSec, models, await loadHistory(db), defaultFactors(models, ctx.svc)) : null;
       const bumpers = (await projectBumperSummaries(db, ctx.user.id, [{ id: p.id, settings: p.settings, clips }])).get(p.id)!;
       // clips deleted or replaced by a re-analyze, restorable with clips.restore until the purge
       const replacedClips = (await deletedClips(db, p.id)).map((c) => ({ ...c, deletedAt: c.deletedAt!.toISOString() }));
@@ -1840,7 +1834,15 @@ const restRouter = router({
         z.object({
           projectId: z.string(),
           decisions: z
-            .array(z.object({ id: z.string().max(100), status: z.enum(["accepted", "rejected"]), replacement: z.string().max(80).optional() }))
+            .array(
+              z.object({
+                id: z.string().max(100),
+                status: z.enum(["accepted", "rejected"]),
+                replacement: z.string().max(80).optional(),
+                /** rejected name fixes only: also reject every fix in this transcript that makes the same change (sameFixes) */
+                allLikeThis: z.boolean().optional(),
+              }),
+            )
             .max(MAX_REVIEW_DECISIONS),
           rerender: z.boolean().default(true),
         }),
@@ -1855,6 +1857,11 @@ const restRouter = router({
           // the first decision for a flag counts, as before; a map keeps this linear in flags + decisions
           const byId = new Map<string, (typeof input.decisions)[number]>();
           for (const d of input.decisions) if (!byId.has(d.id)) byId.set(d.id, d);
+          // "reject all like this": the same heard → suggested change everywhere else, unless that fix has its own decision
+          for (const d of input.decisions) {
+            const f = d.allLikeThis && d.status === "rejected" ? t.flags.find((x) => x.id === d.id) : undefined;
+            if (f) for (const same of sameFixes(t.flags, f)) if (!byId.has(same.id)) byId.set(same.id, { id: same.id, status: "rejected" });
+          }
           const flags = t.flags.map((f) => {
             const d = byId.get(f.id);
             if (!d) return f;

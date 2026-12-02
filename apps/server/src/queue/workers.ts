@@ -16,6 +16,7 @@ import type { PipelineStage, RefineStep } from "@reelsaw/shared";
 import { inflightJobs, setListeningQueues, trackJob } from "./inflight.js";
 import { gauge, histogram, realtimeFactor, type MetricAttributes } from "../metrics.js";
 import { createDiskGate, type DiskGate } from "./disk-gate.js";
+import { SLOT_CHECK_MS, hostStageSlots, stageModelLimit, stageSlots } from "./slots.js";
 import type { Logger } from "../log.js";
 import { eq } from "drizzle-orm";
 import { schema } from "../db/index.js";
@@ -284,32 +285,54 @@ export function poolForJobSlots(slots: number): number {
   return Math.ceil(slots / 2) + 4;
 }
 
-export async function startWorkers(svc: Services): Promise<{ diskGate: DiskGate }> {
+/** One queue's worker on this process: its size now, and how to register it (again) at the size in force. */
+interface Registration {
+  register: () => Promise<void>;
+  /** the slots the queue should have now */
+  slots: () => number;
+  /** the slots it was registered with */
+  size: number;
+  /** pg-boss's id for the registration, so a resize stops exactly that one */
+  workId: string | null;
+}
+
+export async function startWorkers(svc: Services): Promise<{ diskGate: DiskGate; stopSlots: () => void }> {
   const { boss } = svc.queue;
   const common = { pollingIntervalSeconds: 2 };
-  // every queue's registration, so the disk gate can take a queue off this process and put it back
-  const registrations = new Map<QueueName, () => Promise<void>>();
-  let concurrency = 0;
-  const work = async <T extends ProjectJob>(
-    queue: QueueName,
-    options: { pollingIntervalSeconds: number; localConcurrency: number },
-    handler: (jobs: Job<T>[]) => Promise<void>,
-  ) => {
-    concurrency += options.localConcurrency;
+  // every queue's registration, so the disk gate can take a queue off this process and put it back, and the slot check
+  // can register it again with a new size
+  const registrations = new Map<QueueName, Registration>();
+  const work = async <T extends ProjectJob>(queue: QueueName, slots: () => number, handler: (jobs: Job<T>[]) => Promise<void>) => {
     const inLocale = (jobs: Job<T>[]) => inOwnerLocale(svc, jobs[0]?.data.projectId, () => handler(jobs));
-    const register = () => boss.work<T>(queue, options, inLocale).then(() => undefined);
-    registrations.set(queue, register);
-    await register();
+    const reg: Registration = {
+      slots,
+      size: slots(),
+      workId: null,
+      // registering always takes the size in force now: the disk gate's resume picks up a change made while it was paused
+      register: async () => {
+        reg.size = slots();
+        reg.workId = await boss.work<T>(queue, { ...common, localConcurrency: reg.size }, inLocale);
+      },
+    };
+    registrations.set(queue, reg);
+    await reg.register();
   };
+  // pipeline stages: sized from the model they wait on and the host (queue/slots.ts), asked again while running
+  const pinned = svc.config.STAGE_CONCURRENCY === "auto" ? null : svc.config.STAGE_CONCURRENCY;
+  const hostSlots = hostStageSlots((await svc.resources.snapshot()).memTotalMB);
+  const stageSizing = (queue: QueueName) => {
+    const model = stageModelLimit(queue, svc.models.get(), svc.gate);
+    return { ...stageSlots({ pinned, hostSlots, modelLimit: model?.limit ?? null }), model: model?.model ?? null, limit: model?.limit ?? null };
+  };
+  const stage = (queue: QueueName) => () => stageSizing(queue).slots;
   const diskGate = createDiskGate(svc, async (queue) => {
-    const register = registrations.get(queue);
-    if (register) await register();
+    await registrations.get(queue)?.register();
   });
   setListeningQueues(() => diskGate.listening());
 
-  await work<ProjectJob>(QUEUES.ingest, { ...common, localConcurrency: 2 }, projectStage(svc, diskGate, QUEUES.ingest, "ingest", ingest));
-  await work<ProjectJob>(QUEUES.transcribe, { ...common, localConcurrency: 2 }, projectStage(svc, diskGate, QUEUES.transcribe, "transcribe", transcribe));
-  await work<ProjectJob>(QUEUES.analyze, { ...common, localConcurrency: 2 }, projectStage(svc, diskGate, QUEUES.analyze, "analyze", analyze));
+  await work<ProjectJob>(QUEUES.ingest, stage(QUEUES.ingest), projectStage(svc, diskGate, QUEUES.ingest, "ingest", ingest));
+  await work<ProjectJob>(QUEUES.transcribe, stage(QUEUES.transcribe), projectStage(svc, diskGate, QUEUES.transcribe, "transcribe", transcribe));
+  await work<ProjectJob>(QUEUES.analyze, stage(QUEUES.analyze), projectStage(svc, diskGate, QUEUES.analyze, "analyze", analyze));
 
   // refine steps: independent, each marks itself failed (never the project) after its last retry
   const refineStage = (queue: QueueName, step: RefineStep, fn: (ctx: StageContext) => Promise<void>) => async (jobs: Job<ProjectJob>[]) => {
@@ -353,12 +376,13 @@ export async function startWorkers(svc: Services): Promise<{ diskGate: DiskGate 
       }
     });
   };
-  await work<ProjectJob>(QUEUES.refineEntities, { ...common, localConcurrency: 2 }, refineStage(QUEUES.refineEntities, "entities", refineEntities));
-  await work<ProjectJob>(QUEUES.refineDisfluency, { ...common, localConcurrency: 2 }, refineStage(QUEUES.refineDisfluency, "disfluency", refineDisfluency));
-  await work<ProjectJob>(QUEUES.refineScenes, { ...common, localConcurrency: 1 }, refineStage(QUEUES.refineScenes, "scenes", refineScenes));
+  await work<ProjectJob>(QUEUES.refineEntities, stage(QUEUES.refineEntities), refineStage(QUEUES.refineEntities, "entities", refineEntities));
+  await work<ProjectJob>(QUEUES.refineDisfluency, stage(QUEUES.refineDisfluency), refineStage(QUEUES.refineDisfluency, "disfluency", refineDisfluency));
+  // a full decode of the source plus OCR: one at a time per process, whatever the models
+  await work<ProjectJob>(QUEUES.refineScenes, () => 1, refineStage(QUEUES.refineScenes, "scenes", refineScenes));
 
   // clips carved out of the transcript by the user: AI packaging (and bounds for "ai" mode), then render
-  await work<PrepareJob>(QUEUES.prepare, { ...common, localConcurrency: 2 }, async (jobs: Job<PrepareJob>[]) => {
+  await work<PrepareJob>(QUEUES.prepare, stage(QUEUES.prepare), async (jobs: Job<PrepareJob>[]) => {
     const job = jobs[0]!;
     const { projectId, clipId, mode } = job.data;
     const max = svc.queue.retryLimitOf(QUEUES.prepare);
@@ -412,74 +436,78 @@ export async function startWorkers(svc: Services): Promise<{ diskGate: DiskGate 
   });
 
   // slots up to the machine's ceiling; renderSlot() decides how many actually run (CPU and memory now)
-  await work<RenderJob>(QUEUES.render, { ...common, localConcurrency: svc.resources.maxRenders() }, async (jobs: Job<RenderJob>[]) => {
-    const job = jobs[0]!;
-    const { projectId, clipId, gen } = job.data;
-    const max = svc.queue.retryLimitOf(QUEUES.render);
-    const log = svc.log.child({ module: "worker", queue: QUEUES.render, jobId: job.id, projectId, clipId });
-    return runTracked(job, QUEUES.render, { clipId }, async () => {
-      try {
-        const prev = job.retryCount ? await previousAttempt(svc, job.id) : undefined;
-        log.info(
-          { attempt: job.retryCount + 1, maxAttempts: max + 1, ...(prev ? { previousAttempt: prev, interrupted: interrupted(prev) } : {}) },
-          job.retryCount ? "job retry" : "job start",
-        );
-        if (prev)
-          await svc.events
-            .emit("clip.retrying", {
-              projectId: projectId,
-              clipId,
-              step: "render",
-              attempt: job.retryCount + 1,
-              max: max + 1,
-              reason: interrupted(prev) ? "interrupted (worker restarted or crashed)" : prev.slice(0, 300),
-            })
-            .catch(() => {});
-        const release = await svc.resources.renderSlot({
-          signal: job.signal,
-          onWait: (reason) => log.info({ reason }, "waiting for a render slot"),
-          ids: { jobId: job.id, projectId },
-          deferrals: job.data.deferrals ?? 0,
-        });
+  await work<RenderJob>(
+    QUEUES.render,
+    () => svc.resources.maxRenders(),
+    async (jobs: Job<RenderJob>[]) => {
+      const job = jobs[0]!;
+      const { projectId, clipId, gen } = job.data;
+      const max = svc.queue.retryLimitOf(QUEUES.render);
+      const log = svc.log.child({ module: "worker", queue: QUEUES.render, jobId: job.id, projectId, clipId });
+      return runTracked(job, QUEUES.render, { clipId }, async () => {
         try {
-          await measured(svc, "render", { projectId, clipId }, () =>
-            withSpan("pipeline.render", { "reelsaw.project_id": projectId, "reelsaw.clip_id": clipId, "reelsaw.attempt": job.retryCount + 1 }, async () => {
-              const ctx = await StageContext.open(svc, projectId, "render", job.signal, { jobId: job.id, clipId, queue: QUEUES.render });
-              try {
-                await renderClip(ctx, clipId, gen);
-              } finally {
-                await ctx.release();
-              }
-            }),
+          const prev = job.retryCount ? await previousAttempt(svc, job.id) : undefined;
+          log.info(
+            { attempt: job.retryCount + 1, maxAttempts: max + 1, ...(prev ? { previousAttempt: prev, interrupted: interrupted(prev) } : {}) },
+            job.retryCount ? "job retry" : "job start",
           );
-        } finally {
-          release();
+          if (prev)
+            await svc.events
+              .emit("clip.retrying", {
+                projectId: projectId,
+                clipId,
+                step: "render",
+                attempt: job.retryCount + 1,
+                max: max + 1,
+                reason: interrupted(prev) ? "interrupted (worker restarted or crashed)" : prev.slice(0, 300),
+              })
+              .catch(() => {});
+          const release = await svc.resources.renderSlot({
+            signal: job.signal,
+            onWait: (reason) => log.info({ reason }, "waiting for a render slot"),
+            ids: { jobId: job.id, projectId },
+            deferrals: job.data.deferrals ?? 0,
+          });
+          try {
+            await measured(svc, "render", { projectId, clipId }, () =>
+              withSpan("pipeline.render", { "reelsaw.project_id": projectId, "reelsaw.clip_id": clipId, "reelsaw.attempt": job.retryCount + 1 }, async () => {
+                const ctx = await StageContext.open(svc, projectId, "render", job.signal, { jobId: job.id, clipId, queue: QUEUES.render });
+                try {
+                  await renderClip(ctx, clipId, gen);
+                } finally {
+                  await ctx.release();
+                }
+              }),
+            );
+          } finally {
+            release();
+          }
+        } catch (err) {
+          if (err instanceof ProjectGoneError) return;
+          if (err instanceof AccountCeilingError) {
+            // never wait in this slot for the account's own work to end: back to the queue, the slot takes the next job
+            const deferrals = (job.data.deferrals ?? 0) + 1;
+            log.info({ reason: err.message, bound: err.bound, deferrals }, "render back to the queue until the account has capacity");
+            await deferForCapacity(svc, QUEUES.render, job, deferrals);
+            // once per job: the owner sees why the clip waits (and, on a plan with a next one, the upgrade offer)
+            if (deferrals === 1) await svc.events.emit("clip.capacity_wait", { projectId, clipId, bound: err.bound }).catch(() => {});
+            return;
+          }
+          if (err instanceof NonRetryableError) {
+            log.warn({ reason: err.message }, "render failed without retry");
+            await markClipFailed(svc, projectId, clipId, err, gen);
+            return; // handled: retrying cannot bring the source back
+          }
+          log[job.retryCount >= max ? "error" : "warn"]({ err, attempt: job.retryCount + 1 }, "job failed");
+          if (err instanceof ResourceExhaustedError) await diskGate.handOff(QUEUES.render, err.requiredMB);
+          if (job.retryCount >= max) {
+            await markClipFailed(svc, projectId, clipId, err, gen);
+          }
+          throw err;
         }
-      } catch (err) {
-        if (err instanceof ProjectGoneError) return;
-        if (err instanceof AccountCeilingError) {
-          // never wait in this slot for the account's own work to end: back to the queue, the slot takes the next job
-          const deferrals = (job.data.deferrals ?? 0) + 1;
-          log.info({ reason: err.message, bound: err.bound, deferrals }, "render back to the queue until the account has capacity");
-          await deferForCapacity(svc, QUEUES.render, job, deferrals);
-          // once per job: the owner sees why the clip waits (and, on a plan with a next one, the upgrade offer)
-          if (deferrals === 1) await svc.events.emit("clip.capacity_wait", { projectId, clipId, bound: err.bound }).catch(() => {});
-          return;
-        }
-        if (err instanceof NonRetryableError) {
-          log.warn({ reason: err.message }, "render failed without retry");
-          await markClipFailed(svc, projectId, clipId, err, gen);
-          return; // handled: retrying cannot bring the source back
-        }
-        log[job.retryCount >= max ? "error" : "warn"]({ err, attempt: job.retryCount + 1 }, "job failed");
-        if (err instanceof ResourceExhaustedError) await diskGate.handOff(QUEUES.render, err.requiredMB);
-        if (job.retryCount >= max) {
-          await markClipFailed(svc, projectId, clipId, err, gen);
-        }
-        throw err;
-      }
-    });
-  });
+      });
+    },
+  );
 
   // event handlers (event-handlers.ts): one queue each; the queue's policy is the concurrency it opted into
   const handlerQueues = eventHandlerQueues(...svc.eventHandlers);
@@ -539,6 +567,8 @@ export async function startWorkers(svc: Services): Promise<{ diskGate: DiskGate 
       module: "worker",
       queues: [...Object.values(QUEUES), ...handlerQueues.map((q) => q.name)],
       renders: svc.resources.renders().mode === "auto" ? `auto, up to ${svc.resources.maxRenders()}` : svc.resources.maxRenders(),
+      jobSlots: Object.fromEntries([...registrations].map(([q, r]) => [q, r.size])),
+      stageSlots: pinned ? `pinned ${pinned}` : `auto, host ${hostSlots}`,
     },
     "workers listening",
   );
@@ -546,19 +576,57 @@ export async function startWorkers(svc: Services): Promise<{ diskGate: DiskGate 
   // can outnumber connections (they are rarely all busy), but past twice the pool queries queue on it and a heartbeat can be
   // missed. With DB_POOL_MAX unset the pool grows to half the slots plus a few, so a worker with more render slots fits by
   // itself; set explicitly, the operator's number stands and is warned about. (Model-call slots use their own pool, ai/gate.ts.)
-  const fits = poolForJobSlots(concurrency);
-  if (svc.config.DB_POOL_MAX === undefined && fits > svc.database.poolMax) {
-    const from = svc.database.poolMax;
-    svc.database.growPool(fits);
-    svc.log.info({ module: "worker", jobSlots: concurrency, from, poolMax: svc.database.poolMax }, "postgres pool sized to the job slots");
-  }
-  if (concurrency > svc.database.poolMax * 2) {
-    svc.log.warn(
-      { module: "worker", jobSlots: concurrency, poolMax: svc.database.poolMax },
-      "job concurrency exceeds the Postgres pool; raise DB_POOL_MAX to at least the job slots plus a few",
-    );
-  }
+  // Asked again whenever the slots change: the pool grows with them (it never shrinks; idle connections close on their own).
+  const fitPool = () => {
+    const slots = [...registrations.values()].reduce((n, r) => n + r.size, 0);
+    const fits = poolForJobSlots(slots);
+    if (svc.config.DB_POOL_MAX === undefined && fits > svc.database.poolMax) {
+      const from = svc.database.poolMax;
+      svc.database.growPool(fits);
+      svc.log.info({ module: "worker", jobSlots: slots, from, poolMax: svc.database.poolMax }, "postgres pool sized to the job slots");
+    }
+    if (slots > svc.database.poolMax * 2) {
+      svc.log.warn(
+        { module: "worker", jobSlots: slots, poolMax: svc.database.poolMax },
+        "job concurrency exceeds the Postgres pool; raise DB_POOL_MAX to at least the job slots plus a few",
+      );
+    }
+  };
+  fitPool();
+
+  // the model a stage uses, and so its slots, can change while this process runs (an admin swaps a cloud model for a
+  // local one, or the other way): register a queue again with its new size. The worker it replaces stops fetching and
+  // its running jobs finish on their own (wait: false, as the disk gate does), so for a moment both may run; the
+  // provider gate still bounds the model calls. A queue the disk gate holds is left alone: its resume registers the new size.
+  let checking = false;
+  const checkSlots = async () => {
+    if (checking) return;
+    checking = true;
+    try {
+      let changed = false;
+      for (const [queue, reg] of registrations) {
+        const next = reg.slots();
+        if (next === reg.size) continue;
+        if (!diskGate.listening().includes(queue)) continue;
+        const sizing = stageSizing(queue);
+        svc.log.info(
+          { module: "worker", queue, from: reg.size, to: next, reason: sizing.reason, model: sizing.model, modelLimit: sizing.limit },
+          "job slots resized",
+        );
+        if (reg.workId) await boss.offWork(queue, { id: reg.workId, wait: false });
+        // the disk gate may have paused the queue meanwhile; its resume registers it then
+        if (diskGate.listening().includes(queue)) await reg.register();
+        changed = true;
+      }
+      if (changed) fitPool();
+    } finally {
+      checking = false;
+    }
+  };
+  const slotTimer = setInterval(() => void checkSlots().catch((err) => svc.log.warn({ module: "worker", err }, "job slot check failed")), SLOT_CHECK_MS);
+  slotTimer.unref();
+
   // room is made (or the gate closes) before the first job lands, not after it fails
   await diskGate.check().catch((err) => svc.log.warn({ module: "worker", err }, "disk gate check failed"));
-  return { diskGate };
+  return { diskGate, stopSlots: () => clearInterval(slotTimer) };
 }

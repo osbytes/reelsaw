@@ -96,9 +96,8 @@ export const USER_RERUN_QUEUES: QueueName[] = [
 // hand them to another worker long before the hard expiry hits.
 const HEARTBEAT_SECONDS = 15;
 
-// expireInSeconds is the queue DEFAULT. analyze and the refine stages override it per job from the
-// project's duration (`expireInSecondsFor`), so a long source on a slow model is not cut off at 1800 s; every
-// other queue uses its value here as the hard cap.
+// expireInSeconds is the queue DEFAULT. The stages that wait on a model are sized per job from the project's
+// duration (`expireInSecondsFor`); every other queue (ingest, render) uses its value here as the hard cap.
 export const queueDefs: Array<{ name: QueueName; expireInSeconds: number; retryLimit: number }> = [
   { name: QUEUES.ingest, expireInSeconds: 3 * 3600, retryLimit: 3 },
   { name: QUEUES.transcribe, expireInSeconds: 3 * 3600, retryLimit: 3 },
@@ -110,27 +109,56 @@ export const queueDefs: Array<{ name: QueueName; expireInSeconds: number; retryL
   { name: QUEUES.prepare, expireInSeconds: 900, retryLimit: 3 },
 ];
 
-/** Stages whose LLM time grows with the media: their hard expiry is set per job from the project's duration. */
-const LLM_STAGE_QUEUES: QueueName[] = [QUEUES.analyze, QUEUES.refineEntities, QUEUES.refineDisfluency, QUEUES.refineScenes];
+/** The model a stage's calls go to: whether it is self-hosted decides how far the stage's expiry stretches. */
+type ExpiryModel = "language" | "transcription";
+
+/**
+ * Stages whose wall-clock time grows with the media, and the model that decides by how much. `hosted` is the factor on
+ * the project's duration for a hosted model; a self-hosted one gets `SELF_HOSTED_EXPIRY_FACTOR`. Prepare's own work is
+ * a few calls on one clip, so on a hosted model its default stands (factor 0); on a self-hosted one it queues for the
+ * same provider slots (ai/gate.ts) as the project's analyze, for as long as that may hold them.
+ */
+const DURATION_EXPIRY: Partial<Record<QueueName, { model: ExpiryModel; hosted: number }>> = {
+  [QUEUES.transcribe]: { model: "transcription", hosted: 1 },
+  [QUEUES.analyze]: { model: "language", hosted: 1 },
+  [QUEUES.refineEntities]: { model: "language", hosted: 1 },
+  [QUEUES.refineDisfluency]: { model: "language", hosted: 1 },
+  [QUEUES.refineScenes]: { model: "language", hosted: 1 },
+  [QUEUES.prepare]: { model: "language", hosted: 0 },
+};
+
+/**
+ * A self-hosted model on a CPU can take a few times the video's length, and its provider gate lets one or two calls
+ * through at a time, so a job also waits for the jobs ahead of it. The step's own limit pauses during that wait
+ * (ai/slot-wait.ts); pg-boss's expiry cannot, so it has to cover it.
+ */
+export const SELF_HOSTED_EXPIRY_FACTOR = 4;
 
 /** No job may be given longer than this: pg-boss caps a job's expiry at 24 h, and resource leases (resource-leases.ts) live as long. */
 export const MAX_JOB_EXPIRE_SECONDS = 24 * 3600;
 
-/** Whether `expireInSecondsFor` sizes this queue's expiry by the project's duration (so enqueue must read it). */
-export const hasDurationExpiry = (queue: QueueName): boolean => LLM_STAGE_QUEUES.includes(queue);
+/** The model whose hosting sizes this queue's expiry by the project's duration (so enqueue must read it), if any. */
+export const durationExpiryModel = (queue: QueueName): ExpiryModel | undefined => DURATION_EXPIRY[queue]?.model;
 
 /**
  * Backstop wall for one job, in seconds: the longest an attempt may run before pg-boss expires it. It is not the
  * time budget (that is the per-call and idle timeouts, and steps that survive an attempt: pipeline/steps.ts), only
- * what stops a runaway. The rule is clamp(default, default + duration × factor, 24 h), with factor 4 when the
- * language model is self-hosted (a CPU-only local model can take a few times the video's length) and 1 otherwise.
- * Other queues, and projects without a duration yet, use the queue default (`undefined`: pg-boss applies the queue's value).
+ * what stops a runaway; a crashed worker is caught by the heartbeat long before. The rule is
+ * clamp(default, default + duration × factor, 24 h), factor `SELF_HOSTED_EXPIRY_FACTOR` when the stage's model
+ * (`durationExpiryModel`) is self-hosted and the queue's hosted factor otherwise. Other queues, a hosted factor of
+ * 0, and projects without a duration yet use the queue default (`undefined`: pg-boss applies the queue's value).
  */
 export function expireInSecondsFor(queue: QueueName, durationSec: number | null | undefined, selfHosted = false): number | undefined {
-  if (!hasDurationExpiry(queue) || !durationSec || !Number.isFinite(durationSec) || durationSec <= 0) return undefined;
+  const rule = DURATION_EXPIRY[queue];
+  if (!rule || !durationSec || !Number.isFinite(durationSec) || durationSec <= 0) return undefined;
+  const factor = selfHosted ? SELF_HOSTED_EXPIRY_FACTOR : rule.hosted;
+  if (factor <= 0) return undefined;
   const base = queueDefs.find((q) => q.name === queue)?.expireInSeconds ?? 1800;
-  return Math.round(Math.min(Math.max(base, base + durationSec * (selfHosted ? 4 : 1)), MAX_JOB_EXPIRE_SECONDS));
+  return Math.round(Math.min(Math.max(base, base + durationSec * factor), MAX_JOB_EXPIRE_SECONDS));
 }
+
+/** A member of `Queue.liveJobs`' answer: this queue has a live job for this key. */
+export const liveJobKey = (queue: QueueName, key: string) => `${queue} ${key}`;
 
 export interface Queue {
   boss: PgBoss;
@@ -147,6 +175,11 @@ export interface Queue {
   admission(data: JobData, opts?: TxOpts): Promise<Admission>;
   /** True if a job for this key is created, retrying, or active. */
   hasLiveJob(queue: QueueName, key: string, opts?: TxOpts): Promise<boolean>;
+  /**
+   * `hasLiveJob` for a batch, one query: the `liveJobKey(queue, key)` of every created, retrying or active job on
+   * these queues for these keys. For background loops that check a page of rows at once (queue/reconcile.ts).
+   */
+  liveJobs(queues: readonly QueueName[], keys: readonly string[]): Promise<Set<string>>;
   /** Cancel every live job for a key so it can be re-enqueued cleanly. */
   cancelLiveJobs(queue: QueueName, key: string, opts?: TxOpts): Promise<void>;
   /** Start pg-boss (runs its own migrations) and create the queues. */
@@ -157,15 +190,15 @@ export interface Queue {
 }
 
 /**
- * `languageSelfHosted`: is the language model that is in force right now (the environment or an admin's override) a
- * self-hosted one? Asked at enqueue time, to size the backstop wall of the long LLM stages.
+ * `selfHosted(model)`: is the language or transcription model in force right now (the environment or an admin's
+ * override) a self-hosted one? Asked at enqueue time, to size the backstop wall of the stages that wait on it.
  */
 export function createQueue(
   config: Config,
   pool: pg.Pool,
   otelEnabled: boolean,
   log: Logger,
-  languageSelfHosted: () => boolean = () => false,
+  selfHosted: (model: ExpiryModel) => boolean = () => false,
   handlerQueues: readonly EventHandlerQueue[] = [],
 ): Queue {
   const boss = new PgBoss({
@@ -268,15 +301,17 @@ export function createQueue(
       const a = opts?.admission ?? (await admission(data, opts));
       let payload: JobData = a.userId ? { ...data, userId: a.userId } : data;
       // every stage job carries the version it belongs to, read in the caller's transaction (after any bump it made)
-      // (the same read gives the media duration, which sizes the expiry of the long LLM stages)
+      // (the same read gives the media duration, which sizes the expiry of the stages that wait on a model)
       let expireInSeconds = opts?.expireInSeconds;
-      if (!("clipId" in data) && (data.seq === undefined || (expireInSeconds === undefined && hasDurationExpiry(queue)))) {
+      const needSeq = !("clipId" in data) && data.seq === undefined;
+      const model = expireInSeconds === undefined ? durationExpiryModel(queue) : undefined;
+      if (needSeq || model) {
         const exec = opts?.db ?? { executeSql: (t: string, v?: unknown[]) => pool.query(t, v) };
         const r = (await exec.executeSql(`select stage_seq as seq, duration_sec as "durationSec" from projects where id = $1`, [data.projectId])).rows[0] as
           | { seq?: number; durationSec?: number | null }
           | undefined;
-        if (r?.seq !== undefined && data.seq === undefined) payload = { ...payload, seq: r.seq };
-        expireInSeconds ??= expireInSecondsFor(queue, r?.durationSec, languageSelfHosted());
+        if (needSeq && r?.seq !== undefined) payload = { ...payload, seq: r.seq };
+        if (model) expireInSeconds = expireInSecondsFor(queue, r?.durationSec, selfHosted(model));
       }
       // the owner's queue priority (quota.ts `queuePriorityFor`: an admin's override, else the plan's) moves the account by that many
       // jobs of backlog: ahead of others with the same backlog, never ahead of an idle account's first job by more than the boost
@@ -294,6 +329,14 @@ export function createQueue(
         [queue, key],
       );
       return Number((res.rows[0] as { n?: string } | undefined)?.n ?? 0) > 0;
+    },
+    async liveJobs(queues, keys) {
+      if (!queues.length || !keys.length) return new Set();
+      const res = await pool.query<{ name: string; singleton_key: string }>(
+        `select distinct name, singleton_key from pgboss.job where name = any($1) and singleton_key = any($2) and state in ('created','retry','active')`,
+        [queues, keys],
+      );
+      return new Set(res.rows.map((r) => liveJobKey(r.name as QueueName, r.singleton_key)));
     },
     async cancelLiveJobs(queue, key, opts) {
       const exec = opts?.db ?? { executeSql: (t: string, v?: unknown[]) => pool.query(t, v) };

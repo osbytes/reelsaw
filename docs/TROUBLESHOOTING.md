@@ -352,8 +352,8 @@ windows and died in the same place, and the user saw "This operation was aborted
   `attempt made progress; re-queueing with a fresh budget` and raises the job's `retry_limit` by one); only attempts that saved
   nothing count against the queue's limit, so a slow model finishes and a window that always fails stops after the limit.
   Errors a retry cannot fix (`NonRetryableError`: the source was removed by retention, a quota refuses the video) fail the run at once.
-- **Backstop.** pg-boss still expires a job after `clamp(30 min, 30 min + duration x factor, 24 h)`, factor 4 when the language
-  model is self-hosted at enqueue time, else 1. It only stops a runaway; the limits above are the budget. Disk leases live 24 h.
+- **Backstop.** pg-boss still expires a job after `clamp(default, default + duration x factor, 24 h)`, factor 4 when the stage's
+  model is self-hosted at enqueue time, else 1 ("Lessons: stuck jobs", "Job expiry"). It only stops a runaway; the limits above are the budget. Disk leases live 24 h.
 - **Checkpoints are dropped** `STEP_RETENTION_DAYS` (14) after a finished project last changed (hourly sweep), or with the project
   when it is deleted forever. They are keyed on content, model, prompt version and settings, so changing the model, the clip lengths
   or the focus asks again only what changed (docs/SELECTION.md).
@@ -548,7 +548,7 @@ whisper-1 on a 10-minute chunk looped `"no"` 2,270 times after a spoken "No, no,
   analyze, refine or render that has to pull the source from the S3 store leases that pull the same way (the
   local store hardlinks and writes nothing). A lease counts while its worker has heartbeated within 10 minutes
   (longer than the 45 s hand-off staleness: a database hiccup must not let others over-commit the disk) and until
-  it expires after the longest a stage job may run (3 h), so a crash leaks nothing for long; a process drops its
+  it expires after the longest a stage job may run (24 h), so a crash leaks nothing for long; a process drops its
   own leases at boot (a restarted container keeps its id) and at shutdown once its jobs have stopped (not before:
   a job still writing during the grace keeps its claim), and the hourly sweep deletes dead rows. A volume is the
   filesystem `DATA_DIR` is on: every process mounting it (the app and the worker replicas
@@ -634,12 +634,17 @@ whisper-1 on a 10-minute chunk looped `"no"` 2,270 times after a spoken "No, no,
   `select name, priority, data->>'userId', state from pgboss.job where state in ('created','retry','active') order by priority desc, created_on`.
   Slow pickups with idle workers point at a stage nobody listens on (the Queue page says so); slow pickups with
   busy workers are a capacity question (more workers, or `RENDER_CONCURRENCY` and friends).
+  Each stage's job slots per worker are on the "workers listening" boot line (`jobSlots`) and every change on a
+  "job slots resized" line: a stage on a self-hosted model takes as many jobs as the provider gate lets that model run
+  (so more jobs would only wait on one server), a cloud model or ingest as many as the worker's memory allows
+  (`STAGE_CONCURRENCY` pins them).
 - **One model server, many jobs: `PROVIDER_CONCURRENCY`.** `ANALYZE_CONCURRENCY` / `TRANSCRIBE_CONCURRENCY` are per
   job; the provider gate (`ai/gate.ts`) caps calls per provider across all jobs and processes (default 2 for a
   self-hosted Ollama or compatible server, 1 for `openai` pointed at a local server such as Speaches, unlimited for
   cloud). A CPU whisper uses every core per call, so two at once only halve each other: on a 4-core box two projects
   transcribing together timed out every 10-minute chunk. When Ollama and Speaches share one CPU box, `compat=1` keeps
-  them from fighting as well. Each process has an in-memory semaphore, and the cross-process
+  them from fighting as well. The stages that wait on that model take that many jobs per worker (at least 2), and
+  follow a model or provider swap within about 15 s (`STAGE_CONCURRENCY`). Each process has an in-memory semaphore, and the cross-process
   limit is N Postgres session advisory locks per provider (`pg_locks` rows with `locktype = 'advisory'`) held on a
   dedicated connection for the length of the call, so each process holds at most N extra database connections
   per gated provider. A process that dies drops its slot with its connection. Calls waiting for a slot log
@@ -746,7 +751,8 @@ URL). It writes 2-hour transcripts with realistic word arrays, ~600 events per p
 no media files, using only ids that start with `seed-`; take timings with `EXPLAIN (ANALYZE, BUFFERS)`
 and `select octet_length(...)`, sign in as a user created through the app and assign the seeded
 projects to it with `update projects set user_id = '<id>' where id like 'seed-%'` to try the UI, and
-remove everything with the same command plus `--clean`.
+remove everything with the same command plus `--clean`. `--active 300` leaves the last 300 projects mid-pipeline with
+no job and an hour-old last event, the backlog the reconciler and the stall watchdog page through.
 
 ## Investigating an issue report
 
@@ -802,8 +808,10 @@ It looked frozen and the evidence was gone with the container's logs. What chang
   `LOG_FILE` (`/data/logs/reelsaw.<worker id>.log`, one file set per process, daily rotation, 7 kept) so `reelsaw logs <id>` works after redeploys.
 - **Job expiry:** every job has a hard expiry after which pg-boss retries it from the start (a crashed worker is
   caught much sooner by the 15 s heartbeat). Defaults: ingest/transcribe 3 h, render 1 h, prepare 15 min, analyze and
-  refine 30 min, but analyze and the refine stages are sized per job from the project's duration:
-  `clamp(30 min, 30 min + duration x factor, 24 h)`, factor 4 for a self-hosted language model and 1 otherwise
+  refine 30 min, but the stages that wait on a model are sized per job from the project's duration:
+  `clamp(default, default + duration x factor, 24 h)`, factor 4 when the stage's model (transcription for transcribe,
+  language for the rest) is self-hosted and 1 otherwise; prepare keeps its 15 min on a hosted model. A self-hosted
+  model's provider gate queues jobs behind each other's calls, and pg-boss's clock keeps running while they wait
   (`expireInSecondsFor` in `queue/boss.ts`). It is a backstop; the real budget is the per-call and idle timeouts
   (section 4, "Long videos on a slow model"). An expired attempt of Finding moments keeps its saved parts, so Retry continues.
 - **Dependencies down:** boot fail-fast (exit 78) when the model that will actually run is unreachable or

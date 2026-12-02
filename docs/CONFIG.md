@@ -111,6 +111,7 @@ either; `pnpm docs:check` fails when this file is stale.
 | Variable | Default | Description |
 | --- | --- | --- |
 | `RENDER_CONCURRENCY` | `auto` | Parallel renders per worker. `auto` follows CPUs and free memory (see the resource governor); a number pins it. |
+| `STAGE_CONCURRENCY` | `auto` | Jobs of each pipeline stage (ingest, transcribe, analyze, the transcript refine steps, prepare) one worker takes at once. `auto`: for a stage that waits on a self-hosted model, what the provider gate lets that model run (`PROVIDER_CONCURRENCY`, at least 2); for a cloud model or ingest, what the worker's memory allows (1 GB a job, 2 to 8). It follows a model or provider change made while running within about 15 s. A number pins every stage. The shot-cut refine step stays at 1 and renders follow `RENDER_CONCURRENCY`. |
 | `SCENE_SCAN_THREADS` | `0` | Decoder threads for the shot-cut scan, a full decode of every source before clips are picked. 0 = auto: 1 to 4, from the cores no other job of this process has leased (docs/specs/resource-leases.md). A number pins it; 1 is the old behaviour. |
 | `TRANSCRIBE_CHUNK_SECONDS` | `600` | Audio is split into chunks of this length for transcription APIs with upload limits. |
 | `TRANSCRIBE_CONCURRENCY` | `0` | Parallel chunk transcriptions. 0 = auto: 1 for a self-hosted OPENAI_BASE_URL, 3 for cloud vendors. |

@@ -108,6 +108,8 @@ import {
 
 /** Soft edge of a burned-in text blur, as a fraction of the source height (`sourceVideo`). */
 const BLUR_FEATHER = 0.01;
+/** A clip's frame rate: the one its intro and outro are conformed to. */
+const CLIP_FPS = BUMPER_FPS;
 /** How long a burned-in text blur takes to fade in before its text shows and out after it goes. */
 const BLUR_FADE_SEC = 0.25;
 
@@ -976,7 +978,9 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
         );
         const aEnd = i < pieces.length - 1 ? Math.min(duration, pc.end + XF) : pc.end;
         return (
-          `${src.labels[i]}trim=start=${pc.start.toFixed(3)}:end=${pc.end.toFixed(3)},setpts=PTS-STARTPTS[t${i}];${chainI}[v${i}];` +
+          // at the clip's rate before the cut: ffmpeg 5.1 (the image's) places segments by the rate the source states,
+          // and one that states a wrong rate (1 fps: a sparse join that began with filler) put the picture behind
+          `${src.labels[i]}fps=${CLIP_FPS},trim=start=${pc.start.toFixed(3)}:end=${pc.end.toFixed(3)},setpts=PTS-STARTPTS[t${i}];${chainI}[v${i}];` +
           `[0:a]atrim=start=${pc.start.toFixed(3)}:end=${aEnd.toFixed(3)},asetpts=PTS-STARTPTS[a${i}]`
         );
       });
@@ -1004,9 +1008,9 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
             ...zoom,
           }).chain
         : chain;
-      graph = ovl
-        ? `${src.prefix}${body.replace("[0:v]", src.labels[0]!)}[body];${captioned("[body]")}`
-        : `${src.prefix}${body.replace("[0:v]", src.labels[0]!)},${assFilter}${vOut}`;
+      // at the clip's rate first, as in the cut branch: the graph never times frames by the rate the source states
+      const framed = body.replace("[0:v]", `${src.labels[0]!}fps=${CLIP_FPS},`);
+      graph = ovl ? `${src.prefix}${framed}[body];${captioned("[body]")}` : `${src.prefix}${framed},${assFilter}${vOut}`;
       audioMap = ["-map", "0:a:0?"];
     }
     // the body's audio as one labelled stream when something has to be mixed in or joined after it
@@ -1073,7 +1077,7 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
           "-pix_fmt",
           "yuv420p",
           "-r",
-          "30",
+          String(CLIP_FPS),
           "-c:a",
           "aac",
           "-b:a",

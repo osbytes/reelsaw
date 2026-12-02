@@ -99,6 +99,11 @@ export interface ProbeInfo {
   sampleRate?: number | undefined;
   channels?: number | undefined;
   videoTimescale?: number | undefined;
+  /**
+   * the video's frame rate as ffmpeg states it (r_frame_rate, "30000/1001"): exact, where `fps` is rounded. A joined
+   * source keeps its pieces' rate (pipeline/sparse.ts), since ffmpeg sizes frames by it.
+   */
+  frameRate?: string | undefined;
   /** the picture's and the sound's own lengths when the container records them: a video track can end before the file */
   videoSec?: number | undefined;
   audioSec?: number | undefined;
@@ -163,6 +168,7 @@ export function probeInfo(json: { format?: { duration?: string }; streams?: Prob
     ...(audio?.codec_name ? { audioCodec: audio.codec_name } : {}),
     ...(audio?.sample_rate ? { sampleRate: Number(audio.sample_rate) } : {}),
     ...(audio?.channels ? { channels: audio.channels } : {}),
+    ...(fps ? { frameRate: video?.r_frame_rate } : {}),
     ...(video?.time_base?.includes("/") ? { videoTimescale: Number(video.time_base.split("/")[1]) } : {}),
     ...(Number(video?.duration) > 0 ? { videoSec: Number(video?.duration) } : {}),
     ...(Number(audio?.duration) > 0 ? { audioSec: Number(audio?.duration) } : {}),
