@@ -9127,6 +9127,18 @@ msgid "Reject"
 msgstr "Reject"
 
 #: src/components/TranscriptPanel.tsx
+msgid "Reject all {count}"
+msgstr "Reject all {count}"
+
+#: src/components/TranscriptPanel.tsx
+msgid "Reject every “{heard}” → “{suggested}” fix in this transcript (⇧R)"
+msgstr "Reject every “{heard}” → “{suggested}” fix in this transcript (⇧R)"
+
+#: src/components/TranscriptPanel.tsx
+msgid "Reject every fix like the pinned one"
+msgstr "Reject every fix like the pinned one"
+
+#: src/components/TranscriptPanel.tsx
 msgid "Reject the pinned fix"
 msgstr "Reject the pinned fix"
 

@@ -10,7 +10,7 @@
 import { generateText, Output, type LanguageModel } from "ai";
 import { abortOpt, callSignal } from "./steps.js";
 import { z } from "zod";
-import type { Word, TranscriptFlag } from "@reelsaw/shared";
+import { fixPairKey, normFixText, type Word, type TranscriptFlag } from "@reelsaw/shared";
 import { randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import type { Logger } from "../log.js";
@@ -222,14 +222,7 @@ Respond with JSON {"names":[...]} using the exact spellings from the list.`,
 }
 
 /** Letters and digits of any script, lowercased and without diacritics ("Zoë" matches "Zoe"). */
-export function norm(s: string) {
-  return s
-    .normalize("NFKD")
-    .replace(/\p{M}+/gu, "")
-    .normalize("NFKC")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, "");
-}
+export const norm = normFixText;
 
 function levenshtein(a: string, b: string): number {
   const m = a.length;
@@ -394,10 +387,8 @@ export interface Candidate {
   realWord: boolean;
 }
 
-/** The key a rejected fix is remembered by: what was heard and what was proposed, spelling-insensitive. */
-export function fixPairKey(heard: string, suggested: string): string {
-  return `${norm(heard)}→${norm(suggested)}`;
-}
+/** The key a rejected fix is remembered by (shared with the fix popover's "Reject all"). */
+export { fixPairKey };
 
 /** Find transcript spans that sound like an entity but are not spelled like it. */
 export function findCandidates(words: Word[], entities: string[], threshold = 0.62, opts: { rejected?: ReadonlySet<string> | undefined } = {}): Candidate[] {

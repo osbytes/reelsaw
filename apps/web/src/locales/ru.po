@@ -9127,6 +9127,18 @@ msgid "Reject"
 msgstr "Отклонить"
 
 #: src/components/TranscriptPanel.tsx
+msgid "Reject all {count}"
+msgstr "Отклонить все ({count})"
+
+#: src/components/TranscriptPanel.tsx
+msgid "Reject every “{heard}” → “{suggested}” fix in this transcript (⇧R)"
+msgstr "Отклонить все исправления «{heard}» → «{suggested}» в этой расшифровке (⇧R)"
+
+#: src/components/TranscriptPanel.tsx
+msgid "Reject every fix like the pinned one"
+msgstr "Отклонить все исправления, как закреплённое"
+
+#: src/components/TranscriptPanel.tsx
 msgid "Reject the pinned fix"
 msgstr "Отклонить закреплённое исправление"
 

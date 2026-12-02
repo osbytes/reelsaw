@@ -12,7 +12,7 @@ import type { Context as HonoContext } from "hono";
 import { TRPCError } from "@trpc/server";
 import { QuotaError, trackQuotaRefusal } from "./quota.js";
 import { and, inArray } from "drizzle-orm";
-import { defaultStyle, resolveFraming, resolveStyle } from "@reelsaw/shared";
+import { defaultStyle, resolveFraming, resolveStyle, sameFixes } from "@reelsaw/shared";
 import { msg, plural } from "@lingui/core/runtime-macro";
 import { exportPlan } from "./export.js";
 import { readClip } from "./clips/service.js";
@@ -789,13 +789,20 @@ export function createMcpServer(
 
   server.registerTool("review_transcript_flags", TOOLS.review_transcript_flags, ({ id, decisions, rerender }) =>
     run(async () => {
+      const before = decisions.some((d) => d.allLikeThis) ? await api.transcripts.get({ projectId: id }) : null;
       const done = await api.transcripts.review({
         projectId: id,
-        decisions: decisions.map((d) => ({ id: d.flagId, status: d.status, replacement: d.replacement })),
+        decisions: decisions.map((d) => ({ id: d.flagId, status: d.status, replacement: d.replacement, allLikeThis: d.allLikeThis })),
         rerender,
       });
       const t = await api.transcripts.get({ projectId: id });
       const asked = new Set(decisions.map((d) => d.flagId));
+      // the fixes allLikeThis rejected alongside are reported too
+      const prior = before?.flags ?? [];
+      for (const d of decisions) {
+        const f = d.allLikeThis && d.status === "rejected" ? prior.find((x) => x.id === d.flagId) : undefined;
+        if (f) for (const same of sameFixes(prior, f)) asked.add(same.id);
+      }
       // a rejected manual fix is deleted, so it is no longer among the live flags
       const flags = (t?.flags ?? []).filter((f) => asked.has(f.id)).map(flagView);
       const needsRerender = !rerender && done.changed > 0;
