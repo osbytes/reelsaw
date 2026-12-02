@@ -74,7 +74,7 @@ const CHANGED_LABEL: Record<keyof ProjectSettings | "title" | "metadata", Messag
 };
 
 /** The changed fields of a `project.updated` event, as a person reads them; an unknown key reads "settings". Pure. */
-export function changedText(changed: unknown): string {
+function changedText(changed: unknown): string {
   if (!Array.isArray(changed) || !changed.length) return t`settings`;
   const names = changed.map((k) => (typeof k === "string" && k in CHANGED_LABEL ? i18n._(CHANGED_LABEL[k as keyof typeof CHANGED_LABEL]) : t`settings`));
   return formatList([...new Set(names)]);
