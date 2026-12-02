@@ -10,9 +10,9 @@
   "complexity/noBannedTypes": 1,
   "correctness/useExhaustiveDependencies": 126,
   "knip/exports": 312,
-  "knip/types": 217,
+  "knip/types": 215,
   "performance/noImgElement": 2,
-  "style/noNonNullAssertion": 2012,
+  "style/noNonNullAssertion": 2007,
   "suspicious/noArrayIndexKey": 58,
   "suspicious/noConfusingVoidType": 1,
   "suspicious/noExplicitAny": 10

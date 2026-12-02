@@ -15,7 +15,7 @@ writing; search for the function name if they drifted.
 | layout | source looks like | 9:16 output | automatic trigger (config) | user override |
 |---|---|---|---|---|
 | `face` | one speaker, big in frame | full-height 9:16 crop that follows the face (heavy-tripod smoothing) | face in at least `LAYOUT_MIN_FACE_RATIO` (0.6) of sampled frames, median face height at least `LAYOUT_MIN_FACE_SIZE` (0.18), not in a corner, no second face, no side panel (`decideLayout`, `layout.ts:92`) | section mode "Follow speaker"; drag the picture to offset (`offsetX`/`offsetY`), or point at another person (`subjectX`) |
-| `split` | two people in one wide shot | two speaker-sized crops, one above the other | a second face (at least 8% tall) in at least 50% of frames (`layout.ts:116`); inside it the crop follows whoever talks when `activeSpeakers` is confident (`render.ts:276`) | section mode "Two stacked" |
+| `split` | two people in one wide shot | two speaker-sized crops, one above the other | a second person in at least 50% of frames: a second face at least 8% tall and at least 0.6 of the main face's height (0.8 when its centre is in the outer 8% of the width), `secondPerson` in `layout.ts`; then `speakerPlan` (`speaker.ts`) keeps the split only when both people talk: one talker gets one face crop for the section, clear turns a crop per turn | section mode "Two stacked" |
 | `stack` | small webcam over a screen share or slides | whole frame on top, zoomed speaker below | median face under `LAYOUT_MIN_FACE_SIZE`, or face centre in a corner (x < 0.22 or > 0.78 and y < 0.3 or > 0.7) (`layout.ts:106`) | section mode "Screen + speaker" |
 | `stack` with a webcam tile | the speaker is a picture-in-picture box (Zoom, Teams, Meet, OBS) over the screen or in a flat band beside it | the tile alone below, at its own aspect over a blurred copy of itself; on top the whole frame, or the frame without the tile's flat band | the small / corner rule above, or a face seen too rarely for `face` whose tile stands steady; `probeTiles` + `aggregateTile` (`webcam-tile.ts`): see thresholds below | the tile applies to a forced "Screen + speaker" too (it is the speaker's own bounds, not a content region); a drag on the pane moves the tile's window |
 | `stack` with a content region | big speaker on one side, app screen / title card / slide on the other (side-by-side composite) | only the panel on top (own aspect, over a blurred copy of itself), speaker below, cropped from the other side | `detectContentRegion` (`content-region.ts`): see thresholds below | none of its own: forcing "Screen + speaker" gives the plain stack (whole frame on top); forcing "Follow speaker" gives `face` |
@@ -169,7 +169,18 @@ the other seat, which is how an off-camera interviewer is attributed. A leader t
 0.6 s and runs under 2.5 s fold into their neighbours. Without the model (`ASD_MODEL=false`, files
 missing, or a failure on the segment, logged) the older heuristic runs: 10 fps mouth motion correlated
 with the audio envelope, with the same turn rules. The `active speaker detection` log line names the
-`method`. A third face about as large as the speakers' makes the result "unsure" (keep the split);
+`method`. What the section becomes is `speakerPlan`, from each seat's `talk` share (the speech frames it
+clearly led): **one talker** (`solo`) when one seat led at least 0.2 of the speech frames and at least 4×
+the other (`SOLO_EVIDENCE`, `SOLO_LEAD`): one face crop on them for the whole section, however sparse
+their leads, so a second face that never speaks (a band member behind a stand-up, a listener) does not
+keep a split. In real conversations on the speakers eval the main speaker led at most 2.2× the other; a
+bystander, 4.8× and more. **Turns** when the turn confidence (share of speech frames with a clear
+leader) is at least 0.5: a face crop per turn, or one crop if the turns never change. Otherwise the
+model's reading is ambiguous, and the synchrony heuristic runs as a second opinion (`check` in the log
+line): its one-talker call is taken only for the seat the model also favours (a Kill Tony stage shot: the
+model gave the drummer behind the comic 0.16 of the speech frames and the comic 0.23; the heuristic
+0.13 and 0.62). Anything else keeps the **split**, its reason saying why.
+A third face about as large as the speakers' makes the result "unsure" (keep the split);
 printed faces do not count: `dropStaticFaces` finds boxes that never move, and of those the ones whose
 thumbnail still changes over a second (a still person blinks and breathes; a poster does not) are kept.
 Cost: about one second of CPU per second of split footage.
@@ -185,7 +196,7 @@ tripod (`trackBreaks`) never treats a step within one track as a cut.
 2. three or more people (boxes over the second-face floor, at least 60% of the second face's height,
    not overlapping each other horizontally) in at least 50% of frames: `fit` (a couch, a panel: a 9:16
    crop cannot hold them and a split would show two of them; AutoFlip pads in the same situation)
-3. a second face (at least 8% tall) in at least 50% of frames: `split`
+3. a second person (`secondPerson`: a face at least 8% tall and at least 0.6 of the main face's height, 0.8 when cut off at a side edge) in at least 50% of frames: `split`; a smaller face is a bystander (an audience, a band behind a stand-up) and does not count
 4. face under `LAYOUT_MIN_FACE_SIZE`, or parked in a corner: `stack` (whole frame on top, or the webcam tile and the frame without its band when `aggregateTile` finds one). Rule 1 defers to this when the face is rare but its tile stands steady.
 5. big face with a content region (`detectContentRegion`): `stack` with `panel`
 6. otherwise `face`
@@ -206,9 +217,14 @@ panel (holes up to 0.75 s closed; gaps up to 4 s bridged when the divider stays 
 trimmed to the last voting frame plus one sample and snapped to a scene cut within 0.25 s. A run under
 2.5 s, or with the speaker in under 60% of its frames, is dropped. A panel stack only exists inside a
 run, so a short tail or lead-in next to a panel is the plain face crop, never folded into the stack.
-A short one-face stretch beside a split that is one of its speakers is held as split.
+A short one-face stretch beside a split that is one of its speakers is held as split. A whole-frame
+stack (rule 4, no webcam tile or content region) beside a face crop of the same person (crop within
+0.1 of the width at the shared edge, face size within 40%) with no scene cut between them folds into
+that face crop (`holdFaceThroughStacks`): the speaker stepped back or the detector measured them a
+little smaller, and the layout should not flip for a few seconds. It runs again after active-speaker
+detection, which can turn the split beside such a stack into a face crop.
 
-**Post-passes** (`render.ts`): active-speaker expansion of splits; `fitTextHeavy` turns auto
+**Post-passes** (`render.ts`): active-speaker expansion of splits (`speakerPlan`, `followSpeakers`), then `holdFaceThroughStacks` again; `fitTextHeavy` turns auto
 segments into `fit` where text fills the frame (a slide, or a paragraph of 4+ lines) for at least 2 s,
 snapped to scene cuts, but never over a segment that has a content region (its text is why the frame
 looks text-heavy); only the sliver under 1.5 s left of a segment after a run folds into that run, a
@@ -251,6 +267,10 @@ decision is stored per clip (`layoutSegments`, with `content`) and shown in the 
   the two main faces (under 60% of the second face's height) is ignored and the two largest get crops.
 - Speaker swaps faster than the 2.5 s minimum shot are smoothed away, so a quick back-and-forth stays
   on one speaker or the split.
+- A bystander as big as the talker (a drummer right behind a stand-up) is told apart only by not
+  talking: the faces alone plan a split, and the section becomes the talker's face crop only once
+  active-speaker detection has run (sections of 3 s or more). Neither model judges depth or which
+  person is in the foreground.
 - Panels that animate (scrolling feeds, video) are fine for the divider but make text detection
   flaky; in the app-screen fixture text was found in only some frames and the divider carried the rest.
 - Text on both sides of the speaker, or text under the face (lower thirds, burned-in captions), is

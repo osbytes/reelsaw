@@ -26,7 +26,8 @@
           "who": 0
         }
       ],
-      "minAgreement": 0.85
+      "minAgreement": 0.85,
+      "expectPlan": "solo"
     },
     {
       "id": "sistercircle-couch-handover",
@@ -58,7 +59,8 @@
         }
       ],
       "minAgreement": 0.8,
-      "note": "Two co-hosts on a couch, one static two-shot (first cut at 18.15 s), faces about 0.37 apart. Left host reads the intro ('welcome back to Sister Circle Live ... at the helm of his own news show on TV One and', 0.3-9.6 s), right host continues the same sentence ('of course you know he's also an author ... please welcome to the Sister Circle', 9.8-17.2 s) while the left host keeps a wide smile. Hand-over 9.4-10.1 s unlabelled. Lower thirds with both names at 0-1.5 s. Turns from YouTube auto-caption word timings (json3 tStartMs+tOffsetMs; the Oxford track marks speaker changes with '>>'), confirmed by lip motion on 2-5 fps face crops. Hand-overs and spans under 3 s are left unlabelled (not scored)."
+      "note": "Two co-hosts on a couch, one static two-shot (first cut at 18.15 s), faces about 0.37 apart. Left host reads the intro ('welcome back to Sister Circle Live ... at the helm of his own news show on TV One and', 0.3-9.6 s), right host continues the same sentence ('of course you know he's also an author ... please welcome to the Sister Circle', 9.8-17.2 s) while the left host keeps a wide smile. Hand-over 9.4-10.1 s unlabelled. Lower thirds with both names at 0-1.5 s. Turns from YouTube auto-caption word timings (json3 tStartMs+tOffsetMs; the Oxford track marks speaker changes with '>>'), confirmed by lip motion on 2-5 fps face crops. Hand-overs and spans under 3 s are left unlabelled (not scored).",
+      "expectPlan": "turns"
     },
     {
       "id": "sistercircle-couch-smiling-listener",
@@ -85,7 +87,8 @@
         }
       ],
       "minAgreement": 0.8,
-      "note": "Closing two-shot (cut at 291.56 s, cut to a graphic at ~298.7 s): left host says 'now if you're gonna stay with us for the full hour he is joining us at the table so make sure you stay exactly where you are' (lips moving 292.0-297.6 s); the right host listens, then smiles with parted lips from ~295 s. Turns from YouTube auto-caption word timings (json3 tStartMs+tOffsetMs; the Oxford track marks speaker changes with '>>'), confirmed by lip motion on 2-5 fps face crops. Hand-overs and spans under 3 s are left unlabelled (not scored)."
+      "note": "Closing two-shot (cut at 291.56 s, cut to a graphic at ~298.7 s): left host says 'now if you're gonna stay with us for the full hour he is joining us at the table so make sure you stay exactly where you are' (lips moving 292.0-297.6 s); the right host listens, then smiles with parted lips from ~295 s. Turns from YouTube auto-caption word timings (json3 tStartMs+tOffsetMs; the Oxford track marks speaker changes with '>>'), confirmed by lip motion on 2-5 fps face crops. Hand-overs and spans under 3 s are left unlabelled (not scored).",
+      "expectPlan": "solo"
     },
     {
       "id": "sistercircle-threeshot-unsure",
@@ -113,7 +116,8 @@
       ],
       "minAgreement": 0,
       "expectUnsure": true,
-      "note": "Wide three-shot (286.22-291.56 s): guest left (face x~0.245), host middle (x~0.57, face turned down), second host right (x~0.745, silent, lips closed throughout). Given the guest and middle host as the split pair, the third same-size face must make the detector answer 'unsure' (no runs). Truth is informational only and UNCERTAIN: the guest finishes '...so that's why' (to ~287.8 s) and a host says 'okay all right thank you so much for being here' (~288.4-291.5 s); the middle host is the likely talker (she continues in the next close two-shot) but her mouth is not readable here. Turns from YouTube auto-caption word timings (json3 tStartMs+tOffsetMs; the Oxford track marks speaker changes with '>>'), confirmed by lip motion on 2-5 fps face crops. Hand-overs and spans under 3 s are left unlabelled (not scored)."
+      "note": "Wide three-shot (286.22-291.56 s): guest left (face x~0.245), host middle (x~0.57, face turned down), second host right (x~0.745, silent, lips closed throughout). Given the guest and middle host as the split pair, the third same-size face must make the detector answer 'unsure' (no runs). Truth is informational only and UNCERTAIN: the guest finishes '...so that's why' (to ~287.8 s) and a host says 'okay all right thank you so much for being here' (~288.4-291.5 s); the middle host is the likely talker (she continues in the next close two-shot) but her mouth is not readable here. Turns from YouTube auto-caption word timings (json3 tStartMs+tOffsetMs; the Oxford track marks speaker changes with '>>'), confirmed by lip motion on 2-5 fps face crops. Hand-overs and spans under 3 s are left unlabelled (not scored).",
+      "expectPlan": "split"
     },
     {
       "id": "oxford-qa-offcamera-interviewer",
@@ -170,7 +174,8 @@
         }
       ],
       "minAgreement": 0.7,
-      "note": "Street interview: only the interviewee is on camera (centre, face x 0.50-0.60 across jump cuts; she holds the mic); the interviewer is off-camera, so speaker B is a nominal right-edge seat (x=1.0) with no face. who=1 means 'the off-camera interviewer is talking'. Interviewer turns: 64.96-72.4 ('That is very unusual ... especially from America?'), 76.9-81.0 ('You say friendly question mark ...', she laughs open-mouthed), 106.5-115.9 ('I think it happens in the UK as well ...', she listens with pursed lips); interviewee turns: 72.8-75.9, 85.2-95.9, 99.4-106.0, 116.1-120 source seconds. Burned-in captions show the same words at the same times. Turns from YouTube auto-caption word timings (json3 tStartMs+tOffsetMs; the Oxford track marks speaker changes with '>>'), confirmed by lip motion on 2-5 fps face crops. Hand-overs and spans under 3 s are left unlabelled (not scored)."
+      "note": "Street interview: only the interviewee is on camera (centre, face x 0.50-0.60 across jump cuts; she holds the mic); the interviewer is off-camera, so speaker B is a nominal right-edge seat (x=1.0) with no face. who=1 means 'the off-camera interviewer is talking'. Interviewer turns: 64.96-72.4 ('That is very unusual ... especially from America?'), 76.9-81.0 ('You say friendly question mark ...', she laughs open-mouthed), 106.5-115.9 ('I think it happens in the UK as well ...', she listens with pursed lips); interviewee turns: 72.8-75.9, 85.2-95.9, 99.4-106.0, 116.1-120 source seconds. Burned-in captions show the same words at the same times. Turns from YouTube auto-caption word timings (json3 tStartMs+tOffsetMs; the Oxford track marks speaker changes with '>>'), confirmed by lip motion on 2-5 fps face crops. Hand-overs and spans under 3 s are left unlabelled (not scored).",
+      "expectPlan": "turns"
     },
     {
       "id": "oxford-offcamera-monologue",
@@ -202,7 +207,36 @@
         }
       ],
       "minAgreement": 0.7,
-      "note": "Interviewee answers (154.9-164.5 s source: 'Like you can always try something for free ...'), then the off-camera interviewer talks for 15 s ('Pro tip, just ask ...') while she listens, smiling with closed lips (checked at 1 fps). Speaker B is a nominal off-camera seat at x=1.0. Turns from YouTube auto-caption word timings (json3 tStartMs+tOffsetMs; the Oxford track marks speaker changes with '>>'), confirmed by lip motion on 2-5 fps face crops. Hand-overs and spans under 3 s are left unlabelled (not scored)."
+      "note": "Interviewee answers (154.9-164.5 s source: 'Like you can always try something for free ...'), then the off-camera interviewer talks for 15 s ('Pro tip, just ask ...') while she listens, smiling with closed lips (checked at 1 fps). Speaker B is a nominal off-camera seat at x=1.0. Turns from YouTube auto-caption word timings (json3 tStartMs+tOffsetMs; the Oxford track marks speaker changes with '>>'), confirmed by lip motion on 2-5 fps face crops. Hand-overs and spans under 3 s are left unlabelled (not scored).",
+      "expectPlan": "turns"
+    },
+    {
+      "id": "killtony-comic-drummer-behind",
+      "source": {
+        "id": "killtony794-1360-1390",
+        "url": "https://www.youtube.com/watch?v=1rJeSuXEiBk",
+        "start": 1360,
+        "end": 1390,
+        "sha256": "c8b00dfeb99465a4a6be51fc6d54cfc663c295a5c1c1b9294f7294b1ace1aabb"
+      },
+      "segment": [
+        12.01,
+        22.31
+      ],
+      "speakers": [
+        0.276,
+        0.502
+      ],
+      "truth": [
+        {
+          "start": 0,
+          "end": 10.3,
+          "who": 1
+        }
+      ],
+      "minAgreement": 0.9,
+      "expectPlan": "solo",
+      "note": "Kill Tony #794 stage shot (source 22:52-23:02): a comic at the mic (x ~0.5, holding it in front of the mouth) with the drummer behind on the left (x ~0.2-0.3, face about 0.9 of the comic's height, under a hat). Only the comic talks. The section and seat positions are the split a v0.57 render planned (1.2-11.5 s of a clip starting at 1370.81), which kept the split because turn confidence was ~0.4. The model gives the drummer a short burst of leads (0.07-0.16 of the speech frames, by encode and seat x) against the comic's 0.23-0.30, so on its own it cannot call one talker; the synchrony heuristic's second opinion (drummer 0.03-0.13, comic 0.48-0.62) agrees on the comic, and the render must follow the comic for the whole section (plan solo)."
     }
   ]
 }
