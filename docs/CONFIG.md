@@ -143,7 +143,7 @@ either; `pnpm docs:check` fails when this file is stale.
 | --- | --- | --- |
 | `ASR_CACHE_DAYS` | `14` | Speech-to-text results cache under DATA_DIR/cache/asr (and under cache/asr/ in the bucket with STORAGE_DRIVER=s3, shared by every host); entries older than this are pruned at boot and by the hourly sweep. |
 | `FACE_MODEL_PATH` | `./models/yunet-2026may.onnx` | YuNet face detection ONNX model (landmarks included). Ships in the image; `pnpm models:download` fetches it for runs outside Docker. |
-| `ASD_MODEL` | `true` | LR-ASD audio-visual active speaker detection: who is talking in a two-person split, so the clip cuts to them. false, or model files missing (a warning at boot), = the older mouth-motion synchrony heuristic. Costs about a second of CPU per second of split footage. |
+| `ASD_MODEL` | `true` | LR-ASD audio-visual active speaker detection: who is talking in a two-person split, so the clip cuts to them, and among the people of each shot under "Follow speaker". false, or model files missing (a warning at boot), = the older mouth-motion synchrony heuristic. Costs about a second of CPU per second of split footage. |
 | `ASD_MODEL_DIR` | `./models/lr-asd` | LR-ASD model directory (`audio_frontend.onnx`, `visual_frontend.onnx`, `av_backend.onnx`). |
 | `TEXT_DETECTION` | `true` | Burned-in caption and watermark detection (PP-OCRv4, CPU). false = never hide source text. |
 | `VAD` | `true` | Silero voice activity detection for tightening long pauses. false = never trim silence. |

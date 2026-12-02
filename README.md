@@ -1099,7 +1099,7 @@ Start with `docker compose exec app reelsaw status <projectId>`; see [docs/TROUB
 
 See [docs/RESEARCH.md](docs/RESEARCH.md) for the competitor audit and research review behind these priorities. Top items still open:
 
-- Active speaker: more labelled two-way conversation cases (the learned model passes all seven we have, including a stand-up with the drummer behind); following more than two people. Faceless shots where nothing moves (a product on a table): YOLOX-nano and U2-Netp were measured and rejected (low recall or precision for the cost, see docs/LAYOUTS.md); a plain-backdrop heuristic is the next thing to try.
+- Active speaker: more labelled two-way conversation cases (the learned model passes all seven we have, including a stand-up with the drummer behind); following more than two people in an automatic split (a forced "Follow speaker" crop already follows the talker among up to four people per shot). Faceless shots where nothing moves (a product on a table): YOLOX-nano and U2-Netp were measured and rejected (low recall or precision for the cost, see docs/LAYOUTS.md); a plain-backdrop heuristic is the next thing to try.
 - Direct publishing to YouTube Shorts / TikTok / Instagram.
 
 ## License
