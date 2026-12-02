@@ -478,7 +478,10 @@ export function renderLimit(p: { cpus: number; memAvailableMB: number; running: 
   return Math.max(1, Math.min(byCpu, p.running + Math.max(0, more)));
 }
 
-export function createResourceGovernor(config: Config, dataDir: string, log: Logger): ResourceGovernor {
+/** How the governor reads the data directory's disk: `fs.statfs` in the app, a fixed disk in tests (free space on a shared runner moves). */
+export type DiskStat = (dir: string) => Promise<{ bavail: number; bsize: number; blocks: number }>;
+
+export function createResourceGovernor(config: Config, dataDir: string, log: Logger, { statDisk = fs.statfs }: { statDisk?: DiskStat } = {}): ResourceGovernor {
   const cpus = Math.max(1, os.availableParallelism());
   const fixed = config.RENDER_CONCURRENCY === "auto" ? undefined : config.RENDER_CONCURRENCY;
   let running = 0;
@@ -607,7 +610,7 @@ export function createResourceGovernor(config: Config, dataDir: string, log: Log
     let diskFree = Number.POSITIVE_INFINITY;
     let diskTotal = 0;
     try {
-      const st = await fs.statfs(dataDir);
+      const st = await statDisk(dataDir);
       diskFree = st.bavail * st.bsize;
       diskTotal = st.blocks * st.bsize;
     } catch {
