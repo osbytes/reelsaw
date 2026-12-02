@@ -3524,6 +3524,10 @@ msgstr "Нарезано сейчас: 0:00–{0}"
 msgid "Clipped the first {0} of {1} min"
 msgstr "Нарезаны первые {0} из {1} мин"
 
+#: src/components/ClipRightsNotice.tsx
+msgid "Clipping invited"
+msgstr "Нарезка приветствуется"
+
 #: src/lib/activity.ts
 msgid "Clipping minutes {fromMin}–{untilMin}, keeping the clips you have"
 msgstr "Нарезаем минуты {fromMin}–{untilMin}, сохраняя уже сделанные клипы"
@@ -5720,6 +5724,10 @@ msgstr "Скрыть"
 #: src/pages/NewProject.tsx
 msgid "Hide captions and logos already burned into the video"
 msgstr "Скрыть субтитры и логотипы, уже встроенные в видео"
+
+#: src/components/ClipRightsNotice.tsx
+msgid "Hide for this channel:"
+msgstr "Скрыть для этого канала:"
 
 #: src/pages/Project.tsx
 msgid "Hide it (re-renders)"
@@ -8232,6 +8240,10 @@ msgstr "Переопределение: {resOverrideText} / {resMemText} МБ."
 #: src/pages/Settings.tsx
 msgid "Overview"
 msgstr "Обзор"
+
+#: src/components/ClipRightsNotice.tsx
+msgid "Paid clipping campaign"
+msgstr "Платная кампания по нарезке"
 
 #: src/components/TranscriptPanel.tsx
 msgid "part of it stayed audible"
@@ -12529,6 +12541,10 @@ msgstr "С чего начинаются новые клипы"
 #: src/pages/NewProject.tsx
 msgid "What Settings say now"
 msgstr "Текущие значения в настройках"
+
+#: src/components/ClipRightsNotice.tsx
+msgid "What the creator says about clipping"
+msgstr "Что автор говорит о нарезке клипов"
 
 #: src/components/SignupRules.tsx
 msgid "What the rule matches"

@@ -3524,6 +3524,10 @@ msgstr ""
 msgid "Clipped the first {0} of {1} min"
 msgstr ""
 
+#: src/components/ClipRightsNotice.tsx
+msgid "Clipping invited"
+msgstr ""
+
 #: src/lib/activity.ts
 msgid "Clipping minutes {fromMin}–{untilMin}, keeping the clips you have"
 msgstr ""
@@ -5719,6 +5723,10 @@ msgstr ""
 
 #: src/pages/NewProject.tsx
 msgid "Hide captions and logos already burned into the video"
+msgstr ""
+
+#: src/components/ClipRightsNotice.tsx
+msgid "Hide for this channel:"
 msgstr ""
 
 #: src/pages/Project.tsx
@@ -8231,6 +8239,10 @@ msgstr ""
 
 #: src/pages/Settings.tsx
 msgid "Overview"
+msgstr ""
+
+#: src/components/ClipRightsNotice.tsx
+msgid "Paid clipping campaign"
 msgstr ""
 
 #: src/components/TranscriptPanel.tsx
@@ -12528,6 +12540,10 @@ msgstr ""
 #: src/components/CommandPaletteDialog.tsx
 #: src/pages/NewProject.tsx
 msgid "What Settings say now"
+msgstr ""
+
+#: src/components/ClipRightsNotice.tsx
+msgid "What the creator says about clipping"
 msgstr ""
 
 #: src/components/SignupRules.tsx

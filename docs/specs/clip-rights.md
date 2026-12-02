@@ -43,8 +43,10 @@ reused-content rules act on their own. `unstated` (nothing found) is never shown
 `clipRightsNotice` (`@reelsaw/shared`) is the one rule, used by the project page and `get_project`: a notice only when
 every signal agrees, no source failed, and at least one signal is strong on its own (a licence, a paid campaign, or an
 explicit statement). Sources that disagree, nothing found, a source that could not be read, or only vague wording show
-nothing. The page draws one line beside the source (in the Activity tab on phones) built from the signal's fields, so
-it is translated: the campaign and its rate, the licence, or the creator's quote, with a link to where it was said.
+nothing. An invitation needs no attention until someone wants the terms, so it is a chip in the project's header line
+("Clipping invited", "Paid clipping campaign") that opens a popover; a refusal is a line beside the source (in the
+Activity tab on phones). Both are built from the signal's fields, so they are translated: the campaign and its rate,
+the licence, or the creator's quote, with a link to where it was said.
 
 The owner can hide it with a reason: "This is my channel", "I have the creator's permission", or "Don't show this for
 this channel". The answer is kept per account per channel (`rights_dismissals`, keyed by the report's `channelRef`, or

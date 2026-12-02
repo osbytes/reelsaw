@@ -3524,6 +3524,10 @@ msgstr "Clipped now: 0:00–{0}"
 msgid "Clipped the first {0} of {1} min"
 msgstr "Clipped the first {0} of {1} min"
 
+#: src/components/ClipRightsNotice.tsx
+msgid "Clipping invited"
+msgstr "Clipping invited"
+
 #: src/lib/activity.ts
 msgid "Clipping minutes {fromMin}–{untilMin}, keeping the clips you have"
 msgstr "Clipping minutes {fromMin}–{untilMin}, keeping the clips you have"
@@ -5720,6 +5724,10 @@ msgstr "Hide"
 #: src/pages/NewProject.tsx
 msgid "Hide captions and logos already burned into the video"
 msgstr "Hide captions and logos already burned into the video"
+
+#: src/components/ClipRightsNotice.tsx
+msgid "Hide for this channel:"
+msgstr "Hide for this channel:"
 
 #: src/pages/Project.tsx
 msgid "Hide it (re-renders)"
@@ -8232,6 +8240,10 @@ msgstr "Override: {resOverrideText} / {resMemText} MB."
 #: src/pages/Settings.tsx
 msgid "Overview"
 msgstr "Overview"
+
+#: src/components/ClipRightsNotice.tsx
+msgid "Paid clipping campaign"
+msgstr "Paid clipping campaign"
 
 #: src/components/TranscriptPanel.tsx
 msgid "part of it stayed audible"
@@ -12529,6 +12541,10 @@ msgstr "What new clips start with"
 #: src/pages/NewProject.tsx
 msgid "What Settings say now"
 msgstr "What Settings say now"
+
+#: src/components/ClipRightsNotice.tsx
+msgid "What the creator says about clipping"
+msgstr "What the creator says about clipping"
 
 #: src/components/SignupRules.tsx
 msgid "What the rule matches"

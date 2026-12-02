@@ -63,7 +63,8 @@ Pure TypeScript. Any AI vendor via the [AI SDK](https://ai-sdk.dev). One-step de
   says about reuse: a Creative Commons licence, the creator's own words in the description or on the channel's About
   page (read by the language model, kept only when the quote is really there and plainly grants or refuses), and,
   with `CLIP_RIGHTS_CAMPAIGNS_ENABLED`, a live paid clipping campaign on Content Rewards that names the channel. The
-  project page shows it beside the source only when the answer is clear; sources that disagree, vague wording or
+  project page shows it only when the answer is clear: an invitation as a quiet chip in the header line that opens
+  the terms, a refusal as a line beside the source; sources that disagree, vague wording or
   nothing found show nothing. It points to the creator's terms and is not legal advice. Hide it per channel ("this is
   my channel", "I have permission"); `get_project` returns it as `clipRights`, and `update_project {
   clipRightsDismissed }` hides it. See [docs/specs/clip-rights.md](docs/specs/clip-rights.md).

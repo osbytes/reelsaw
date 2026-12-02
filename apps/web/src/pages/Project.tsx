@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SourceQualityOffer } from "../components/SourceQualityOffer";
-import { ClipRightsNotice } from "../components/ClipRightsNotice";
+import { ClipRightsChip, ClipRightsNotice } from "../components/ClipRightsNotice";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router";
 import { Check, ChevronDown, ChevronRight, Link2, PanelRightClose, PanelRightOpen, X } from "lucide-react";
@@ -601,6 +601,7 @@ export function ProjectPage() {
     </Popover.Root>
   );
 
+  const rights = p.clipRights && !p.clipRights.dismissed ? p.clipRights : null;
   const header = (
     <div
       className={`flex shrink-0 items-center border-b border-line px-4 sm:px-5 ${compact ? "flex-nowrap gap-3 py-2.5" : "flex-wrap gap-x-5 gap-y-3 py-3.5"}`}
@@ -632,6 +633,7 @@ export function ProjectPage() {
               <Trans>Uploaded file</Trans>
             </span>
           )}
+          {rights?.stance === "allows" && <ClipRightsChip projectId={p.id} notice={rights} onChanged={invalidate} />}
           {activityTrigger}
           {active && stageDetail && (
             <span className="font-mono text-xs tabular-nums leading-5 text-ink3" title={t`Saved as each part finishes: Retry continues where it stopped`}>
@@ -881,8 +883,9 @@ export function ProjectPage() {
       )}
     </div>
   );
-  // what the creator says about clipping, when it is clear: beside the source on desktop, in the Activity tab on phones
-  const rightsNotice = p.clipRights && !p.clipRights.dismissed && <ClipRightsNotice projectId={p.id} notice={p.clipRights} onChanged={invalidate} />;
+  // what the creator says about clipping, when it is clear: an invitation is a chip in the header line; a refusal is a
+  // line beside the source on desktop, in the Activity tab on phones
+  const rightsNotice = rights?.stance === "forbids" && <ClipRightsNotice projectId={p.id} notice={rights} onChanged={invalidate} />;
   const pct = (t: number) => `${dur ? (t / dur) * 100 : 0}%`;
   const source = (
     <div className={`flex shrink-0 px-4 sm:px-5 ${compact ? "items-center gap-3 py-2.5" : "flex-wrap items-center gap-4 py-3.5"}`}>
