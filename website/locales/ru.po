@@ -37,6 +37,10 @@ msgid " Star on GitHub"
 msgstr " Звезда на GitHub"
 
 #: app/page.tsx
+msgid " Watch the tour"
+msgstr " Смотреть обзор"
+
+#: app/page.tsx
 msgid " Windows (PowerShell)"
 msgstr " Windows (PowerShell)"
 
@@ -695,6 +699,10 @@ msgstr ""
 msgid "A webinar recording is the worst case for a face-tracking clipper: the speaker is a small webcam tile in a corner, the content is a slide deck, and a crop that follows the face throws the slides away."
 msgstr "Запись вебинара — худший случай для нарезчика, который следит за лицом: спикер — маленькое окно веб-камеры в углу, содержание — слайды, а кадр, следующий за лицом, выбрасывает слайды."
 
+#: app/page.tsx
+msgid "A worker dies mid-render, the transcript mishears a name, a model goes away: watch Reelsaw carry on. The product shots are the real app, recorded on a local install."
+msgstr "Воркер падает посреди рендера, транскрипт неверно слышит имя, модель исчезает — а Reelsaw продолжает работу. Кадры продукта — настоящее приложение, записанное на локальной установке."
+
 #: content/guides.ts
 msgid "A YouTube Data API v3 videos.insert body per clip (private by default) and a TikTok Content Posting API body, so a script or agent can upload."
 msgstr "Тело запроса YouTube Data API v3 videos.insert на каждый клип (по умолчанию приватный) и тело TikTok Content Posting API — чтобы скрипт или агент мог загрузить."
@@ -1088,6 +1096,10 @@ msgstr "Создан больше чем для одного человека: �
 #: app/page.tsx
 msgid "Built for people who publish every week and want their own pipeline, not a credit meter."
 msgstr "Создан для тех, кто публикует каждую неделю и хочет собственный конвейер, а не счётчик кредитов."
+
+#: app/page.tsx
+msgid "Built for when things go wrong."
+msgstr "Создан для случаев, когда что-то идёт не так."
 
 #: components/feature-tabs.tsx
 msgid "Built to be read with the sound off"
@@ -1734,6 +1746,10 @@ msgstr "кодирование"
 #: content/legal.ts
 msgid "Ending the agreement"
 msgstr "Расторжение соглашения"
+
+#: app/page.tsx
+msgid "English"
+msgstr "Английский"
 
 #: components/pipeline-film.tsx
 msgid "enqueue<0/><1>analyze</1>"
@@ -3980,6 +3996,10 @@ msgstr "Reelsaw в облаке (app.reelsaw.com)"
 msgid "Reelsaw hosted pricing"
 msgstr "Цены Reelsaw в облаке"
 
+#: app/page.tsx
+msgid "Reelsaw in two minutes"
+msgstr "Reelsaw за две минуты"
+
 #: content/use-cases.ts
 msgid "Reelsaw is an open-source AI clipper. Paste a Twitch or YouTube VOD link (or upload a capture) and it transcribes what you said, has a language model pick the moments worth posting, stacks your facecam under the gameplay in 9:16, burns in word-level captions and renders the clips. It runs free on your own machine, or hosted at app.reelsaw.com."
 msgstr "Reelsaw — open-source ИИ-клиппер. Вставьте ссылку на VOD Twitch или YouTube (или загрузите запись), и он транскрибирует то, что вы сказали, поручает языковой модели выбрать моменты, стоящие публикации, ставит фейскам под геймплей в 9:16, впечатывает субтитры по словам и рендерит клипы. Работает бесплатно на вашей машине или в облаке на app.reelsaw.com."
@@ -4980,6 +5000,10 @@ msgstr "Двое в кадре"
 #: content/use-cases.ts
 msgid "Two people on camera: the crop follows whoever is talking, checked with an audio-visual model so a nod or a laugh is not taken for speech, and stacks both when it is not sure."
 msgstr "Двое в кадре: кадр следует за тем, кто говорит, с проверкой аудиовизуальной моделью, чтобы кивок или смех не приняли за речь, а при сомнении показывает обоих стопкой."
+
+#: app/page.tsx
+msgid "Two-minute tour"
+msgstr "Обзор за две минуты"
 
 #: content/guides.ts
 msgid "TypeScript: Hono, tRPC, Drizzle, Postgres, pg-boss, React"

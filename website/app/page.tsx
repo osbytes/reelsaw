@@ -1,6 +1,6 @@
 import { msg } from "@lingui/core/runtime-macro";
 import { t, rich } from "@/lib/i18n";
-import { Bot, Captions, Cpu, Database, Download, Film, Layers, ListChecks, Lock, Plug, Scissors, ScanFace, Sparkles, Users, Wrench } from "lucide-react";
+import { Bot, Captions, Cpu, Database, Download, Film, Layers, ListChecks, Lock, Play, Plug, Scissors, ScanFace, Sparkles, Users, Wrench } from "lucide-react";
 import { Code, Command } from "@/components/command";
 import { PipelineFilm } from "@/components/pipeline-film";
 import { RecentReleases } from "@/components/release-list";
@@ -143,6 +143,32 @@ function SectionHeading({ eyebrow, title, body, id }: { eyebrow: string; title: 
   );
 }
 
+/**
+ * One cut of the tour (public/<file>.mp4 + .jpg poster + .vtt of its on-screen titles). It plays only when clicked
+ * (preload none), so the cut hidden at this screen size costs only its poster.
+ */
+function PromoVideo({ file, width, height, label, className }: { file: string; width: number; height: number; label: string; className: string }) {
+  return (
+    <div className={`overflow-hidden rounded-[14px] border border-line bg-panel shadow-pop ${className}`}>
+      <video
+        className="block h-auto w-full"
+        style={{ aspectRatio: `${width} / ${height}` }}
+        src={`/${file}.mp4`}
+        poster={`/${file}.jpg`}
+        controls
+        playsInline
+        preload="none"
+        width={width}
+        height={height}
+        aria-label={label}
+      >
+        {/* the tour has music and no speech: the captions are its on-screen titles */}
+        <track kind="captions" src={`/${file}.vtt`} srcLang="en" label={t(msg`English`)} />
+      </video>
+    </div>
+  );
+}
+
 function HomeJsonLd() {
   // The application sits under the source code (targetProduct), not at the top level. Google treats a
   // top-level SoftwareApplication as a rich result candidate, and that requires aggregateRating or
@@ -242,10 +268,43 @@ export default async function HomePage() {
                     <Cpu className="h-4 w-4" aria-hidden />
                     {t(msg` Self-host`)}
                   </a>
+                  <a href="#watch" className="btn-ghost h-11 px-4 text-sm">
+                    <Play className="h-4 w-4" aria-hidden />
+                    {t(msg` Watch the tour`)}
+                  </a>
                 </div>
               </div>
             </div>
             <HeroReel />
+          </div>
+        </section>
+
+        {/* The two-minute tour in 16:9 and 9:16 (public/reelsaw-promo*.mp4, made with Reelsaw; see website/README.md) */}
+        <section id="watch" className="scroll-mt-20 border-t border-line py-20" aria-labelledby="watch-title">
+          <div className="container-page flex flex-col gap-10">
+            <SectionHeading
+              id="watch-title"
+              eyebrow={t(msg`Two-minute tour`)}
+              title={t(msg`Built for when things go wrong.`)}
+              body={t(
+                msg`A worker dies mid-render, the transcript mishears a name, a model goes away: watch Reelsaw carry on. The product shots are the real app, recorded on a local install.`,
+              )}
+            />
+            {/* one player for the screen: 16:9 from md up, 9:16 on phones, no taller than the visible viewport */}
+            <PromoVideo
+              file="reelsaw-promo"
+              width={1920}
+              height={1080}
+              label={t(msg`Reelsaw in two minutes`)}
+              className="mx-auto hidden w-full max-w-[1040px] md:block"
+            />
+            <PromoVideo
+              file="reelsaw-promo-9x16"
+              width={1080}
+              height={1920}
+              label={t(msg`Reelsaw in two minutes`)}
+              className="mx-auto w-full max-w-[min(100%,calc((100dvh-7rem)*9/16))] md:hidden"
+            />
           </div>
         </section>
 
