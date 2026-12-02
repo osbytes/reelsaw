@@ -9,7 +9,7 @@
   "a11y/useSemanticElements": 16,
   "complexity/noBannedTypes": 1,
   "correctness/useExhaustiveDependencies": 126,
-  "knip/exports": 313,
+  "knip/exports": 312,
   "knip/types": 217,
   "performance/noImgElement": 2,
   "style/noNonNullAssertion": 2019,

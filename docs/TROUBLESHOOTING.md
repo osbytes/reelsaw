@@ -352,8 +352,8 @@ windows and died in the same place, and the user saw "This operation was aborted
   `attempt made progress; re-queueing with a fresh budget` and raises the job's `retry_limit` by one); only attempts that saved
   nothing count against the queue's limit, so a slow model finishes and a window that always fails stops after the limit.
   Errors a retry cannot fix (`NonRetryableError`: the source was removed by retention, a quota refuses the video) fail the run at once.
-- **Backstop.** pg-boss still expires a job after `clamp(30 min, 30 min + duration x factor, 24 h)`, factor 4 when the language
-  model is self-hosted at enqueue time, else 1. It only stops a runaway; the limits above are the budget. Disk leases live 24 h.
+- **Backstop.** pg-boss still expires a job after `clamp(default, default + duration x factor, 24 h)`, factor 4 when the stage's
+  model is self-hosted at enqueue time, else 1 ("Lessons: stuck jobs", "Job expiry"). It only stops a runaway; the limits above are the budget. Disk leases live 24 h.
 - **Checkpoints are dropped** `STEP_RETENTION_DAYS` (14) after a finished project last changed (hourly sweep), or with the project
   when it is deleted forever. They are keyed on content, model, prompt version and settings, so changing the model, the clip lengths
   or the focus asks again only what changed (docs/SELECTION.md).
@@ -548,7 +548,7 @@ whisper-1 on a 10-minute chunk looped `"no"` 2,270 times after a spoken "No, no,
   analyze, refine or render that has to pull the source from the S3 store leases that pull the same way (the
   local store hardlinks and writes nothing). A lease counts while its worker has heartbeated within 10 minutes
   (longer than the 45 s hand-off staleness: a database hiccup must not let others over-commit the disk) and until
-  it expires after the longest a stage job may run (3 h), so a crash leaks nothing for long; a process drops its
+  it expires after the longest a stage job may run (24 h), so a crash leaks nothing for long; a process drops its
   own leases at boot (a restarted container keeps its id) and at shutdown once its jobs have stopped (not before:
   a job still writing during the grace keeps its claim), and the hourly sweep deletes dead rows. A volume is the
   filesystem `DATA_DIR` is on: every process mounting it (the app and the worker replicas
@@ -808,8 +808,10 @@ It looked frozen and the evidence was gone with the container's logs. What chang
   `LOG_FILE` (`/data/logs/reelsaw.<worker id>.log`, one file set per process, daily rotation, 7 kept) so `reelsaw logs <id>` works after redeploys.
 - **Job expiry:** every job has a hard expiry after which pg-boss retries it from the start (a crashed worker is
   caught much sooner by the 15 s heartbeat). Defaults: ingest/transcribe 3 h, render 1 h, prepare 15 min, analyze and
-  refine 30 min, but analyze and the refine stages are sized per job from the project's duration:
-  `clamp(30 min, 30 min + duration x factor, 24 h)`, factor 4 for a self-hosted language model and 1 otherwise
+  refine 30 min, but the stages that wait on a model are sized per job from the project's duration:
+  `clamp(default, default + duration x factor, 24 h)`, factor 4 when the stage's model (transcription for transcribe,
+  language for the rest) is self-hosted and 1 otherwise; prepare keeps its 15 min on a hosted model. A self-hosted
+  model's provider gate queues jobs behind each other's calls, and pg-boss's clock keeps running while they wait
   (`expireInSecondsFor` in `queue/boss.ts`). It is a backstop; the real budget is the per-call and idle timeouts
   (section 4, "Long videos on a slow model"). An expired attempt of Finding moments keeps its saved parts, so Retry continues.
 - **Dependencies down:** boot fail-fast (exit 78) when the model that will actually run is unreachable or
