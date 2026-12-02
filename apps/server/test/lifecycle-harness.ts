@@ -14,7 +14,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { db } from "./helpers.js";
 import { schema, type Db } from "../src/db/index.js";
 import { createUnitOfWork } from "../src/uow.js";
-import { createQueue, type Queue } from "../src/queue/boss.js";
+import { createQueue, liveJobKey, type Queue } from "../src/queue/boss.js";
 import { createLogger } from "../src/log.js";
 import type { Services } from "../src/services.js";
 
@@ -39,6 +39,14 @@ export function lifecycleHarness() {
     },
     async hasLiveJob(q, key, opts) {
       return mine.has(key) ? real.hasLiveJob(q, key, opts) : true;
+    },
+    async liveJobs(queues, keys) {
+      const live = await real.liveJobs(
+        queues,
+        keys.filter((k) => mine.has(k)),
+      );
+      for (const k of keys) if (!mine.has(k)) for (const q of queues) live.add(liveJobKey(q, k));
+      return live;
     },
     async cancelLiveJobs(q, key, opts) {
       if (mine.has(key)) await real.cancelLiveJobs(q, key, opts);

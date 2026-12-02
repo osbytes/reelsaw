@@ -132,6 +132,9 @@ export function expireInSecondsFor(queue: QueueName, durationSec: number | null 
   return Math.round(Math.min(Math.max(base, base + durationSec * (selfHosted ? 4 : 1)), MAX_JOB_EXPIRE_SECONDS));
 }
 
+/** A member of `Queue.liveJobs`' answer: this queue has a live job for this key. */
+export const liveJobKey = (queue: QueueName, key: string) => `${queue} ${key}`;
+
 export interface Queue {
   boss: PgBoss;
   retryLimitOf(queue: QueueName): number;
@@ -147,6 +150,11 @@ export interface Queue {
   admission(data: JobData, opts?: TxOpts): Promise<Admission>;
   /** True if a job for this key is created, retrying, or active. */
   hasLiveJob(queue: QueueName, key: string, opts?: TxOpts): Promise<boolean>;
+  /**
+   * `hasLiveJob` for a batch, one query: the `liveJobKey(queue, key)` of every created, retrying or active job on
+   * these queues for these keys. For background loops that check a page of rows at once (queue/reconcile.ts).
+   */
+  liveJobs(queues: readonly QueueName[], keys: readonly string[]): Promise<Set<string>>;
   /** Cancel every live job for a key so it can be re-enqueued cleanly. */
   cancelLiveJobs(queue: QueueName, key: string, opts?: TxOpts): Promise<void>;
   /** Start pg-boss (runs its own migrations) and create the queues. */
@@ -294,6 +302,14 @@ export function createQueue(
         [queue, key],
       );
       return Number((res.rows[0] as { n?: string } | undefined)?.n ?? 0) > 0;
+    },
+    async liveJobs(queues, keys) {
+      if (!queues.length || !keys.length) return new Set();
+      const res = await pool.query<{ name: string; singleton_key: string }>(
+        `select distinct name, singleton_key from pgboss.job where name = any($1) and singleton_key = any($2) and state in ('created','retry','active')`,
+        [queues, keys],
+      );
+      return new Set(res.rows.map((r) => liveJobKey(r.name as QueueName, r.singleton_key)));
     },
     async cancelLiveJobs(queue, key, opts) {
       const exec = opts?.db ?? { executeSql: (t: string, v?: unknown[]) => pool.query(t, v) };

@@ -746,7 +746,8 @@ URL). It writes 2-hour transcripts with realistic word arrays, ~600 events per p
 no media files, using only ids that start with `seed-`; take timings with `EXPLAIN (ANALYZE, BUFFERS)`
 and `select octet_length(...)`, sign in as a user created through the app and assign the seeded
 projects to it with `update projects set user_id = '<id>' where id like 'seed-%'` to try the UI, and
-remove everything with the same command plus `--clean`.
+remove everything with the same command plus `--clean`. `--active 300` leaves the last 300 projects mid-pipeline with
+no job and an hour-old last event, the backlog the reconciler and the stall watchdog page through.
 
 ## Investigating an issue report
 
