@@ -14,7 +14,7 @@ writing; search for the function name if they drifted.
 
 | layout | source looks like | 9:16 output | automatic trigger (config) | user override |
 |---|---|---|---|---|
-| `face` | one speaker, big in frame | full-height 9:16 crop that follows the face (heavy-tripod smoothing) | face in at least `LAYOUT_MIN_FACE_RATIO` (0.6) of sampled frames, median face height at least `LAYOUT_MIN_FACE_SIZE` (0.18), not in a corner, no second face, no side panel (`decideLayout`, `layout.ts:92`) | section mode "Follow speaker" (or a project's `reframe: face`): over a two-person shot the crop follows whoever `speakerPlan` says talks, else the `leadSeat` (the face nearer the centre, larger, on screen longer, not high in the frame), never just the left one; drag the picture to offset (`offsetX`/`offsetY`), or point at another person (`subjectX`), and the crop stays where you put it |
+| `face` | one speaker, big in frame | full-height 9:16 crop that follows the face (heavy-tripod smoothing) | face in at least `LAYOUT_MIN_FACE_RATIO` (0.6) of sampled frames, median face height at least `LAYOUT_MIN_FACE_SIZE` (0.18), not in a corner, no second face, no side panel (`decideLayout`, `layout.ts:92`) | section mode "Follow speaker" (or a project's `reframe: face`): decided shot by shot (split at scene cuts) over everyone in the shot, on whoever is talking (see "Follow speaker, shot by shot" below), never just the left face or the largest one; drag the picture to offset (`offsetX`/`offsetY`), or point at another person (`subjectX`), and the crop stays where you put it, across cuts |
 | `split` | two people in one wide shot | two speaker-sized crops, one above the other | a second person in at least 50% of frames: a second face at least 8% tall and at least 0.6 of the main face's height (0.8 when its centre is in the outer 8% of the width), `secondPerson` in `layout.ts`; then `speakerPlan` (`speaker.ts`) keeps the split only when both people talk: one talker gets one face crop for the section, clear turns a crop per turn | section mode "Two stacked" |
 | `stack` | small webcam over a screen share or slides | whole frame on top, zoomed speaker below | median face under `LAYOUT_MIN_FACE_SIZE`, or face centre in a corner (x < 0.22 or > 0.78 and y < 0.3 or > 0.7) (`layout.ts:106`) | section mode "Screen + speaker" |
 | `stack` with a webcam tile | the speaker is a picture-in-picture box (Zoom, Teams, Meet, OBS) over the screen or in a flat band beside it | the tile alone below, at its own aspect over a blurred copy of itself; on top the whole frame, or the frame without the tile's flat band | the small / corner rule above, or a face seen too rarely for `face` whose tile stands steady; `probeTiles` + `aggregateTile` (`webcam-tile.ts`): see thresholds below | the tile applies to a forced "Screen + speaker" too (it is the speaker's own bounds, not a content region); a drag on the pane moves the tile's window |
@@ -184,6 +184,35 @@ A third face about as large as the speakers' makes the result "unsure" (keep the
 printed faces do not count: `dropStaticFaces` finds boxes that never move, and of those the ones whose
 thumbnail still changes over a second (a still person blinks and breathes; a poster does not) are kept.
 Cost: about one second of CPU per second of split footage.
+
+**Follow speaker, shot by shot.** A section forced to "Follow speaker" (or a project's `reframe: face`)
+is cut at its scene cuts (`shotSpans`; a shot under 1.5 s folds into the one before) and each shot is
+framed on its own, so a close-up's people are never paired with the wide shot's. The people of a shot
+are its seats (`shotSeats`): each face track (a track that ends and one that starts where it was are one
+person) seen in at least 25% of the shot's samples and at least half the biggest one's height, up to four,
+lead seat first (`seatWeight`: size × nearness to the centre × not high in the frame, over the samples).
+The crop starts on the lead seat; with three people about the same size it stays on one of them instead of
+following the largest face of each frame, which flips between them. Active speaker detection then reads
+every shot of 1 s or more over all its seats (the model or the heuristic as above, the seats matched by where
+each face is at that moment, so a comic who paces stays their seat), and `followTalker` decides, in order:
+
+1. the talker detection names (`speakerPlan`): one person, or clear turns; a turn needs 1.5 s of clear
+   lead to take the crop (`FACE_SWITCH_SEC`, against 0.6 s for a split: a laugh or a heckle is not a
+   turn), and within a shot the crop eases from one person to the next over 0.6 s (`talkerTrack`,
+   smoothstep) instead of jumping. Between shots it cuts with the edit.
+2. unsure (no clear leads, a mic in front of the mouth): the person talking in the nearest decided shot
+   before or after, found by their looks: a 4×4×4 colour histogram of the torso under each face
+   (clothes keep their colours across a show's cameras), at least 0.55 alike and 0.1 more alike than
+   anyone else in the shot.
+3. still unsure: the lead seat when it outweighs the next by 2× (one person at the mic, the rest small or
+   behind), else the whole shot (`fit`), steady, rather than a crop on whoever sits nearest the centre.
+   A lone face that leads under 5% of the speech while speech fills at least 30% of the shot is listening
+   (a reaction shot), so it is shown whole too.
+
+Without voice activity detection a shot keeps its lead seat. A crop the user pointed (`subjectX`) or nudged
+is not read: it follows that person through the whole section. The `active speaker detection (follow
+speaker shot)` log line gives each shot's seats and reading; the section's reason says which rule chose.
+Cost: about one second of CPU per second of followed footage.
 
 Track ids are used where identity matters: `assignPair` keeps each split speaker on the face it had
 last frame (a spurious box is a track of its own, and a box picked by position while the speaker's

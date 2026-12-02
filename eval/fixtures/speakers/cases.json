@@ -237,6 +237,95 @@
       "minAgreement": 0.9,
       "expectPlan": "solo",
       "note": "Kill Tony #794 stage shot (source 22:52-23:02): a comic at the mic (x ~0.5, holding it in front of the mouth) with the drummer behind on the left (x ~0.2-0.3, face about 0.9 of the comic's height, under a hat). Only the comic talks. The section and seat positions are the split a v0.57 render planned (1.2-11.5 s of a clip starting at 1370.81), which kept the split because turn confidence was ~0.4. The model gives the drummer a short burst of leads (0.07-0.16 of the speech frames, by encode and seat x) against the comic's 0.23-0.30, so on its own it cannot call one talker; the synchrony heuristic's second opinion (drummer 0.03-0.13, comic 0.48-0.62) agrees on the comic, and the render must follow the comic for the whole section (plan solo)."
+    },
+    {
+      "id": "killtony-follow-comic-across-cuts",
+      "kind": "follow",
+      "note": "Kill Tony #794 (source 55:07.9-55:48.6), a project with reframe: face. The edit cuts between a panel shot (the comic at the left with the mic, two men at the desk behind, a guitarist at the top) and the stage shot (the comic at the centre, the drummer behind on the left). The comic talks the whole time. A v0.58 render made this one section with one pair of seats across all four cuts and framed the man at the desk. Talker x read off 1 fps frames with a 0.1 grid; the cuts are the project's scenes step.",
+      "source": {
+        "id": "killtony794-3305-3350",
+        "url": "https://www.youtube.com/watch?v=1rJeSuXEiBk",
+        "start": 3305,
+        "end": 3350,
+        "localPath": "/data/storage/projects/20d28718-b590-495c-aa0d-5fbca95f6c8f/source.mp4"
+      },
+      "segment": [
+        2.93,
+        43.61
+      ],
+      "sceneCuts": [
+        0.47,
+        6.01,
+        17.46,
+        26.83
+      ],
+      "talker": [
+        {
+          "start": 0.7,
+          "end": 5.5,
+          "x": 0.36
+        },
+        {
+          "start": 6.5,
+          "end": 17.0,
+          "x": 0.57
+        },
+        {
+          "start": 18.0,
+          "end": 20.6,
+          "x": 0.18
+        },
+        {
+          "start": 21.0,
+          "end": 25.6,
+          "x": 0.33
+        },
+        {
+          "start": 27.3,
+          "end": 40.5,
+          "x": 0.55
+        }
+      ],
+      "minOnTalker": 0.85,
+      "maxSwitchesPerMin": 3,
+      "maxSnaps": 0
+    },
+    {
+      "id": "killtony-follow-three-at-the-desk",
+      "kind": "follow",
+      "note": "Kill Tony #794 (source 52:54.6-53:33.6), a project with reframe: face. One steady wide shot of three people of about the same face size: Tony at the left with the mic (x ~0.34), a woman standing behind in the middle (x ~0.52, high), a man in camo at the desk (x ~0.65). Tony reads the intro, the man in camo reads the ad copy with his own mic at his mouth ('Security's out here...' to '...good lighting'), Tony closes. Labels from the transcript and the visible mic; the hand-overs (18.5-20.5 s, 30-32.5 s) are unlabelled. A v0.58 render followed the largest face of each frame and hopped between Tony and the man in camo every few seconds.",
+      "source": {
+        "id": "killtony794-3172-3215",
+        "url": "https://www.youtube.com/watch?v=1rJeSuXEiBk",
+        "start": 3172,
+        "end": 3215,
+        "localPath": "/data/storage/projects/20d28718-b590-495c-aa0d-5fbca95f6c8f/source.mp4"
+      },
+      "segment": [
+        2.63,
+        41.61
+      ],
+      "sceneCuts": [],
+      "talker": [
+        {
+          "start": 0.5,
+          "end": 18.5,
+          "x": 0.34
+        },
+        {
+          "start": 20.5,
+          "end": 30.0,
+          "x": 0.65
+        },
+        {
+          "start": 32.5,
+          "end": 38.5,
+          "x": 0.34
+        }
+      ],
+      "minOnTalker": 0.8,
+      "maxSwitchesPerMin": 4,
+      "maxSnaps": 0
     }
   ]
 }

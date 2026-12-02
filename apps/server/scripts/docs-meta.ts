@@ -310,7 +310,7 @@ export const DOCS: Record<string, [GroupId, string]> = {
   ALIGN_MODEL_DIR: ["local", "wav2vec2 model directory."],
   ASD_MODEL: [
     "local",
-    "LR-ASD audio-visual active speaker detection: who is talking in a two-person split, so the clip cuts to them. false, or model files missing (a warning at boot), = the older mouth-motion synchrony heuristic. Costs about a second of CPU per second of split footage.",
+    'LR-ASD audio-visual active speaker detection: who is talking in a two-person split, so the clip cuts to them, and among the people of each shot under "Follow speaker". false, or model files missing (a warning at boot), = the older mouth-motion synchrony heuristic. Costs about a second of CPU per second of split footage.',
   ],
   ASD_MODEL_DIR: ["local", "LR-ASD model directory (`audio_frontend.onnx`, `visual_frontend.onnx`, `av_backend.onnx`)."],
   ONNX_EXECUTION_PROVIDER: [
