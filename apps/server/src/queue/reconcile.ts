@@ -1,4 +1,5 @@
-import { and, inArray, eq, desc, isNull, gt, sql } from "drizzle-orm";
+import { and, inArray, notInArray, eq, desc, isNull, gt, sql } from "drizzle-orm";
+import { groupBy } from "lodash-es";
 import { purgeDeleted } from "../projects/service.js";
 import { needsPrepare } from "../pipeline/manual.js";
 import { requestPrepare } from "../pipeline/lifecycle.js";
@@ -9,15 +10,18 @@ import { sweepScratch, purgeBumperAssets } from "../storage/sweep.js";
 import { sweepAbandonedUploads } from "../storage/uploads.js";
 import { pruneLeases } from "../resource-leases.js";
 import { schema } from "../db/index.js";
+import type { Project } from "../db/schema.js";
+import type { Logger } from "../log.js";
 import type { Services } from "../services.js";
 import { flagAccounts, pruneRequestRate } from "../abuse.js";
 import { libraryProviders } from "../library/import.js";
-import { QUEUES, type QueueName } from "./boss.js";
+import { QUEUES, liveJobKey, type QueueName } from "./boss.js";
 import { finalizeProjectIfDone, markClipFailed } from "../pipeline/render.js";
 import { failProject } from "../pipeline/common.js";
 import { STAGE_LABEL } from "../pipeline/steps.js";
 import type { UnitOfWork } from "../uow.js";
 import { sessionLock, withSessionLock } from "../locks.js";
+import { keysetLoop } from "../lib/batch.js";
 import { WORKER_STALE_MS } from "../ops/workers.js";
 import { REFINE_QUEUE, finishIfComplete } from "../pipeline/refine.js";
 import { REFINE_STEPS } from "@reelsaw/shared";
@@ -84,67 +88,125 @@ async function countRequeue(
   return row ? row.n : null;
 }
 
+/** Projects the reconciler and the watchdog page through: one page = one round of grouped queries. */
+const RECONCILE_BATCH = 200;
+const ACTIVE_STATUSES: ProjectStatus[] = ["queued", "ingesting", "transcribing", "refining", "analyzing", "rendering"];
+const PROJECT_QUEUES: QueueName[] = [...new Set([...Object.values(statusQueue), ...Object.values(REFINE_QUEUE)])];
+
 /**
  * Re-enqueue any project whose pipeline stage has no live job. Covers jobs lost to crashes
  * between "mark stage done" and "enqueue next stage", retries exhausted by a transient outage,
  * or manual DB edits. Every stage is idempotent, so double-runs are safe. A project or clip that was
  * re-enqueued more than MAX_RECONCILE_REQUEUES times since its last start fails instead (see `countRequeue`).
+ *
+ * Pages through the active projects by id (`RECONCILE_BATCH` at a time); each page is a fixed number of grouped
+ * queries (its open clips, its transcripts, the live jobs of all of them), so only the rows that lost their job,
+ * or a rendering / refining project that may be finished, cost a transaction of their own.
  */
-export async function reconcile(svc: Services): Promise<{ requeued: number }> {
+export async function reconcile(svc: Services, opts: { batchSize?: number } = {}): Promise<{ requeued: number }> {
   const db = svc.database.db;
+  const p = schema.projects;
   const log = svc.log.child({ module: "reconcile" });
   let requeued = 0;
-  const active = await db.query.projects.findMany({
-    where: and(
-      inArray(schema.projects.status, ["queued", "ingesting", "transcribing", "refining", "analyzing", "rendering"]),
-      isNull(schema.projects.deletedAt),
-    ),
-    columns: { id: true, status: true }, // not the whole row (settings etc.): only these two are read
+  await keysetLoop<{ id: string; status: ProjectStatus }, string>({
+    size: opts.batchSize ?? RECONCILE_BATCH,
+    start: null,
+    fetch: (cursor, size) =>
+      db
+        .select({ id: p.id, status: p.status }) // not the whole row (settings etc.): only these two are read
+        .from(p)
+        .where(and(inArray(p.status, ACTIVE_STATUSES), isNull(p.deletedAt), cursor === null ? undefined : gt(p.id, cursor)))
+        .orderBy(p.id)
+        .limit(size),
+    cursorOf: (r) => r.id,
+    handle: async (page) => {
+      requeued += await reconcilePage(svc, page);
+    },
   });
-  for (const p of active) {
-    if (p.status === "rendering") {
-      const clips = await db.query.clips.findMany({ where: (t, { and, eq, isNull }) => and(eq(t.projectId, p.id), isNull(t.deletedAt)) });
-      for (const c of clips) {
-        if (c.status === "done" || c.status === "failed") continue;
-        if (needsPrepare(c)) {
-          if (await svc.queue.hasLiveJob(QUEUES.prepare, c.id)) continue;
-          // restart: false re-checks for a live prepare job inside the transaction and keeps one that appeared meanwhile
-          const n = await svc.tx(async (u) => {
-            const n = await countRequeue(u, { clip: c.id, status: c.status }, [QUEUES.prepare]);
-            if (n === null || shouldGiveUp(n)) return n;
-            await u.cancelLiveJobs(QUEUES.render, c.id);
-            await requestPrepare(svc, u, p.id, c.id, { restart: false });
-            return n;
-          });
-          if (n !== null && shouldGiveUp(n)) await giveUpClip(svc, p.id, c.id, n);
-          else if (n !== null) requeued++;
-          continue;
-        }
-        if (await svc.queue.hasLiveJob(QUEUES.render, c.id)) continue;
-        // re-queue the clip's current generation (no bump: nothing about the clip changed). The counter and the
-        // enqueue share a unit of work, so a crash between them cannot lose a count or leave a count without its job.
-        // A duplicate is still harmless, because pg-boss enqueues with singletonKey = clip id on an exclusive queue
-        // (one live job per clip), and a render of a stale generation exits.
-        const n = await svc.tx(async (u) => {
-          const n = await countRequeue(u, { clip: c.id, status: c.status }, [QUEUES.render]);
-          if (n === null || shouldGiveUp(n)) return n;
-          await u.enqueue(QUEUES.render, { projectId: p.id, clipId: c.id, gen: c.renderGen });
-          return n;
-        });
-        if (n !== null && shouldGiveUp(n)) await giveUpClip(svc, p.id, c.id, n);
-        else if (n !== null) requeued++;
-      }
-      await finalizeProjectIfDone(svc, p.id);
+  if (requeued) log.info({ requeued }, "re-enqueued orphaned jobs");
+  return { requeued };
+}
+
+async function reconcilePage(svc: Services, page: { id: string; status: ProjectStatus }[]): Promise<number> {
+  const db = svc.database.db;
+  const c = schema.clips;
+  let requeued = 0;
+  const rendering = page.filter((p) => p.status === "rendering").map((p) => p.id);
+  const refining = page.filter((p) => p.status === "refining").map((p) => p.id);
+  // a rendering project's clips that still need work; a done or failed clip is never re-queued
+  const clips = rendering.length
+    ? await db
+        .select({ id: c.id, projectId: c.projectId, status: c.status, origin: c.origin, reasoning: c.reasoning, scores: c.scores, renderGen: c.renderGen })
+        .from(c)
+        .where(and(inArray(c.projectId, rendering), isNull(c.deletedAt), notInArray(c.status, ["done", "failed"])))
+        .orderBy(c.projectId, c.index)
+    : [];
+  const refine = new Map(
+    refining.length
+      ? (
+          await db
+            .select({ projectId: schema.transcripts.projectId, refine: schema.transcripts.refine })
+            .from(schema.transcripts)
+            .where(inArray(schema.transcripts.projectId, refining))
+        ).map((t) => [t.projectId, t.refine])
+      : [],
+  );
+  const [liveProject, liveClip] = await Promise.all([
+    svc.queue.liveJobs(
+      PROJECT_QUEUES,
+      page.map((p) => p.id),
+    ),
+    svc.queue.liveJobs(
+      [QUEUES.prepare, QUEUES.render],
+      clips.map((x) => x.id),
+    ),
+  ]);
+  const openClips = new Set(clips.map((x) => x.projectId));
+
+  for (const cl of clips) {
+    if (needsPrepare(cl)) {
+      if (liveClip.has(liveJobKey(QUEUES.prepare, cl.id))) continue;
+      // restart: false re-checks for a live prepare job inside the transaction and keeps one that appeared meanwhile
+      const n = await svc.tx(async (u) => {
+        const n = await countRequeue(u, { clip: cl.id, status: cl.status }, [QUEUES.prepare]);
+        if (n === null || shouldGiveUp(n)) return n;
+        await u.cancelLiveJobs(QUEUES.render, cl.id);
+        await requestPrepare(svc, u, cl.projectId, cl.id, { restart: false });
+        return n;
+      });
+      if (n !== null && shouldGiveUp(n)) await giveUpClip(svc, cl.projectId, cl.id, n);
+      else if (n !== null) requeued++;
       continue;
     }
+    if (liveClip.has(liveJobKey(QUEUES.render, cl.id))) continue;
+    // re-queue the clip's current generation (no bump: nothing about the clip changed). The counter and the
+    // enqueue share a unit of work, so a crash between them cannot lose a count or leave a count without its job.
+    // A duplicate is still harmless, because pg-boss enqueues with singletonKey = clip id on an exclusive queue
+    // (one live job per clip), and a render of a stale generation exits.
+    const n = await svc.tx(async (u) => {
+      const n = await countRequeue(u, { clip: cl.id, status: cl.status }, [QUEUES.render]);
+      if (n === null || shouldGiveUp(n)) return n;
+      await u.enqueue(QUEUES.render, { projectId: cl.projectId, clipId: cl.id, gen: cl.renderGen });
+      return n;
+    });
+    if (n !== null && shouldGiveUp(n))
+      await giveUpClip(svc, cl.projectId, cl.id, n); // markClipFailed finalizes the project
+    else if (n !== null) requeued++;
+  }
+  // every clip terminal (or none left): nothing will finalize it later. One with open clips is finalized by their
+  // last render (or by giveUpClip above), so it costs no transaction here
+  for (const id of rendering) if (!openClips.has(id)) await finalizeProjectIfDone(svc, id);
+
+  for (const p of page) {
+    if (p.status === "rendering") continue;
     if (p.status === "refining") {
-      const t = await db.query.transcripts.findFirst({ where: (x, { eq }) => eq(x.projectId, p.id), columns: { refine: true } });
+      const t = refine.get(p.id);
       if (!t) continue;
       const lost: QueueName[] = [];
       for (const step of REFINE_STEPS) {
-        const st = t.refine[step];
+        const st = t[step];
         if (st === "done" || st === "failed") continue;
-        if (await svc.queue.hasLiveJob(REFINE_QUEUE[step], p.id)) continue;
+        if (liveProject.has(liveJobKey(REFINE_QUEUE[step], p.id))) continue;
         lost.push(REFINE_QUEUE[step]);
       }
       if (lost.length) {
@@ -158,11 +220,12 @@ export async function reconcile(svc: Services): Promise<{ requeued: number }> {
         if (n !== null && shouldGiveUp(n)) await giveUpProject(svc, p.id, p.status, n);
         else if (n !== null) requeued += lost.length;
       }
-      await finishIfComplete(svc, p.id);
+      // every step done or failed: hand off to analyze (a step that is still open finishes the stage itself)
+      if (REFINE_STEPS.every((s) => t[s] === "done" || t[s] === "failed")) await finishIfComplete(svc, p.id);
       continue;
     }
     const queue = statusQueue[p.status];
-    if (!queue || (await svc.queue.hasLiveJob(queue, p.id))) continue;
+    if (!queue || liveProject.has(liveJobKey(queue, p.id))) continue;
     const n = await svc.tx(async (u) => {
       const n = await countRequeue(u, { project: p.id, status: p.status }, [queue]);
       if (n === null || shouldGiveUp(n)) return n;
@@ -172,8 +235,7 @@ export async function reconcile(svc: Services): Promise<{ requeued: number }> {
     if (n !== null && shouldGiveUp(n)) await giveUpProject(svc, p.id, p.status, n);
     else if (n !== null) requeued++;
   }
-  if (requeued) log.info({ requeued }, "re-enqueued orphaned jobs");
-  return { requeued };
+  return requeued;
 }
 
 async function giveUpProject(svc: Services, projectId: string, status: ProjectStatus, requeues: number) {
@@ -296,90 +358,154 @@ export async function detectStalls(svc: Services, minutes: number): Promise<numb
     .limit(1);
   const noWorker = live.length === 0;
   const statuses: ProjectStatus[] = ["ingesting", "transcribing", "refining", "analyzing", "rendering", ...(noWorker ? (["queued"] as const) : [])];
-  const active = await db.query.projects.findMany({
-    where: and(inArray(schema.projects.status, statuses), isNull(schema.projects.deletedAt)),
-    columns: { id: true, status: true, updatedAt: true, stage: true, stageSeq: true, stageDetail: true },
-  });
+  const p = schema.projects;
+  const e = schema.events;
+  const js = schema.jobSteps;
+  // per project, in the same query as the page: its newest event, and the newest saved step of this run of its stage
+  // (stages built on ctx.step; its updated_at moves only when a part finishes)
+  const lastEvent = db
+    .select({ type: e.type, payload: e.payload, createdAt: e.createdAt })
+    .from(e)
+    .where(eq(e.projectId, p.id))
+    .orderBy(desc(e.id))
+    .limit(1)
+    .as("last_event");
+  const lastStep = db
+    .select({ name: js.name, updatedAt: js.updatedAt })
+    .from(js)
+    .where(and(eq(js.projectId, p.id), eq(js.stage, p.stage), eq(js.stageSeq, p.stageSeq)))
+    .orderBy(desc(js.updatedAt))
+    .limit(1)
+    .as("last_step");
   let stalled = 0;
-  for (const p of active) {
-    const last = await db.query.events.findFirst({ where: eq(schema.events.projectId, p.id), orderBy: desc(schema.events.id) });
-    if (!last || last.createdAt > cutoff || last.type === "job.stalled") continue;
-    // the newest saved step of this run of the stage (stages built on ctx.step); its updated_at moves only when a part finishes
-    const [step] = p.stage
-      ? await db
-          .select({ name: schema.jobSteps.name, updatedAt: schema.jobSteps.updatedAt })
-          .from(schema.jobSteps)
-          .where(and(eq(schema.jobSteps.projectId, p.id), eq(schema.jobSteps.stage, p.stage), eq(schema.jobSteps.stageSeq, p.stageSeq)))
-          .orderBy(desc(schema.jobSteps.updatedAt))
-          .limit(1)
-      : [];
-    // progress ticks only touch projects.updated_at (they are not stored as events), so that counts as activity too;
-    // except for a stage of steps, where ticks without a finished part for STALL_MINUTES is a slow model, not progress
-    const ticking = p.updatedAt > cutoff;
-    if (ticking && !(step && step.updatedAt <= cutoff)) continue;
-    // live jobs by (name, singleton_key): enqueue sets the key to the project id (stage jobs) or the clip id (render/prepare),
-    // and exclusive-policy queues index exactly that, unlike data->>'projectId' which scans the whole job table
-    const clipIds = (await db.select({ id: schema.clips.id }).from(schema.clips).where(eq(schema.clips.projectId, p.id))).map((c) => c.id);
-    const jobs = await svc.database.pool.query<{
-      id: string;
-      name: string;
-      state: string;
-      retry_count: number;
-      started_on: Date | null;
-      singleton_key: string;
-    }>(
-      `select id, name, state, retry_count, started_on, singleton_key from pgboss.job where name = any($1) and singleton_key = any($2) and state in ('created','retry','active') order by created_on`,
-      [Object.values(QUEUES), [p.id, ...clipIds]],
-    );
-    const info = {
-      projectId: p.id,
-      status: p.status,
-      idleMinutes: Math.round((Date.now() - Math.max(last.createdAt.getTime(), p.updatedAt.getTime())) / 60_000),
-      lastEvent: { type: last.type, payload: last.payload },
-      liveJobs: jobs.rows.map((j) => ({
-        queue: j.name,
-        state: j.state,
-        retries: j.retry_count,
-        key: j.singleton_key,
-        runningMinutes: j.started_on ? Math.round((Date.now() - j.started_on.getTime()) / 60_000) : null,
-      })),
-    };
-    const lastStepMinutes = step ? Math.round((Date.now() - step.updatedAt.getTime()) / 60_000) : null;
-    const detail = p.stageDetail;
-    const explain = stallSentence({
-      stage: p.stage,
-      idleMinutes: info.idleMinutes,
-      done: detail?.done ?? null,
-      total: detail?.total ?? null,
-      lastStepMinutes,
-      ticking,
-    });
-    const noWorkerReason = p.status === "queued" && noWorker;
-    log.warn(
-      info,
-      noWorkerReason ? "queued project and no worker is running" : jobs.rows.length ? "no progress from running job" : "active project has no live job",
-    );
-    await svc.events.emit("job.stalled", {
-      projectId: p.id,
-      status: p.status,
-      idleMinutes: info.idleMinutes,
-      lastEvent: last.type,
-      liveJobs: info.liveJobs.length,
-      jobIds: jobs.rows.map((j) => j.id),
-      clipIds: [...new Set(jobs.rows.map((j) => j.singleton_key).filter((k) => k !== p.id))],
-      ...(p.stage ? { stage: p.stage } : {}),
-      ...(detail ? { done: detail.done, total: detail.total, unitMs: detail.unitMs } : {}),
-      ...(step ? { lastStepAt: step.updatedAt.toISOString(), lastStepName: step.name } : {}),
-      ...(ticking ? { ticking: true } : {}),
-      message: noWorkerReason ? "No worker is running, so this queued project is waiting." : explain,
-      ...(noWorkerReason ? { reason: "No worker is running" } : {}),
-      hint: noWorkerReason
-        ? "start a `worker` container (or run the app with RUN_WORKERS=true); queued projects wait for one"
-        : jobs.rows.length
-          ? "still running; check `reelsaw status`"
-          : "no job; the reconciler will re-enqueue it",
-    });
-    stalled++;
-  }
+  await keysetLoop({
+    size: RECONCILE_BATCH,
+    start: null as string | null,
+    fetch: (cursor, size) =>
+      db
+        .select({
+          id: p.id,
+          status: p.status,
+          updatedAt: p.updatedAt,
+          stage: p.stage,
+          stageDetail: p.stageDetail,
+          lastType: lastEvent.type,
+          lastPayload: lastEvent.payload,
+          lastAt: lastEvent.createdAt,
+          stepName: lastStep.name,
+          stepAt: lastStep.updatedAt,
+        })
+        .from(p)
+        .leftJoinLateral(lastEvent, sql`true`)
+        .leftJoinLateral(lastStep, sql`true`)
+        .where(and(inArray(p.status, statuses), isNull(p.deletedAt), cursor === null ? undefined : gt(p.id, cursor)))
+        .orderBy(p.id)
+        .limit(size),
+    cursorOf: (r) => r.id,
+    handle: async (page) => {
+      const quiet = page.flatMap(({ lastType, lastPayload, lastAt, stepName, stepAt, ...p }) => {
+        if (!lastType || !lastPayload || !lastAt || lastAt > cutoff || lastType === "job.stalled") return [];
+        const last = { type: lastType, payload: lastPayload, createdAt: lastAt };
+        const step = stepName !== null && stepAt ? { name: stepName, updatedAt: stepAt } : null;
+        // progress ticks only touch projects.updated_at (they are not stored as events), so that counts as activity too;
+        // except for a stage of steps, where ticks without a finished part for STALL_MINUTES is a slow model, not progress
+        const ticking = p.updatedAt > cutoff;
+        if (ticking && !(step && step.updatedAt <= cutoff)) return [];
+        return [{ p, last, step, ticking }];
+      });
+      if (!quiet.length) return;
+      // live jobs by (name, singleton_key): enqueue sets the key to the project id (stage jobs) or the clip id (render/prepare),
+      // and exclusive-policy queues index exactly that, unlike data->>'projectId' which scans the whole job table
+      const ids = quiet.map((q) => q.p.id);
+      const projectOf = new Map(ids.map((id) => [id, id]));
+      for (const c of await db
+        .select({ id: schema.clips.id, projectId: schema.clips.projectId })
+        .from(schema.clips)
+        .where(inArray(schema.clips.projectId, ids)))
+        projectOf.set(c.id, c.projectId);
+      const all = await svc.database.pool.query<LiveJobRow>(
+        `select id, name, state, retry_count, started_on, singleton_key from pgboss.job where name = any($1) and singleton_key = any($2) and state in ('created','retry','active') order by created_on`,
+        [Object.values(QUEUES), [...projectOf.keys()]],
+      );
+      const jobsOf = groupBy(all.rows, (j) => projectOf.get(j.singleton_key) ?? j.singleton_key);
+      for (const q of quiet) {
+        await reportStall(svc, log, q, jobsOf[q.p.id] ?? [], noWorker);
+        stalled++;
+      }
+    },
+  });
   return stalled;
+}
+
+interface LiveJobRow {
+  id: string;
+  name: string;
+  state: string;
+  retry_count: number;
+  started_on: Date | null;
+  singleton_key: string;
+}
+
+async function reportStall(
+  svc: Services,
+  log: Logger,
+  {
+    p,
+    last,
+    step,
+    ticking,
+  }: {
+    p: { id: string; status: ProjectStatus; updatedAt: Date; stage: string | null; stageDetail: Project["stageDetail"] };
+    last: { type: string; payload: Record<string, unknown>; createdAt: Date };
+    step: { name: string; updatedAt: Date } | null;
+    ticking: boolean;
+  },
+  rows: LiveJobRow[],
+  noWorker: boolean,
+) {
+  const info = {
+    projectId: p.id,
+    status: p.status,
+    idleMinutes: Math.round((Date.now() - Math.max(last.createdAt.getTime(), p.updatedAt.getTime())) / 60_000),
+    lastEvent: { type: last.type, payload: last.payload },
+    liveJobs: rows.map((j) => ({
+      queue: j.name,
+      state: j.state,
+      retries: j.retry_count,
+      key: j.singleton_key,
+      runningMinutes: j.started_on ? Math.round((Date.now() - j.started_on.getTime()) / 60_000) : null,
+    })),
+  };
+  const lastStepMinutes = step ? Math.round((Date.now() - step.updatedAt.getTime()) / 60_000) : null;
+  const detail = p.stageDetail;
+  const explain = stallSentence({
+    stage: p.stage,
+    idleMinutes: info.idleMinutes,
+    done: detail?.done ?? null,
+    total: detail?.total ?? null,
+    lastStepMinutes,
+    ticking,
+  });
+  const noWorkerReason = p.status === "queued" && noWorker;
+  log.warn(info, noWorkerReason ? "queued project and no worker is running" : rows.length ? "no progress from running job" : "active project has no live job");
+  await svc.events.emit("job.stalled", {
+    projectId: p.id,
+    status: p.status,
+    idleMinutes: info.idleMinutes,
+    lastEvent: last.type,
+    liveJobs: info.liveJobs.length,
+    jobIds: rows.map((j) => j.id),
+    clipIds: [...new Set(rows.map((j) => j.singleton_key).filter((k) => k !== p.id))],
+    ...(p.stage ? { stage: p.stage } : {}),
+    ...(detail ? { done: detail.done, total: detail.total, unitMs: detail.unitMs } : {}),
+    ...(step ? { lastStepAt: step.updatedAt.toISOString(), lastStepName: step.name } : {}),
+    ...(ticking ? { ticking: true } : {}),
+    message: noWorkerReason ? "No worker is running, so this queued project is waiting." : explain,
+    ...(noWorkerReason ? { reason: "No worker is running" } : {}),
+    hint: noWorkerReason
+      ? "start a `worker` container (or run the app with RUN_WORKERS=true); queued projects wait for one"
+      : rows.length
+        ? "still running; check `reelsaw status`"
+        : "no job; the reconciler will re-enqueue it",
+  });
 }

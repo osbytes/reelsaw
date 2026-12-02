@@ -433,7 +433,7 @@ export async function createServices(env: NodeJS.ProcessEnv = process.env): Prom
       database.pool,
       otel.enabled,
       log.child({ module: "queue" }),
-      () => isSelfHostedModel({ config, providers }, models.get().language),
+      (model) => isSelfHostedModel({ config, providers }, models.get()[model]),
       eventHandlerQueues(...eventHandlers),
     );
     await q.start();
