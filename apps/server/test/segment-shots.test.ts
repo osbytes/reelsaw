@@ -39,12 +39,13 @@ describe("segmentLayouts at scene cuts", () => {
   const samples = [...shot(0, 3, closeUp), ...shot(3, 4.25, couch), ...shot(4.25, 8, closeUp), ...shot(8, 9.25, twoShot), ...shot(9.25, 12, closeUp)];
   const cuts = [3, 4.2, 8, 9.1];
 
-  it("gives every shot its own piece, down to MIN_SHOT_SEC, when the cuts are known", () => {
+  it("cuts pieces at the edits, down to MIN_SHOT_SEC, and gives a shot too short for a layout of its own a neighbour's that can show it", () => {
     assert.ok(MIN_SHOT_SEC <= 1.2);
     const segs = segmentLayouts(samples, config, cuts, 12);
-    assert.deepEqual(layouts(segs), ["face 0-3", "fit 3-4.2", "face 4.2-8", "split 8-9.1", "face 9.1-12"]);
-    assert.equal(segs[1]!.decision.layout, "fit");
-    assert.ok((segs[3]!.decision.track2?.length ?? 0) > 0, "the two-shot piece carries a second track");
+    // the 1.2 s couch stays whole (a face crop cannot show three people); the 1.1 s two-shot between two close-ups
+    // takes their face crop (MIN_LAYOUT_SEC) instead of flipping to a split and back
+    assert.deepEqual(layouts(segs), ["face 0-3", "fit 3-4.2", "face 4.2-12"]);
+    assert.ok(segs.some((sg) => sg.decision.layout === "face" && sg.decision.track.some((p) => p.t >= 8 && p.t < 9.1)));
   });
 
   it("folds the same short shots into their neighbours when no cut is known (a flicker, not an edit)", () => {
