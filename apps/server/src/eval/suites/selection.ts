@@ -47,6 +47,8 @@ import {
 import { clipCap, exactRangeBounds, scoreGate, snapCandidate, snapInRanges, type ScoreGateOpts } from "../../pipeline/analyze.js";
 import { isUnavailable, type CaseResult, type Suite, type SummaryMetric, type EvalContext } from "../framework.js";
 import { evalAi } from "../asr.js";
+import { isSelfHostedModel } from "../../ai/self-hosted.js";
+import { envCredentials } from "../../ai/providers.js";
 
 interface TranscriptFixture {
   title: string;
@@ -472,12 +474,6 @@ async function creatorFixtures(ctx: EvalContext) {
   return out;
 }
 
-/** Like the pipeline: self-hosted models are slow and sequential, so they get one score sample and no pairwise. */
-const selfHosted = (id: string, openaiBaseUrl?: string) => {
-  const provider = id.split(":")[0];
-  return provider === "compat" || provider === "ollama" || (provider === "openai" && !!openaiBaseUrl);
-};
-
 class NotRecorded extends Error {}
 
 /**
@@ -492,7 +488,8 @@ async function runPicker(ctx: EvalContext, t: TranscriptFixture & { windows: Arr
   const settings = defaultProjectSettings;
   const sc: SelectContext = { title: t.title, durationSec: t.durationSec, minSec: settings.minClipSeconds, maxSec: settings.maxClipSeconds };
   const judgeId = cfg.ANALYZE_JUDGE_MODEL ?? cfg.AI_MODEL;
-  const judgeSelf = selfHosted(judgeId, cfg.OPENAI_BASE_URL);
+  // like the pipeline: a self-hosted judge is slow and sequential, so it gets one score sample and no pairwise
+  const judgeSelf = isSelfHostedModel({ config: cfg, providers: { get: (p) => envCredentials(cfg, p) } }, judgeId);
   const samples = cfg.ANALYZE_SCORE_SAMPLES || (judgeSelf ? 1 : 3);
   const pairwise = cfg.ANALYZE_PAIRWISE === "on" || (cfg.ANALYZE_PAIRWISE === "auto" && !judgeSelf);
   let o: LlmOpts | undefined;

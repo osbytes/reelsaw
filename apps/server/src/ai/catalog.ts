@@ -13,6 +13,7 @@ import type { Logger } from "../log.js";
 import { providerKeyEnv, envCredentialSource, type CredentialSource } from "./registry.js";
 import { OPENCODE_PLANS, opencodeUserAgent, type OpenCodePlan } from "./opencode.js";
 import { aliasesOf, credentialOwner, OPENCODE_DEFAULT_BASE_URL } from "./provider-ids.js";
+import { isSelfHostedProvider } from "./self-hosted.js";
 import type { WordTimestampVerdict } from "./word-timestamps.js";
 import { anthropicRetirement, expirationRetirement, gatewayRetirement, listsExpiration, openAiRetirement, type ModelRetirement } from "./retirement.js";
 import { createFuzzy, formatBytes, formatNumber } from "@reelsaw/shared";
@@ -512,20 +513,18 @@ export function createModelCatalog(
     override?: { apiKey?: string | undefined; baseUrl?: string | undefined },
   ): Promise<CatalogProvider> {
     const creds = override ?? credentials.get(provider);
-    if (provider === "openai" && creds.baseUrl) return selfHosted("openai", creds.baseUrl, creds.apiKey, kind);
-    if (provider === compat) {
-      if (!creds.baseUrl)
-        return {
-          provider,
-          title: "Ollama / OpenAI-compatible server",
-          kind,
-          available: false,
-          reason: "needs the server's base URL, e.g. http://host.docker.internal:11434/v1: enter it here, or set OPENAI_COMPATIBLE_BASE_URL in .env",
-          source: "static",
-          models: [],
-        };
+    if (isSelfHostedProvider({ config, providers: { get: () => creds } }, provider) && creds.baseUrl)
       return selfHosted(provider, creds.baseUrl, creds.apiKey, kind);
-    }
+    if (provider === compat)
+      return {
+        provider,
+        title: "Ollama / OpenAI-compatible server",
+        kind,
+        available: false,
+        reason: "needs the server's base URL, e.g. http://host.docker.internal:11434/v1: enter it here, or set OPENAI_COMPATIBLE_BASE_URL in .env",
+        source: "static",
+        models: [],
+      };
     return cloud(provider, kind, override);
   }
 

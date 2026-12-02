@@ -1,10 +1,10 @@
 /** Pure estimate math: medians over same-model history, defaults otherwise, local vs cloud detection. */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_FACTORS, defaultFactors, estimateStages, isLocalModel, median, processingTimes, type StageSample } from "../src/pipeline/estimates.js";
+import { DEFAULT_FACTORS, defaultFactors, estimateStages, median, processingTimes, type StageSample } from "../src/pipeline/estimates.js";
 
-const cfgLocal = { OPENAI_BASE_URL: "http://speaches:8000/v1", OPENAI_COMPATIBLE_NAME: "compat" };
-const cfgCloud = { OPENAI_BASE_URL: undefined, OPENAI_COMPATIBLE_NAME: "compat" };
+const urls: Record<string, string> = { compat: "http://ollama:11434/v1", openai: "http://speaches:8000/v1" };
+const cfgLocal = { config: { OPENAI_COMPATIBLE_NAME: "compat" }, providers: { get: (p: string) => ({ baseUrl: urls[p] }) } };
 const local = { language: "compat:qwen2.5:14b", transcription: "openai:Systran/faster-whisper-small" };
 const cloud = { language: "gateway:openai/gpt-4o-mini", transcription: "deepgram:nova-3" };
 
@@ -22,14 +22,6 @@ describe("estimates", () => {
     assert.equal(median([3, 1, 2]), 2);
     assert.equal(median([1, 2, 3, 4]), 2.5);
     assert.ok(Number.isNaN(median([])));
-  });
-
-  it("local = compat, or openai behind a base URL; vendors and the gateway are cloud", () => {
-    assert.equal(isLocalModel("compat:qwen2.5:14b", cfgLocal), true);
-    assert.equal(isLocalModel("openai:Systran/faster-whisper-small", cfgLocal), true);
-    assert.equal(isLocalModel("openai:whisper-1", cfgCloud), false);
-    assert.equal(isLocalModel("gateway:openai/whisper-1", cfgLocal), false);
-    assert.equal(isLocalModel("deepgram:nova-3", cfgLocal), false);
   });
 
   it("defaults pick per stage from the model that runs it", () => {

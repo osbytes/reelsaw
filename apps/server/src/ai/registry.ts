@@ -7,6 +7,7 @@ import { APICallError } from "@ai-sdk/provider";
 import { compatTranscriptionModel, wordsFirst } from "./compat-transcription.js";
 import { createOpenCodeProviders } from "./opencode.js";
 import { credentialOwner } from "./provider-ids.js";
+import { isSelfHostedProvider, type SelfHostedDeps } from "./self-hosted.js";
 import {
   askedFor,
   isStale,
@@ -150,13 +151,12 @@ export function outputCap(max: number): LanguageModelMiddleware {
 }
 
 /**
- * Whether answers from this provider get `outputCap`: hosted providers only. A self-hosted server (the compatible
- * server, or "openai" pointed at OPENAI_BASE_URL) costs nothing per token, and some (vLLM, llama.cpp) refuse a
- * max_tokens larger than the room left in their context, which would fail every long prompt.
+ * Whether answers from this provider get `outputCap`: hosted providers only. A self-hosted server (ai/self-hosted.ts)
+ * costs nothing per token, and some (vLLM, llama.cpp) refuse a max_tokens larger than the room left in their
+ * context, which would fail every long prompt.
  */
-export function capsOutput(provider: string, o: { compatName: string; baseUrl: string | undefined; max: number }): boolean {
-  if (o.max <= 0) return false;
-  return !(provider === o.compatName || (provider === "openai" && !!o.baseUrl));
+export function capsOutput(provider: string, o: { local: SelfHostedDeps; max: number }): boolean {
+  return o.max > 0 && !isSelfHostedProvider(o.local, provider);
 }
 
 export function createAi(
@@ -283,7 +283,7 @@ export function createAi(
     const provider = providerOf(id);
     const keys = providerKeyEnv[provider];
     // a self-hosted OpenAI-compatible server needs no key
-    if (provider === "openai" && credentials.get("openai").baseUrl) return;
+    if (isSelfHostedProvider({ config, providers: credentials }, provider)) return;
     if (keys && !credentials.get(provider).apiKey)
       throw new Error(`"${id}" needs an API key for ${credentialOwner(provider)}: enter one under Settings → Models, or set ${keys.join(" or ")}`);
   }
@@ -448,7 +448,7 @@ export function createAi(
       // outside the trace, so the captured settings show the ceiling the provider was sent
       const provider = providerOf(id);
       const max = config.LLM_MAX_OUTPUT_TOKENS;
-      if (capsOutput(provider, { compatName: compat, baseUrl: credentials.get(provider).baseUrl, max })) chain.unshift(outputCap(max));
+      if (capsOutput(provider, { local: { config, providers: credentials }, max })) chain.unshift(outputCap(max));
       // the provider gate goes outermost, so a call's traced latency doesn't include its wait for a slot
       if (gate) chain.unshift(gate.middleware(provider));
       return wrapLanguageModel({ model: model as Parameters<typeof wrapLanguageModel>[0]["model"], middleware: chain }) as LanguageModel;

@@ -20,7 +20,7 @@ import path from "node:path";
 import { createMediaTools, type MediaTools } from "./media.js";
 import { createEventBus, type EventBus } from "./events.js";
 import { createQueue, type Queue } from "./queue/boss.js";
-import { isSelfHostedModel } from "./ai/self-hosted.js";
+import { isSelfHostedModel, isSelfHostedProvider } from "./ai/self-hosted.js";
 import { createUnitOfWork, type RunInTx } from "./uow.js";
 import { eventHandlerMap } from "./event-handler-map.js";
 import { eventHandlerQueues, type EventHandlerMap } from "./event-handlers.js";
@@ -195,7 +195,7 @@ export async function createServices(env: NodeJS.ProcessEnv = process.env): Prom
     createProviderGate(
       config.PROVIDER_CONCURRENCY,
       config.OPENAI_COMPATIBLE_NAME,
-      (p) => (p === config.OPENAI_COMPATIBLE_NAME || p === "openai") && !!providers.get(p).baseUrl,
+      (p) => isSelfHostedProvider({ config, providers }, p),
       log.child({ module: "ai" }),
     ),
   );
@@ -433,7 +433,7 @@ export async function createServices(env: NodeJS.ProcessEnv = process.env): Prom
       database.pool,
       otel.enabled,
       log.child({ module: "queue" }),
-      () => isSelfHostedModel({ AI_MODEL: models.get().language, OPENAI_BASE_URL: providers.get("openai").baseUrl }),
+      () => isSelfHostedModel({ config, providers }, models.get().language),
       eventHandlerQueues(...eventHandlers),
     );
     await q.start();
