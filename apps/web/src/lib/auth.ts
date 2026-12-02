@@ -17,7 +17,18 @@ import {
   VERIFY_EMAIL_SENT_NOTICE,
 } from "@reelsaw/shared";
 
-export const authClient = createAuthClient({ baseURL: window.location.origin, plugins: [apiKeyClient()] });
+/**
+ * A request that gets no response at all (server down, connection refused) answers as `Response.error()` (status 0)
+ * instead of rejecting, so better-fetch returns `{ error: { status: 0 } }` and every caller shows authErrorText rather
+ * than leaving a busy form hanging. An abort still rejects.
+ */
+const authFetch: typeof fetch = (input, init) =>
+  fetch(input, init).catch((err: unknown) => {
+    if (init?.signal?.aborted) throw err;
+    return Response.error();
+  });
+
+export const authClient = createAuthClient({ baseURL: window.location.origin, plugins: [apiKeyClient()], fetchOptions: { customFetchImpl: authFetch } });
 export const { useSession, signIn, signUp, signOut, sendVerificationEmail, requestPasswordReset, resetPassword } = authClient;
 
 /**
