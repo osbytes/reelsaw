@@ -697,12 +697,12 @@ export async function updateProject(
     if (titleChanged) changed.unshift("title");
     const metadataChanged = input.metadata !== undefined && JSON.stringify(input.metadata) !== JSON.stringify(p.metadata);
     if (metadataChanged) changed.push("metadata");
-    if (input.clipRightsDismissed !== undefined && (await setClipRightsDismissal(u.db, p, input.clipRightsDismissed))) changed.push("clipRightsDismissed");
+    // the account's answer for the channel, not a change to the project: no project.updated, no updatedAt
+    const dismissalChanged = input.clipRightsDismissed !== undefined && (await setClipRightsDismissal(u.db, p, input.clipRightsDismissed));
     const needsRerender = changed.some((k) => RENDER_KEYS.has(k));
     const needsReanalyze = changed.some((k) => SELECTION_KEYS.has(k));
     const needsRefine = changed.some((k) => REFINE_KEYS.has(k));
     if (changed.length) {
-      // the dismissal is the account's, not the project's: the event still tells open pages to refresh
       let expr = sql`${schema.projects.settings}`;
       for (const k of clear) expr = sql`(${expr}) - ${k}::text`;
       const write = Object.fromEntries(Object.keys(patch).map((k) => [k, merged[k as keyof ProjectSettings]]));
@@ -728,6 +728,7 @@ export async function updateProject(
       needsReanalyze,
       needsRefine,
       needsRerender,
+      ...(input.clipRightsDismissed !== undefined ? { clipRightsDismissed: input.clipRightsDismissed, dismissalChanged } : {}),
       ...(followUps.length ? { hint: `Saved; nothing was re-run. ${followUps.join("; ")}.` } : {}),
     };
   });
