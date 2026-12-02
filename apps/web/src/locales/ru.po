@@ -1364,6 +1364,10 @@ msgstr ""
 msgid "{provider} retired this model on {date}; calls may already fail. Pick another and Save."
 msgstr ""
 
+#: src/components/ClipRightsNotice.tsx
+msgid "{rate} per {views} views on {platform}"
+msgstr "{rate} за {views} просмотров на {platform}"
+
 #: src/pages/Project.tsx
 msgid "{readyCount, plural, one {Export # clip} other {Export # clips}}"
 msgstr "{readyCount, plural, one {Экспортировать # клип} few {Экспортировать # клипа} many {Экспортировать # клипов} other {Экспортировать # клипов}}"
@@ -3939,6 +3943,10 @@ msgstr "Не удалось повторить неудавшиеся клипы
 msgid "Couldn’t save"
 msgstr "Не удалось сохранить"
 
+#: src/components/ClipRightsNotice.tsx
+msgid "Couldn’t save that: {why}"
+msgstr "Не удалось сохранить: {why}"
+
 #: src/components/CommandPaletteDialog.tsx
 msgid "Couldn’t set the intro: {why}"
 msgstr "Не удалось задать интро: {why}"
@@ -4592,6 +4600,10 @@ msgstr "Домен {domain}"
 #: src/components/BumperField.tsx
 msgid "Don’t change this slot"
 msgstr "Не менять этот слот"
+
+#: src/components/ClipRightsNotice.tsx
+msgid "Don’t show this for this channel"
+msgstr "Не показывать для этого канала"
 
 #: src/pages/Project.tsx
 msgid "done"
@@ -5689,6 +5701,10 @@ msgstr "Удерживается для одобрения правилом ре
 msgid "Hidden"
 msgstr "Скрыто"
 
+#: src/components/ClipRightsNotice.tsx
+msgid "Hidden on this channel’s projects"
+msgstr "Скрыто в проектах этого канала"
+
 #: src/components/CommandPaletteDialog.tsx
 msgid "Hidden until you restore it from Deleted"
 msgstr "Скрыто, пока вы не восстановите его из «Удаленных»"
@@ -5720,6 +5736,10 @@ msgstr "Скрыть хук"
 #: src/components/ClipEditor.tsx
 msgid "Hide the transcript column"
 msgstr "Скрыть колонку транскрипции"
+
+#: src/components/ClipRightsNotice.tsx
+msgid "Hide this"
+msgstr "Скрыть"
 
 #: src/components/ProjectDefaults.tsx
 msgid "hide, except in presentations"
@@ -5800,6 +5820,10 @@ msgstr "https://your-n8n/webhook/… или catch-хук Zapier"
 #: src/pages/NewProject.tsx
 msgid "https://youtube.com/watch?v=…"
 msgstr "https://youtube.com/watch?v=…"
+
+#: src/components/ClipRightsNotice.tsx
+msgid "I have the creator’s permission"
+msgstr "У меня есть разрешение автора"
 
 #: src/components/QuotaNotice.tsx
 msgid "I'd like more capacity on my current plan ({limitName})."
@@ -10717,6 +10741,7 @@ msgstr "Чтобы мы увидели то, что видели вы"
 msgid "someone@example.com"
 msgstr "someone@example.com"
 
+#: src/components/ClipRightsNotice.tsx
 #: src/lib/pendingToast.ts
 #: src/pages/Project.tsx
 msgid "something went wrong"
@@ -10787,6 +10812,7 @@ msgstr "Звук…"
 msgid "source"
 msgstr "исходник"
 
+#: src/components/ClipRightsNotice.tsx
 #: src/components/ProcessingTimes.tsx
 #: src/components/QueueSection.tsx
 #: src/pages/NewProject.tsx
@@ -11297,6 +11323,18 @@ msgstr "Подпись и хэштеги для публикации с этим
 msgid "The changes show on the next render."
 msgstr "Изменения появятся при следующем рендере."
 
+#: src/components/ClipRightsNotice.tsx
+msgid "The creator asks people not to reuse their videos: “{quote}”"
+msgstr "Автор просит не использовать его видео повторно: «{quote}»"
+
+#: src/components/ClipRightsNotice.tsx
+msgid "The creator invites clipping: “{quote}”"
+msgstr "Автор приглашает нарезать клипы: «{quote}»"
+
+#: src/components/ClipRightsNotice.tsx
+msgid "The creator pays for clips: {title} on {siteLabel}"
+msgstr "Автор платит за клипы: {title} на {siteLabel}"
+
 #: src/components/ClipEditor.tsx
 msgid "The crop now follows the person at {where}% (re-render to track them)"
 msgstr "Теперь обрезка следует за человеком на {where}% (выполните перерендеринг для отслеживания)"
@@ -11332,6 +11370,10 @@ msgstr "Слои добавятся к этому клипу; сохраните
 #: src/components/TemplatePicker.tsx
 msgid "The layers show on the next render"
 msgstr "Слои появятся при следующем рендере"
+
+#: src/components/ClipRightsNotice.tsx
+msgid "The licence ({license}) forbids edits, and a clip is an edit"
+msgstr "Лицензия ({license}) запрещает изменения, а клип — это изменение"
 
 #: src/components/ShareLinks.tsx
 msgid "The link to “{oneTitle}” stops working now, for queued scheduler posts and people you sent it to as well. It cannot be turned back on; copying a link again makes a new one."
@@ -11459,6 +11501,10 @@ msgstr "Загрузка не удалась; проверьте соедине�
 #: src/lib/uploads.tsx
 msgid "The upload timed out; check your connection and try again."
 msgstr "Время загрузки истекло; проверьте соединение и попробуйте снова."
+
+#: src/components/ClipRightsNotice.tsx
+msgid "The uploader licenses this video for reuse ({license})"
+msgstr "Автор разрешает повторное использование этого видео по лицензии ({license})"
 
 #: src/components/RangeTimeline.tsx
 msgid "The video ends at {ends}."
@@ -11605,6 +11651,10 @@ msgstr "Незавершённая работа этого сервера, оч�
 #: src/pages/NewProject.tsx
 msgid "This is how your captions will look on every clip you make"
 msgstr "Так будут выглядеть субтитры на всех ваших клипах"
+
+#: src/components/ClipRightsNotice.tsx
+msgid "This is my channel"
+msgstr "Это мой канал"
 
 #: src/components/SignupRules.tsx
 msgid "This is the most an instance keeps ({max}). Widen a rule (a range, a domain) to add another."
@@ -11928,6 +11978,7 @@ msgid "Type to filter…"
 msgstr "Введите для фильтра…"
 
 #: src/components/ClipEditor.tsx
+#: src/components/ClipRightsNotice.tsx
 #: src/components/TemplateEditor.tsx
 #: src/components/Timeline.tsx
 #: src/components/TranscriptPanel.tsx

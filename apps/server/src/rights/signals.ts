@@ -7,59 +7,17 @@
  * provider that failed or timed out as such, so one bad source never loses the others. Design and the providers still
  * to come: docs/specs/clip-rights.md.
  */
+import { RIGHTS_STRENGTHS, type RightsReport, type RightsSignal } from "@reelsaw/shared";
 import { z } from "zod";
 import type { LanguageModel } from "ai";
 import type { Logger } from "../log.js";
-import { refsFromSource, type SourceIds } from "./refs.js";
+import { refsFromInfo, type InfoIds } from "./refs.js";
 
 /** Bump when a provider's meaning changes: a stored report of another version is collected again. */
-export const RIGHTS_VERSION = 1;
-
-/**
- * How much a signal is worth, strongest first. `license`: a reuse licence the platform records (Creative Commons);
- * `statement`: the creator's own words (the description, the channel page); `listing`: a third party saying so (a paid
- * clipping campaign, a curated list).
- */
-const STRENGTHS = ["license", "statement", "listing"] as const;
-export const rightsSignalSchema = z.object({
-  provider: z.string(),
-  stance: z.enum(["allows", "forbids"]),
-  strength: z.enum(STRENGTHS),
-  /** one plain sentence a person reads ("Licensed CC BY: reuse is allowed with credit") */
-  summary: z.string(),
-  /** the creator's words, verbatim, when the signal came from text */
-  quote: z.string().optional(),
-  /** where to check it */
-  url: z.string().optional(),
-  /** conditions that come with an `allows` (credit, a link back), in the creator's terms */
-  conditions: z.string().optional(),
-});
-export type RightsSignal = z.infer<typeof rightsSignalSchema>;
-
-export const providerOutcomeSchema = z.discriminatedUnion("status", [
-  /** `cached`: a creator-level answer reused from creator_rights, as of `checkedAt` */
-  z.object({ provider: z.string(), status: z.literal("ok"), found: z.number(), cached: z.boolean().optional(), checkedAt: z.string().optional() }),
-  z.object({ provider: z.string(), status: z.literal("skipped") }),
-  z.object({ provider: z.string(), status: z.literal("failed"), reason: z.string() }),
-]);
-export type ProviderOutcome = z.infer<typeof providerOutcomeSchema>;
-
-const VERDICTS = ["allows", "forbids", "mixed", "unstated"] as const;
-
-export const rightsReportSchema = z.object({
-  version: z.number(),
-  checkedAt: z.string(),
-  /** the videoId the report is about: a report for another video is collected again */
-  videoId: z.string().nullable(),
-  /** `mixed`: sources disagree (read the signals); `unstated`: nothing found, which is not permission */
-  verdict: z.enum(VERDICTS),
-  signals: z.array(rightsSignalSchema),
-  sources: z.array(providerOutcomeSchema),
-});
-export type RightsReport = z.infer<typeof rightsReportSchema>;
+export const RIGHTS_VERSION = 2;
 
 /** What the providers read: the facts ingest stored about the source (sourceMeta) plus its URL. */
-export interface SourceFacts extends SourceIds {
+export interface SourceFacts extends InfoIds {
   title: string | null;
   uploader: string | null;
   /** yt-dlp's `license`: "Creative Commons Attribution license (reuse allowed)", or null when the site has none */
@@ -87,7 +45,7 @@ const metaSchema = z.looseObject({
 export function sourceFacts(meta: unknown, sourceUrl: string | null): SourceFacts {
   const m = metaSchema.safeParse(meta ?? {});
   const d = m.success ? m.data : {};
-  const ids: SourceIds = {
+  const ids: InfoIds = {
     url: d.webpage_url ?? sourceUrl,
     extractor: d.extractor ?? null,
     videoId: d.videoId ?? null,
@@ -95,7 +53,7 @@ export function sourceFacts(meta: unknown, sourceUrl: string | null): SourceFact
     channelId: d.channel_id ?? null,
     uploaderId: d.uploader_id ?? null,
   };
-  const refs = refsFromSource(ids);
+  const refs = refsFromInfo(ids);
   return {
     ...ids,
     title: d.title ?? null,
@@ -178,5 +136,5 @@ export function summarize(signals: readonly Pick<RightsSignal, "stance">[]): Rig
 
 /** Strongest first, then the provider's order. Pure. */
 export function rankSignals<S extends Pick<RightsSignal, "strength">>(signals: readonly S[]): S[] {
-  return [...signals].sort((a, b) => STRENGTHS.indexOf(a.strength) - STRENGTHS.indexOf(b.strength));
+  return [...signals].sort((a, b) => RIGHTS_STRENGTHS.indexOf(a.strength) - RIGHTS_STRENGTHS.indexOf(b.strength));
 }

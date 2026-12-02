@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SourceQualityOffer } from "../components/SourceQualityOffer";
+import { ClipRightsNotice } from "../components/ClipRightsNotice";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router";
 import { Check, ChevronDown, ChevronRight, Link2, PanelRightClose, PanelRightOpen, X } from "lucide-react";
@@ -880,6 +881,8 @@ export function ProjectPage() {
       )}
     </div>
   );
+  // what the creator says about clipping, when it is clear: beside the source on desktop, in the Activity tab on phones
+  const rightsNotice = p.clipRights && !p.clipRights.dismissed && <ClipRightsNotice projectId={p.id} notice={p.clipRights} onChanged={invalidate} />;
   const pct = (t: number) => `${dur ? (t / dur) * 100 : 0}%`;
   const source = (
     <div className={`flex shrink-0 px-4 sm:px-5 ${compact ? "items-center gap-3 py-2.5" : "flex-wrap items-center gap-4 py-3.5"}`}>
@@ -980,6 +983,7 @@ export function ProjectPage() {
           <div className="absolute top-0.5 h-[22px] w-0.5 rounded-[1px] bg-ink" style={{ left: pct(srcTime) }} />
         </div>
         {!compact && textNotice}
+        {!compact && rightsNotice}
       </div>
     </div>
   );
@@ -1276,6 +1280,7 @@ export function ProjectPage() {
             </div>
           )}
           {mtab === "activity" && textNotice && <div className="shrink-0 px-4 pt-3">{textNotice}</div>}
+          {mtab === "activity" && rightsNotice && <div className="shrink-0 px-4 pt-3">{rightsNotice}</div>}
           {mtab === "activity" && (
             <ScrollArea className="min-h-0 flex-1">
               <div className="p-4">{activityList}</div>

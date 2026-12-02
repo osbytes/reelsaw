@@ -37,6 +37,7 @@ import {
   transcriptSpans,
   peakMode,
   replayPeaks,
+  type ClipRightsDismissReason,
   type HeatBin,
   type ReplayPeak,
   type RangeChange,
@@ -65,6 +66,7 @@ import {
   type MinutesAllowance,
 } from "../quota.js";
 import type { QuotaRefusal } from "@reelsaw/shared";
+import { setClipRightsDismissal } from "../rights/notice.js";
 import { assertPublicHttpUrl } from "../lib/safe-url.js";
 import { takeTxLock, txLock } from "../locks.js";
 import { schema, type Db } from "../db/index.js";
@@ -662,6 +664,8 @@ export async function updateProject(
     clear?: ClearableSetting[] | undefined;
     /** replaces the whole map (no merge); {} clears it */
     metadata?: Record<string, string> | undefined;
+    /** hide the clip-rights notice for the project's channel, with why (null shows it again); kept per account */
+    clipRightsDismissed?: ClipRightsDismissReason | null | undefined;
   },
 ) {
   return svc.tx(async (u) => {
@@ -693,10 +697,12 @@ export async function updateProject(
     if (titleChanged) changed.unshift("title");
     const metadataChanged = input.metadata !== undefined && JSON.stringify(input.metadata) !== JSON.stringify(p.metadata);
     if (metadataChanged) changed.push("metadata");
+    if (input.clipRightsDismissed !== undefined && (await setClipRightsDismissal(u.db, p, input.clipRightsDismissed))) changed.push("clipRightsDismissed");
     const needsRerender = changed.some((k) => RENDER_KEYS.has(k));
     const needsReanalyze = changed.some((k) => SELECTION_KEYS.has(k));
     const needsRefine = changed.some((k) => REFINE_KEYS.has(k));
     if (changed.length) {
+      // the dismissal is the account's, not the project's: the event still tells open pages to refresh
       let expr = sql`${schema.projects.settings}`;
       for (const k of clear) expr = sql`(${expr}) - ${k}::text`;
       const write = Object.fromEntries(Object.keys(patch).map((k) => [k, merged[k as keyof ProjectSettings]]));

@@ -3,6 +3,7 @@ import type { EventType } from "../event-types.js";
 import type { SignupRuleAction, SignupRuleKind } from "../signup-rules-schema.js";
 import { pgTable, text, timestamp, boolean, integer, real, jsonb, bigserial, bigint, numeric, index, uniqueIndex, primaryKey } from "drizzle-orm/pg-core";
 import type {
+  ClipRightsDismissReason,
   EmailPrefSource,
   FailureCause,
   EmailTopic,
@@ -1275,4 +1276,36 @@ export const creatorRights = pgTable(
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   },
   (t) => [primaryKey({ columns: [t.ref, t.provider] }), index("creator_rights_expires_idx").on(t.expiresAt)],
+);
+
+/**
+ * A campaign brief's link and the refs yt-dlp resolved it to (rights/campaigns/resolve.ts), so each link costs one
+ * lookup a month however often its campaign changes. `refs` empty: a link yt-dlp does not support (a Discord invite).
+ */
+export const rightsUrlRefs = pgTable(
+  "rights_url_refs",
+  {
+    url: text("url").primaryKey(),
+    refs: jsonb("refs").$type<string[]>().notNull().default([]),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }).notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("rights_url_refs_expires_idx").on(t.expiresAt)],
+);
+
+/**
+ * An account's answer to the clip-rights notice for a channel: it is theirs, they have permission, or they do not want
+ * it shown. One row hides the notice on every project from that channel (keyed by the channel's first ref).
+ */
+export const rightsDismissals = pgTable(
+  "rights_dismissals",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    ref: text("ref").notNull(),
+    reason: text("reason").$type<ClipRightsDismissReason>().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.ref] })],
 );

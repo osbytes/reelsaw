@@ -1364,6 +1364,10 @@ msgstr ""
 msgid "{provider} retired this model on {date}; calls may already fail. Pick another and Save."
 msgstr ""
 
+#: src/components/ClipRightsNotice.tsx
+msgid "{rate} per {views} views on {platform}"
+msgstr ""
+
 #: src/pages/Project.tsx
 msgid "{readyCount, plural, one {Export # clip} other {Export # clips}}"
 msgstr ""
@@ -3939,6 +3943,10 @@ msgstr ""
 msgid "Couldn’t save"
 msgstr ""
 
+#: src/components/ClipRightsNotice.tsx
+msgid "Couldn’t save that: {why}"
+msgstr ""
+
 #: src/components/CommandPaletteDialog.tsx
 msgid "Couldn’t set the intro: {why}"
 msgstr ""
@@ -4591,6 +4599,10 @@ msgstr ""
 
 #: src/components/BumperField.tsx
 msgid "Don’t change this slot"
+msgstr ""
+
+#: src/components/ClipRightsNotice.tsx
+msgid "Don’t show this for this channel"
 msgstr ""
 
 #: src/pages/Project.tsx
@@ -5689,6 +5701,10 @@ msgstr ""
 msgid "Hidden"
 msgstr ""
 
+#: src/components/ClipRightsNotice.tsx
+msgid "Hidden on this channel’s projects"
+msgstr ""
+
 #: src/components/CommandPaletteDialog.tsx
 msgid "Hidden until you restore it from Deleted"
 msgstr ""
@@ -5719,6 +5735,10 @@ msgstr ""
 
 #: src/components/ClipEditor.tsx
 msgid "Hide the transcript column"
+msgstr ""
+
+#: src/components/ClipRightsNotice.tsx
+msgid "Hide this"
 msgstr ""
 
 #: src/components/ProjectDefaults.tsx
@@ -5799,6 +5819,10 @@ msgstr ""
 
 #: src/pages/NewProject.tsx
 msgid "https://youtube.com/watch?v=…"
+msgstr ""
+
+#: src/components/ClipRightsNotice.tsx
+msgid "I have the creator’s permission"
 msgstr ""
 
 #: src/components/QuotaNotice.tsx
@@ -10717,6 +10741,7 @@ msgstr ""
 msgid "someone@example.com"
 msgstr ""
 
+#: src/components/ClipRightsNotice.tsx
 #: src/lib/pendingToast.ts
 #: src/pages/Project.tsx
 msgid "something went wrong"
@@ -10787,6 +10812,7 @@ msgstr ""
 msgid "source"
 msgstr ""
 
+#: src/components/ClipRightsNotice.tsx
 #: src/components/ProcessingTimes.tsx
 #: src/components/QueueSection.tsx
 #: src/pages/NewProject.tsx
@@ -11297,6 +11323,18 @@ msgstr ""
 msgid "The changes show on the next render."
 msgstr ""
 
+#: src/components/ClipRightsNotice.tsx
+msgid "The creator asks people not to reuse their videos: “{quote}”"
+msgstr ""
+
+#: src/components/ClipRightsNotice.tsx
+msgid "The creator invites clipping: “{quote}”"
+msgstr ""
+
+#: src/components/ClipRightsNotice.tsx
+msgid "The creator pays for clips: {title} on {siteLabel}"
+msgstr ""
+
 #: src/components/ClipEditor.tsx
 msgid "The crop now follows the person at {where}% (re-render to track them)"
 msgstr ""
@@ -11331,6 +11369,10 @@ msgstr ""
 
 #: src/components/TemplatePicker.tsx
 msgid "The layers show on the next render"
+msgstr ""
+
+#: src/components/ClipRightsNotice.tsx
+msgid "The licence ({license}) forbids edits, and a clip is an edit"
 msgstr ""
 
 #: src/components/ShareLinks.tsx
@@ -11458,6 +11500,10 @@ msgstr ""
 
 #: src/lib/uploads.tsx
 msgid "The upload timed out; check your connection and try again."
+msgstr ""
+
+#: src/components/ClipRightsNotice.tsx
+msgid "The uploader licenses this video for reuse ({license})"
 msgstr ""
 
 #: src/components/RangeTimeline.tsx
@@ -11604,6 +11650,10 @@ msgstr ""
 
 #: src/pages/NewProject.tsx
 msgid "This is how your captions will look on every clip you make"
+msgstr ""
+
+#: src/components/ClipRightsNotice.tsx
+msgid "This is my channel"
 msgstr ""
 
 #: src/components/SignupRules.tsx
@@ -11928,6 +11978,7 @@ msgid "Type to filter…"
 msgstr ""
 
 #: src/components/ClipEditor.tsx
+#: src/components/ClipRightsNotice.tsx
 #: src/components/TemplateEditor.tsx
 #: src/components/Timeline.tsx
 #: src/components/TranscriptPanel.tsx

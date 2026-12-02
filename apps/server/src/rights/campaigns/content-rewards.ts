@@ -12,23 +12,31 @@
  * This reads a site's internals, not an API, so a layout change makes `read` return null and the refresh says so
  * (a warn with the count), rather than storing a wrong campaign.
  */
+import { XMLParser } from "fast-xml-parser";
 import { z } from "zod";
-import { refsFromText } from "../refs.js";
+import { linksIn } from "../refs.js";
 import type { CampaignRecord, CampaignSite } from "./site.js";
 
 const ORIGIN = "https://contentrewards.com";
 
+/** a sitemap's `<urlset><url><loc/><lastmod/></url>…</urlset>`; tag values stay strings, one `<url>` is still a list */
+const xmlParser = new XMLParser({ parseTagValue: false, isArray: (name) => name === "url" });
+const sitemapSchema = z.object({
+  urlset: z.object({
+    url: z.array(z.object({ loc: z.string(), lastmod: z.string().optional() }).catch({ loc: "" })).default([]),
+  }),
+});
+
 /** Every `/c/campaigns/<uuid>` in the sitemap, with its lastmod. Pure. */
 export function parseSitemap(xml: string): { externalId: string; url: string; modifiedAt: Date | null }[] {
+  const doc = sitemapSchema.safeParse(xmlParser.parse(xml));
+  if (!doc.success) return [];
   const out = [];
-  for (const m of xml.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
-    const body = m[1] ?? "";
-    const loc = /<loc>\s*([^<\s]+)\s*<\/loc>/.exec(body)?.[1];
-    const id = loc && /^https:\/\/contentrewards\.com\/c\/campaigns\/([0-9a-f-]{36})\/?$/i.exec(loc)?.[1];
-    if (!loc || !id) continue;
-    const lastmod = /<lastmod>\s*([^<\s]+)\s*<\/lastmod>/.exec(body)?.[1];
-    const at = lastmod ? new Date(lastmod) : null;
-    out.push({ externalId: id.toLowerCase(), url: loc, modifiedAt: at && !Number.isNaN(at.getTime()) ? at : null });
+  for (const { loc, lastmod } of doc.data.urlset.url) {
+    const id = /^https:\/\/contentrewards\.com\/c\/campaigns\/([0-9a-f-]{36})\/?$/i.exec(loc.trim())?.[1];
+    if (!id) continue;
+    const at = lastmod ? new Date(lastmod.trim()) : null;
+    out.push({ externalId: id.toLowerCase(), url: loc.trim(), modifiedAt: at && !Number.isNaN(at.getTime()) ? at : null });
   }
   return out;
 }
@@ -105,7 +113,7 @@ export function parseCampaignPage(html: string, externalId: string): CampaignRec
       status: d.data.status,
       platforms: [...new Set(payouts.map((p) => p.platform))],
       payouts,
-      refs: refsFromText(rscText(d.data.description ?? "")),
+      links: linksIn(rscText(d.data.description ?? "")),
     };
   }
   return null;

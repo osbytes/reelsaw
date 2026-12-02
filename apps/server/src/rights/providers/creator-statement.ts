@@ -10,7 +10,8 @@
 import { generateText, Output } from "ai";
 import { z } from "zod";
 import { abortOpt } from "../../pipeline/steps.js";
-import type { ProviderDeps, RightsProvider, RightsSignal } from "../signals.js";
+import type { RightsSignal } from "@reelsaw/shared";
+import type { ProviderDeps, RightsProvider } from "../signals.js";
 
 /** Longest description sent; ingest keeps 4,000 characters. */
 const MAX_CHARS = 4000;
@@ -21,6 +22,9 @@ const answerSchema = z.object({
       z.object({
         stance: z.enum(["allows", "forbids"]),
         quote: z.string().describe("the creator's words, copied exactly from the description"),
+        explicit: z
+          .boolean()
+          .describe('true only when the words plainly grant or refuse clipping, reposting or reuse; false for friendly but vague words ("share this video")'),
         conditions: z.string().optional().describe("what the creator asks in return, if anything (credit, a link, a program sign-up)"),
       }),
     )
@@ -74,7 +78,9 @@ Text:
 ${body}
 """
 
-Respond with JSON {"statements":[{"stance":"allows"|"forbids","quote":"<their exact words>","conditions":"<what they ask in return, if anything>"}]}, one object per statement; {"statements":[]} when the creator says nothing about it.`,
+Mark a statement explicit only when it plainly grants or refuses clipping, reposting or reuse ("feel free to clip my streams", "no reuploads"); friendly but vague words ("share this video!", "thanks for watching") are not explicit.
+
+Respond with JSON {"statements":[{"stance":"allows"|"forbids","quote":"<their exact words>","explicit":true|false,"conditions":"<what they ask in return, if anything>"}]}, one object per statement; {"statements":[]} when the creator says nothing about it.`,
   });
   const kept: Omit<RightsSignal, "provider">[] = [];
   for (const s of output.statements) {
@@ -87,6 +93,7 @@ Respond with JSON {"statements":[{"stance":"allows"|"forbids","quote":"<their ex
       strength: "statement",
       summary: s.stance === "allows" ? source.allows : source.forbids,
       quote: s.quote.trim(),
+      explicit: s.explicit,
       ...(s.conditions ? { conditions: s.conditions } : {}),
       ...(source.url ? { url: source.url } : {}),
     });

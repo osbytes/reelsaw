@@ -1,8 +1,9 @@
 # Clip rights: what the creator says about clipping (spike)
 
 Status: in progress. Four providers run after ingest and store a report on `sourceMeta.rights`; a daily job keeps an
-index of paid clipping campaigns (Content Rewards); creator-level answers are cached per channel. Nothing reads the
-report in the UI yet, and nothing blocks a project on it.
+index of paid clipping campaigns (Content Rewards); creator-level answers are cached per channel. The project page,
+`get_project` (`clipRights`) and `update_project` (`clipRightsDismissed`) show a clear answer and let the owner hide it
+per channel. Nothing blocks a project on it.
 
 ## What it is for
 
@@ -25,13 +26,31 @@ reused-content rules act on their own. `unstated` (nothing found) is never shown
   `rights:<projectId>`, coalesced. Off the pipeline's path: a slow source never delays clips. It writes
   `source_meta || {rights}` in one statement, only while `videoId` still matches, and skips a report already
   collected for the same video and `RIGHTS_VERSION`.
-- `apps/server/src/rights/refs.ts`: one spelling per channel and video across sites (`youtube:channel:UC…`,
-  `youtube:handle:@name`, `youtube:video:<id>`, `twitch:channel:<login>`, `kick:channel:<slug>`,
-  `tiktok:handle:@name`), so a link in a campaign brief and a project's source meet in one indexed column. Ingest
-  stores `channel_id`, `uploader_id` and `channel_url` for it.
+- `apps/server/src/rights/refs.ts`: one spelling per channel and video across sites (`<site>:channel:<id>`,
+  `<site>:handle:@name`, `<site>:video:<id>`, the site being the registrable domain), so a link in a campaign brief
+  and a project's source meet in one indexed column. Both sides come from yt-dlp's answer (`refsFromInfo`): ingest
+  stores `channel_id`, `uploader_id` and `channel_url`, and the campaign refresh resolves each brief link through
+  yt-dlp (`campaigns/resolve.ts`, generic extractor off, answers kept a month in `rights_url_refs`), so a `/c/Name` or
+  `@handle` link reaches the channel's `UC…` id and any of yt-dlp's ~1,800 sites needs no code. The URL-shape parser
+  (`refsFromUrl`) is the fallback when yt-dlp cannot answer (an offline Twitch channel).
 - Verdict: `allows`, `forbids`, `mixed` (sources disagree: shown, never resolved by strength), `unstated`.
 - Model output is verified: the creator-statement provider keeps a statement only if its quote is really in the
-  description.
+  description, and the model marks whether the words are `explicit` (they plainly grant or refuse reuse) or only
+  friendly ("share this video!").
+
+### What is shown
+
+`clipRightsNotice` (`@reelsaw/shared`) is the one rule, used by the project page and `get_project`: a notice only when
+every signal agrees, no source failed, and at least one signal is strong on its own (a licence, a paid campaign, or an
+explicit statement). Sources that disagree, nothing found, a source that could not be read, or only vague wording show
+nothing. The page draws one line beside the source (in the Activity tab on phones) built from the signal's fields, so
+it is translated: the campaign and its rate, the licence, or the creator's quote, with a link to where it was said.
+
+The owner can hide it with a reason: "This is my channel", "I have the creator's permission", or "Don't show this for
+this channel". The answer is kept per account per channel (`rights_dismissals`, keyed by the report's `channelRef`, or
+the project when the source has no channel), so it covers every project from that channel; a toast offers Undo.
+`get_project` still returns the notice with `dismissed` set, so an agent knows why the screen is quiet;
+`update_project { clipRightsDismissed: reason | null }` sets or clears it.
 
 ### Two kinds of data, two ways in
 
@@ -119,16 +138,17 @@ These say a clip is likely to be claimed or taken down, whatever the creator sai
 1. Model cost: up to two language-model calls per project (description, and the About page once a week per
    channel). Gate them behind a runtime setting (on by default where the model runs locally?), and skip short
    boilerplate.
-2. Where it shows: a line on the project page ("The creator invites clipping: '…'"), a field on `check_source`
-   (needs a pre-ingest path: the description is in `--dump-single-json`, which check_source already runs), and the
-   `clip.done` webhook. All read the same report; MCP `get_project` already returns `sourceMeta`.
+2. More places to show it: a field on `check_source` (needs a pre-ingest path: the licence and campaign providers need
+   no model and the metadata is in `--dump-single-json`, which check_source already runs), New project, and the
+   `clip.done` webhook. All would read `clipRightsNotice`.
 3. Retry: a failed provider is not retried. Add `reelsaw rights <project>` to collect again, or retry
    when every provider failed.
-4. Schema home: move `rightsReportSchema` to `@reelsaw/shared` when the web reads it.
+4. The `explicit` judgement is the model's: an eval suite of real descriptions would catch a model that calls vague
+   text explicit.
 5. Campaign index: table shape, refresh cadence, matching (channel URL › handle › name), and each site's terms.
 6. Legal copy: the wording must not read as legal advice, on the hosted product especially.
-7. Summaries are stored as English sentences; to translate them, store the signal's fields and render the sentence
-   where it is shown (I18N.md).
+7. `summary` stays an English sentence for logs and agents; the page builds its own from the signal's fields
+   (`license`, `campaign`, `quote`, `conditions`). Conditions are the creator's or the campaign's own words.
 8. A project's report is a snapshot taken at ingest: a campaign that starts later is not seen until the report is
    collected again (open question 3).
 9. Checked end to end on a local stack (2026-12-01): the refresh job indexed Content Rewards (129 campaigns in its

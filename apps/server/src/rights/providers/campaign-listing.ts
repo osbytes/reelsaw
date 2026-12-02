@@ -4,7 +4,8 @@
  * (where to post, the rate). A lookup in our own tables, so it is cheap and needs no cache of its own.
  */
 import { formatList, formatMoney } from "@reelsaw/shared";
-import type { CampaignMatch, RightsProvider, RightsSignal } from "../signals.js";
+import type { RightsSignal } from "@reelsaw/shared";
+import type { CampaignMatch, RightsProvider } from "../signals.js";
 
 /** The campaign's conditions in one line: where clips go and what they earn. Pure. */
 function campaignConditions(c: Pick<CampaignMatch, "platforms" | "payouts">): string | undefined {
@@ -26,6 +27,7 @@ export function campaignSignal(c: CampaignMatch): Omit<RightsSignal, "provider">
     strength: "listing",
     summary: `A paid clipping campaign${by} on ${c.siteLabel} names ${what}: "${c.title}"`,
     url: c.url,
+    campaign: { siteLabel: c.siteLabel, title: c.title, organization: c.organization, platforms: c.platforms, payouts: c.payouts },
     ...(conditions ? { conditions } : {}),
   };
 }

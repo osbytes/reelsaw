@@ -6,14 +6,15 @@
  * The Creative Commons licence elements are a closed set fixed by the licence suite (BY, SA, NC, ND, plus CC0), so they
  * are matched here; anything else the site reports is left alone rather than guessed at.
  */
-import type { RightsProvider, RightsSignal } from "../signals.js";
+import type { RightsSignal } from "@reelsaw/shared";
+import type { RightsProvider } from "../signals.js";
 
 type Found = Omit<RightsSignal, "provider">;
 
 /** Pure: the signal a licence string carries, or null when it grants nothing we can read. */
 export function licenseSignal(license: string, url: string | null): Found | null {
   const l = license.toLowerCase();
-  const at = url ? { url } : {};
+  const at = { license, ...(url ? { url } : {}) };
   if (/\bcc0\b|public domain/.test(l)) return { stance: "allows", strength: "license", summary: `Released as ${license}: no permission needed`, ...at };
   if (!/creative commons|\bcc[- ]by\b/.test(l)) return null;
   const noDerivs = /no ?deriv|\bnd\b/.test(l);

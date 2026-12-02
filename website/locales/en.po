@@ -5323,6 +5323,10 @@ msgstr "What you trade for the self-hosted zero"
 msgid "When checked on {checked}, Creator was $29 a month or $14.50 a month billed yearly ($174/yr), and Business was $39 a month or $19.50 a month billed yearly ($234/yr), each for 600 credits a month; more credits cost more. Verify on vizard.ai before buying."
 msgstr "When checked on {checked}, Creator was $29 a month or $14.50 a month billed yearly ($174/yr), and Business was $39 a month or $19.50 a month billed yearly ($234/yr), each for 600 credits a month; more credits cost more. Verify on vizard.ai before buying."
 
+#: content/use-cases.ts
+msgid "When the creator has said something clear about clipping (a Creative Commons licence, 'feel free to clip my streams', 'no reuploads'), the project page shows it next to the source. It points you to their terms; it is not permission on its own."
+msgstr "When the creator has said something clear about clipping (a Creative Commons licence, 'feel free to clip my streams', 'no reuploads'), the project page shows it next to the source. It points you to their terms; it is not permission on its own."
+
 #: content/guides.ts
 msgid "When the software runs on your machine, there is no vendor paying for compute, so there is no reason to watermark. Reelsaw transcribes, picks moments, reframes to 9:16 and burns in captions using your CPU and either local models (Ollama, Whisper) or cloud models you hold the keys for."
 msgstr "When the software runs on your machine, there is no vendor paying for compute, so there is no reason to watermark. Reelsaw transcribes, picks moments, reframes to 9:16 and burns in captions using your CPU and either local models (Ollama, Whisper) or cloud models you hold the keys for."

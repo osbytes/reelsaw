@@ -14,6 +14,7 @@ import { schema, type Db } from "../../db/index.js";
 import type { Logger } from "../../log.js";
 import type { Services } from "../../services.js";
 import { CAMPAIGN_SITES } from "./index.js";
+import { linkResolver, type ResolveLinks } from "./resolve.js";
 import type { CampaignListing, CampaignSite, FetchText } from "./site.js";
 
 const RIGHTS_CAMPAIGNS_QUEUE = "rights.campaigns";
@@ -53,6 +54,7 @@ export async function refreshSite(
   db: Db,
   site: CampaignSite,
   fetchText: FetchText,
+  resolve: ResolveLinks,
   log: Logger,
   opts: { now: Date; signal: AbortSignal; maxReads?: number; delayMs?: number },
 ): Promise<RefreshResult> {
@@ -78,6 +80,7 @@ export async function refreshSite(
         log.debug({ site: site.id, url: listing.url }, "campaign page not readable");
         continue;
       }
+      const refs = await resolve(rec.links, opts.signal);
       await db.transaction(async (tx) => {
         const row = {
           site: site.id,
@@ -96,7 +99,7 @@ export async function refreshSite(
           .values({ id, ...row, firstSeenAt: opts.now })
           .onConflictDoUpdate({ target: schema.rightsCampaigns.id, set: row });
         await tx.delete(schema.rightsCampaignRefs).where(eq(schema.rightsCampaignRefs.campaignId, id));
-        if (rec.refs.length) await tx.insert(schema.rightsCampaignRefs).values(rec.refs.map((ref) => ({ campaignId: id, ref })));
+        if (refs.length) await tx.insert(schema.rightsCampaignRefs).values(refs.map((ref) => ({ campaignId: id, ref })));
       });
       result.stored++;
     } catch (err) {
@@ -123,7 +126,7 @@ export async function refreshSite(
 }
 
 /** Old rows out, a bounded batch per table per run. */
-export async function purgeRights(db: Db, now: Date): Promise<{ campaigns: number; creators: number }> {
+export async function purgeRights(db: Db, now: Date): Promise<{ campaigns: number; creators: number; links: number }> {
   const endedBefore = new Date(now.getTime() - ENDED_KEEP_DAYS * 86_400_000);
   const expiredBefore = new Date(now.getTime() - CREATOR_KEEP_DAYS * 86_400_000);
   const campaigns = await db
@@ -143,7 +146,10 @@ export async function purgeRights(db: Db, now: Date): Promise<{ campaigns: numbe
   const creators = await db.execute<{ ref: string }>(
     sql`delete from creator_rights where (ref, provider) in (select ref, provider from creator_rights where expires_at < ${expiredBefore} order by expires_at limit ${PURGE_BATCH}) returning ref`,
   );
-  return { campaigns: campaigns.length, creators: creators.rows.length };
+  const links = await db.execute<{ url: string }>(
+    sql`delete from rights_url_refs where url in (select url from rights_url_refs where expires_at < ${now} order by expires_at limit ${PURGE_BATCH}) returning url`,
+  );
+  return { campaigns: campaigns.length, creators: creators.rows.length, links: links.rows.length };
 }
 
 /** One polite GET: our user agent, a deadline, and a failure for anything but 2xx. */
@@ -172,9 +178,10 @@ export async function startRightsWorker(svc: Services): Promise<void> {
     const now = new Date();
     const db = svc.database.db;
     if (svc.settings.get().CLIP_RIGHTS_CAMPAIGNS_ENABLED) {
+      const resolve = linkResolver(svc, db, log);
       for (const site of CAMPAIGN_SITES) {
         try {
-          const r = await refreshSite(db, site, fetchText, log, { now, signal: job.signal });
+          const r = await refreshSite(db, site, fetchText, resolve, log, { now, signal: job.signal });
           // a site that changed its layout shows as many unreadable pages: worth a look, not a failed job
           log[r.unreadable > r.stored && r.read > 10 ? "warn" : "info"]({ site: site.id, ...r }, "campaign index refreshed");
         } catch (err) {
@@ -184,7 +191,7 @@ export async function startRightsWorker(svc: Services): Promise<void> {
       }
     }
     const purged = await purgeRights(db, now);
-    if (purged.campaigns || purged.creators) log.info(purged, "old clip-rights rows purged");
+    if (purged.campaigns || purged.creators || purged.links) log.info(purged, "old clip-rights rows purged");
   });
   await boss.schedule(RIGHTS_CAMPAIGNS_QUEUE, CRON, {}, { tz: "UTC" });
 }

@@ -23,6 +23,7 @@ import {
   projectMetadataSchema,
   MAX_RANGES,
   rangeSchema,
+  CLIP_RIGHTS_DISMISS_REASONS,
 } from "@reelsaw/shared";
 import { applyLayerTemplateInput, saveLayerTemplateInput, templateIdSchema } from "./library/templates.js";
 import { addAssetInput, bumperNameSchema, setClipBumpersInput, setProjectBumpersInput } from "./library/service.js";
@@ -110,7 +111,7 @@ export function fail(message: string) {
   return { content: [{ type: "text" as const, text: message }], isError: true as const };
 }
 
-const projectId = (from = "list_projects, search_clips or create_project") => z.string().describe(`Project id (from ${from})`);
+const projectId = (from = "list_projects or create_project") => z.string().describe(`Project id (from ${from})`);
 const clipId = (what = "Clip id") => z.string().describe(`${what} (from get_project or search_clips)`);
 const assetIdInput = (from = "search_assets") => z.string().min(1).max(100).describe(`Library asset id (from ${from})`);
 
@@ -125,7 +126,7 @@ export const TOOLS = {
   get_project: {
     title: "Get project",
     description:
-      "One of your projects: status, settings, effective intro/outro, transcript summary, and every clip (id, title, hook, bounds, score, status, download links); replacedClips lists deleted or replaced clips for restore_clip; partial (non-null): only the video's start was processed (extend_project clips more). Returns the project object. For one clip's full detail use get_clip, for the words get_transcript, for the pipeline history get_project_events.",
+      "One of your projects: status, settings, effective intro/outro, transcript summary, and every clip (id, title, hook, bounds, score, status, download links); replacedClips for restore_clip; partial: only the start was processed (extend_project); clipRights: the creator's stance on clipping when clear, else null. Returns the project. One clip: get_clip; words: get_transcript; history: get_project_events.",
     inputSchema: { id: projectId() },
     annotations: { readOnlyHint: true },
   },
@@ -195,7 +196,7 @@ export const TOOLS = {
   update_project: {
     title: "Update project",
     description:
-      "Rename a project and/or change its saved settings (focus, instructions, clip length, maxClips, caption style, framing, pauses, refineEntities, refineDisfluency, disfluencyLlm, refineScenes); only the fields you pass change. Does not re-pick clips or re-render: reanalyze_project picks again with the new selection settings, refine_project re-runs refine steps, rerender_clips applies style changes. Returns { changed, needsReanalyze, needsRefine, needsRerender, hint }.",
+      "Rename a project and/or change its saved settings; only the fields you pass change. Nothing re-runs: reanalyze_project picks again with new selection settings, refine_project re-runs refine steps, rerender_clips applies style changes. Returns { changed, needsReanalyze, needsRefine, needsRerender, hint }.",
     inputSchema: {
       id: projectId(),
       title: z.string().trim().min(1).max(200).optional().describe("New title"),
@@ -208,6 +209,11 @@ export const TOOLS = {
         .optional()
         .describe("Optional settings to reset to their default, e.g. maxClips (back to automatic) or focus"),
       metadata: projectMetadataSchema.optional().describe("Replace the project's metadata (the whole map; {} clears it)"),
+      clipRightsDismissed: z
+        .enum(CLIP_RIGHTS_DISMISS_REASONS)
+        .nullable()
+        .optional()
+        .describe("Hide clipRights on this channel's projects: own (your channel), permission, hide; null shows it"),
     },
     annotations: { idempotentHint: true },
   },

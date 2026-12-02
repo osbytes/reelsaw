@@ -12,8 +12,10 @@ import { listingsToRead } from "../src/rights/campaigns/refresh.js";
 import { campaignSignal } from "../src/rights/providers/campaign-listing.js";
 import { quotedFrom } from "../src/rights/providers/creator-statement.js";
 import { licenseSignal, platformLicense } from "../src/rights/providers/platform-license.js";
-import { refsFromSource, refsFromText, refsFromUrl } from "../src/rights/refs.js";
-import { sourceFacts, summarize, type CreatorCache, type CreatorEntry, type ProviderDeps, type RightsProvider } from "../src/rights/signals.js";
+import { refsFromLookup } from "../src/rights/campaigns/resolve.js";
+import { linksIn, refsFromInfo, refsFromUrl, siteOf } from "../src/rights/refs.js";
+import { clipRightsNotice, type RightsReport } from "@reelsaw/shared";
+import { RIGHTS_VERSION, sourceFacts, summarize, type CreatorCache, type CreatorEntry, type ProviderDeps, type RightsProvider } from "../src/rights/signals.js";
 
 /** A creator cache in memory. */
 function memoryCache() {
@@ -163,7 +165,7 @@ describe("the creator cache", () => {
     const d = { ...deps, creatorCache: mem.cache };
     const first = await collectRights([provider], ytFacts, d, { now, timeoutMs: 50 });
     assert.equal(first.verdict, "allows");
-    assert.ok(mem.rows.has("youtube:channel:UC123|about"), "keyed by the channel id, the strongest ref");
+    assert.ok(mem.rows.has(`youtube:channel:UC123|about@${RIGHTS_VERSION}`), "keyed by the channel id, the strongest ref");
     const later = new Date(now.getTime() + 1000);
     const second = await collectRights([provider], { ...ytFacts, videoRef: "youtube:video:other" }, d, { now: later, timeoutMs: 50 });
     assert.equal(state.looks, 1);
@@ -176,10 +178,10 @@ describe("the creator cache", () => {
     const mem = memoryCache();
     const d = { ...deps, creatorCache: mem.cache };
     await collectRights([about(0).provider], ytFacts, d, { now, timeoutMs: 50 });
-    assert.deepEqual(mem.rows.get("youtube:channel:UC123|about")?.signals, []);
+    assert.deepEqual(mem.rows.get(`youtube:channel:UC123|about@${RIGHTS_VERSION}`)?.signals, []);
     const broken: RightsProvider = { id: "broken", creator: { ttlMs: 60_000 }, applies: () => true, collect: () => Promise.reject(new Error("down")) };
     await collectRights([broken], ytFacts, d, { now, timeoutMs: 50 });
-    assert.ok(!mem.rows.has("youtube:channel:UC123|broken"));
+    assert.ok(!mem.rows.has(`youtube:channel:UC123|broken@${RIGHTS_VERSION}`));
   });
   it("looks again when the cache cannot be read", async () => {
     const { provider, state } = about(1);
@@ -205,14 +207,15 @@ describe("refs", () => {
     assert.deepEqual(refsFromUrl("not a url"), []);
   });
   it("finds the links in a brief, trailing punctuation aside", () => {
-    assert.deepEqual(
-      refsFromText("Content to clip: https://www.twitch.tv/laurenhamdenn.\nRULES: https://reachclipping.com/Sisters (and https://youtu.be/xyz)"),
-      ["twitch:channel:laurenhamdenn", "youtube:video:xyz"],
-    );
+    assert.deepEqual(linksIn("Content to clip: https://www.twitch.tv/laurenhamdenn.\nRULES: https://reachclipping.com/Sisters (and https://youtu.be/xyz)"), [
+      "https://www.twitch.tv/laurenhamdenn",
+      "https://reachclipping.com/Sisters",
+      "https://youtu.be/xyz",
+    ]);
   });
   it("names a source by its video and every spelling of its channel", () => {
     assert.deepEqual(
-      refsFromSource({
+      refsFromInfo({
         url: "https://www.youtube.com/watch?v=abc",
         extractor: "Youtube",
         videoId: "abc",
@@ -223,12 +226,110 @@ describe("refs", () => {
       { video: "youtube:video:abc", channels: ["youtube:channel:UC1", "youtube:handle:@maker"] },
     );
     assert.deepEqual(
-      refsFromSource({ url: "https://www.twitch.tv/videos/9", extractor: "TwitchVod", videoId: "v9", channelUrl: null, channelId: null, uploaderId: "Lauren" }),
+      refsFromInfo({ url: "https://www.twitch.tv/videos/9", extractor: "TwitchVod", videoId: "v9", channelUrl: null, channelId: null, uploaderId: "Lauren" }),
       {
         video: "twitch:video:v9",
         channels: ["twitch:channel:lauren"],
       },
     );
+  });
+});
+
+describe("yt-dlp refs", () => {
+  it("names a site by its registrable domain", () => {
+    assert.equal(siteOf("https://m.youtube.com/watch?v=a"), "youtube");
+    assert.equal(siteOf("https://youtu.be/a"), "youtube");
+    assert.equal(siteOf("https://clips.twitch.tv/x"), "twitch");
+    assert.equal(siteOf("https://www.bbc.co.uk/iplayer"), "bbc");
+    assert.equal(siteOf("nope"), null);
+  });
+  it("resolves a channel page to its id and handle, so a handle link meets the source's channel id", () => {
+    const json = JSON.stringify({
+      _type: "playlist",
+      id: "UCGHB",
+      extractor_key: "YoutubeTab",
+      webpage_url: "https://www.youtube.com/@TJRTrades",
+      channel_id: "UCGHB",
+      channel_url: "https://www.youtube.com/channel/UCGHB",
+      uploader_id: "@TJRTrades",
+    });
+    assert.deepEqual(refsFromLookup(`[info] ok\n${json}\n`, "https://youtube.com/@tjrtrades"), ["youtube:channel:UCGHB", "youtube:handle:@tjrtrades"]);
+    const source = refsFromInfo({
+      url: "https://www.youtube.com/watch?v=v1",
+      extractor: "Youtube",
+      videoId: "v1",
+      channelUrl: null,
+      channelId: "UCGHB",
+      uploaderId: null,
+    });
+    assert.ok(source.channels.includes("youtube:channel:UCGHB"));
+  });
+  it("covers a site with no code of its own", () =>
+    assert.deepEqual(
+      refsFromInfo({
+        url: "https://rumble.com/v4abc-x.html",
+        extractor: "Rumble",
+        videoId: "v4abc",
+        channelUrl: "https://rumble.com/c/Maker",
+        channelId: "Maker",
+        uploaderId: null,
+      }),
+      { video: "rumble:video:v4abc", channels: ["rumble:channel:Maker"] },
+    ));
+  it("gives null for output that holds no answer", () => {
+    assert.equal(refsFromLookup("ERROR: nope", "x"), null);
+    assert.equal(refsFromLookup("{broken", "x"), null);
+  });
+});
+
+describe("clipRightsNotice", () => {
+  const report = (signals: RightsReport["signals"], extra: Partial<RightsReport> = {}): RightsReport => ({
+    version: RIGHTS_VERSION,
+    checkedAt: "2026-12-01T00:00:00.000Z",
+    videoId: "v",
+    verdict: summarize(signals),
+    signals,
+    sources: [{ provider: "p", status: "ok", found: signals.length }],
+    channelRef: "youtube:channel:UC1",
+    ...extra,
+  });
+  const license = { provider: "platform-license", stance: "allows" as const, strength: "license" as const, summary: "CC BY", license: "CC BY" };
+  const vague = {
+    provider: "creator-statement",
+    stance: "allows" as const,
+    strength: "statement" as const,
+    summary: "s",
+    quote: "share this video!",
+    explicit: false,
+  };
+  const plain = { ...vague, quote: "feel free to clip my streams", explicit: true };
+  const no = { provider: "channel-about", stance: "forbids" as const, strength: "statement" as const, summary: "s", quote: "no reuploads", explicit: true };
+
+  it("shows a clear answer, strongest first", () => {
+    const n = clipRightsNotice(report([plain, license]));
+    assert.equal(n?.stance, "allows");
+    assert.deepEqual(
+      n?.signals.map((s) => s.strength),
+      ["license", "statement"],
+    );
+    assert.equal(n?.channelRef, "youtube:channel:UC1");
+    assert.equal(clipRightsNotice(report([no]))?.stance, "forbids");
+  });
+  it("shows nothing in a gray area", () => {
+    assert.equal(clipRightsNotice(report([license, no])), null, "sources disagree");
+    assert.equal(clipRightsNotice(report([])), null, "nothing found");
+    assert.equal(clipRightsNotice(report([vague])), null, "only vague words");
+    assert.equal(clipRightsNotice(report([license, { ...no, explicit: false }])), null, "a vague refusal still makes it unclear");
+    assert.equal(clipRightsNotice(report([license], { sources: [{ provider: "x", status: "failed", reason: "down" }] })), null, "a source could not be read");
+    assert.equal(clipRightsNotice({ not: "a report" }), null);
+  });
+  it("keeps only the confident signals, and carries the owner's dismissal", () => {
+    const n = clipRightsNotice(report([license, vague]), "own");
+    assert.deepEqual(
+      n?.signals.map((s) => s.provider),
+      ["platform-license"],
+    );
+    assert.equal(n?.dismissed, "own");
   });
 });
 
@@ -256,7 +357,7 @@ describe("Content Rewards", () => {
       status: "active",
       platforms: ["instagram"],
       payouts: [{ platform: "instagram", centsPer1kViews: 150, currency: "USD" }],
-      refs: ["twitch:channel:laurenhamdenn"],
+      links: ["https://www.twitch.tv/laurenhamdenn", "https://example.com/rules"],
     });
   });
   it("gives null for a page without that campaign, rather than a wrong one", () => {

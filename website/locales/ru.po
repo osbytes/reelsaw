@@ -5323,6 +5323,10 @@ msgstr "Чем вы расплачиваетесь за self-hosted ноль"
 msgid "When checked on {checked}, Creator was $29 a month or $14.50 a month billed yearly ($174/yr), and Business was $39 a month or $19.50 a month billed yearly ($234/yr), each for 600 credits a month; more credits cost more. Verify on vizard.ai before buying."
 msgstr "На момент проверки {checked} Creator стоил $29 в месяц или $14.50 в месяц при годовой оплате ($174/год), а Business — $39 в месяц или $19.50 в месяц при годовой оплате ($234/год), каждый за 600 кредитов в месяц; больше кредитов стоит дороже. Проверьте на vizard.ai перед покупкой."
 
+#: content/use-cases.ts
+msgid "When the creator has said something clear about clipping (a Creative Commons licence, 'feel free to clip my streams', 'no reuploads'), the project page shows it next to the source. It points you to their terms; it is not permission on its own."
+msgstr "Если автор ясно высказался о нарезке клипов (лицензия Creative Commons, «нарезайте мои стримы», «не перезаливать»), страница проекта показывает это рядом с исходником. Это указывает на его условия, но само по себе не является разрешением."
+
 #: content/guides.ts
 msgid "When the software runs on your machine, there is no vendor paying for compute, so there is no reason to watermark. Reelsaw transcribes, picks moments, reframes to 9:16 and burns in captions using your CPU and either local models (Ollama, Whisper) or cloud models you hold the keys for."
 msgstr "Когда программа работает на вашей машине, нет вендора, платящего за вычисления, поэтому нет причины ставить водяной знак. Reelsaw транскрибирует, выбирает моменты, переформатирует в 9:16 и впечатывает субтитры, используя ваш CPU и либо локальные модели (Ollama, Whisper), либо облачные, чьи ключи держите вы."

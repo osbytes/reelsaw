@@ -10,7 +10,8 @@ import { modelCallTimeoutMs } from "../pipeline/common.js";
 import { collectRights } from "./collect.js";
 import { providerDeps } from "./deps.js";
 import { RIGHTS_PROVIDERS } from "./providers/index.js";
-import { RIGHTS_VERSION, rightsReportSchema, sourceFacts } from "./signals.js";
+import { rightsReportSchema } from "@reelsaw/shared";
+import { RIGHTS_VERSION, sourceFacts } from "./signals.js";
 
 /** The deadline of a provider that needs no model (licence, campaign index); a model's is modelCallTimeoutMs. */
 const PROVIDER_TIMEOUT_MS = 60_000;

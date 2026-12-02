@@ -42,6 +42,7 @@ import {
   QUEUE_PRIORITY_MAX,
   QUEUE_PRIORITY_MIN,
   withSpokenLanguage,
+  CLIP_RIGHTS_DISMISS_REASONS,
 } from "@reelsaw/shared";
 import {
   applyProjectFraming,
@@ -70,6 +71,7 @@ import {
   updateProject,
   updateProjectStyle,
 } from "../projects/service.js";
+import { projectClipRights } from "../rights/notice.js";
 import {
   clipBumpersManyInput,
   createClip,
@@ -1580,8 +1582,11 @@ const restRouter = router({
       // the parts of the video the project processes (docs/specs/range-clipping.md); each clip names its range and ref
       const ranges = publicRanges(await projectRangesOf(db, p.id));
       const refOf = new Map(ranges.map((r) => [r.id, r.ref]));
+      // what the creator or platform says about clipping, only when it is clear (clipRightsNotice); null otherwise
+      const clipRights = await projectClipRights(db, p);
       return {
         ...publicProject(p),
+        clipRights,
         ranges,
         clips: clips.map((c) => ({ ...publicClip(c), ref: (c.rangeId && refOf.get(c.rangeId)) || null })),
         replacedClips,
@@ -1686,6 +1691,7 @@ const restRouter = router({
           settings: projectSettingsPatchSchema.optional(),
           clear: z.array(z.enum(CLEARABLE_SETTINGS)).max(CLEARABLE_SETTINGS.length).optional(),
           metadata: projectMetadataSchema.optional(),
+          clipRightsDismissed: z.enum(CLIP_RIGHTS_DISMISS_REASONS).nullable().optional(),
         }),
       )
       .mutation(({ ctx, input }) => updateProject(ctx.svc, { id: ctx.user.id, admin: false }, input.id, input)),

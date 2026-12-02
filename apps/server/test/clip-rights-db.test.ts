@@ -10,6 +10,7 @@ import { createDatabase, type Database } from "../src/db/index.js";
 import { refreshSite, purgeRights } from "../src/rights/campaigns/refresh.js";
 import type { CampaignListing, CampaignRecord, CampaignSite } from "../src/rights/campaigns/site.js";
 import { providerDeps } from "../src/rights/deps.js";
+import { projectClipRights, setClipRightsDismissal } from "../src/rights/notice.js";
 import type { Services } from "../src/services.js";
 import { dotenv } from "./helpers.js";
 
@@ -33,13 +34,14 @@ function fakeSite(pages: Map<string, CampaignRecord | null>, listings: () => Cam
   return { site, reads };
 }
 
-const record = (refs: string[], status = "active"): CampaignRecord => ({
+const record = (links: string[], status = "active"): CampaignRecord => ({
   title: "Clip my streams",
   organization: "Agency",
   status,
   platforms: ["tiktok"],
   payouts: [{ platform: "tiktok", centsPer1kViews: 100, currency: "USD" }],
-  refs,
+  // the fake resolver below passes each "link" through as the ref it names
+  links,
 });
 
 describe("clip rights in the database", () => {
@@ -51,6 +53,7 @@ describe("clip rights in the database", () => {
   after(async () => {
     await database.pool.query(`delete from rights_campaigns where site = $1`, [SITE]);
     await database.pool.query(`delete from creator_rights where ref like $1`, [`${SITE}:%`]);
+    await database.pool.query(`delete from "user" where id = $1`, [SITE]);
     await database.pool.end();
   });
 
@@ -67,7 +70,14 @@ describe("clip rights in the database", () => {
     const { site, reads } = fakeSite(pages, () => listed);
     const signal = new AbortController().signal;
 
-    const first = await refreshSite(db, site, async () => "", log, { now: t0, signal, delayMs: 0 });
+    const first = await refreshSite(
+      db,
+      site,
+      async () => "",
+      async (links) => [...links],
+      log,
+      { now: t0, signal, delayMs: 0 },
+    );
     assert.deepEqual(first, { listed: 4, read: 4, stored: 3, unreadable: 1, failed: 0, ended: 0 });
 
     const deps = providerDeps({ ai: {} as Services["ai"], database, media: {} as Services["media"] }, log);
@@ -93,7 +103,14 @@ describe("clip rights in the database", () => {
       { externalId: "broken", url: "https://example.test/broken", modifiedAt: t0 },
     ];
     reads.length = 0;
-    const second = await refreshSite(db, site, async () => "", log, { now: t1, signal, delayMs: 0 });
+    const second = await refreshSite(
+      db,
+      site,
+      async () => "",
+      async (links) => [...links],
+      log,
+      { now: t1, signal, delayMs: 0 },
+    );
     assert.deepEqual(reads, ["b", "broken"], "the unchanged campaign is not read again; the unreadable one is");
     assert.equal(second.ended, 1);
     assert.deepEqual(await deps.campaignsFor(["youtube:video:vid1"]), [], "refs are replaced when a campaign changes");
@@ -121,5 +138,27 @@ describe("clip rights in the database", () => {
     const purged = await purgeRights(database.db, new Date("2027-02-01T00:00:00Z"));
     assert.ok(purged.creators >= 1);
     assert.equal(await deps.creatorCache.get(ref, "about"), null);
+  });
+
+  it("keeps an account's dismissal per channel, across its projects", async () => {
+    await database.pool.query(`insert into "user" (id, name, email) values ($1, 'Rights', $2)`, [SITE, `${SITE}@example.test`]);
+    const rights = {
+      version: 2,
+      checkedAt: "2026-12-01T00:00:00.000Z",
+      videoId: "v",
+      verdict: "forbids",
+      signals: [{ provider: "channel-about", stance: "forbids", strength: "statement", summary: "s", quote: "no reuploads", explicit: true }],
+      sources: [{ provider: "channel-about", status: "ok", found: 1 }],
+      channelRef: `${SITE}:channel:me`,
+    };
+    const one = { id: "p1", userId: SITE, sourceMeta: { rights } };
+    const two = { id: "p2", userId: SITE, sourceMeta: { rights: { ...rights, videoId: "w" } } };
+    assert.equal((await projectClipRights(database.db, one))?.dismissed, null);
+    assert.equal(await setClipRightsDismissal(database.db, one, "own"), true);
+    assert.equal(await setClipRightsDismissal(database.db, one, "own"), false, "the same answer again changes nothing");
+    assert.equal((await projectClipRights(database.db, two))?.dismissed, "own", "the channel's other projects are covered");
+    await setClipRightsDismissal(database.db, two, null);
+    assert.equal((await projectClipRights(database.db, one))?.dismissed, null);
+    assert.equal(await projectClipRights(database.db, { ...one, sourceMeta: {} }), null, "no report, no notice");
   });
 });

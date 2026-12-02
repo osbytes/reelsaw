@@ -1987,3 +1987,4 @@ export * from "./attribution.js";
 export * from "./languages.js";
 export * from "./whisper-languages.js";
 export * from "./language-profile.js";
+export * from "./rights.js";

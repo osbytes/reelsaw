@@ -5,18 +5,8 @@
  */
 import { z } from "zod";
 import { callSignal } from "../pipeline/steps.js";
-import {
-  RIGHTS_VERSION,
-  rankSignals,
-  rightsSignalSchema,
-  summarize,
-  type ProviderDeps,
-  type ProviderOutcome,
-  type RightsProvider,
-  type RightsReport,
-  type RightsSignal,
-  type SourceFacts,
-} from "./signals.js";
+import { rightsSignalSchema, type ProviderOutcome, type RightsReport, type RightsSignal } from "@reelsaw/shared";
+import { RIGHTS_VERSION, rankSignals, summarize, type ProviderDeps, type RightsProvider, type SourceFacts } from "./signals.js";
 
 interface CollectOptions {
   now: Date;
@@ -38,6 +28,7 @@ export async function collectRights(providers: readonly RightsProvider[], facts:
     verdict: summarize(signals),
     signals,
     sources: results.map((r) => r.outcome),
+    channelRef: facts.channelRefs[0] ?? null,
   };
 }
 
@@ -53,8 +44,10 @@ async function runOne(
   const own = (found: Omit<RightsSignal, "provider">[]) => found.map((s) => ({ ...s, provider: p.id }));
   // a creator-level answer is kept per channel: reuse it while it is fresh
   const creatorRef = p.creator ? facts.channelRefs[0] : undefined;
+  // an answer kept under another RIGHTS_VERSION means something else: it is a miss
+  const cacheKey = `${p.id}@${RIGHTS_VERSION}`;
   if (creatorRef) {
-    const hit = await deps.creatorCache.get(creatorRef, p.id).catch((err: unknown) => {
+    const hit = await deps.creatorCache.get(creatorRef, cacheKey).catch((err: unknown) => {
       // a cache we cannot read is a miss: the provider looks again
       deps.log.warn({ err, provider: p.id, ref: creatorRef }, "creator rights cache read failed");
       return null;
@@ -77,7 +70,7 @@ async function runOne(
       // nothing found is an answer too; a failed look (below) is not kept
       const entry = { signals: found, checkedAt: opts.now, expiresAt: new Date(opts.now.getTime() + p.creator.ttlMs) };
       await deps.creatorCache
-        .put(creatorRef, p.id, entry)
+        .put(creatorRef, cacheKey, entry)
         .catch((err: unknown) => deps.log.warn({ err, provider: p.id, ref: creatorRef }, "creator rights cache write failed"));
     }
     return { outcome: { provider: p.id, status: "ok", found: found.length }, signals: own(found) };

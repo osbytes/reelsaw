@@ -1364,6 +1364,10 @@ msgstr "{provider} has deprecated this model and not set a date yet. Plan to swi
 msgid "{provider} retired this model on {date}; calls may already fail. Pick another and Save."
 msgstr "{provider} retired this model on {date}; calls may already fail. Pick another and Save."
 
+#: src/components/ClipRightsNotice.tsx
+msgid "{rate} per {views} views on {platform}"
+msgstr "{rate} per {views} views on {platform}"
+
 #: src/pages/Project.tsx
 msgid "{readyCount, plural, one {Export # clip} other {Export # clips}}"
 msgstr "{readyCount, plural, one {Export # clip} other {Export # clips}}"
@@ -3939,6 +3943,10 @@ msgstr "Couldn’t retry the failed clips"
 msgid "Couldn’t save"
 msgstr "Couldn’t save"
 
+#: src/components/ClipRightsNotice.tsx
+msgid "Couldn’t save that: {why}"
+msgstr "Couldn’t save that: {why}"
+
 #: src/components/CommandPaletteDialog.tsx
 msgid "Couldn’t set the intro: {why}"
 msgstr "Couldn’t set the intro: {why}"
@@ -4592,6 +4600,10 @@ msgstr "Domain {domain}"
 #: src/components/BumperField.tsx
 msgid "Don’t change this slot"
 msgstr "Don’t change this slot"
+
+#: src/components/ClipRightsNotice.tsx
+msgid "Don’t show this for this channel"
+msgstr "Don’t show this for this channel"
 
 #: src/pages/Project.tsx
 msgid "done"
@@ -5689,6 +5701,10 @@ msgstr "Held for approval by the sign-up rule {heldRule}. They only see “waiti
 msgid "Hidden"
 msgstr "Hidden"
 
+#: src/components/ClipRightsNotice.tsx
+msgid "Hidden on this channel’s projects"
+msgstr "Hidden on this channel’s projects"
+
 #: src/components/CommandPaletteDialog.tsx
 msgid "Hidden until you restore it from Deleted"
 msgstr "Hidden until you restore it from Deleted"
@@ -5720,6 +5736,10 @@ msgstr "Hide the hook"
 #: src/components/ClipEditor.tsx
 msgid "Hide the transcript column"
 msgstr "Hide the transcript column"
+
+#: src/components/ClipRightsNotice.tsx
+msgid "Hide this"
+msgstr "Hide this"
 
 #: src/components/ProjectDefaults.tsx
 msgid "hide, except in presentations"
@@ -5800,6 +5820,10 @@ msgstr "https://your-n8n/webhook/… or a Zapier catch hook"
 #: src/pages/NewProject.tsx
 msgid "https://youtube.com/watch?v=…"
 msgstr "https://youtube.com/watch?v=…"
+
+#: src/components/ClipRightsNotice.tsx
+msgid "I have the creator’s permission"
+msgstr "I have the creator’s permission"
 
 #: src/components/QuotaNotice.tsx
 msgid "I'd like more capacity on my current plan ({limitName})."
@@ -10717,6 +10741,7 @@ msgstr "So we can see what you saw"
 msgid "someone@example.com"
 msgstr "someone@example.com"
 
+#: src/components/ClipRightsNotice.tsx
 #: src/lib/pendingToast.ts
 #: src/pages/Project.tsx
 msgid "something went wrong"
@@ -10787,6 +10812,7 @@ msgstr "Sound…"
 msgid "source"
 msgstr "source"
 
+#: src/components/ClipRightsNotice.tsx
 #: src/components/ProcessingTimes.tsx
 #: src/components/QueueSection.tsx
 #: src/pages/NewProject.tsx
@@ -11297,6 +11323,18 @@ msgstr "The caption and hashtags to post with this clip."
 msgid "The changes show on the next render."
 msgstr "The changes show on the next render."
 
+#: src/components/ClipRightsNotice.tsx
+msgid "The creator asks people not to reuse their videos: “{quote}”"
+msgstr "The creator asks people not to reuse their videos: “{quote}”"
+
+#: src/components/ClipRightsNotice.tsx
+msgid "The creator invites clipping: “{quote}”"
+msgstr "The creator invites clipping: “{quote}”"
+
+#: src/components/ClipRightsNotice.tsx
+msgid "The creator pays for clips: {title} on {siteLabel}"
+msgstr "The creator pays for clips: {title} on {siteLabel}"
+
 #: src/components/ClipEditor.tsx
 msgid "The crop now follows the person at {where}% (re-render to track them)"
 msgstr "The crop now follows the person at {where}% (re-render to track them)"
@@ -11332,6 +11370,10 @@ msgstr "The layers join this clip; save the clip to render them"
 #: src/components/TemplatePicker.tsx
 msgid "The layers show on the next render"
 msgstr "The layers show on the next render"
+
+#: src/components/ClipRightsNotice.tsx
+msgid "The licence ({license}) forbids edits, and a clip is an edit"
+msgstr "The licence ({license}) forbids edits, and a clip is an edit"
 
 #: src/components/ShareLinks.tsx
 msgid "The link to “{oneTitle}” stops working now, for queued scheduler posts and people you sent it to as well. It cannot be turned back on; copying a link again makes a new one."
@@ -11459,6 +11501,10 @@ msgstr "The upload failed; check your connection and try again."
 #: src/lib/uploads.tsx
 msgid "The upload timed out; check your connection and try again."
 msgstr "The upload timed out; check your connection and try again."
+
+#: src/components/ClipRightsNotice.tsx
+msgid "The uploader licenses this video for reuse ({license})"
+msgstr "The uploader licenses this video for reuse ({license})"
 
 #: src/components/RangeTimeline.tsx
 msgid "The video ends at {ends}."
@@ -11605,6 +11651,10 @@ msgstr "This instance’s unfinished work, job queue, usage and recent failures,
 #: src/pages/NewProject.tsx
 msgid "This is how your captions will look on every clip you make"
 msgstr "This is how your captions will look on every clip you make"
+
+#: src/components/ClipRightsNotice.tsx
+msgid "This is my channel"
+msgstr "This is my channel"
 
 #: src/components/SignupRules.tsx
 msgid "This is the most an instance keeps ({max}). Widen a rule (a range, a domain) to add another."
@@ -11928,6 +11978,7 @@ msgid "Type to filter…"
 msgstr "Type to filter…"
 
 #: src/components/ClipEditor.tsx
+#: src/components/ClipRightsNotice.tsx
 #: src/components/TemplateEditor.tsx
 #: src/components/Timeline.tsx
 #: src/components/TranscriptPanel.tsx

@@ -19,8 +19,8 @@ export interface CampaignRecord {
   status: string;
   platforms: string[];
   payouts: { platform: string; centsPer1kViews: number | null; currency: string }[];
-  /** the channels and videos the campaign names (rights/refs.ts) */
-  refs: string[];
+  /** the links in the brief: the refresh turns them into the channels and videos the campaign names (rights/refs.ts) */
+  links: string[];
 }
 
 /** Fetch a page as text; injected so tests and the refresh share one polite fetch. */

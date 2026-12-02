@@ -433,6 +433,9 @@ export const USE_CASES: UseCase[] = [
           t(msg`The campaign's source list: clip only what the campaign covers. The footage belongs to the creator, and the campaign is your permission.`),
           t(msg`Watermarks: hosted Free clips carry a Reelsaw watermark, which campaigns may reject. Self-hosted and paid plans have none.`),
           t(msg`Each platform's rules on reposted content: add your own hook and edit so the clip is more than a re-upload.`),
+          t(
+            msg`When the creator has said something clear about clipping (a Creative Commons licence, 'feel free to clip my streams', 'no reuploads'), the project page shows it next to the source. It points you to their terms; it is not permission on its own.`,
+          ),
         ],
       },
       {
