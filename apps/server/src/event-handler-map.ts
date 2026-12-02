@@ -12,8 +12,8 @@ import { checkClipRights } from "./rights/handler.js";
 
 export const eventHandlerMap = defineEventHandlers({
   // project events
-  "stage.completed": { checkClipRights },
   "project.done": { readyEmail },
+  "stage.completed": { checkClipRights },
   // events
   "user.signed_up": { approvalRequestEmail },
   "user.approved": { approvedEmail },
