@@ -11,6 +11,7 @@
 import { languageLabel, providerOf, spokenCanonical, spokenLanguageCode, WHISPER_SPOKEN_LANGUAGES } from "@reelsaw/shared";
 import type { Services } from "../services.js";
 import { redactUrl } from "./registry.js";
+import { isSelfHostedProvider } from "./self-hosted.js";
 
 export interface SpokenLanguages {
   /** the transcription model the list is for */
@@ -83,7 +84,7 @@ async function ask(svc: Deps, model: string): Promise<string[] | undefined> {
   const provider = providerOf(model);
   const modelId = model.slice(provider.length + 1);
   const { baseUrl, apiKey } = svc.providers.get(provider);
-  if ((provider === "openai" || provider === svc.config.OPENAI_COMPATIBLE_NAME) && baseUrl) {
+  if (isSelfHostedProvider(svc, provider) && baseUrl) {
     const body = await getJson(`${baseUrl.replace(/\/+$/, "")}/models`, apiKey ? { authorization: `Bearer ${apiKey}` } : {});
     return compatModelLanguages(body, modelId);
   }

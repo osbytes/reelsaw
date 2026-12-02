@@ -339,7 +339,7 @@ export class StageContext {
   unitTimeoutMs(model: string, o: { audioSec?: number } = {}): number {
     const set = this.svc.settings.get().LLM_CALL_TIMEOUT_SECONDS;
     if (set > 0) return set * 1000;
-    if (!isSelfHostedModel({ AI_MODEL: model, OPENAI_BASE_URL: this.svc.providers.get("openai").baseUrl })) return 120_000;
+    if (!isSelfHostedModel(this.svc, model)) return 120_000;
     return Math.max(600_000, Math.round((o.audioSec ?? 0) * 2000));
   }
 

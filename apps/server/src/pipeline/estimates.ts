@@ -8,9 +8,9 @@
  * expect"). There is no calibration step: the runs are the calibration.
  */
 import { sql } from "drizzle-orm";
-import { PIPELINE_STAGES, providerOf, type PipelineStage } from "@reelsaw/shared";
+import { PIPELINE_STAGES, type PipelineStage } from "@reelsaw/shared";
 import type { Db } from "../db/index.js";
-import type { Config } from "../config.js";
+import { isSelfHostedModel, type SelfHostedDeps } from "../ai/self-hosted.js";
 import { firstStageSeconds, loadRunLogs, runsOf } from "./runs.js";
 import { processedSecOf } from "../projects/ranges.js";
 
@@ -42,17 +42,12 @@ export interface Models {
   transcription: string;
 }
 
-/** A model id is local when it addresses a self-hosted OpenAI-compatible server. */
-export function isLocalModel(id: string, config: Pick<Config, "OPENAI_BASE_URL" | "OPENAI_COMPATIBLE_NAME">): boolean {
-  const p = providerOf(id);
-  return p === config.OPENAI_COMPATIBLE_NAME || (p === "openai" && !!config.OPENAI_BASE_URL);
-}
-
-export function defaultFactors(models: Models, config: Pick<Config, "OPENAI_BASE_URL" | "OPENAI_COMPATIBLE_NAME">): Factors {
+/** Local vs cloud defaults per stage, from the model that runs it (ai/self-hosted.ts decides what is local). */
+export function defaultFactors(models: Models, deps: SelfHostedDeps): Factors {
   const out = {} as Factors;
   for (const stage of PIPELINE_STAGES) {
     const which = STAGE_MODEL[stage];
-    const local = which ? isLocalModel(models[which], config) : isLocalModel(models.language, config);
+    const local = isSelfHostedModel(deps, models[which ?? "language"]);
     out[stage] = (local ? DEFAULT_FACTORS.local : DEFAULT_FACTORS.cloud)[stage];
   }
   return out;

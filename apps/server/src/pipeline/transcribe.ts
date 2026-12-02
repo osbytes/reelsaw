@@ -236,7 +236,7 @@ export async function transcribe(ctx: StageContext) {
     ctx.log.info({ count: entities.length, hints: entities.slice(0, 12) }, "vocabulary hints");
   }
 
-  const selfHosted = isSelfHostedModel({ AI_MODEL: transcriptionModel, OPENAI_BASE_URL: svc.providers.get("openai").baseUrl });
+  const selfHosted = isSelfHostedModel(svc, transcriptionModel);
   const concurrency = svc.config.TRANSCRIBE_CONCURRENCY || (selfHosted ? 1 : 3);
   ctx.log.info(
     {
