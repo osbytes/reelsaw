@@ -1,5 +1,13 @@
 # @reelsaw/server
 
+## 0.58.1
+
+### Patch Changes
+
+- [#432](https://github.com/osbytes/reelsaw/pull/432) [`4a0c1d2`](https://github.com/osbytes/reelsaw/commit/4a0c1d27270460a365d975f34874bc40d1f10ebb) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Update minimatch past three security fixes (GHSA-cf2h-pxjq-68xw, GHSA-hqmv-qgp3-jx75, GHSA-c859-jr93-m5j4).
+
+- [`81219e5`](https://github.com/osbytes/reelsaw/commit/81219e539e4bd117721d4106d812ffe93e80b0a5) Thanks [@dillonstreator](https://github.com/dillonstreator)! - "Follow speaker" framing (a section set to it, or a project's `reframe: face`) now stays on the person talking when two faces are in the shot. On a stage show it framed whichever face sat on the left, so a comic at the mic could lose the crop to the drummer behind them. It now follows the talker found by active speaker detection, and when that is unsure it keeps the face nearer the centre of the stage, with faces high in the background counting for less. "Screen + speaker" picks the same person for its speaker pane. A crop you pointed at a person or nudged stays where you put it.
+
 ## 0.58.0
 
 ### Minor Changes
