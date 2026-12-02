@@ -116,7 +116,7 @@ export interface LayoutDecision {
   faceSize: number;
   /** Smoothed face center per second (normalized x,y), for the following crop. */
   track: Array<{ t: number; x: number; y: number }>;
-  /** Second speaker's track for the split layout. */
+  /** Second speaker's track for the split layout; on a forced face crop over two people, the seat not shown (for active speaker detection, dropped after it). */
   track2?: Array<{ t: number; x: number; y: number }> | undefined;
   /** Per-speaker median face heights for split crops (first = track, second = track2). */
   speakerSizes?: [number, number] | undefined;
@@ -1010,11 +1010,39 @@ function webcamStack(samples: FaceSample[]): Pick<LayoutDecision, "layout" | "co
   return { layout: "stack", content: found.band ? tileContent(found.tile, found.band) : FULL_FRAME, tile: found.tile, reasonSuffix: `; ${tileReason(found)}` };
 }
 
+/** A face centred above this height (fraction of the frame from the top) is weighed down by `leadSeat`: a drummer on a riser, the back row. */
+const HIGH_FACE = 0.2;
+
+/**
+ * Which of two seats (`assignPair`) one crop shows when the shot has two people and the user asked for one
+ * crop (a forced "Follow speaker" or "Screen + speaker") before anything says who talks. Each frame scores a
+ * seat by its face's height times how near the centre it sits (1 at the middle, 0 at a side edge), times
+ * up to half off for a face centred high in the frame (above HIGH_FACE); summed over the frames, so screen
+ * time counts too. On a stage show the person at the mic stands in the middle and the band sits behind and
+ * to the side: in two Kill Tony shots whose drummer's face was 0.85-0.97 of the comic's height, the drummer's
+ * seat scored under half the comic's. A seated two-shot with both people at the same distance from the
+ * centre is decided by size and screen time. Active speaker detection may still move the crop (`speakerPlan`).
+ */
+export function leadSeat(pair: { a: FaceSample[]; b: FaceSample[] }): 0 | 1 {
+  const score = (xs: FaceSample[]) =>
+    xs.reduce((sum, s) => {
+      if (!s.box) return sum;
+      const cx = (s.box.x1 + s.box.x2) / 2;
+      const cy = (s.box.y1 + s.box.y2) / 2;
+      const centre = 1 - Math.min(1, Math.abs(cx - 0.5) / 0.5);
+      return sum + (s.box.y2 - s.box.y1) * centre * clamp(cy / HIGH_FACE, 0.5, 1);
+    }, 0);
+  return score(pair.b) > score(pair.a) ? 1 : 0;
+}
+
 /** Use the detector's tracks but force the layout the user asked for. */
 export function forcedDecision(samples: FaceSample[], layout: Layout, config: LayoutConfig, sceneCuts: number[]): LayoutDecision {
   if (!samples.length || !samples.some((s) => s.box))
     return staticDecision(layout === "face" || layout === "split" || layout === "stack" ? "center" : layout, "manual (no face found, centre crop)");
-  const base = decideLayout(samples, config, sceneCuts);
+  const decided = decideLayout(samples, config, sceneCuts);
+  // two people in the shot but one crop asked for: the crop shows the lead seat, not whichever sits on the left.
+  // A face crop keeps the other seat as `track2` for active speaker detection (the render drops it after).
+  const base = layout === "face" || layout === "stack" ? oneSeat(decided, samples, layout === "face") : decided;
   if (layout === "split" && !base.track2) {
     const pair = assignPair(samples);
     return { ...base, layout, reason: "manual", track: tripodTrack(pair.a, sceneCuts), track2: tripodTrack(pair.b, sceneCuts), speakerSizes: pairSizes(pair) };
@@ -1025,7 +1053,25 @@ export function forcedDecision(samples: FaceSample[], layout: Layout, config: La
     const { reasonSuffix, ...stack } = webcamStack(samples);
     return { ...base, ...stack, reason: `manual${reasonSuffix}`, contentSignals: undefined };
   }
-  return { ...base, layout, reason: "manual", content: undefined, contentSignals: undefined, tile: undefined };
+  return { ...base, layout, reason: base.reason.startsWith("manual") ? base.reason : "manual", content: undefined, contentSignals: undefined, tile: undefined };
+}
+
+/** A two-seat decision (`track2`) narrowed to the `leadSeat` for one crop; `keepOther` keeps the other seat as `track2`. */
+function oneSeat(d: LayoutDecision, samples: FaceSample[], keepOther: boolean): LayoutDecision {
+  if (!d.track2?.length) return d;
+  const pair = assignPair(samples);
+  const seat = leadSeat(pair);
+  const [sa, sb] = d.speakerSizes ?? pairSizes(pair);
+  const [track, track2, sizes] = seat === 0 ? [d.track, d.track2, [sa, sb] as [number, number]] : [d.track2, d.track, [sb, sa] as [number, number]];
+  const at = (tr: LayoutDecision["track"]) => Math.round(trackCenter(tr).x * 100);
+  return {
+    ...d,
+    track,
+    track2: keepOther ? track2 : undefined,
+    speakerSizes: keepOther ? sizes : undefined,
+    faceSize: sizes[0],
+    reason: `manual; the face at ${at(track)}% of two (nearer the centre or larger than the one at ${at(track2)}%)`,
+  };
 }
 
 function shiftDecision(d: LayoutDecision, by: number): LayoutDecision {
