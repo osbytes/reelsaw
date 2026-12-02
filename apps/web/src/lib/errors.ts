@@ -1,6 +1,17 @@
 import { t } from "@lingui/core/macro";
 
 /**
+ * No answer from Reelsaw itself: it is down or restarting, or another program answers on its address (a dev proxy's
+ * 502, another app's 404 page). `status` 0 or undefined = no response at all. Used by the tRPC link (lib/trpc.ts) and
+ * auth errors (lib/auth.ts authErrorText), so a dead server reads the same everywhere and never as a JSON parse error.
+ */
+export function serverUnreachableText(status: number | undefined): string {
+  return status
+    ? t`Couldn’t reach the Reelsaw server (HTTP ${status}). It may be restarting or not running, or another program is answering on its address. Try again in a moment.`
+    : t`Couldn’t reach the Reelsaw server. Check your connection and try again.`;
+}
+
+/**
  * Turn a stored pipeline error into a short sentence for the UI. Admins may see operator hints
  * (env keys, server config); everyone else gets a user-facing line with no platform details.
  * Raw text stays in `detail` for admins only when it adds anything the summary drops

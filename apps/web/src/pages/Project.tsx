@@ -19,7 +19,7 @@ import { describeEvent, groupByRun, reasonLabel, type Tone } from "../lib/activi
 import { summarizeError } from "../lib/errors";
 import { writeHash, readHash, linkWith, fmtSec, useHashParams } from "../lib/hash";
 import { ProjectPageSkeleton } from "../components/PageSkeletons";
-import { ConfirmDialog, MoreButton, ProgressBar, Skeleton, SkeletonRegion } from "../components/ui";
+import { ConfirmDialog, MoreButton, Pending, ProgressBar, Skeleton, SkeletonRegion } from "../components/ui";
 import { ForgetDecisionsOption } from "../components/ForgetDecisionsOption";
 import { NotFound } from "../components/NotFound";
 import { ScrollArea } from "../components/scroll-area";
@@ -117,6 +117,8 @@ export function ProjectPage() {
   const tq = useQuery(trpc.transcripts.get.queryOptions({ projectId: id }));
   const transcript = tq.data ?? null;
   const retry = useMutation(trpc.projects.retry.mutationOptions());
+  const stop = useMutation(trpc.projects.stop.mutationOptions());
+  const rerun = useMutation(trpc.projects.rerun.mutationOptions());
   const reanalyze = useMutation(trpc.projects.reanalyze.mutationOptions());
   const refine = useMutation(trpc.projects.refine.mutationOptions());
   const del = useMutation(trpc.projects.delete.mutationOptions());
@@ -151,7 +153,7 @@ export function ProjectPage() {
   const [clipProgress, setClipProgress] = useState<Record<string, number>>({});
   const [activeClip, setActiveClip] = useState<string | null>(null);
   const [srcTime, setSrcTime] = useState(0);
-  const [confirm, setConfirm] = useState<null | "repick" | "refine" | "delete" | "revokeLinks">(null);
+  const [confirm, setConfirm] = useState<null | "repick" | "refine" | "rerun" | "delete" | "revokeLinks">(null);
   const [forgetDecisions, setForgetDecisions] = useState(false);
   const keepWindow = useRestoreWindow("project", confirm === "delete");
   const [actOpen, setActOpen] = useState(false);
@@ -662,6 +664,20 @@ export function ProjectPage() {
         </div>
       </div>
       <div className="flex items-center gap-2">
+        {active && (
+          <button
+            type="button"
+            className="btn-ghost py-2"
+            disabled={stop.isPending}
+            aria-busy={stop.isPending}
+            title={t`Stop processing, then change settings and resume or re-run`}
+            onClick={() => void pendingToast(t`Stopping…`, stop.mutateAsync({ id }), (r) => (invalidate(), r.message), t`Couldn’t stop`)}
+          >
+            <Pending busy={stop.isPending}>
+              <Trans>■ Stop</Trans>
+            </Pending>
+          </button>
+        )}
         {readyCount > 0 ? (
           <a
             className="btn-primary py-2 no-underline"
@@ -728,6 +744,12 @@ export function ProjectPage() {
                   </div>
                 </DropdownMenu.Item>
               )}
+              <DropdownMenu.Item className="menu-item block" onSelect={() => setConfirm("rerun")}>
+                <Trans>Re-run from the start…</Trans>
+                <div className="text-xs text-ink3">
+                  <Trans>New transcript and clips with the current settings</Trans>
+                </div>
+              </DropdownMenu.Item>
               {p.transcript && !active && (
                 <DropdownMenu.Item className="menu-item block" onSelect={() => setConfirm("refine")}>
                   <Trans>Re-run refine…</Trans>
@@ -782,10 +804,40 @@ export function ProjectPage() {
     </div>
   );
 
-  const fail = p.status === "failed" && p.error ? summarizeError(p.error, { admin: isAdmin }) : null;
+  const fail = p.status === "failed" && p.error && !p.stopped ? summarizeError(p.error, { admin: isAdmin }) : null;
   const failLabel = STAGE_LABEL[p.stage ?? ""];
   const failStage = failLabel ? i18n._(failLabel) : t`Processing`;
-  const alert = fail ? (
+  const alert = p.stopped ? (
+    <div role="status" className="mx-4 mt-3 flex shrink-0 flex-wrap items-start gap-3 rounded-[14px] border border-warn/50 bg-warn-soft px-4 py-3 sm:mx-5">
+      <span className="mt-0.5 font-mono text-sm leading-none text-warn" aria-hidden>
+        ■
+      </span>
+      <div className="min-w-0 flex-[1_1_280px]">
+        <b className="text-[15px]">
+          <Trans>Stopped</Trans>
+        </b>
+        <p className="mt-0.5 text-[13px] leading-snug text-ink2">
+          <Trans>Change settings if you like. Resume continues where it stopped; Re-run starts over with the current settings and models.</Trans>
+        </p>
+      </div>
+      <div className="flex shrink-0 gap-2">
+        <button type="button" className="btn-ghost" onClick={() => setConfirm("rerun")}>
+          <Trans>Re-run…</Trans>
+        </button>
+        <button
+          type="button"
+          className="btn-ink"
+          disabled={retry.isPending}
+          aria-busy={retry.isPending}
+          onClick={() => orToast(retry.mutateAsync({ id }).then(invalidate), t`Couldn’t resume`)}
+        >
+          <Pending busy={retry.isPending}>
+            <Trans>Resume</Trans>
+          </Pending>
+        </button>
+      </div>
+    </div>
+  ) : fail ? (
     <div role="alert" className="mx-4 mt-3 flex shrink-0 flex-wrap items-start gap-3 rounded-[14px] border border-err/50 bg-err-soft px-4 py-3 sm:mx-5">
       <span className="mt-0.5 font-mono text-sm leading-none text-err" aria-hidden>
         ▲
@@ -1374,6 +1426,23 @@ export function ProjectPage() {
           reanalyze.mutateAsync({ id }).then((r) => {
             invalidate();
             if (r.kept) toast(plural(r.kept, { one: "Kept # clip you made or edited", other: "Kept # clips you made or edited" }));
+          })
+        }
+      />
+      <ConfirmDialog
+        open={confirm === "rerun"}
+        onOpenChange={(o) => !o && setConfirm(null)}
+        title={t`Re-run from the start?`}
+        body={
+          active
+            ? t`The work in progress stops. The video is transcribed again with the current settings and models, then refined and picked again. Fixes you made to the transcript, and a transcript you imported, are lost. Clips you made or edited stay; the AI picks you haven’t touched are replaced and can be restored.`
+            : t`The video is transcribed again with the current settings and models, then refined and picked again. Fixes you made to the transcript, and a transcript you imported, are lost. Clips you made or edited stay; the AI picks you haven’t touched are replaced and can be restored.`
+        }
+        confirm={t`Re-run`}
+        onConfirm={() =>
+          rerun.mutateAsync({ id }).then((r) => {
+            invalidate();
+            toast(r.message);
           })
         }
       />

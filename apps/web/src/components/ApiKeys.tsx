@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { t as tg } from "@lingui/core/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { authClient } from "../lib/auth";
+import { authClient, authErrorText } from "../lib/auth";
 import { useTRPC } from "../lib/trpc";
 import { useMe, useSystemStatus } from "../lib/account";
 import { toast } from "sonner";
@@ -66,7 +66,7 @@ export function ApiKeysSection({ mcpUrl }: { mcpUrl: string }) {
     queryKey: ["apiKeys"],
     queryFn: async () => {
       const r = await authClient.apiKey.list();
-      if (r.error) throw new Error(r.error.message ?? t`Could not load keys`);
+      if (r.error) throw new Error(authErrorText(r.error, t`Could not load keys`));
       return r.data.apiKeys as Key[];
     },
   });
@@ -85,7 +85,7 @@ export function ApiKeysSection({ mcpUrl }: { mcpUrl: string }) {
   const remove = useMutation({
     mutationFn: async (id: string) => {
       const r = await authClient.apiKey.delete({ keyId: id });
-      if (r.error) throw new Error(r.error.message ?? t`Could not revoke the key`);
+      if (r.error) throw new Error(authErrorText(r.error, t`Could not revoke the key`));
     },
     onSuccess: () => {
       toast(t`Key revoked`);

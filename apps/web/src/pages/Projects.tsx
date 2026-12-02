@@ -1,4 +1,4 @@
-import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
@@ -7,7 +7,8 @@ import { useCommandPalette } from "../components/CommandPalette";
 import { setPendingBumperFiles, useUploads } from "../lib/uploads";
 import { useTRPC } from "../lib/trpc";
 import { PosterBumperCards } from "../components/PosterBumperCards";
-import { Skeleton, SkeletonRegion, StatusText } from "../components/ui";
+import { Pending, projectDisplayStatus, Skeleton, SkeletonRegion, StatusText } from "../components/ui";
+import { pendingToast } from "../lib/pendingToast";
 import { ScrollArea } from "../components/scroll-area";
 import { formatTime, isProjectSortKey, listSortFirstDir, type ProjectSortKey } from "@reelsaw/shared";
 import { plural, t } from "@lingui/core/macro";
@@ -265,6 +266,7 @@ export function ProjectsPage() {
   const toggle = (id: string) => setSel((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
   useShortcuts(t`Projects`, [[t`Clear the selection`, "Esc"]]);
   useShortcut("escape", () => setSel([]), { enabled: selecting, preventDefault: false });
+  const stop = useMutation(trpc.projects.stop.mutationOptions());
   const refreshAll = () => {
     void qc.invalidateQueries({ queryKey: trpc.projects.pathKey() });
   };
@@ -375,6 +377,21 @@ export function ProjectsPage() {
                     className="h-4 w-4 cursor-pointer accent-[var(--acc)]"
                   />
                 </label>
+                {/* over the thumbnail's other corner, outside the link like the checkbox: stop a project that is working */}
+                {active && (
+                  <button
+                    type="button"
+                    className="absolute end-2.5 top-2.5 z-20 inline-flex min-w-[4.5rem] items-center justify-center gap-1 rounded-[8px] bg-black/60 px-2 py-1 text-xs font-semibold text-white backdrop-blur-sm hover:bg-black/80 disabled:opacity-70"
+                    disabled={stop.isPending && stop.variables?.id === p.id}
+                    aria-busy={stop.isPending && stop.variables?.id === p.id}
+                    title={t`Stop processing, then change settings and resume or re-run`}
+                    onClick={() => void pendingToast(t`Stopping…`, stop.mutateAsync({ id: p.id }), (r) => (refreshAll(), r.message), t`Couldn’t stop`)}
+                  >
+                    <Pending busy={stop.isPending && stop.variables?.id === p.id}>
+                      <Trans>■ Stop</Trans>
+                    </Pending>
+                  </button>
+                )}
                 <Link
                   to={`/p/${p.id}`}
                   // while something is selected a plain click adds or removes the card (a modified click still opens it)
@@ -437,7 +454,7 @@ export function ProjectsPage() {
                   <div className="flex flex-col gap-1.5 p-3.5">
                     {/* always two lines tall so every card in the row ends at the same height, whatever the title length */}
                     <h3 className="line-clamp-2 min-h-[2.75em] text-[15px] font-semibold leading-snug">{p.title}</h3>
-                    <StatusText status={p.status} />
+                    <StatusText status={projectDisplayStatus(p)} />
                     <div className="truncate text-xs text-ink3">
                       <RangesCount c={p.coverage} />
                       {detail}

@@ -7,9 +7,10 @@
  * failed status by failedRow (pipeline/common.ts). Bulk retry by filter takes platform failures only unless a
  * cause is named, since a bad link or a plan refusal fails the same way again. Plan refusals are retried on their
  * own when the owner's plan or limits change (retryQuotaRefusals, run by the event handlers below). Dismiss clears
- * a failure from this list without touching the owner's project; a new failure shows again.
+ * a failure from this list without touching the owner's project; a new failure shows again. Work a person stopped
+ * (cause `stopped`: Stop, or deleting the project) is not a failure and never listed here.
  */
-import { FAILURE_CAUSES, type FailureCause } from "@reelsaw/shared";
+import { FAILURE_CAUSES, type EndCause, type FailureCause } from "@reelsaw/shared";
 import { and, desc, eq, gte, ilike, inArray, isNotNull, isNull, ne, sql, type SQL } from "drizzle-orm";
 import { schema } from "../db/index.js";
 import type { Services } from "../services.js";
@@ -20,6 +21,7 @@ import { retryProject } from "../projects/service.js";
 import { sourceMinutesExceeded } from "../quota.js";
 import { needsPrepare } from "../pipeline/manual.js";
 import { requestPrepare, requestRender } from "../pipeline/lifecycle.js";
+import { notStopped } from "../pipeline/common.js";
 import { msg } from "@lingui/core/runtime-macro";
 import { t } from "../i18n.js";
 
@@ -110,7 +112,7 @@ type Raw = {
   ownerId: string;
   ownerEmail: string;
   stage: string | null;
-  cause: FailureCause | null;
+  cause: EndCause | null;
   error: string | null;
   failedAt: Date;
   dismissedAt: Date | null;
@@ -118,7 +120,8 @@ type Raw = {
 
 function view(r: Raw): FailureItem {
   const stage = (r.kind === "clip" ? r.stage : r.stage || "ingest") as FailureStage | string;
-  const cause = r.cause ?? "platform";
+  // a stopped row is left out by causeWhere; one read by id (get_failure) shows as the platform's like a cause-less row
+  const cause: FailureCause = r.cause === null || r.cause === "stopped" ? "platform" : r.cause;
   return {
     kind: r.kind,
     id: r.id,
@@ -142,9 +145,10 @@ function sortKey(r: Raw): string {
   return `${r.failedAt.toISOString()}\t${r.kind}\t${r.id}`;
 }
 
-/** The cause and dismissed filters, on either table (a null cause is platform). */
+/** The cause and dismissed filters, on either table (a null cause is platform); work a person stopped is never a failure. */
 function causeWhere(t: typeof schema.projects | typeof schema.clips, filter: FailureFilter): SQL | undefined {
   return and(
+    notStopped(t.failureCause),
     filter.cause ? sql`coalesce(${t.failureCause}, 'platform') = ${filter.cause}` : undefined,
     filter.dismissed ? isNotNull(t.failureDismissedAt) : isNull(t.failureDismissedAt),
   );

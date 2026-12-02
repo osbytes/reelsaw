@@ -5,7 +5,7 @@ import { pgTable, text, timestamp, boolean, integer, real, jsonb, bigserial, big
 import type {
   ClipRightsDismissReason,
   EmailPrefSource,
-  FailureCause,
+  EndCause,
   EmailTopic,
   ProjectSettings,
   UserProjectDefaults,
@@ -542,8 +542,8 @@ export const projects = pgTable(
     /** when the stage now running began; stage.completed / stage.failed durations come from it */
     stageStartedAt: timestamp("stage_started_at", { withTimezone: true }),
     error: text("error"),
-    /** why it failed (FailureCause in @reelsaw/shared: platform, input, quota); set with status failed by failedRow (pipeline/common.ts), null on rows from before it was kept */
-    failureCause: text("failure_cause").$type<FailureCause>(),
+    /** why it failed (EndCause in @reelsaw/shared: platform, input, quota, or stopped by a person); set with status failed by failedRow (pipeline/common.ts), null on rows from before it was kept */
+    failureCause: text("failure_cause").$type<EndCause>(),
     /** an admin cleared this failure from Failed work (ops/failures.ts); a new failure clears it */
     failureDismissedAt: timestamp("failure_dismissed_at", { withTimezone: true }),
     settings: jsonb("settings").$type<ProjectSettings>().notNull(),
@@ -748,7 +748,7 @@ export const clips = pgTable(
     rangeId: text("range_id").references(() => projectRanges.id, { onDelete: "set null" }),
     error: text("error"),
     /** as projects.failure_cause */
-    failureCause: text("failure_cause").$type<FailureCause>(),
+    failureCause: text("failure_cause").$type<EndCause>(),
     /** as projects.failure_dismissed_at */
     failureDismissedAt: timestamp("failure_dismissed_at", { withTimezone: true }),
     outputKey: text("output_key"),

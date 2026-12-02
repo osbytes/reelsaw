@@ -10,6 +10,7 @@
 import { and, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import { schema, type Db } from "./db/index.js";
 import { coverageOf } from "./projects/ranges.js";
+import { notStopped } from "./pipeline/common.js";
 
 export const SEARCH_PROJECTS = 8;
 export const SEARCH_CLIPS = 15;
@@ -243,11 +244,12 @@ export async function searchLibrary(db: Db, userId: string, input: SearchInput) 
   };
 }
 
-/** Failed work across the account, for the palette's "Retry all failed" commands (ids capped; the counts are exact). */
+/** Failed work across the account, for the palette's "Retry all failed" commands (ids capped; the counts are exact). Work the owner stopped is not a failure. */
 export async function failedCounts(db: Db, userId: string) {
   const failedClip = and(
     eq(schema.projects.userId, userId),
     eq(schema.clips.status, "failed"),
+    notStopped(schema.clips.failureCause),
     isNull(schema.projects.deletedAt),
     isNull(schema.clips.deletedAt),
   );
@@ -266,7 +268,14 @@ export async function failedCounts(db: Db, userId: string) {
     db
       .select({ id: schema.projects.id })
       .from(schema.projects)
-      .where(and(eq(schema.projects.userId, userId), eq(schema.projects.status, "failed"), isNull(schema.projects.deletedAt)))
+      .where(
+        and(
+          eq(schema.projects.userId, userId),
+          eq(schema.projects.status, "failed"),
+          notStopped(schema.projects.failureCause),
+          isNull(schema.projects.deletedAt),
+        ),
+      )
       .limit(200),
   ]);
   return {

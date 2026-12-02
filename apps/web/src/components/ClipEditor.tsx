@@ -173,6 +173,8 @@ export interface EditorClip {
   overlays?: unknown;
   audio?: unknown;
   status: string;
+  /** failed because a person stopped the work (Stop, Re-run), not a render failure */
+  stopped?: boolean;
   diagnostics: ClipDiagnostics | null;
 }
 
@@ -3124,6 +3126,9 @@ export function ClipEditor(props: Props) {
   } else if (rendering) {
     dirtyLabel = clip.status === "pending" ? t`Queued to render` : t`Rendering ${Math.round((renderProgress ?? 0) * 100)}%`;
     dirtyCls = "bg-acc-soft";
+  } else if (clip.status === "failed" && clip.stopped) {
+    dirtyLabel = t`■ Stopped`;
+    dirtyCls = "bg-warn-soft";
   } else if (clip.status === "failed") {
     dirtyLabel = t`▲ Render failed`;
     dirtyCls = "bg-err-soft";

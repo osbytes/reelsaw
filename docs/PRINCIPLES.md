@@ -475,7 +475,13 @@ nothing below hurts yet; every rule exists because a query or screen we already 
   (`isPending`, `error`, `data`). Do not keep a parallel `useState` for busy/error around the same
   call. `onSuccess` invalidates the smallest query that changed (`pathKey()`). Extra local state is
   only for what Query cannot express: form drafts, XHR upload progress, per-row concurrent pending,
-  blob-download side effects, SSE.
+  blob-download side effects, SSE. A component that gates its children on a query (a skeleton while
+  pending) handles the error state too and never falls through to children that read the same query:
+  their mount refetches it, the gate sees pending again and unmounts them, and the failure becomes a
+  request loop (`Protected` in `App.tsx` did this with `me.get`). A server that does not answer
+  reads as `serverUnreachableText` (`lib/errors.ts`): the tRPC link and `authErrorText` (`lib/auth.ts`,
+  the one way to show a better-auth `{ error }`) apply it, so no screen shows a bare "Something went
+  wrong" or a JSON parse error for a dead or wrong server.
 - **Lists align.** A full-page list is built from `components/ListPage.tsx` (page frame, table, empty
   state, count footer), so its width, row height, fold width and actions match the others.
   - Search, filters, grouping and sort are one `ListToolbar` (`components/ListToolbar.tsx`) directly

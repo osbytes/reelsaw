@@ -83,7 +83,11 @@ import { t } from "./i18n.js";
  *   create-project <url> [--user <email|id>] [--title t] [--set key=value]… [--clear key]… [--range start-end[:find|clip]]… [--most-replayed n]
  *                                           start a project from a link for an account (the given user, else the only account);
  *                                           same as projects.create and create_project; takes the same settings as update-project
- *   retry <projectId>                       resume a failed or stuck project from its furthest completed stage (same as the Retry button, projects.retry and retry_project)
+ *   retry <projectId>                       resume a failed, stopped or stuck project from its furthest completed stage (same as the Retry button, projects.retry and retry_project)
+ *   stop <projectId>                        stop a working project, e.g. to change its settings or the models first; retry resumes it, rerun starts
+ *                                           over (same as the Stop button, projects.stop and retry_project action stop)
+ *   rerun <projectId> [--set key=value]…    start over from the video with the current settings and models: a new transcript and new picks; clips
+ *                                           made or edited by hand stay (same as Re-run, projects.rerun and reanalyze_project from source)
  *   extend-project <projectId> [--range start-end[:find|clip]]…
  *                                           clip more of a video: the rest of a partly processed one, or the given ranges (projects.extend and extend_project)
  *   upgrade-work [--user <email|id>]        after a plan change: the account's projects with watermarked clips and its partly processed videos
@@ -344,6 +348,8 @@ import {
   purgeOwnedClip,
   purgeOwnedProject,
   reanalyzeProject,
+  rerunProject,
+  stopOwnedProject,
   extendProject,
   refineProject,
   restoreClip,
@@ -982,6 +988,21 @@ ${usage}`);
     if (!pos[0]) throw new Error("usage: reelsaw retry <projectId>");
     const r = await retryOwnedProject(svc, null, pos[0]);
     console.log(t(msg`resumed ${{ id: pos[0] }} at ${{ queue: r.queue }}`));
+  },
+  /** Stop a working project: `reelsaw stop <projectId>`. Same function as projects.stop and retry_project with action stop. */
+  async stop(svc) {
+    if (!pos[0]) throw new Error("usage: reelsaw stop <projectId>");
+    const r = await stopOwnedProject(svc, null, pos[0]);
+    console.log(r.message);
+  },
+  /** Start over from the video: `reelsaw rerun <projectId> [--set key=value]…`. Same function as projects.rerun and reanalyze_project from source. */
+  async rerun(svc) {
+    const usage = "usage: reelsaw rerun <projectId> [--set key=value]…";
+    if (!pos[0]) throw new Error(usage);
+    const { settings } = settingsFlags(usage);
+    const r = await rerunProject(svc, null, pos[0], Object.keys(settings).length ? settings : undefined);
+    console.log(r.message);
+    console.log(t(msg`starts at ${{ stage: r.stage }}; replaced ${{ replaced: r.replaced }} clips, restorable ${{ restorable: r.restorable }}`));
   },
   /**
    * Clip more of a video: `reelsaw extend-project <projectId> [--range start-end[:clip]]…` (the rest of a partly processed
@@ -3576,7 +3597,7 @@ async function run() {
   const fn = cmd ? commands[cmd] : undefined;
   if (!fn) {
     console.log(
-      "usage: reelsaw <version|releases|users|users-bulk|approve|make-admin|set-password|usage|limits|email-prefs|locale-prefs|abuse|signup-rules|languages|fonts|billing|settings|retention|deleted|restore|restore-clip|delete-clip|delete-clips|purge-clip|captions|transcript-file|import-transcript|update-project|update-style|source-text|check-source|create-project|retry|extend-project|upgrade-work|start-upgrade-work|reanalyze|refine|delete-project|delete-projects|retry-projects|rerender-projects|export|create-clip|update-clip|purge|purge-project|decisions|media-links|webhooks|machine|ytdlp-proxies|workers|queue|failure|retry-failures|dismiss-failures|status|storage|events|clip|faces|import-report|scenario|report|rerender|stuck|recover|logs|log-level|cuts|align|test-model|models|hear|flags|scenes|overlays|library|project-bumpers|clip-bumpers|clip-layers|apply-framing|templates|catalog|mcp> ...  (see src/cli.ts)",
+      "usage: reelsaw <version|releases|users|users-bulk|approve|make-admin|set-password|usage|limits|email-prefs|locale-prefs|abuse|signup-rules|languages|fonts|billing|settings|retention|deleted|restore|restore-clip|delete-clip|delete-clips|purge-clip|captions|transcript-file|import-transcript|update-project|update-style|source-text|check-source|create-project|retry|stop|rerun|extend-project|upgrade-work|start-upgrade-work|reanalyze|refine|delete-project|delete-projects|retry-projects|rerender-projects|export|create-clip|update-clip|purge|purge-project|decisions|media-links|webhooks|machine|ytdlp-proxies|workers|queue|failure|retry-failures|dismiss-failures|status|storage|events|clip|faces|import-report|scenario|report|rerender|stuck|recover|logs|log-level|cuts|align|test-model|models|hear|flags|scenes|overlays|library|project-bumpers|clip-bumpers|clip-layers|apply-framing|templates|catalog|mcp> ...  (see src/cli.ts)",
     );
     process.exit(cmd ? 2 : 0);
   }

@@ -1,4 +1,4 @@
-import { formatList, formatNumber, formatTime, languageLabel, type ProjectEvent, type ProjectSettings } from "@reelsaw/shared";
+import { formatList, formatNumber, formatTime, languageLabel, RUN_REASONS, type ProjectEvent, type ProjectSettings, type RunReason } from "@reelsaw/shared";
 import { msg, plural, t } from "@lingui/core/macro";
 import { i18n, type MessageDescriptor } from "@lingui/core";
 import { summarizeError } from "./errors";
@@ -82,9 +82,12 @@ function changedText(changed: unknown): string {
 
 export type Tone = "ok" | "run" | "warn" | "err";
 
+const isRunReason = (r: string): r is RunReason => (RUN_REASONS as readonly string[]).includes(r);
+
 export const reasonLabel = (r: unknown) => {
   if (typeof r !== "string") return null;
-  const names: Record<string, string> = {
+  // every reason has a label: a new one fails to compile until it is named here
+  const names: Record<RunReason, string> = {
     created: t`new project`,
     retry: t`retry`,
     rerender: t`re-render`,
@@ -92,8 +95,9 @@ export const reasonLabel = (r: unknown) => {
     reanalyze: t`re-analyze`,
     clip_added: t`clip added`,
     extend: t`clipping more of the video`,
+    rerun: t`re-run from the start`,
   };
-  return names[r] ?? r;
+  return isRunReason(r) ? names[r] : r;
 };
 const sec = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
@@ -202,6 +206,8 @@ export function describeEvent(e: ProjectEvent, opts?: DescribeOpts | ((stage: st
     }
     case "project.failed": {
       const why = errText(p["error"]);
+      // a person stopped it (Stop, Re-run, a delete): its reason already says so and what comes next
+      if (p["cancelled"] === true) return { text: why, tone: "warn" };
       return { text: t`Stopped: ${why}`, tone: "err" };
     }
     case "project.done": {

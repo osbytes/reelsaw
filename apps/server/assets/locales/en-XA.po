@@ -2010,6 +2010,7 @@ msgid "template.no_such_layer_template_removed"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/projects/service.ts
 #: src/transcript-files.ts
 msgid "project.no_such"
 msgstr ""
@@ -2156,6 +2157,10 @@ msgstr ""
 
 #: src/trpc/router.ts
 msgid "Nothing to forget."
+msgstr ""
+
+#: src/projects/service.ts
+msgid "Nothing to stop: the project is not working."
 msgstr ""
 
 #: src/cli.ts
@@ -2915,6 +2920,18 @@ msgstr ""
 msgid "stage   {stage}"
 msgstr ""
 
+#: src/projects/service.ts
+msgid "Starting over from the video with the current settings and models."
+msgstr ""
+
+#: src/projects/service.ts
+msgid "Starting over from the video with the current settings and models. {kept, plural, one {# clip you made or edited stays.} other {# clips you made or edited stay.}}"
+msgstr ""
+
+#: src/cli.ts
+msgid "starts at {stage}; replaced {replaced} clips, restorable {restorable}"
+msgstr ""
+
 #: src/cli.ts
 msgid "status"
 msgstr ""
@@ -2937,6 +2954,10 @@ msgstr ""
 
 #: src/cli.ts
 msgid "stopped on its time budget; resumes after \"{cursor}\""
+msgstr ""
+
+#: src/projects/service.ts
+msgid "Stopped. Change settings now if you like: Resume continues where it stopped, Re-run starts over with the current settings and models."
 msgstr ""
 
 #: src/cli.ts
@@ -3259,6 +3280,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/ee/billing/service.ts
 msgid "billing.subscription_no_item_change_contact"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/projects/service.ts
+msgid "project.rerun_source_gone"
 msgstr ""
 
 #. js-lingui-explicit-id

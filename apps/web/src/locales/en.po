@@ -1778,8 +1778,14 @@ msgid "~{expected} expected · estimate"
 msgstr "~{expected} expected · estimate"
 
 #: src/components/TranscriptPanel.tsx
+#: src/pages/Project.tsx
+#: src/pages/Projects.tsx
 msgid "■ Stop"
 msgstr "■ Stop"
+
+#: src/components/ClipEditor.tsx
+msgid "■ Stopped"
+msgstr "■ Stopped"
 
 #: src/components/TranscriptPanel.tsx
 msgid "▲ cut unverified"
@@ -3230,6 +3236,10 @@ msgstr "Change how long it is shown"
 msgid "Change password"
 msgstr "Change password"
 
+#: src/pages/Project.tsx
+msgid "Change settings if you like. Resume continues where it stopped; Re-run starts over with the current settings and models."
+msgstr "Change settings if you like. Resume continues where it stopped; Re-run starts over with the current settings and models."
+
 #: src/components/ModelsSection.tsx
 msgid "changed {changedAt}"
 msgstr "changed {changedAt}"
@@ -3938,6 +3948,10 @@ msgstr "Couldn’t load this project"
 msgid "Couldn’t load this template"
 msgstr "Couldn’t load this template"
 
+#: src/App.tsx
+msgid "Couldn’t load your account"
+msgstr "Couldn’t load your account"
+
 #: src/components/ShareLinks.tsx
 msgid "Couldn’t make the link"
 msgstr "Couldn’t make the link"
@@ -3946,11 +3960,20 @@ msgstr "Couldn’t make the link"
 msgid "Couldn’t re-render"
 msgstr "Couldn’t re-render"
 
+#: src/lib/errors.ts
+msgid "Couldn’t reach the Reelsaw server (HTTP {status}). It may be restarting or not running, or another program is answering on its address. Try again in a moment."
+msgstr "Couldn’t reach the Reelsaw server (HTTP {status}). It may be restarting or not running, or another program is answering on its address. Try again in a moment."
+
+#: src/lib/errors.ts
+msgid "Couldn’t reach the Reelsaw server. Check your connection and try again."
+msgstr "Couldn’t reach the Reelsaw server. Check your connection and try again."
+
 #: src/pages/Project.tsx
 msgid "Couldn’t restart"
 msgstr "Couldn’t restart"
 
 #: src/components/CommandPaletteDialog.tsx
+#: src/pages/Project.tsx
 msgid "Couldn’t resume"
 msgstr "Couldn’t resume"
 
@@ -3982,6 +4005,11 @@ msgstr "Couldn’t set the intro: {why}"
 #: src/components/CommandPaletteDialog.tsx
 msgid "Couldn’t set the outro: {why}"
 msgstr "Couldn’t set the outro: {why}"
+
+#: src/pages/Project.tsx
+#: src/pages/Projects.tsx
+msgid "Couldn’t stop"
+msgstr "Couldn’t stop"
 
 #: src/components/FleetSummary.tsx
 msgid "CPU busy"
@@ -7489,6 +7517,10 @@ msgstr "New secret. Copy it now; the old one keeps signing until {0}."
 msgid "New template"
 msgstr "New template"
 
+#: src/pages/Project.tsx
+msgid "New transcript and clips with the current settings"
+msgstr "New transcript and clips with the current settings"
+
 #: src/components/HeaderAlerts.tsx
 msgid "Newer version · Refresh"
 msgstr "Newer version · Refresh"
@@ -9055,6 +9087,22 @@ msgstr "re-renders and new clips, the last 60 minutes"
 msgid "re-renders every clip"
 msgstr "re-renders every clip"
 
+#: src/pages/Project.tsx
+msgid "Re-run"
+msgstr "Re-run"
+
+#: src/lib/activity.ts
+msgid "re-run from the start"
+msgstr "re-run from the start"
+
+#: src/pages/Project.tsx
+msgid "Re-run from the start?"
+msgstr "Re-run from the start?"
+
+#: src/pages/Project.tsx
+msgid "Re-run from the start…"
+msgstr "Re-run from the start…"
+
 #: src/components/CommandPaletteDialog.tsx
 #: src/pages/Project.tsx
 msgid "Re-run refine"
@@ -9069,6 +9117,10 @@ msgstr "Re-run refine?"
 #: src/pages/Project.tsx
 msgid "Re-run refine…"
 msgstr "Re-run refine…"
+
+#: src/pages/Project.tsx
+msgid "Re-run…"
+msgstr "Re-run…"
 
 #: src/components/CommandPaletteDialog.tsx
 msgid "Re-running refine"
@@ -9649,6 +9701,10 @@ msgstr "Restored {changed}"
 #: src/pages/Deleted.tsx
 msgid "Restored {count} items"
 msgstr "Restored {count} items"
+
+#: src/pages/Project.tsx
+msgid "Resume"
+msgstr "Resume"
 
 #: src/components/CommandPaletteDialog.tsx
 msgid "Resume failed projects ({failedProjectCount})"
@@ -11144,6 +11200,11 @@ msgstr "Still using {size} until you delete it forever."
 msgid "Stop playing in context (P) · Space pauses"
 msgstr "Stop playing in context (P) · Space pauses"
 
+#: src/pages/Project.tsx
+#: src/pages/Projects.tsx
+msgid "Stop processing, then change settings and resume or re-run"
+msgstr "Stop processing, then change settings and resume or re-run"
+
 #: src/components/BumperField.tsx
 msgid "Stop using {assetName} as the default intro"
 msgstr "Stop using {assetName} as the default intro"
@@ -11160,6 +11221,16 @@ msgstr "Stop using as intro default"
 msgid "Stop using as outro default"
 msgstr "Stop using as outro default"
 
+#: src/components/ClipCard.tsx
+#: src/components/ui.tsx
+#: src/pages/Project.tsx
+msgid "Stopped"
+msgstr "Stopped"
+
+#: src/components/ClipCard.tsx
+msgid "Stopped before it finished rendering. Retry renders it."
+msgstr "Stopped before it finished rendering. Retry renders it."
+
 #: src/pages/Project.tsx
 msgid "Stopped before the transcript"
 msgstr "Stopped before the transcript"
@@ -11167,6 +11238,11 @@ msgstr "Stopped before the transcript"
 #: src/lib/activity.ts
 msgid "Stopped: {why}"
 msgstr "Stopped: {why}"
+
+#: src/pages/Project.tsx
+#: src/pages/Projects.tsx
+msgid "Stopping…"
+msgstr "Stopping…"
 
 #: src/ee/billing/BillingSection.tsx
 #: src/ee/billing/UpgradeWelcome.tsx
@@ -11586,6 +11662,11 @@ msgstr "The selected accounts are already suspended"
 msgid "The server answered with something that was not JSON; try again."
 msgstr "The server answered with something that was not JSON; try again."
 
+#. placeholder {0}: window.location.origin
+#: src/lib/auth.ts
+msgid "The server does not accept sign-ins from this address ({0}). Open Reelsaw at the address it is configured for (APP_URL)."
+msgstr "The server does not accept sign-ins from this address ({0}). Open Reelsaw at the address it is configured for (APP_URL)."
+
 #: src/components/SignupRules.tsx
 msgid "The sign-up is refused"
 msgstr "The sign-up is refused"
@@ -11640,6 +11721,10 @@ msgstr "The uploader licenses this video for reuse ({license})"
 msgid "The video ends at {ends}."
 msgstr "The video ends at {ends}."
 
+#: src/pages/Project.tsx
+msgid "The video is transcribed again with the current settings and models, then refined and picked again. Fixes you made to the transcript, and a transcript you imported, are lost. Clips you made or edited stay; the AI picks you haven’t touched are replaced and can be restored."
+msgstr "The video is transcribed again with the current settings and models, then refined and picked again. Fixes you made to the transcript, and a transcript you imported, are lost. Clips you made or edited stay; the AI picks you haven’t touched are replaced and can be restored."
+
 #: src/components/QueueSection.tsx
 msgid "The video, link or settings: retrying the same thing fails the same way"
 msgstr "The video, link or settings: retrying the same thing fails the same way"
@@ -11651,6 +11736,10 @@ msgstr "the whole frame"
 #: src/components/RangeTimeline.tsx
 msgid "The whole video"
 msgstr "The whole video"
+
+#: src/pages/Project.tsx
+msgid "The work in progress stops. The video is transcribed again with the current settings and models, then refined and picked again. Fixes you made to the transcript, and a transcript you imported, are lost. Clips you made or edited stay; the AI picks you haven’t touched are replaced and can be restored."
+msgstr "The work in progress stops. The video is transcribed again with the current settings and models, then refined and picked again. Fixes you made to the transcript, and a transcript you imported, are lost. Clips you made or edited stay; the AI picks you haven’t touched are replaced and can be restored."
 
 #: src/pages/Project.tsx
 msgid "the zip of every rendered clip"
@@ -12037,6 +12126,7 @@ msgstr "try {attempt}"
 msgid "Try a sign-up"
 msgstr "Try a sign-up"
 
+#: src/App.tsx
 #: src/components/ErrorBoundary.tsx
 #: src/components/NotFound.tsx
 msgid "Try again"

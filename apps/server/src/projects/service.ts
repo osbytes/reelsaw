@@ -225,45 +225,81 @@ export async function retryProject(
 }
 
 /**
- * Soft-delete a project in the caller's unit of work: mark it, cancel its jobs, stop work in progress (a working
- * project becomes failed with a plain reason, in-flight clips get a newer render generation so a render already
- * running discards its output), emit `project.deleted`. Files stay until the purge. Returns false if it was
- * already deleted.
+ * Stop a project's work in the caller's unit of work: the one path for Stop, Re-run and deleting a project. Queued jobs
+ * are cancelled; jobs already running are superseded (a newer stage_seq, and a newer render generation on each clip in
+ * flight), so they commit nothing, because cancelling a pg-boss job does not stop a running process. Clips in flight
+ * come back failed and a working project becomes failed, both with cause `stopped` (not a failure: Failed work and the
+ * failure counts leave it out), and the run it interrupted ends with `project.failed` `cancelled`, so its history
+ * reads as stopped rather than running forever. Finished clips, the transcript and the source stay, so Resume
+ * continues where it stopped. Lock the clips first (lockProjectClips). Returns whether the project was working.
  */
-export async function deleteProject(svc: Services, u: UnitOfWork, projectId: string, opts: { forgetDecisions?: boolean } = {}): Promise<boolean> {
-  await lockProjectClips(u, projectId); // clips before the project row, like a render completion
-  const [before] = await u.db
-    .select({ status: schema.projects.status, stage: schema.projects.stage })
-    .from(schema.projects)
-    .where(and(eq(schema.projects.id, projectId), isNull(schema.projects.deletedAt)));
-  if (!before) return false;
-  for (const c of await listClips(u.db, projectId)) {
+async function stopWork(u: UnitOfWork, p: { id: string; status: string; stage: string | null }, reason: string): Promise<boolean> {
+  for (const c of await listClips(u.db, p.id)) {
     await u.cancelLiveJobs(QUEUES.render, c.id);
     await u.cancelLiveJobs(QUEUES.prepare, c.id);
   }
-  for (const q of STAGE_QUEUES) await u.cancelLiveJobs(q, projectId);
-  const stopped = "Stopped because the project was deleted. Retry to continue.";
+  for (const q of STAGE_QUEUES) await u.cancelLiveJobs(q, p.id);
   await u.db
     .update(schema.clips)
-    .set({ ...failedRow(stopped), renderGen: sql`${schema.clips.renderGen} + 1` })
-    .where(and(eq(schema.clips.projectId, projectId), inArray(schema.clips.status, [...IN_FLIGHT]), isNull(schema.clips.deletedAt)));
-  const working = (WORKING as readonly string[]).includes(before.status);
-  const facts = working ? await runFacts(u.db, projectId) : null;
-  // stage_seq too: a stage job still running stays stale after a restore, which resumes only through Retry
+    .set({ ...failedRow(reason, "stopped"), renderGen: sql`${schema.clips.renderGen} + 1` })
+    .where(and(eq(schema.clips.projectId, p.id), inArray(schema.clips.status, [...IN_FLIGHT]), isNull(schema.clips.deletedAt)));
+  // always, not only while working: a stage job still running stays stale after a restore, which resumes only through Retry
+  await supersedeStages(u, p.id);
+  if (!(WORKING as readonly string[]).includes(p.status)) return false;
+  const facts = await runFacts(u.db, p.id);
+  await u.db.update(schema.projects).set(failedRow(reason, "stopped")).where(eq(schema.projects.id, p.id));
+  await u.emit("project.failed", { projectId: p.id, stage: p.stage ?? "ingest", error: reason, cancelled: true, ...facts });
+  return true;
+}
+
+/** The project row as it is now, read after its clips are locked (a render finishing meanwhile may have finished it). */
+async function lockedProject(u: UnitOfWork, projectId: string) {
+  const [p] = await u.db
+    .select({ id: schema.projects.id, status: schema.projects.status, stage: schema.projects.stage })
+    .from(schema.projects)
+    .where(and(eq(schema.projects.id, projectId), isNull(schema.projects.deletedAt)))
+    .for("no key update"); // as finalizeProjectIfDone: never conflicts with a clip insert's key share
+  return p ?? null;
+}
+
+/**
+ * Soft-delete a project in the caller's unit of work: stop its work (stopWork), mark it deleted, emit
+ * `project.deleted`. Files stay until the purge. Returns false if it was already deleted.
+ */
+export async function deleteProject(svc: Services, u: UnitOfWork, projectId: string, opts: { forgetDecisions?: boolean } = {}): Promise<boolean> {
+  await lockProjectClips(u, projectId); // clips before the project row, like a render completion
+  const before = await lockedProject(u, projectId);
+  if (!before) return false;
+  const stopped = await stopWork(u, before, "Stopped because the project was deleted. Retry to continue.");
   await u.db
     .update(schema.projects)
-    .set({
-      deletedAt: new Date(),
-      forgetDecisionsOnPurge: !!opts.forgetDecisions,
-      stageSeq: sql`${schema.projects.stageSeq} + 1`,
-      updatedAt: new Date(),
-      ...(working ? failedRow(stopped) : {}),
-    })
+    .set({ deletedAt: new Date(), forgetDecisionsOnPurge: !!opts.forgetDecisions, updatedAt: new Date() })
     .where(eq(schema.projects.id, projectId));
-  // the run it interrupted ends here, so its history reads as stopped rather than running forever
-  if (facts) await u.emit("project.failed", { projectId: projectId, stage: before.stage ?? "ingest", error: stopped, cancelled: true, ...facts });
-  await u.emit("project.deleted", { projectId: projectId, days: days(svc), stopped: working });
+  await u.emit("project.deleted", { projectId: projectId, days: days(svc), stopped });
   return true;
+}
+
+/**
+ * Stop a working project (the Stop button, `retry_project` with `action: "stop"`, `reelsaw stop`), for instance to
+ * change its settings or the models: Resume (retry) then continues where it stopped, Re-run (rerunProject) starts over.
+ * A project that is not working is left as it is.
+ */
+export async function stopOwnedProject(svc: Services, actor: Actor, projectId: string) {
+  return svc.tx(async (u) => {
+    await takeTxLock(u.db, txLock.retry(projectId)); // a retry or re-run of this project waits, then sees it stopped
+    const found = await findProject(u.db, actor, projectId, { deleted: false });
+    await lockProjectClips(u, found.id);
+    const p = await lockedProject(u, found.id);
+    if (!p) throw new AppError("NOT_FOUND", msg({ id: "project.no_such", message: "No such project" }));
+    // an idle project is left exactly as it is: its stage version stays, so nothing a later run queued is superseded
+    if (!(WORKING as readonly string[]).includes(p.status)) return { ok: true, changed: false, message: t(msg`Nothing to stop: the project is not working.`) };
+    await stopWork(u, p, "Stopped. Resume to continue where it stopped, or Re-run to start over with the current settings.");
+    return {
+      ok: true,
+      changed: true,
+      message: t(msg`Stopped. Change settings now if you like: Resume continues where it stopped, Re-run starts over with the current settings and models.`),
+    };
+  });
 }
 
 /**
@@ -544,6 +580,58 @@ export async function deletedClips(db: Db, projectId: string) {
 export { keepReason };
 
 /**
+ * The settings column with `patch` merged in, for a run that starts with new settings (re-analyze, re-run): the merged
+ * result is validated, but only the keys given are written (atomic jsonb merge), so a settings change made meanwhile by
+ * another request is not overwritten with this read of the whole object.
+ */
+function settingsPatchWrite(current: ProjectSettings, patch: ProjectSettingsPatch | undefined): SQL {
+  const given = withSpokenLanguage(patch ?? {});
+  const merged = projectSettingsSchema.parse({ ...current, ...given });
+  const write = Object.fromEntries(Object.keys(given).map((k) => [k, merged[k as keyof ProjectSettings]]));
+  return sql`${schema.projects.settings} || ${JSON.stringify(write)}::jsonb`;
+}
+
+/**
+ * Make room for picking moments again (re-analyze, re-run), in the caller's unit of work after lockProjectClips and
+ * supersedeStages: clips the user made or edited stay (keepReason) and keep rendering; untouched AI picks are
+ * soft-deleted (restorable), with a newer render generation so a render still running discards its output, and an
+ * unfinished one comes back failed with `why`. Every range is picked from again, so an extension waiting for its picks
+ * is folded in. Writes the analyze "kept" artifact.
+ */
+async function replaceAiPicks(svc: Services, u: UnitOfWork, projectId: string, why: string) {
+  const clips = await listClips(u.db, projectId);
+  const kept = clips.map((c) => ({ c, why: keepReason(c) })).filter((x) => x.why);
+  const replaced = clips.filter((c) => !keepReason(c));
+  for (const c of replaced) {
+    await u.cancelLiveJobs(QUEUES.render, c.id);
+    await u.cancelLiveJobs(QUEUES.prepare, c.id);
+  }
+  if (replaced.length)
+    await u.db
+      .update(schema.clips)
+      .set({
+        deletedAt: new Date(),
+        renderGen: sql`${schema.clips.renderGen} + 1`,
+        status: sql`case when ${schema.clips.status} in ('done', 'failed') then ${schema.clips.status} else 'failed' end`,
+        error: sql`case when ${schema.clips.status} in ('done', 'failed') then ${schema.clips.error} else ${why} end`,
+        updatedAt: new Date(),
+      })
+      .where(
+        inArray(
+          schema.clips.id,
+          replaced.map((c) => c.id),
+        ),
+      );
+  await u.db.update(schema.projectRanges).set({ pickedAt: null }).where(eq(schema.projectRanges.projectId, projectId));
+  await u.artifact(projectId, "analyze", "kept", {
+    kept: kept.map(({ c, why: reason }) => ({ clipId: c.id, index: c.index, title: c.title, why: reason })),
+    replaced: replaced.map((c) => c.id),
+    restorable: restorableFor(svc),
+  });
+  return { kept, replaced };
+}
+
+/**
  * Keep the transcript and pick moments again (optionally with new settings). Untouched AI picks are soft-deleted
  * (restorable); clips the user made or edited stay, keep rendering, and new picks go around them. What was kept
  * and replaced is in the `stage.started` event and the analyze "kept" artifact.
@@ -563,43 +651,13 @@ export async function reanalyzeProject(svc: Services, actor: Actor, projectId: s
         "CONFLICT",
         msg({ id: "project.still_transcribing_rest", message: "Reelsaw is still transcribing the rest of this video. Pick moments again when it is done." }),
       );
-    // validate the merged result, but write only the keys given (atomic jsonb merge), so a settings change made
-    // meanwhile by another request is not overwritten with this read of the whole object
-    const given = withSpokenLanguage(patch ?? {});
-    const merged = projectSettingsSchema.parse({ ...p.settings, ...given });
-    const write = Object.fromEntries(Object.keys(given).map((k) => [k, merged[k as keyof ProjectSettings]]));
-    const settings = sql`${schema.projects.settings} || ${JSON.stringify(write)}::jsonb`;
+    const settings = settingsPatchWrite(p.settings, patch);
     await lockProjectClips(u, p.id);
     // before listing: an analyze committing its picks right now finishes first and they are replaced below, and one
     // still working (or this re-analyze clicked twice) is superseded and inserts nothing
     await supersedeStages(u, p.id);
-    const clips = await listClips(u.db, p.id);
-    const kept = clips.map((c) => ({ c, why: keepReason(c) })).filter((x) => x.why);
-    const replaced = clips.filter((c) => !keepReason(c));
-    for (const c of replaced) {
-      await u.cancelLiveJobs(QUEUES.render, c.id);
-      await u.cancelLiveJobs(QUEUES.prepare, c.id);
-    }
+    const { kept, replaced } = await replaceAiPicks(svc, u, p.id, "Replaced by a re-analyze before it finished");
     await u.cancelLiveJobs(QUEUES.analyze, p.id);
-    if (replaced.length)
-      await u.db
-        .update(schema.clips)
-        // a newer generation makes a render still running discard its output; an unfinished clip comes back failed
-        .set({
-          deletedAt: new Date(),
-          renderGen: sql`${schema.clips.renderGen} + 1`,
-          status: sql`case when ${schema.clips.status} in ('done', 'failed') then ${schema.clips.status} else 'failed' end`,
-          error: sql`case when ${schema.clips.status} in ('done', 'failed') then ${schema.clips.error} else 'Replaced by a re-analyze before it finished' end`,
-          updatedAt: new Date(),
-        })
-        .where(
-          inArray(
-            schema.clips.id,
-            replaced.map((c) => c.id),
-          ),
-        );
-    // a re-pick covers everything processed (every range is picked from again), so an extension waiting for its picks is folded into it
-    await u.db.update(schema.projectRanges).set({ pickedAt: null }).where(eq(schema.projectRanges.projectId, p.id));
     await startRun(u, p.id, { reason: "reanalyze", status: "analyzing", stage: "analyze", set: { settings, extendFromSec: null }, continueActive: true });
     await u.emit("stage.started", {
       projectId: p.id,
@@ -613,11 +671,6 @@ export async function reanalyzeProject(svc: Services, actor: Actor, projectId: s
     });
     // the user asked for different picks: the replaced ones are weak negatives, not deletes they chose one by one
     if (byOwner(actor, p)) await recordDecisions(svc, u, p, () => clipDecisions(u.db, p.id, "clip.replaced", replaced, { explicit: false }));
-    await u.artifact(p.id, "analyze", "kept", {
-      kept: kept.map(({ c, why }) => ({ clipId: c.id, index: c.index, title: c.title, why })),
-      replaced: replaced.map((c) => c.id),
-      restorable: restorableFor(svc),
-    });
     await u.enqueue(QUEUES.analyze, { projectId: p.id });
     u.afterCommit(() =>
       svc.log
@@ -625,6 +678,85 @@ export async function reanalyzeProject(svc: Services, actor: Actor, projectId: s
         .info({ kept: kept.length, replaced: replaced.length }, "re-analyze keeps the clips the user made or edited"),
     );
     return { ok: true, kept: kept.length, replaced: replaced.length, restorable: restorableFor(svc) };
+  });
+}
+
+/**
+ * Process a project again from its source with the current settings and models (the Re-run button,
+ * `reanalyze_project` with `from: "source"`, `reelsaw rerun`), optionally with new settings, finished or not: work in progress stops (stopWork), the
+ * transcript is replaced and the untouched AI picks are replaced as by a re-analyze (clips the user made or edited
+ * stay; replaced ones are restorable). The run starts at transcribe from the stored source, or at ingest when that is
+ * gone and the link or the upload can bring it back; refused, with nothing changed, when neither can. The video's
+ * minutes are not counted again: ingest keeps what the video was admitted for.
+ */
+export async function rerunProject(svc: Services, actor: Actor, projectId: string, patch?: ProjectSettingsPatch) {
+  return svc.tx(async (u) => {
+    await takeTxLock(u.db, txLock.retry(projectId)); // the same lock as Retry and Stop: one of them at a time
+    const found = await findProject(u.db, actor, projectId, { deleted: false });
+    const stored = !!found.sourceKey && !found.sourceExpiredAt;
+    if (!stored && found.sourceType === "upload") {
+      const uploadId = found.sourceMeta?.["uploadId"];
+      const upload =
+        typeof uploadId === "string" ? await u.db.query.uploads.findFirst({ where: eq(schema.uploads.id, uploadId), columns: { id: true } }) : undefined;
+      if (!upload)
+        throw new AppError(
+          "CONFLICT",
+          msg({
+            id: "project.rerun_source_gone",
+            message: "The uploaded video is no longer stored, so this project cannot start over. Upload the video again as a new project.",
+          }),
+        );
+    }
+    // transcript, then clips, then the project row (lock order)
+    await u.db.select({ id: schema.transcripts.projectId }).from(schema.transcripts).where(eq(schema.transcripts.projectId, found.id)).for("update");
+    await lockProjectClips(u, found.id);
+    const p = await lockedProject(u, found.id);
+    if (!p) throw new AppError("NOT_FOUND", msg({ id: "project.no_such", message: "No such project" }));
+    const stopped = await stopWork(u, p, "Stopped to start over with the current settings.");
+    const { kept, replaced } = await replaceAiPicks(svc, u, p.id, "Replaced by a re-run before it finished");
+    // the words come again from the transcription model in force now: the transcript goes with its chunk rows (a chunk
+    // row is reused by its offset whatever model wrote it) and the transcribe steps that point at them; refine and the
+    // picks follow from the new words
+    await u.db.delete(schema.jobSteps).where(and(eq(schema.jobSteps.projectId, p.id), eq(schema.jobSteps.stage, "transcribe")));
+    await u.db.delete(schema.transcriptChunks).where(eq(schema.transcriptChunks.projectId, p.id));
+    await u.db.delete(schema.transcripts).where(eq(schema.transcripts.projectId, p.id));
+    const stage = stored ? "transcribe" : "ingest";
+    const seq = await startRun(u, p.id, {
+      reason: "rerun",
+      status: "queued",
+      stage,
+      set: { settings: settingsPatchWrite(found.settings, patch), extendFromSec: null },
+    });
+    // stopWork left it failed if it was working, and anything else is done or failed: idle, so this run starts here
+    if (seq === null) throw new Error(`re-run of ${p.id} found the project still working after stopping it`);
+    await u.emit("stage.started", {
+      projectId: p.id,
+      stage,
+      status: "queued",
+      kept: kept.length,
+      replaced: replaced.length,
+      keptClipIds: kept.map(({ c }) => c.id),
+      replacedClipIds: replaced.map((c) => c.id),
+    });
+    await u.enqueue(stored ? QUEUES.transcribe : QUEUES.ingest, { projectId: p.id });
+    u.afterCommit(() =>
+      svc.log
+        .child({ module: "pipeline", projectId: p.id })
+        .info({ stage, stopped, kept: kept.length, replaced: replaced.length }, "re-run starts over from the source"),
+    );
+    return {
+      ok: true,
+      stage,
+      stopped,
+      kept: kept.length,
+      replaced: replaced.length,
+      restorable: restorableFor(svc),
+      message: kept.length
+        ? t(
+            msg`Starting over from the video with the current settings and models. ${icuPlural({ kept: kept.length }, { one: "# clip you made or edited stays.", other: "# clips you made or edited stay." })}`,
+          )
+        : t(msg`Starting over from the video with the current settings and models.`),
+    };
   });
 }
 

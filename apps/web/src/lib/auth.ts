@@ -1,6 +1,7 @@
 import { createAuthClient } from "better-auth/react";
 import { apiKeyClient } from "@better-auth/api-key/client";
 import { t } from "@lingui/core/macro";
+import { serverUnreachableText } from "./errors";
 import {
   CONFIRM_EMAIL_THEN_SIGN_IN,
   MUST_CHANGE_PASSWORD_COPY,
@@ -16,8 +17,37 @@ import {
   VERIFY_EMAIL_SENT_NOTICE,
 } from "@reelsaw/shared";
 
-export const authClient = createAuthClient({ baseURL: window.location.origin, plugins: [apiKeyClient()] });
+/**
+ * A request that gets no response at all (server down, connection refused) answers as `Response.error()` (status 0)
+ * instead of rejecting, so better-fetch returns `{ error: { status: 0 } }` and every caller shows authErrorText rather
+ * than leaving a busy form hanging. An abort still rejects.
+ */
+const authFetch: typeof fetch = (input, init) =>
+  fetch(input, init).catch((err: unknown) => {
+    if (init?.signal?.aborted) throw err;
+    return Response.error();
+  });
+
+export const authClient = createAuthClient({ baseURL: window.location.origin, plugins: [apiKeyClient()], fetchOptions: { customFetchImpl: authFetch } });
 export const { useSession, signIn, signUp, signOut, sendVerificationEmail, requestPasswordReset, resetPassword } = authClient;
+
+/**
+ * The sentence for a failed auth-client call (`{ error }` from signIn, signUp, `$fetch`, …): the server's own message
+ * when it sent one, a "can't reach the server" line with the status when something else answered (a proxy's 502,
+ * another app's 404 on the same port), and the caller's fallback otherwise. The one way to show these errors, so a
+ * dead server never reads as a bare "Something went wrong".
+ */
+export function authErrorText(
+  error: { status?: number; code?: string | undefined; message?: string | undefined } | null | undefined,
+  fallback: string,
+): string {
+  if (!error) return fallback;
+  if (error.code === "INVALID_ORIGIN")
+    return t`The server does not accept sign-ins from this address (${window.location.origin}). Open Reelsaw at the address it is configured for (APP_URL).`;
+  if (error.message) return accountNotice(error.message);
+  if (error.status === 0 || error.status === 404 || (error.status ?? 0) >= 500) return serverUnreachableText(error.status);
+  return fallback;
+}
 
 /**
  * The sign-in and reset sentences @reelsaw/shared keeps in English (one story for the server and the app), in the
