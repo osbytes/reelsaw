@@ -26,10 +26,20 @@ import {
   type HostLeases,
   type LeaseRequest,
   type Leaser,
+  type DiskStat,
 } from "../src/resources.js";
 import type { Config } from "../src/config.js";
 import type { Logger } from "../src/log.js";
 import { resourceCeilingOf, type Grants } from "../src/quota.js";
+
+const MiB = 1048576;
+/**
+ * A disk that always reports `freeMB` free. Governors under test never read the runner's real disk: other test
+ * files write to it concurrently, so its free space moves between two reads and an exact gap comes out a MB off.
+ */
+const fixedDisk =
+  (freeMB: number): DiskStat =>
+  async () => ({ bavail: freeMB, bsize: MiB, blocks: 2 * freeMB });
 
 describe("cpuGrant", () => {
   it("bursts into what is free, between the request's min and max", () => {
@@ -216,6 +226,7 @@ describe("leases on the governor", () => {
       } as unknown as Config,
       process.cwd(),
       log,
+      { statDisk: fixedDisk(100_000) },
     );
   it("two scans side by side see each other and never take more than the pool between them", async () => {
     const g = gov();
@@ -396,8 +407,10 @@ describe("acquire on a disk shortfall", () => {
     RESOURCE_WAIT_MAX_SECONDS: 10,
   } as unknown as Config;
   const log = { info() {}, warn() {}, error() {}, debug() {} } as unknown as Logger;
+  const FREE_MB = 10_000;
+  const governor = () => createResourceGovernor(config, process.cwd(), log, { statDisk: fixedDisk(FREE_MB) });
   it("asks the reclaimer once for the shortfall, then fails with what it needed and had", async () => {
-    const gov = createResourceGovernor(config, process.cwd(), log);
+    const gov = governor();
     const asked: number[] = [];
     gov.setReclaimer(async (needBytes) => {
       asked.push(needBytes);
@@ -407,36 +420,32 @@ describe("acquire on a disk shortfall", () => {
     await assert.rejects(gov.acquire({ kind: "ingest", needDiskMB: 512, onWait: (r) => waits.push(r) }), (err: unknown) => {
       assert.ok(err instanceof ResourceExhaustedError);
       assert.equal(err.requiredMB, 1_000_000_512);
-      assert.ok(err.freeMB >= 0 && err.freeMB < err.requiredMB);
+      assert.equal(err.freeMB, FREE_MB);
       assert.match(err.message, /Not enough disk/);
       return true;
     });
     assert.equal(asked.length, 1, "eviction runs once per acquire");
-    assert.ok(asked[0]! > 0 && asked[0]! <= 1_000_000_512 * 1048576);
+    assert.equal(asked[0], (1_000_000_512 - FREE_MB) * MiB, "asked for the shortfall");
     assert.ok(
       waits.some((w) => w.startsWith("Freeing disk")),
       "the job's progress says what is happening",
     );
   });
   it("fails at once without a reclaimer (nothing to evict)", async () => {
-    const gov = createResourceGovernor(config, process.cwd(), log);
+    const gov = governor();
     await assert.rejects(gov.acquire({ kind: "render", needDiskMB: 1 }), ResourceExhaustedError);
   });
   it("reclaimTo asks for the gap to the target and reports free disk after", async () => {
-    const gov = createResourceGovernor(config, process.cwd(), log);
+    const gov = governor();
     const asked: number[] = [];
     gov.setReclaimer(async (needBytes) => {
       asked.push(needBytes);
       return { bytes: 0, enough: false };
     });
     const free = await gov.reclaimTo(1_000_000_000);
-    assert.ok(free >= 0);
+    assert.equal(free, FREE_MB);
     assert.equal(asked.length, 1);
-    // the disk is sampled before and after the eviction; other processes may move free space by a few MB between the two
-    assert.ok(
-      Math.abs(asked[0]! - (1_000_000_000 - free) * 1048576) <= 64 * 1048576,
-      `asked for the gap to the target (${asked[0]! / 1048576} MB vs ${1_000_000_000 - free})`,
-    );
+    assert.equal(asked[0], (1_000_000_000 - FREE_MB) * MiB, "asked for the gap to the target");
     assert.equal(await gov.reclaimTo(0), free, "already above the target: no eviction");
     assert.equal(asked.length, 1);
   });
@@ -457,15 +466,9 @@ describe("leaseFits", () => {
 
 describe("disk leases in acquire", () => {
   const log = { info() {}, warn() {}, error() {}, debug() {} } as unknown as Logger;
-  // a floor just under what this machine has free, so the governor has `room` MB to lease and no more
-  async function governorWithRoom(room: number, extra: Partial<Config> = {}) {
-    const probe = createResourceGovernor(
-      { RENDER_CONCURRENCY: "auto", MAX_CPU_PERCENT: 100, MIN_FREE_MEM_MB: 0, MIN_FREE_DISK_MB: 0, RESOURCE_WAIT_MAX_SECONDS: 10 } as unknown as Config,
-      process.cwd(),
-      log,
-    );
-    const free = (await probe.snapshot()).diskFreeMB;
-    if (free < room + 1) return null; // cannot stage the scenario on this disk
+  // a floor `room` MB under what the disk has free, so the governor has `room` MB to lease and no more
+  function governorWithRoom(room: number, extra: Partial<Config> = {}) {
+    const free = 100_000;
     const config = {
       RENDER_CONCURRENCY: "auto",
       MAX_CPU_PERCENT: 100,
@@ -474,13 +477,11 @@ describe("disk leases in acquire", () => {
       RESOURCE_WAIT_MAX_SECONDS: 0.001,
       ...extra,
     } as unknown as Config;
-    // floorMB: the MIN_FREE_DISK_MB staged here; free disk can move between this probe and a later acquire
-    return Object.assign(createResourceGovernor(config, process.cwd(), log), { floorMB: free - room });
+    return createResourceGovernor(config, process.cwd(), log, { statDisk: fixedDisk(free) });
   }
 
-  it("two jobs cannot both pass on the same free bytes: the second waits for the first's lease, then gets in", async (t) => {
-    const gov = await governorWithRoom(1500);
-    if (!gov) return t.skip("not enough free disk to stage");
+  it("two jobs cannot both pass on the same free bytes: the second waits for the first's lease, then gets in", async () => {
+    const gov = governorWithRoom(1500);
     const first = await gov.acquire({ kind: "ingest", needDiskMB: 1000 });
     assert.equal(first.mb, 1000);
     assert.deepEqual(gov.leases(), { volume: null, machine: null, ownMB: 1000, own: 1, ownCores: 0, ownMemMB: 0 });
@@ -503,9 +504,8 @@ describe("disk leases in acquire", () => {
     await second.release();
   });
 
-  it("a job that fits beside the first proceeds, and a job needing no scratch never leases", async (t) => {
-    const gov = await governorWithRoom(1500);
-    if (!gov) return t.skip("not enough free disk to stage");
+  it("a job that fits beside the first proceeds, and a job needing no scratch never leases", async () => {
+    const gov = governorWithRoom(1500);
     const a = await gov.acquire({ kind: "ingest", needDiskMB: 1000 });
     const b = await gov.acquire({ kind: "render", needDiskMB: 400 });
     const none = await gov.acquire({ kind: "analyze" });
@@ -516,9 +516,8 @@ describe("disk leases in acquire", () => {
     await none.release();
   });
 
-  it("evicts scratch once for a lease shortfall before waiting", async (t) => {
-    const gov = await governorWithRoom(1500);
-    if (!gov) return t.skip("not enough free disk to stage");
+  it("evicts scratch once for a lease shortfall before waiting", async () => {
+    const gov = governorWithRoom(1500);
     const asked: number[] = [];
     gov.setReclaimer(async (needBytes) => {
       asked.push(needBytes);
@@ -527,13 +526,12 @@ describe("disk leases in acquire", () => {
     const first = await gov.acquire({ kind: "ingest", needDiskMB: 1000 });
     await assert.rejects(gov.acquire({ kind: "ingest", needDiskMB: 1000 }), /Gave up waiting/);
     assert.equal(asked.length, 1, "eviction could make the room (cache copies are worth less than a running job)");
-    assert.ok(asked[0]! >= 500 * 1048576 && asked[0]! <= 501 * 1048576, `asked for the 500 MB gap, got ${asked[0]! / 1048576} MB`);
+    assert.equal(asked[0], 500 * MiB, "asked for the 500 MB gap, not the whole 1000 MB need");
     await first.release();
   });
 
-  it("with a shared ledger, the check and the claim go through it, and release gives the claim back", async (t) => {
-    const gov = await governorWithRoom(1500);
-    if (!gov) return t.skip("not enough free disk to stage");
+  it("with a shared ledger, the check and the claim go through it, and release gives the claim back", async () => {
+    const gov = governorWithRoom(1500);
     const seen: LeaseRequest[] = [];
     let released = 0;
     let othersMB = 0;
