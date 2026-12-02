@@ -6,7 +6,10 @@
  * fetched, transcribed and counted.
  *
  * The join is a stream copy (concat demuxer, each part cut with `outpoint`), so a piece is never re-encoded unless its
- * codecs differ from the first piece's; the filler is encoded to match it at one frame a second, a few KB a minute.
+ * codecs or frame rate differ from the first piece's. The filler is one short black block encoded to match it, frame
+ * rate included, and listed as many times as a gap needs: a few KB a minute. A filler at one frame a second made the
+ * joined file report 1 fps when it came first, and ffmpeg 5.1 (the image's) then renders a clip cut in several
+ * segments with its picture about a second behind its sound.
  * A spike (plan 3.1) found yt-dlp's sections start on the requested second for YouTube, so each piece is placed at its
  * requested start.
  */
@@ -73,13 +76,15 @@ export async function markPiece(dir: string, stem: string, key: PieceKey, file: 
 }
 
 /** What a part must share with the first piece for a stream-copy join. */
-type Shape = Required<Pick<ProbeInfo, "width" | "height" | "videoCodec" | "audioCodec" | "sampleRate" | "channels" | "videoTimescale">>;
+type Shape = {
+  [K in "width" | "height" | "videoCodec" | "audioCodec" | "sampleRate" | "channels" | "videoTimescale" | "frameRate"]-?: NonNullable<ProbeInfo[K]>;
+};
 
 /** The shape a piece is joined in, from its probe; null when the probe lacks something a join needs. */
 export function joinShape(p: ProbeInfo): Shape | null {
-  const { width, height, videoCodec, audioCodec, sampleRate, channels, videoTimescale } = p;
-  if (!width || !height || !videoCodec || !audioCodec || !sampleRate || !channels || !videoTimescale) return null;
-  return { width, height, videoCodec, audioCodec, sampleRate, channels, videoTimescale };
+  const { width, height, videoCodec, audioCodec, sampleRate, channels, videoTimescale, frameRate } = p;
+  if (!width || !height || !videoCodec || !audioCodec || !sampleRate || !channels || !videoTimescale || !frameRate) return null;
+  return { width, height, videoCodec, audioCodec, sampleRate, channels, videoTimescale, frameRate };
 }
 
 const sameShape = (a: Shape, b: Shape) =>
@@ -89,7 +94,23 @@ const sameShape = (a: Shape, b: Shape) =>
   a.audioCodec === b.audioCodec &&
   a.sampleRate === b.sampleRate &&
   a.channels === b.channels &&
-  a.videoTimescale === b.videoTimescale;
+  a.videoTimescale === b.videoTimescale &&
+  a.frameRate === b.frameRate;
+
+/** Seconds in the filler block; a gap lists it as often as it needs, the last time cut short. */
+const FILLER_BLOCK_SEC = 30;
+
+/** The outpoints that cover a gap of `sec` with a block `block` seconds long: whole blocks, then the rest. */
+export function fillerCuts(sec: number, block = FILLER_BLOCK_SEC): number[] {
+  const out: number[] = [];
+  let left = sec;
+  while (left > block + 0.0005) {
+    out.push(block);
+    left -= block;
+  }
+  if (left > 0.0005) out.push(left);
+  return out;
+}
 
 /**
  * The concat list that lays the parts on the source clock: each gap a filler cut to the gap's length, each piece cut
@@ -123,7 +144,8 @@ export async function buildSparseSource(ctx: StageContext, pieces: SourcePiece[]
     svc.resources.withCpu({ kind: "sparse-source", cpu: ENCODE_PASS_CPU, ids: { projectId: ctx.projectId } }, (threads) =>
       svc.media.ffmpeg(argv, { signal: ctx.signal, threads }),
     );
-  // a piece in another shape (another codec, or a site that served another encode for one range) is re-encoded to it
+  // a piece in another shape (another codec or frame rate, or a site that served another encode for one range) is
+  // re-encoded to it
   const parts: string[] = [];
   for (const [i, p] of pieces.entries()) {
     const s = joinShape(await svc.media.ffprobe(p.path));
@@ -144,6 +166,8 @@ export async function buildSparseSource(ctx: StageContext, pieces: SourcePiece[]
       "veryfast",
       "-pix_fmt",
       "yuv420p",
+      "-r",
+      shape.frameRate,
       "-c:a",
       "aac",
       "-ar",
@@ -156,43 +180,17 @@ export async function buildSparseSource(ctx: StageContext, pieces: SourcePiece[]
     ]);
     parts.push(out);
   }
+  const quote = (file: string) => `file '${file.replace(/'/g, "'\\''")}'`;
+  let filler: string | null = null;
   const lines: string[] = [];
-  for (const [i, step] of concatPlan(pieces, durationSec).entries()) {
+  for (const step of concatPlan(pieces, durationSec)) {
     if (step.kind === "piece") {
-      lines.push(`file '${(parts[step.index] ?? "").replace(/'/g, "'\\''")}'`, `outpoint ${step.sec.toFixed(3)}`);
+      lines.push(quote(parts[step.index] ?? ""), `outpoint ${step.sec.toFixed(3)}`);
       continue;
     }
-    // black and silent at one frame a second, in the first piece's shape: a few KB a minute
-    const filler = path.join(dir, `filler-${i}.mp4`);
-    await encode([
-      "-y",
-      "-f",
-      "lavfi",
-      "-i",
-      `color=c=black:s=${shape.width}x${shape.height}:r=1`,
-      "-f",
-      "lavfi",
-      "-i",
-      `anullsrc=r=${shape.sampleRate}:cl=${shape.channels === 1 ? "mono" : "stereo"}`,
-      "-t",
-      String(Math.ceil(step.sec) + 1),
-      "-c:v",
-      "libx264",
-      "-preset",
-      "ultrafast",
-      "-tune",
-      "stillimage",
-      "-pix_fmt",
-      "yuv420p",
-      "-c:a",
-      "aac",
-      "-b:a",
-      "32k",
-      "-video_track_timescale",
-      String(shape.videoTimescale),
-      filler,
-    ]);
-    lines.push(`file '${filler.replace(/'/g, "'\\''")}'`, `outpoint ${step.sec.toFixed(3)}`);
+    // black and silent in the first piece's shape and frame rate, encoded once and listed for every gap
+    filler ??= await encodeFiller(encode, shape, path.join(dir, "filler.mp4"));
+    for (const sec of fillerCuts(step.sec)) lines.push(quote(filler), `outpoint ${sec.toFixed(3)}`);
   }
   const list = path.join(dir, "sparse.txt");
   await fs.writeFile(list, `${lines.join("\n")}\n`);
@@ -202,4 +200,38 @@ export async function buildSparseSource(ctx: StageContext, pieces: SourcePiece[]
     threads: "light",
   });
   return out;
+}
+
+/** One block of black, silent filler in `shape`: a keyframe first, so every listing of it joins cleanly. */
+async function encodeFiller(encode: (argv: string[]) => Promise<unknown>, shape: Shape, file: string): Promise<string> {
+  await encode([
+    "-y",
+    "-f",
+    "lavfi",
+    "-i",
+    `color=c=black:s=${shape.width}x${shape.height}:r=${shape.frameRate}`,
+    "-f",
+    "lavfi",
+    "-i",
+    `anullsrc=r=${shape.sampleRate}:cl=${shape.channels === 1 ? "mono" : "stereo"}`,
+    // a frame past the block, so its outpoint always cuts rather than runs short
+    "-t",
+    String(FILLER_BLOCK_SEC + 1),
+    "-c:v",
+    "libx264",
+    "-preset",
+    "ultrafast",
+    "-tune",
+    "stillimage",
+    "-pix_fmt",
+    "yuv420p",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "32k",
+    "-video_track_timescale",
+    String(shape.videoTimescale),
+    file,
+  ]);
+  return file;
 }
