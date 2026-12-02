@@ -8,7 +8,7 @@ import { ReportDialog } from "./components/ReportDialog";
 import { DownloadOfferHost } from "./components/DownloadClipButton";
 import { openReportHere } from "./lib/report";
 import { useSession, signOut } from "./lib/auth";
-import { useTRPC } from "./lib/trpc";
+import { isUnauthorized, useTRPC } from "./lib/trpc";
 import { setTheme, useTheme } from "./lib/theme";
 import { MOD, useShortcuts } from "./lib/shortcuts";
 import { LoginPage, takeAfterSignIn } from "./pages/Login";
@@ -354,12 +354,37 @@ function AppSkeleton() {
   );
 }
 
+/** The account could not load (server down, or something else on its address): say so and offer a retry, nothing else. */
+function AccountLoadFailed({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div className="flex min-h-dvh items-start justify-center px-5 py-16">
+      <div role="alert" className="flex w-full max-w-[460px] flex-col items-center gap-3 text-center">
+        <span className="font-mono text-2xl leading-8 text-ink3" aria-hidden>
+          ▲
+        </span>
+        <b className="text-lg">
+          <Trans>Couldn’t load your account</Trans>
+        </b>
+        <p className="text-[13px] leading-relaxed text-ink2">{message}</p>
+        <button className="btn-primary mt-1 py-2" type="button" onClick={onRetry}>
+          <Trans>Try again</Trans>
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function Protected({ children, bare, admin, fallback }: { children: React.ReactNode; bare?: boolean; admin?: boolean; fallback?: React.ReactNode }) {
   const { data, isPending } = useSession();
   const me = useMe(!!data);
   // a visible tab in use marks the account present, so what finishes now is not mailed as "while you were away"
   usePresence(!!data && !!me.data && !me.data.blocked);
   if (isPending || (data && me.isPending)) return <AppSkeleton />;
+  // A failed account load stops here. Falling through to the shell remounts useMe() below it, the refetch flips `me`
+  // back to pending, the skeleton unmounts the shell, the refetch fails: a request loop dozens of times a second.
+  // UNAUTHORIZED is the session ending: the query cache's onError refetches the session and the redirect follows.
+  if (data && me.isError)
+    return isUnauthorized(me.error) ? <AppSkeleton /> : <AccountLoadFailed message={me.error.message} onRetry={() => void me.refetch()} />;
   if (!data) {
     const error = new URLSearchParams(window.location.search).get("error");
     return <Navigate to={error ? `/login${window.location.search}` : "/login"} replace />;

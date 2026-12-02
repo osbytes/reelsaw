@@ -18,7 +18,7 @@ import {
   shouldOfferResendVerification,
   verifyEmailErrorFromSearch,
 } from "@reelsaw/shared";
-import { accountNotice, authClient, sendVerificationEmail, signIn, signUp, useSession } from "../lib/auth";
+import { accountNotice, authClient, authErrorText, sendVerificationEmail, signIn, signUp, useSession } from "../lib/auth";
 import { Captcha } from "../components/Captcha";
 import { ThemeToggle } from "../App";
 import { AuthCardHeader } from "../components/AuthCardHeader";
@@ -107,7 +107,7 @@ export function LoginPage({ signup = false }: { signup?: boolean }) {
     const r = await sendVerificationEmail({ email: email.trim(), callbackURL: VERIFY_EMAIL_CALLBACK_PATH });
     setBusy(false);
     if (r.error) {
-      setError(r.error.message ?? t`Could not send a new link`);
+      setError(authErrorText(r.error, t`Could not send a new link`));
       return;
     }
     setExpiredLink(false);
@@ -134,7 +134,7 @@ export function LoginPage({ signup = false }: { signup?: boolean }) {
       setCaptchaToken(null);
       setCaptchaAttempt((n) => n + 1);
       setErrorCode(res.error.code ?? null);
-      return setError(res.error.message ?? t`Something went wrong`);
+      return setError(authErrorText(res.error, t`Something went wrong`));
     }
     // Verification is required, so the account exists and there is no session. Stay here and switch
     // to sign-in with the password they just chose. Leaving for a fresh form is where a password
@@ -159,7 +159,7 @@ export function LoginPage({ signup = false }: { signup?: boolean }) {
       const r = await authClient.$fetch<{ redirect_uri: string }>("/oauth2/continue", { method: "POST", body: { oauth_query: oauthQuery } });
       if (r.data?.redirect_uri) return window.location.assign(r.data.redirect_uri);
       setBusy(false);
-      return setError(r.error?.message ?? t`Could not continue the authorization`);
+      return setError(authErrorText(r.error, t`Could not continue the authorization`));
     }
     setBusy(false);
     track(mode === "signup" ? "signup_completed" : "signin_completed", { plan: plan ?? undefined, source_url: !!source });

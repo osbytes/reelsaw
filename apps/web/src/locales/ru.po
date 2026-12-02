@@ -3906,6 +3906,10 @@ msgstr "Не удалось загрузить этот проект"
 msgid "Couldn’t load this template"
 msgstr "Не удалось загрузить этот шаблон"
 
+#: src/App.tsx
+msgid "Couldn’t load your account"
+msgstr "Не удалось загрузить ваш аккаунт"
+
 #: src/components/ShareLinks.tsx
 msgid "Couldn’t make the link"
 msgstr "Не удалось создать ссылку"
@@ -3913,6 +3917,14 @@ msgstr "Не удалось создать ссылку"
 #: src/components/CommandPaletteDialog.tsx
 msgid "Couldn’t re-render"
 msgstr "Не удалось выполнить перерендер"
+
+#: src/lib/errors.ts
+msgid "Couldn’t reach the Reelsaw server (HTTP {status}). It may be restarting or not running, or another program is answering on its address. Try again in a moment."
+msgstr "Не удалось связаться с сервером Reelsaw (HTTP {status}). Возможно, он перезапускается или не запущен, или на его адресе отвечает другая программа. Попробуйте ещё раз через минуту."
+
+#: src/lib/errors.ts
+msgid "Couldn’t reach the Reelsaw server. Check your connection and try again."
+msgstr "Не удалось связаться с сервером Reelsaw. Проверьте подключение и попробуйте ещё раз."
 
 #: src/pages/Project.tsx
 msgid "Couldn’t restart"
@@ -11414,6 +11426,11 @@ msgstr "Выбранные аккаунты уже приостановлены"
 msgid "The server answered with something that was not JSON; try again."
 msgstr "Сервер вернул ответ не в формате JSON; попробуйте ещё раз."
 
+#. placeholder {0}: window.location.origin
+#: src/lib/auth.ts
+msgid "The server does not accept sign-ins from this address ({0}). Open Reelsaw at the address it is configured for (APP_URL)."
+msgstr "Сервер не принимает вход с этого адреса ({0}). Откройте Reelsaw по адресу из его настроек (APP_URL)."
+
 #: src/components/SignupRules.tsx
 msgid "The sign-up is refused"
 msgstr "Регистрация отклоняется"
@@ -11853,6 +11870,7 @@ msgstr "попытка {attempt}"
 msgid "Try a sign-up"
 msgstr "Попробовать регистрацию"
 
+#: src/App.tsx
 #: src/components/ErrorBoundary.tsx
 #: src/components/NotFound.tsx
 msgid "Try again"

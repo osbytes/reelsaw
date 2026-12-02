@@ -3906,12 +3906,24 @@ msgstr ""
 msgid "Couldn’t load this template"
 msgstr ""
 
+#: src/App.tsx
+msgid "Couldn’t load your account"
+msgstr ""
+
 #: src/components/ShareLinks.tsx
 msgid "Couldn’t make the link"
 msgstr ""
 
 #: src/components/CommandPaletteDialog.tsx
 msgid "Couldn’t re-render"
+msgstr ""
+
+#: src/lib/errors.ts
+msgid "Couldn’t reach the Reelsaw server (HTTP {status}). It may be restarting or not running, or another program is answering on its address. Try again in a moment."
+msgstr ""
+
+#: src/lib/errors.ts
+msgid "Couldn’t reach the Reelsaw server. Check your connection and try again."
 msgstr ""
 
 #: src/pages/Project.tsx
@@ -11414,6 +11426,11 @@ msgstr ""
 msgid "The server answered with something that was not JSON; try again."
 msgstr ""
 
+#. placeholder {0}: window.location.origin
+#: src/lib/auth.ts
+msgid "The server does not accept sign-ins from this address ({0}). Open Reelsaw at the address it is configured for (APP_URL)."
+msgstr ""
+
 #: src/components/SignupRules.tsx
 msgid "The sign-up is refused"
 msgstr ""
@@ -11853,6 +11870,7 @@ msgstr ""
 msgid "Try a sign-up"
 msgstr ""
 
+#: src/App.tsx
 #: src/components/ErrorBoundary.tsx
 #: src/components/NotFound.tsx
 msgid "Try again"
