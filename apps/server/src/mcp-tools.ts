@@ -132,7 +132,7 @@ export const TOOLS = {
   check_source: {
     title: "Check source",
     description:
-      "Before create_project: would this video be accepted now? Give sourceUrl (length looked up, nothing downloaded) or durationSec for a file, plus ranges if you clip only parts. Returns { minutes, partial, fits, message, quota, allowance, ranges }: fits false = create_project would be refused (message says why; quota.primary is the upgrade offer); fits null = length unknown; partial = only the first partial.minutes are processed now. ranges: { minutes } they count, changes, problems. mostReplayed: the heatmap's peaks.",
+      "Before create_project: would this video be accepted now, and may it be clipped? sourceUrl (looked up, not downloaded) or durationSec, plus ranges to clip only parts. Returns fits: false = would be refused (message says why; quota.primary is the upgrade offer); null = length unknown. partial: only the first partial.minutes run now. ranges: minutes counted, changes, problems. mostReplayed: heatmap peaks. reuse.kind: cc-by (reuse with credit), standard (YouTube: needs permission or commentary), other, unknown.",
     inputSchema: {
       sourceUrl: z.url().optional().describe("http(s) URL of the video; give this or durationSec"),
       durationSec: z.number().positive().max(86_400).optional().describe("Length of a file you will upload, in seconds; give this or sourceUrl"),

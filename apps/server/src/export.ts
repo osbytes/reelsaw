@@ -19,6 +19,7 @@ import { schema } from "./db/index.js";
 import type { Clip, Project } from "./db/schema.js";
 import type { Services } from "./services.js";
 import { findProject, type Actor } from "./projects/service.js";
+import { type SourceReuse, sourceReuseSchema } from "./projects/peek.js";
 import { formatTime, toSrt, toVtt, plural, resolveStyle } from "@reelsaw/shared";
 import { msg } from "@lingui/core/runtime-macro";
 import { AppError } from "./i18n.js";
@@ -75,7 +76,14 @@ export interface ExportManifest {
   generatedAt: string;
   generator: string;
   project: { id: string; title: string; durationSec: number | null; language: string | null };
-  parent: { url: string | null; platform: "youtube" | "other" | null; videoId: string | null; uploader: string | null };
+  parent: {
+    url: string | null;
+    platform: "youtube" | "other" | null;
+    videoId: string | null;
+    uploader: string | null;
+    /** what the site said about reuse when the video was fetched (projects/peek.ts#sourceReuse); null for a file or an older project */
+    reuse: SourceReuse | null;
+  };
   /** present only for a partial export: the clips picked, and how many rendered clips the project has */
   subset?: { requested: number; total: number };
   clips: ClipExport[];
@@ -200,6 +208,12 @@ function fitYoutubeTags(tags: string[]) {
   return out;
 }
 
+/** The reuse ingest stored with the project, when it is one (older projects and files have none). */
+function storedReuse(project: Pick<ExportInput["project"], "sourceMeta">): SourceReuse | null {
+  const r = sourceReuseSchema.safeParse(project.sourceMeta?.["reuse"]);
+  return r.success ? r.data : null;
+}
+
 export function buildClipExport(input: ExportInput, clip: Clip, videoId: string | null): ClipExport {
   const { project } = input;
   const n = String(clip.index + 1).padStart(2, "0");
@@ -218,6 +232,10 @@ export function buildClipExport(input: ExportInput, clip: Clip, videoId: string 
     "",
     ...(atUrl ? [`Full video: ${atUrl}`] : parentUrl ? [`Full video: ${parentUrl}`] : []),
     ...(project.sourceMeta?.["uploader"] ? [`From "${project.title}" by ${String(project.sourceMeta["uploader"])}`] : [`From "${project.title}"`]),
+    // CC BY asks for credit and the license: the line above is the credit, this is the license (YouTube's CC is 3.0)
+    ...(storedReuse(project)?.kind === "cc-by"
+      ? ["Licensed under Creative Commons Attribution (CC BY 3.0): https://creativecommons.org/licenses/by/3.0/"]
+      : []),
     "",
     hashLine,
   ];
@@ -325,6 +343,7 @@ export function buildManifest(input: ExportInput): ExportManifest {
       platform: videoId ? "youtube" : input.project.sourceUrl ? "other" : null,
       videoId,
       uploader: (input.project.sourceMeta?.["uploader"] as string | undefined) ?? null,
+      reuse: storedReuse(input.project),
     },
     ...(input.subset ? { subset: input.subset } : {}),
     clips,

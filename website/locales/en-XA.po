@@ -1021,6 +1021,10 @@ msgstr ""
 msgid "Before"
 msgstr ""
 
+#: content/use-cases.ts
+msgid "Before you clip a source outside a campaign, New project shows its license: YouTube's Creative Commons means reuse with credit, and the Standard License means you need the creator's permission."
+msgstr ""
+
 #: content/competitors.ts
 msgid "Below is what Klap's pricing page showed when checked, what Reelsaw does for the same job, and when each is the better pick."
 msgstr ""

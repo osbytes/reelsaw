@@ -83,7 +83,7 @@ import { enqueueRefine, REFINE_QUEUE } from "../pipeline/refine.js";
 import { resolveProjectSettings, userDefaults } from "../pipeline/settings.js";
 import { syncProjectRefs } from "../library/refs.js";
 import { assetVisibleTo } from "../library/visible.js";
-import { LIVE_SOURCE_MESSAGE, LiveSourceError, announcedDuration, announcedHeatmap, peekUrlMeta } from "./peek.js";
+import { LIVE_SOURCE_MESSAGE, LiveSourceError, type SourceReuse, announcedDuration, announcedHeatmap, announcedReuse, peekUrlMeta } from "./peek.js";
 import { failedRow, runFacts } from "../pipeline/common.js";
 import { deadlineIn, keysetLoop } from "../lib/batch.js";
 import { getLayerTemplate } from "../library/templates.js";
@@ -1110,7 +1110,7 @@ export async function createProject(
 }
 
 /**
- * The length a link announces, in seconds, looked up only when the account has a minutes limit (no lookup, no wait, for
+ * The length a link announces, in seconds, counted only when the account has a minutes limit (the lookup still runs for
  * everyone else). Null when the site does not say, the link is not a public address, or the lookup is slow or fails:
  * ingest checks again before downloading and on the file itself. Throws `LiveSourceError` for a live or scheduled stream.
  */
@@ -1130,6 +1130,21 @@ async function announcedHeatmapFor(svc: Services, url: string): Promise<HeatBin[
     return await announcedHeatmap(svc.media, url, AbortSignal.timeout(ANNOUNCED_LOOKUP_MS));
   } catch {
     return [];
+  }
+}
+
+/**
+ * What a link's site says about reusing the video, behind the same public-address check: null for a file, an internal
+ * address, a live stream or a lookup that failed (nothing to say, not a "no").
+ */
+async function announcedReuseFor(svc: Services, url: string | undefined, log: Services["log"]): Promise<SourceReuse | null> {
+  if (!url) return null;
+  try {
+    await assertPublicHttpUrl(url, { allowPrivate: svc.settings.get().ALLOW_PRIVATE_SOURCE_URLS });
+    return await announcedReuse(svc.media, url, AbortSignal.timeout(ANNOUNCED_LOOKUP_MS));
+  } catch (err) {
+    log.debug({ err }, "could not look up the video's license");
+    return null;
   }
 }
 
@@ -1197,6 +1212,11 @@ export interface SourceCheck {
    * partial: ranges are admitted whole or refused). `problems`: ranges that cannot be ranges (each in a sentence).
    */
   ranges: { seconds: number; minutes: number; changes: RangeChange[]; problems: string[] } | null;
+  /**
+   * What the link's site says about reusing the video (Creative Commons with credit, YouTube's Standard License, its
+   * own wording, or unknown); null for a file or when the lookup could not tell. A note, never a refusal.
+   */
+  reuse: SourceReuse | null;
 }
 
 /**
@@ -1207,6 +1227,13 @@ export interface SourceCheck {
  * `quota.warned` product event, with the same properties as the `quota.refused` it heads off.
  */
 export async function checkSource(svc: Services, userId: string, input: z.infer<typeof checkSourceInput>, surface: string): Promise<SourceCheck> {
+  const log = svc.log.child({ module: "projects", userId });
+  // the license comes from the same remembered lookup as the length, so it runs beside the fit check, not after it
+  const [fit, reuse] = await Promise.all([checkSourceFit(svc, userId, input, surface), announcedReuseFor(svc, input.sourceUrl, log)]);
+  return { ...fit, reuse };
+}
+
+async function checkSourceFit(svc: Services, userId: string, input: z.infer<typeof checkSourceInput>, surface: string): Promise<Omit<SourceCheck, "reuse">> {
   const db = svc.database.db;
   const s = svc.settings.get();
   const log = svc.log.child({ module: "projects", userId });
@@ -1238,7 +1265,7 @@ export async function checkSource(svc: Services, userId: string, input: z.infer<
   const lengthSec = durationSec || null;
   // the peaks come with the length lookup (the same yt-dlp answer, remembered): only when it ran for ranges
   const mostReplayed = input.sourceUrl && (input.ranges || input.lookupLength) ? replayPeaks(await announcedHeatmapFor(svc, input.sourceUrl)) : [];
-  const refused = (err: QuotaError): SourceCheck => {
+  const refused = (err: QuotaError): Omit<SourceCheck, "reuse"> => {
     svc.telemetry.capture("quota.warned", userId, refusalEvent(err.limit, surface, err.quota, err.props));
     return {
       minutes,

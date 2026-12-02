@@ -1270,6 +1270,11 @@ msgstr "created clip {id} ({start}-{end}); it is queued"
 msgid "Created. It gets its title and renders in the background (about a minute); poll get_clip until status is done."
 msgstr "Created. It gets its title and renders in the background (about a minute); poll get_clip until status is done."
 
+#. js-lingui-explicit-id
+#: src/projects/peek.ts
+msgid "source.reuse.cc_by"
+msgstr "Creative Commons (CC BY): reuse allowed with credit to the creator. Music or footage they do not own can still be claimed."
+
 #: src/cli.ts
 msgid "customer: {customer}"
 msgstr "customer: {customer}"
@@ -2728,6 +2733,10 @@ msgstr "retried {retried, plural, one {# project} other {# projects}}"
 msgid "retried {retried}, skipped {skipped}"
 msgstr "retried {retried}, skipped {skipped}"
 
+#: src/cli.ts
+msgid "reuse: {sentence}"
+msgstr "reuse: {sentence}"
+
 #: src/email.ts
 msgid "Review sign-ups"
 msgstr "Review sign-ups"
@@ -2914,6 +2923,11 @@ msgstr "Speech-to-text and the language model run in their own containers: Speac
 #: src/cli.ts
 msgid "stage   {stage}"
 msgstr "stage   {stage}"
+
+#. js-lingui-explicit-id
+#: src/projects/peek.ts
+msgid "source.reuse.standard"
+msgstr "Standard YouTube License: clip it only with the creator's permission or as commentary that transforms it."
 
 #: src/cli.ts
 msgid "status"
@@ -3250,6 +3264,16 @@ msgstr "The selection cuts through another fix. Select all of its words, or dele
 #: src/trpc/router.ts
 msgid "transcript.selection_overlaps_correction"
 msgstr "The selection overlaps a correction. Delete that first, or select around it."
+
+#. js-lingui-explicit-id
+#: src/projects/peek.ts
+msgid "source.reuse.unknown"
+msgstr "The site does not say how this video may be reused. Clip it only with the creator's permission."
+
+#. js-lingui-explicit-id
+#: src/projects/peek.ts
+msgid "source.reuse.other"
+msgstr "The site lists this license: {license}. Check its terms before posting clips."
 
 #. js-lingui-explicit-id
 #: src/instance-settings.ts

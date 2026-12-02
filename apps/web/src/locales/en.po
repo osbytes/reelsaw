@@ -3253,8 +3253,8 @@ msgid "checking for updates…"
 msgstr "checking for updates…"
 
 #: src/pages/NewProject.tsx
-msgid "Checking the video’s length against your plan…"
-msgstr "Checking the video’s length against your plan…"
+msgid "Checking the video’s length and license…"
+msgstr "Checking the video’s length and license…"
 
 #: src/components/FontsSection.tsx
 #: src/components/ModelsSection.tsx
@@ -4000,6 +4000,10 @@ msgstr "created {created}"
 #: src/components/ShareLinks.tsx
 msgid "Creating…"
 msgstr "Creating…"
+
+#: src/pages/NewProject.tsx
+msgid "Creative Commons: reuse allowed with credit to the creator (the export adds it). Music or footage they do not own can still be claimed."
+msgstr "Creative Commons: reuse allowed with credit to the creator (the export adds it). Music or footage they do not own can still be claimed."
 
 #: src/pages/AdminUsers.tsx
 msgid "Creator, complimentary"
@@ -10908,6 +10912,10 @@ msgstr "Stall watchdog"
 msgid "Standard"
 msgstr "Standard"
 
+#: src/pages/NewProject.tsx
+msgid "Standard YouTube License: post clips only with the creator’s permission or as commentary that transforms them."
+msgstr "Standard YouTube License: post clips only with the creator’s permission or as commentary that transforms them."
+
 #: src/components/CommandPaletteDialog.tsx
 #: src/components/RangeTimeline.tsx
 msgid "Start"
@@ -11417,6 +11425,14 @@ msgstr "The server answered with something that was not JSON; try again."
 #: src/components/SignupRules.tsx
 msgid "The sign-up is refused"
 msgstr "The sign-up is refused"
+
+#: src/pages/NewProject.tsx
+msgid "The site does not say how this video may be reused. Post clips only with the creator’s permission."
+msgstr "The site does not say how this video may be reused. Post clips only with the creator’s permission."
+
+#: src/pages/NewProject.tsx
+msgid "The site lists this license: {license}. Check its terms before posting clips."
+msgstr "The site lists this license: {license}. Check its terms before posting clips."
 
 #: src/components/QueueSection.tsx
 msgid "The source itself failed: retrying the same video fails the same way. Dismiss it, or the owner changes the link or settings."

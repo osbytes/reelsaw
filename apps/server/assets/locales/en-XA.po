@@ -1270,6 +1270,11 @@ msgstr ""
 msgid "Created. It gets its title and renders in the background (about a minute); poll get_clip until status is done."
 msgstr ""
 
+#. js-lingui-explicit-id
+#: src/projects/peek.ts
+msgid "source.reuse.cc_by"
+msgstr ""
+
 #: src/cli.ts
 msgid "customer: {customer}"
 msgstr ""
@@ -2728,6 +2733,10 @@ msgstr ""
 msgid "retried {retried}, skipped {skipped}"
 msgstr ""
 
+#: src/cli.ts
+msgid "reuse: {sentence}"
+msgstr ""
+
 #: src/email.ts
 msgid "Review sign-ups"
 msgstr ""
@@ -2913,6 +2922,11 @@ msgstr ""
 
 #: src/cli.ts
 msgid "stage   {stage}"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/projects/peek.ts
+msgid "source.reuse.standard"
 msgstr ""
 
 #: src/cli.ts
@@ -3249,6 +3263,16 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/trpc/router.ts
 msgid "transcript.selection_overlaps_correction"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/projects/peek.ts
+msgid "source.reuse.unknown"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/projects/peek.ts
+msgid "source.reuse.other"
 msgstr ""
 
 #. js-lingui-explicit-id

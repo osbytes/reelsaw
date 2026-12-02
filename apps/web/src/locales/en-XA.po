@@ -3253,7 +3253,7 @@ msgid "checking for updates…"
 msgstr ""
 
 #: src/pages/NewProject.tsx
-msgid "Checking the video’s length against your plan…"
+msgid "Checking the video’s length and license…"
 msgstr ""
 
 #: src/components/FontsSection.tsx
@@ -3999,6 +3999,10 @@ msgstr ""
 #: src/components/ApiKeys.tsx
 #: src/components/ShareLinks.tsx
 msgid "Creating…"
+msgstr ""
+
+#: src/pages/NewProject.tsx
+msgid "Creative Commons: reuse allowed with credit to the creator (the export adds it). Music or footage they do not own can still be claimed."
 msgstr ""
 
 #: src/pages/AdminUsers.tsx
@@ -10908,6 +10912,10 @@ msgstr ""
 msgid "Standard"
 msgstr ""
 
+#: src/pages/NewProject.tsx
+msgid "Standard YouTube License: post clips only with the creator’s permission or as commentary that transforms them."
+msgstr ""
+
 #: src/components/CommandPaletteDialog.tsx
 #: src/components/RangeTimeline.tsx
 msgid "Start"
@@ -11416,6 +11424,14 @@ msgstr ""
 
 #: src/components/SignupRules.tsx
 msgid "The sign-up is refused"
+msgstr ""
+
+#: src/pages/NewProject.tsx
+msgid "The site does not say how this video may be reused. Post clips only with the creator’s permission."
+msgstr ""
+
+#: src/pages/NewProject.tsx
+msgid "The site lists this license: {license}. Check its terms before posting clips."
 msgstr ""
 
 #: src/components/QueueSection.tsx

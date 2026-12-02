@@ -1021,6 +1021,10 @@ msgstr "Basic, $29/mo or $14.50/mo billed yearly"
 msgid "Before"
 msgstr "Before"
 
+#: content/use-cases.ts
+msgid "Before you clip a source outside a campaign, New project shows its license: YouTube's Creative Commons means reuse with credit, and the Standard License means you need the creator's permission."
+msgstr "Before you clip a source outside a campaign, New project shows its license: YouTube's Creative Commons means reuse with credit, and the Standard License means you need the creator's permission."
+
 #: content/competitors.ts
 msgid "Below is what Klap's pricing page showed when checked, what Reelsaw does for the same job, and when each is the better pick."
 msgstr "Below is what Klap's pricing page showed when checked, what Reelsaw does for the same job, and when each is the better pick."

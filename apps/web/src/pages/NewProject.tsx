@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { peekPendingFile, takePendingFile, uploadFile as postUpload, isVideo, clearPendingFile, uploadSizeProblem, useLeaveWarning } from "../lib/uploads";
-import { Ban, ChevronRight, Star } from "lucide-react";
+import { Ban, ChevronRight, CircleCheck, Info, Star, TriangleAlert } from "lucide-react";
 import { SlotRow, useBumperLibrary } from "../components/BumperField";
 import type { FixedOption } from "../components/BumperCombobox";
 import { ScrollArea } from "../components/scroll-area";
@@ -419,10 +419,11 @@ export function NewProjectPage() {
               )}
               {checkInput && check.isFetching && !fit && (
                 <div className="text-xs text-ink3">
-                  <Trans>Checking the video’s length against your plan…</Trans>
+                  <Trans>Checking the video’s length and license…</Trans>
                 </div>
               )}
               {fit && scope === "whole" && <SourceFit fit={fit} />}
+              {fit?.reuse && <ReuseNote reuse={fit.reuse} />}
               <input
                 className="input"
                 value={title}
@@ -880,6 +881,8 @@ type SourceCheck = {
   message: string | null;
   quota: QuotaRefusal | null;
   allowance: { perMonth: number; left: number; firstVideoFree: number; resetsOn: string } | null;
+  /** what the link's site says about reuse (the server's SourceReuse); null for a file or when it could not tell */
+  reuse: { kind: "cc-by"; license: string } | { kind: "standard" } | { kind: "other"; license: string } | { kind: "unknown" } | null;
 };
 
 /** Under the source: the refusal it would meet (with the upgrade offer), else what the plan's minutes cover. Nothing without a minutes limit. */
@@ -897,6 +900,56 @@ function SourceFit({ fit }: { fit: SourceCheck }) {
     ? t`Your first video is free up to ${free} minutes, then ${perMonth} minutes a month.`
     : t`${left} of your ${perMonth} minutes left this month.`;
   return <div className="text-xs text-ink3">{minutes !== null ? t`${minutes}-minute video. ${plan}` : plan}</div>;
+}
+
+/**
+ * What the link's site says about reusing the video (server: projects/peek.ts#sourceReuse): a note under the link,
+ * never a block, since permission or commentary can make any video fair to clip.
+ */
+function ReuseNote({ reuse }: { reuse: NonNullable<SourceCheck["reuse"]> }) {
+  const row = "flex items-start gap-1.5 text-xs";
+  switch (reuse.kind) {
+    case "cc-by":
+      return (
+        <div className={`${row} text-ink2`}>
+          <CircleCheck className="mt-px h-3.5 w-3.5 shrink-0 text-ok" aria-hidden />
+          <span>
+            <Trans>
+              Creative Commons: reuse allowed with credit to the creator (the export adds it). Music or footage they do not own can still be claimed.
+            </Trans>
+          </span>
+        </div>
+      );
+    case "standard":
+      return (
+        <div className={`${row} text-ink2`}>
+          <TriangleAlert className="mt-px h-3.5 w-3.5 shrink-0 text-warn" aria-hidden />
+          <span>
+            <Trans>Standard YouTube License: post clips only with the creator’s permission or as commentary that transforms them.</Trans>
+          </span>
+        </div>
+      );
+    case "other": {
+      const license = reuse.license;
+      return (
+        <div className={`${row} text-ink3`}>
+          <Info className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
+          <span>
+            <Trans>The site lists this license: {license}. Check its terms before posting clips.</Trans>
+          </span>
+        </div>
+      );
+    }
+    case "unknown":
+      return (
+        <div className={`${row} text-ink3`}>
+          <Info className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
+          <span>
+            <Trans>The site does not say how this video may be reused. Post clips only with the creator’s permission.</Trans>
+          </span>
+        </div>
+      );
+  }
 }
 
 /** What the planner said back about a change, in a line. */

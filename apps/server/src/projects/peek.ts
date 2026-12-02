@@ -104,9 +104,26 @@ export const NOT_LIVE_FILTER = ["!is_live", ...[...UNFINISHED].filter((s) => s !
  * the next caller tries again.
  */
 export async function announcedDuration(media: Pick<MediaTools, "ytdlp">, url: string, signal?: AbortSignal): Promise<number | null> {
-  const known = lengths.get(url) ?? (await lookUp(media, url, signal));
-  if (known.live) throw new LiveSourceError();
+  const known = await finishedLookup(media, url, signal);
   return known.sec;
+}
+
+/** The remembered (or a fresh) lookup of a link; throws `LiveSourceError` when it has no finished video yet. */
+async function finishedLookup(media: Pick<MediaTools, "ytdlp">, url: string, signal?: AbortSignal): Promise<Announced> {
+  const known = lengths.get(url) ?? (await sharedLookUp(media, url, signal));
+  if (known.live) throw new LiveSourceError();
+  return known;
+}
+
+/** Lookups still running, by link: the length and the license are asked for together, and share one yt-dlp run. */
+const inFlight = new Map<string, Promise<Announced>>();
+
+function sharedLookUp(media: Pick<MediaTools, "ytdlp">, url: string, signal?: AbortSignal): Promise<Announced> {
+  const running = inFlight.get(url);
+  if (running) return running;
+  const p = lookUp(media, url, signal).finally(() => inFlight.delete(url));
+  inFlight.set(url, p);
+  return p;
 }
 
 async function lookUp(media: Pick<MediaTools, "ytdlp">, url: string, signal?: AbortSignal): Promise<Announced> {
@@ -125,9 +142,31 @@ async function lookUp(media: Pick<MediaTools, "ytdlp">, url: string, signal?: Ab
       ? [{ startSec: b.start_time, endSec: b.end_time, value: b.value }]
       : [],
   );
-  const answer = { sec: info.duration ?? null, live: isUnfinishedStream(info), heatmap };
+  const answer = { sec: info.duration ?? null, live: isUnfinishedStream(info), heatmap, reuse: sourceReuse(info) };
   lengths.set(url, answer);
   return answer;
+}
+
+/**
+ * What the site says about reusing a video, from yt-dlp's `license` field. Only YouTube's own Creative Commons choice
+ * is a yes (CC BY: reuse, commercial too, with credit); YouTube without one is its Standard License (no reuse without
+ * the owner's permission or a fair-use case); another site's wording is passed on as it is; nothing said is unknown.
+ * It is the uploader's claim: music or footage they do not own can still be claimed, so every surface says "with credit",
+ * never "safe".
+ */
+export const sourceReuseSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("cc-by"), license: z.string() }),
+  z.object({ kind: z.literal("standard") }),
+  z.object({ kind: z.literal("other"), license: z.string() }),
+  z.object({ kind: z.literal("unknown") }),
+]);
+export type SourceReuse = z.infer<typeof sourceReuseSchema>;
+
+export function sourceReuse(info: { extractor_key?: unknown; license?: unknown }): SourceReuse {
+  const license = typeof info.license === "string" ? info.license.trim().slice(0, 200) : "";
+  const youtube = typeof info.extractor_key === "string" && /^youtube/i.test(info.extractor_key);
+  if (youtube) return /creative commons attribution/i.test(license) ? { kind: "cc-by", license } : { kind: "standard" };
+  return license ? { kind: "other", license } : { kind: "unknown" };
 }
 
 /** The fields of a yt-dlp info dict the lookup reads; anything malformed counts as not said. */
@@ -140,6 +179,8 @@ const announcedSchema = z.object({
     .array(z.object({ start_time: z.number().optional(), end_time: z.number().optional(), value: z.number().optional() }))
     .nullish()
     .catch(null),
+  extractor_key: z.string().nullish().catch(null),
+  license: z.string().nullish().catch(null),
 });
 
 interface Announced {
@@ -147,6 +188,7 @@ interface Announced {
   live: boolean;
   /** the site's replay heatmap; empty when it has none */
   heatmap: HeatBin[];
+  reuse: SourceReuse;
 }
 
 /**
@@ -154,9 +196,43 @@ interface Announced {
  * when the site has none (new or small videos, most other sites).
  */
 export async function announcedHeatmap(media: Pick<MediaTools, "ytdlp">, url: string, signal?: AbortSignal): Promise<HeatBin[]> {
-  const known = lengths.get(url) ?? (await lookUp(media, url, signal));
-  if (known.live) throw new LiveSourceError();
+  const known = await finishedLookup(media, url, signal);
   return known.heatmap;
+}
+
+/** `SourceReuse` as one sentence in the reader's language (the CLI; the web says the same in its own catalogue). */
+export function reuseSentence(reuse: SourceReuse): string {
+  switch (reuse.kind) {
+    case "cc-by":
+      return t(
+        msg({
+          id: "source.reuse.cc_by",
+          message: "Creative Commons (CC BY): reuse allowed with credit to the creator. Music or footage they do not own can still be claimed.",
+        }),
+      );
+    case "standard":
+      return t(
+        msg({
+          id: "source.reuse.standard",
+          message: "Standard YouTube License: clip it only with the creator's permission or as commentary that transforms it.",
+        }),
+      );
+    case "other":
+      return t(
+        msg({ id: "source.reuse.other", message: msg`The site lists this license: ${{ license: reuse.license }}. Check its terms before posting clips.` }),
+      );
+    case "unknown":
+      return t(msg({ id: "source.reuse.unknown", message: "The site does not say how this video may be reused. Clip it only with the creator's permission." }));
+  }
+}
+
+/**
+ * What the link's site says about reusing the video (`sourceReuse`), from the same lookup as its length and remembered
+ * with it. A live stream has no finished video to judge, so it throws like the length does.
+ */
+export async function announcedReuse(media: Pick<MediaTools, "ytdlp">, url: string, signal?: AbortSignal): Promise<SourceReuse> {
+  const known = await finishedLookup(media, url, signal);
+  return known.reuse;
 }
 
 /** How long a link's looked-up length is reused: long enough to span checking a link, creating it and ingest starting. */

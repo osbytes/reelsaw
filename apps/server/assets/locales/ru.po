@@ -1270,6 +1270,11 @@ msgstr "создан клип {id} ({start}-{end}); он в очереди"
 msgid "Created. It gets its title and renders in the background (about a minute); poll get_clip until status is done."
 msgstr "Создано. Клип получит название и отрендерится в фоне (около минуты); опрашивайте get_clip, пока статус не станет done."
 
+#. js-lingui-explicit-id
+#: src/projects/peek.ts
+msgid "source.reuse.cc_by"
+msgstr "Creative Commons (CC BY): повторное использование разрешено с указанием автора. Музыку или кадры, которые ему не принадлежат, всё равно могут заявить."
+
 #: src/cli.ts
 msgid "customer: {customer}"
 msgstr "клиент: {customer}"
@@ -2728,6 +2733,10 @@ msgstr "повторено {retried, plural, one {# проект} few {# про�
 msgid "retried {retried}, skipped {skipped}"
 msgstr "повторено {retried}, пропущено {skipped}"
 
+#: src/cli.ts
+msgid "reuse: {sentence}"
+msgstr "повторное использование: {sentence}"
+
 #: src/email.ts
 msgid "Review sign-ups"
 msgstr "Проверьте регистрации"
@@ -2914,6 +2923,11 @@ msgstr "Распознавание речи и языковая модель р�
 #: src/cli.ts
 msgid "stage   {stage}"
 msgstr "этап    {stage}"
+
+#. js-lingui-explicit-id
+#: src/projects/peek.ts
+msgid "source.reuse.standard"
+msgstr "Стандартная лицензия YouTube: нарезайте только с разрешения автора или в виде комментария, который преобразует видео."
 
 #: src/cli.ts
 msgid "status"
@@ -3250,6 +3264,16 @@ msgstr "Выделение проходит по другому исправле
 #: src/trpc/router.ts
 msgid "transcript.selection_overlaps_correction"
 msgstr "Выделение пересекается с исправлением. Сначала удалите его или выделите в стороне."
+
+#. js-lingui-explicit-id
+#: src/projects/peek.ts
+msgid "source.reuse.unknown"
+msgstr "Сайт не сообщает, как можно повторно использовать это видео. Нарезайте его только с разрешения автора."
+
+#. js-lingui-explicit-id
+#: src/projects/peek.ts
+msgid "source.reuse.other"
+msgstr "Сайт указывает лицензию: {license}. Проверьте её условия, прежде чем публиковать клипы."
 
 #. js-lingui-explicit-id
 #: src/instance-settings.ts

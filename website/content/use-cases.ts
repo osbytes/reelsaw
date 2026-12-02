@@ -420,6 +420,9 @@ export const USE_CASES: UseCase[] = [
             msg`Only the part you need: on a long stream, pick the ranges the campaign covers (or YouTube's Most replayed peaks) and only those minutes are downloaded and counted.`,
           ),
           t(msg`'Find clips about …' keeps only moments on the campaign's topic, and instructions steer the rest ('the reactions, not the gameplay menus').`),
+          t(
+            msg`Before you clip a source outside a campaign, New project shows its license: YouTube's Creative Commons means reuse with credit, and the Standard License means you need the creator's permission.`,
+          ),
           t(msg`Captions and hooks people stop for: word-level highlight, key words picked by the model, safe-zone overlay for each platform.`),
           t(msg`An export zip per stream with a paste-ready caption, a TikTok post body and a YouTube Data API body per clip.`),
           t(

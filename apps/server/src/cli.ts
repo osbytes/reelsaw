@@ -79,7 +79,7 @@ import { t } from "./i18n.js";
  *                                           (same as projects.updateStyle and update_project_style); values are JSON or text
  *   check-source <url> [--range start-end[:clip]]… [--user <email|id>] | --minutes <n> [--range …]… [--user <email|id>]
  *                                           would a project from this link (or a file this long) be accepted for the account now:
- *                                           its length, the minutes left, and the refusal with its upgrade offer (same as projects.checkSource and check_source)
+ *                                           its length, the minutes left, the refusal with its upgrade offer, and the license (same as projects.checkSource and check_source)
  *   create-project <url> [--user <email|id>] [--title t] [--set key=value]… [--clear key]… [--range start-end[:find|clip]]… [--most-replayed n]
  *                                           start a project from a link for an account (the given user, else the only account);
  *                                           same as projects.create and create_project; takes the same settings as update-project
@@ -353,6 +353,7 @@ import {
   updateProject,
   updateProjectStyle,
 } from "./projects/service.js";
+import { reuseSentence } from "./projects/peek.js";
 import { createClip, readClip, rerenderClip, rerenderClips, updateClip } from "./clips/service.js";
 import { createExportZip, exportPlan } from "./export.js";
 import {
@@ -948,6 +949,7 @@ ${usage}`);
       if (r.quota?.primary && "href" in r.quota.primary) console.log(t(msg`offer: ${{ label: r.quota.primary.label }}: ${{ href: r.quota.primary.href }}`));
       process.exitCode = 1;
     } else console.log(r.fits ? t(msg`fits`) : t(msg`fits so far (length unknown)`));
+    if (r.reuse) console.log(t(msg`reuse: ${{ sentence: reuseSentence(r.reuse) }}`));
   },
   /**
    * Start a project from a link: `reelsaw create-project <url> [--user email|id] [--title t] [--set key=value]… [--clear key]…

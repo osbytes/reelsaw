@@ -25,7 +25,7 @@ import { schema } from "../db/index.js";
 import { keys } from "../storage/index.js";
 import { QUEUES } from "../queue/boss.js";
 import { UnresolvableHostError, UnsafeUrlError, assertPublicHttpUrl } from "../lib/safe-url.js";
-import { LIVE_SOURCE_MESSAGE, LiveSourceError, NOT_LIVE_FILTER, announcedDuration } from "../projects/peek.js";
+import { LIVE_SOURCE_MESSAGE, LiveSourceError, NOT_LIVE_FILTER, announcedDuration, sourceReuse } from "../projects/peek.js";
 import { type StageContext, DownloadFailedError, NonRetryableError, SourceUnavailableError, exists, sourceScratchMB } from "./common.js";
 import { count, histogram, realtimeFactor } from "../metrics.js";
 import { sha256File } from "./bumpers.js";
@@ -333,6 +333,8 @@ export async function ingest(ctx: StageContext) {
           extractor: info["extractor_key"],
           videoId: info["id"],
           formatId: info["format_id"],
+          // what the site says about reuse (projects/peek.ts#sourceReuse), kept for the export's credit line
+          reuse: sourceReuse(info),
           thumbnail: meta["thumbnail"] ?? info["thumbnail"],
           ext: info["ext"],
           description: typeof info["description"] === "string" ? info["description"].slice(0, 4000) : undefined,
