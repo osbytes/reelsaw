@@ -1,5 +1,11 @@
 # @reelsaw/server
 
+## 0.58.3
+
+### Patch Changes
+
+- [#439](https://github.com/osbytes/reelsaw/pull/439) [`3f78b05`](https://github.com/osbytes/reelsaw/commit/3f78b059d0b1ecb17cf2acb6bfb4a679381b8016) Thanks [@dillonstreator](https://github.com/dillonstreator)! - The face crop no longer pans left and right every time the person sways their head or body. It holds still while the face stays comfortably inside the 9:16 frame and, when the person would leave it, looks ahead and makes one smooth move that covers where they are going, instead of a string of small corrections. Split and stack panes and subject crops move the same way. Clips pick this up on their next render.
+
 ## 0.58.2
 
 ### Patch Changes
