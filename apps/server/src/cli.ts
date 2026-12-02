@@ -271,7 +271,7 @@ import {
   type RevokeScope,
 } from "./media-links/service.js";
 import { needsPrepare } from "./pipeline/manual.js";
-import { sampleFaces, dropStaticFaces, decideLayout, segmentLayouts, newLayoutDiag } from "./pipeline/layout.js";
+import { sampleFaces, liveFaces, decideLayout, segmentLayouts, newLayoutDiag } from "./pipeline/layout.js";
 import { attachText, voteTrace } from "./pipeline/content-region.js";
 import { sampleClipText } from "./pipeline/overlays.js";
 import { createReportZip } from "./report/bundle.js";
@@ -2323,7 +2323,7 @@ ${usage}`);
     // exactly what a render feeds the layout: static faces dropped, the per-clip text scan (2 fps) attached
     // to the nearest face sample, the divider probe (`divider.s` is its strength, 0..1) and the webcam tile
     // rectangles (`tiles`) from the same frames
-    let samples = dropStaticFaces(
+    let samples = liveFaces(
       await sampleFaces(svc.faces, {
         ffmpegPath: svc.config.FFMPEG_PATH,
         threads: SAMPLE_CPU.max,

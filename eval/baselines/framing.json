@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-02T06:15:50.214Z",
+  "updatedAt": "2026-12-02T19:12:40.328Z",
   "acceptedRegressions": [
     {
       "metric": "passRate",
@@ -54,7 +54,10 @@
     "shots-couch-multicam-guest-story": false,
     "shots-phone-inset-blur-bars": true,
     "shots-no-face-broll-subject": false,
-    "shots-no-face-hands-product": true
+    "shots-no-face-hands-product": true,
+    "shots-multicam-guest-cutaways": true,
+    "shots-multicam-guest-two-shots": true,
+    "shots-multicam-printed-shirts": true
   },
   "metrics": {
     "worstSpeakerOffset": {
@@ -68,7 +71,7 @@
       "tolerance": 6
     },
     "passRate": {
-      "value": 0.91,
+      "value": 0.92,
       "better": "higher"
     },
     "worstShotAgreement": {
@@ -80,6 +83,16 @@
       "value": 0.005,
       "better": "lower",
       "tolerance": 0.01
+    },
+    "worstSegmentsPerMin": {
+      "value": 14.2,
+      "better": "lower",
+      "tolerance": 1
+    },
+    "worstPrintedTargets": {
+      "value": 0,
+      "better": "lower",
+      "tolerance": 0
     }
   }
 }

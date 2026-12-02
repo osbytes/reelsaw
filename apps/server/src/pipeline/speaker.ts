@@ -36,7 +36,7 @@ import { ASD_CROP, ASD_FPS, faceCrop, type AsdModel } from "../vision/asd.js";
 import { mfcc as mfccOf } from "../audio/mfcc.js";
 import { decodeThreadArgs, rgbFramesToPipe, seekVideoArgs } from "../media.js";
 import { VAD_FRAME_SEC, VAD_SR } from "../audio/vad.js";
-import { cleanAdjust, dropStaticFaces, trackCenter, type LayoutDecision, type ResolvedSegment, type Seat } from "./layout.js";
+import { cleanAdjust, dropStaticFaces, trackCenter, withoutPrints, type LayoutDecision, type ResolvedSegment, type Seat } from "./layout.js";
 
 export interface SpeakerRun {
   start: number;
@@ -740,7 +740,7 @@ async function modelSpeakers(
   };
   await decodeFrames(deps, source, start, duration, fps, w, h, async (rgb, f) => {
     if (f % 2 === 0) {
-      const boxes = await deps.faces.detect(rgb, { w, h });
+      const boxes = withoutPrints(await deps.faces.detect(rgb, { w, h }));
       det[f] = boxes;
       thumbs[f] = boxes.map((b) => boxThumb(rgb, w, h, b));
       const seated = seatBoxes(boxes, speakers, f / fps, tol);
@@ -868,7 +868,7 @@ async function heuristicSpeakers(
   await decodeFrames(deps, source, start, duration, fps, w, h, async (rgb, f) => {
     const g = new Uint8Array(w * h);
     for (let i = 0; i < w * h; i++) g[i] = (rgb[i * 3]! * 77 + rgb[i * 3 + 1]! * 150 + rgb[i * 3 + 2]! * 29) >> 8;
-    const boxes = await deps.faces.detect(rgb, { w, h });
+    const boxes = withoutPrints(await deps.faces.detect(rgb, { w, h }));
     samples.push({ t: f / fps, boxes, thumbs: boxes.map((b) => boxThumb(rgb, w, h, b)) });
     const seated = seatBoxes(boxes, speakers, f / fps, tol);
     for (const [who, st] of seats.entries()) {

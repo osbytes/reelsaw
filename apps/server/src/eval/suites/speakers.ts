@@ -30,7 +30,7 @@ import {
   type SpeakerPlan,
   type SpeakerTimeline,
 } from "../../pipeline/speaker.js";
-import { dropStaticFaces, resolveSegments, sampleFaces, type LayoutConfig, type ResolvedSegment } from "../../pipeline/layout.js";
+import { liveFaces, resolveSegments, sampleFaces, type LayoutConfig, type ResolvedSegment } from "../../pipeline/layout.js";
 import type { FaceDetector } from "../../vision/faces.js";
 import { loadAsdModel, type AsdModel } from "../../vision/asd.js";
 import { materialize, MediaDriftError, type CaseResult, type MediaSource, type Suite } from "../framework.js";
@@ -261,7 +261,7 @@ async function judgeFollow(c: FollowCase, d: FollowDeps, media: string): Promise
   const srcAspect = (srcW ?? 16) / (srcH ?? 9);
   const t0 = Date.now();
   const sampled = await sampleFaces(d.faces, { ffmpegPath: d.ffmpeg, threads: 2, source: media, startSec: s0, durationSec: dur, sampleFps: 4, srcAspect });
-  const samples = dropStaticFaces(sampled).samples;
+  const samples = liveFaces(sampled).samples;
   const resolved = resolveSegments([{ start: 0, end: dur, mode: "face", manual: true }], samples, { ...d.config, srcAspect }, c.sceneCuts, true);
   const segs = await followShots(resolved, d, media, s0, pcm, probs, srcAspect);
   const ms = Date.now() - t0;

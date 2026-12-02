@@ -14,7 +14,7 @@
  *    (source widths per second). Source-size independent; the legacy `maxErrPx` / `maxPanPxPerSec`
  *    keys (1920 px source) are still accepted and converted.
  *  - shots cases: any source shape (multi-camera, screencast + webcam, hands-only POV, 4:3, 9:16). The
- *    range is segmented the way a render does it (static faces dropped, the source aspect passed, the
+ *    range is segmented the way a render does it (faces that are not people dropped, the source aspect passed, the
  *    detected scene cuts) and compared with hand-labelled `windows`: the share of labelled time whose
  *    layout is one of the window's allowed layouts must reach `minAgreement`; where a window gives
  *    `faces` (x of each person a human would frame), the matching segment's crop track(s) must sit
@@ -26,7 +26,9 @@
  *    video in a 16:9 edit); its `inset` gives the bounds that picture must be cropped to. A window
  *    labelled "subject" wants the crop that follows the moving subject of a shot without a face
  *    (`center` with `focus: "subject"`; a plain centre crop is "center"); its `subject` gives the x the
- *    crop must sit on (median of the window's track, within `faceTol`).
+ *    crop must sit on (median of the window's track, within `faceTol`). `printed` lists faces that are not people
+ *    (printed on a shirt, a painting): no pane may sit on one. `maxSegmentsPerMin` / `minSegmentSec` bound layout
+ *    churn (pieces a minute, the shortest inner piece).
  *  - tile cases: a webcam tile (picture-in-picture box) over a screen share or in a meeting layout.
  *    The range must segment as a stack whose decision carries the tile at the labelled bounds
  *    (+-`tol`), a forced "Screen + speaker" must find the same tile, the detected faces must lie
@@ -40,16 +42,7 @@ import fs from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { speakerCrop, cropX, isFullFrame, contentSide, verticalCrop } from "@reelsaw/shared";
-import {
-  decideLayout,
-  segmentLayouts,
-  sampleFaces,
-  tripodTrack,
-  trackCenter,
-  dropStaticFaces,
-  forcedDecision,
-  type FaceSample,
-} from "../../pipeline/layout.js";
+import { decideLayout, segmentLayouts, sampleFaces, tripodTrack, trackCenter, liveFaces, forcedDecision, type FaceSample } from "../../pipeline/layout.js";
 import { attachText } from "../../pipeline/content-region.js";
 import { sampleClipText } from "../../pipeline/overlays.js";
 import { loadFaceDetector } from "../../vision/faces.js";
@@ -115,6 +108,15 @@ interface FramingCase {
      * the region shown on top when the tile sits in a flat band (absent = the whole frame on top)
      */
     tile?: { box: [number, number, number, number]; tol?: number; content?: [number, number, number, number] };
+    /**
+     * shots cases: (x, y) of faces that are not people (printed on a shirt, a painting on the wall). No pane of a
+     * face crop, split or stack may sit on one (within 0.06 across and 0.08 down).
+     */
+    printed?: Array<[number, number]>;
+    /** shots cases: the auto layout may change at most this often (segments per minute of the range) */
+    maxSegmentsPerMin?: number;
+    /** shots cases: no segment but the first and the last may be shorter than this (seconds) */
+    minSegmentSec?: number;
   };
 }
 
@@ -129,7 +131,7 @@ const boxErr = (b: { x1: number; y1: number; x2: number; y2: number }, want: [nu
  * (the frame without the tile's band) or the whole frame.
  */
 function judgeTile(id: string, c: FramingCase, raw: FaceSample[], config: Parameters<typeof segmentLayouts>[1]): CaseResult {
-  const samples = dropStaticFaces(raw).samples;
+  const samples = liveFaces(raw).samples;
   const cuts = c.sceneCuts ?? [];
   const segs = segmentLayouts(samples, config, cuts, c.end - c.start);
   const fails: string[] = [];
@@ -225,7 +227,7 @@ const shotKind = (d: { layout: string; inset?: unknown; focus?: string | undefin
 
 /** Segment a shots case the way a render does and score it against its labelled windows. */
 function judgeShots(id: string, c: FramingCase, raw: FaceSample[], config: Parameters<typeof segmentLayouts>[1]): CaseResult {
-  const samples = dropStaticFaces(raw).samples;
+  const samples = liveFaces(raw).samples;
   const segs = segmentLayouts(samples, config, c.sceneCuts ?? [], c.end - c.start);
   const fails: string[] = [];
   const faceFrames = samples.filter((s) => s.boxes.length > 0).length / Math.max(1, samples.length);
@@ -297,6 +299,31 @@ function judgeShots(id: string, c: FramingCase, raw: FaceSample[], config: Param
     if (tiles.length < stacks.length) fails.push(`${stacks.length - tiles.length} of ${stacks.length} stack pieces found no webcam tile`);
     if (worst > tol) fails.push(`tile ${worst.toFixed(2)} off the labelled bounds ${c.expect.tile.box.join(",")} (tolerance ${tol})`);
   }
+  // layout churn: how often the layout changes, and the shortest stretch it keeps (the first and last may be cut by the range)
+  const perMin = (segs.length / Math.max(1e-6, c.end - c.start)) * 60;
+  const inner = segs.slice(1, -1).map((sg) => sg.end - sg.start);
+  const shortest = inner.length ? Math.min(...inner) : c.end - c.start;
+  checks["segmentsPerMin"] = Number(perMin.toFixed(1));
+  checks["shortestSegment"] = Number(shortest.toFixed(2));
+  if (c.expect.maxSegmentsPerMin !== undefined && perMin > c.expect.maxSegmentsPerMin)
+    fails.push(`${segs.length} layout segments (${perMin.toFixed(1)} a minute), expected at most ${c.expect.maxSegmentsPerMin} a minute`);
+  if (c.expect.minSegmentSec !== undefined && shortest < c.expect.minSegmentSec)
+    fails.push(`a ${shortest.toFixed(1)} s segment, expected none under ${c.expect.minSegmentSec} s`);
+  if (c.expect.printed?.length) {
+    // every pane's crop point, against the faces that are not people
+    let points = 0;
+    let onPrint = 0;
+    for (const sg of segs) {
+      if (sg.decision.layout !== "face" && sg.decision.layout !== "split" && sg.decision.layout !== "stack") continue;
+      for (const p of [...sg.decision.track, ...(sg.decision.layout === "split" ? (sg.decision.track2 ?? []) : [])]) {
+        if (p.t < sg.start - 1e-6 || p.t > sg.end + 1e-6) continue;
+        points++;
+        if (c.expect.printed.some(([x, y]) => Math.abs(p.x - x) < 0.06 && Math.abs(p.y - y) < 0.08)) onPrint++;
+      }
+    }
+    checks["printedTargets"] = Number((onPrint / Math.max(1, points)).toFixed(3));
+    if (onPrint) fails.push(`${onPrint} of ${points} crop points on a printed face`);
+  }
   if (c.expect.minCropWidth !== undefined) {
     const share = verticalCrop(c.srcW, c.srcH).w / c.srcW;
     checks["cropWidth"] = Number(share.toFixed(3));
@@ -331,7 +358,7 @@ export const framingSuite: Suite = {
       }
       if (c.kind === "split") {
         // as in a render: a printed face on the wall is not a third person
-        const d = decideLayout(dropStaticFaces(samples).samples, lcfg, []);
+        const d = decideLayout(liveFaces(samples).samples, lcfg, []);
         const halfAspect = 1080 / 960;
         const checks: Record<string, number | string> = { layout: d.layout };
         const fails: string[] = [];
@@ -462,7 +489,17 @@ export const framingSuite: Suite = {
       .filter((r) => !r.skipped)
       .map((r) => r.metrics?.["tileErr"])
       .filter((v): v is number => typeof v === "number");
+    const churn = results
+      .filter((r) => !r.skipped)
+      .map((r) => r.metrics?.["segmentsPerMin"])
+      .filter((v): v is number => typeof v === "number");
+    const printed = results
+      .filter((r) => !r.skipped)
+      .map((r) => r.metrics?.["printedTargets"])
+      .filter((v): v is number => typeof v === "number");
     return {
+      worstSegmentsPerMin: { value: churn.length ? Math.max(...churn) : 0, better: "lower", tolerance: 1 },
+      worstPrintedTargets: { value: printed.length ? Math.max(...printed) : 0, better: "lower", tolerance: 0 },
       worstShotAgreement: { value: agree.length ? Math.min(...agree) : 1, better: "higher", tolerance: 0.05 },
       worstTileErr: { value: tileErrs.length ? Math.max(...tileErrs) : 0, better: "lower", tolerance: 0.01 },
       worstSpeakerOffset: { value: offs.length ? Math.max(...offs) : 0, better: "lower", tolerance: 0.03 },

@@ -43,7 +43,7 @@ import {
   textHeavyRuns,
   fitTextHeavy,
   sampleFaces,
-  dropStaticFaces,
+  liveFaces,
   piecewiseExpr,
   localTrack,
   suffixLabels,
@@ -503,8 +503,9 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
         srcAspect: srcW / srcH,
       }),
     );
-    const filtered = dropStaticFaces(samples);
+    const filtered = liveFaces(samples);
     if (filtered.dropped.length) log.info({ dropped: filtered.dropped }, "ignoring static faces (posters/photos)");
+    if (filtered.printed.length) log.info({ printed: filtered.printed }, "ignoring faces printed on clothes");
     // text boxes seen by the per-clip scan (one pass, no extra decode) tell a content region beside the speaker from a plain talking head
     samples = attachText(
       filtered.samples,

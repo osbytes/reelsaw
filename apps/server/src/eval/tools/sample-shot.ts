@@ -11,7 +11,7 @@ import pino from "pino";
 import { loadConfig } from "../../config.js";
 import { createMediaTools } from "../../media.js";
 import { cpuCapacity, cpuGrant, sceneScanCpu } from "../../resources.js";
-import { sampleFaces, segmentLayouts, dropStaticFaces, type FaceSample } from "../../pipeline/layout.js";
+import { sampleFaces, segmentLayouts, liveFaces, type FaceSample } from "../../pipeline/layout.js";
 import { attachText } from "../../pipeline/content-region.js";
 import { sampleClipText } from "../../pipeline/overlays.js";
 import { loadFaceDetector } from "../../vision/faces.js";
@@ -60,7 +60,7 @@ if (out && existsSync(out)) {
     await fs.writeFile(cutsFile!, JSON.stringify(cuts));
   }
 }
-const segs = segmentLayouts(dropStaticFaces(samples).samples, { ...config, srcAspect: 16 / 9 }, cuts, end - start);
+const segs = segmentLayouts(liveFaces(samples).samples, { ...config, srcAspect: 16 / 9 }, cuts, end - start);
 console.log(`cuts: ${cuts.map((c) => c.toFixed(2)).join(", ")}`);
 for (const sg of segs)
   console.log(

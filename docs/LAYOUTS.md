@@ -183,7 +183,26 @@ model gave the drummer behind the comic 0.16 of the speech frames and the comic 
 A third face about as large as the speakers' makes the result "unsure" (keep the split);
 printed faces do not count: `dropStaticFaces` finds boxes that never move, and of those the ones whose
 thumbnail still changes over a second (a still person blinks and breathes; a poster does not) are kept.
+Faces printed on clothes are never matched to a seat (`withoutPrints`, below).
 Cost: about one second of CPU per second of split footage.
+
+**Faces that are not people** (`liveFaces`, `layout.ts`), before any rule reads the samples, in the render,
+the evals and the CLI alike. Two kinds of picture are dropped from every frame, so they never get a pane,
+never become the crop target and never count toward the number of people that picks the layout:
+- *on the wall* (`dropStaticFaces`): boxes grouped by centre across the clip whose centre stays within
+  0.0025 of the frame and whose height does too, or, when YuNet's five landmarks hold still inside the box
+  (`landmarkSpread` under 0.007 of the box), whose height wobbles under 3%. A painting at a low detector
+  score wobbles by ~1.5% of its height while its eyes and mouth stay put (spread 0.004); a person sitting
+  still moves theirs (0.011 for a 0.10 face in a wide shot, 0.026-0.06 in a close-up). Seen for 2 s of the
+  clip, or 1 s when the landmarks are still (a painting in two 1 s cutaways).
+- *on clothes* (`dropPrintedFaces`, `onTorso`): a box whose centre is 1-3 face heights below a bigger face,
+  within 1.25 of that face's widths across, and at most 0.85 of its height: a shirt printed with faces, a
+  badge photo. A face track that is on a torso in at least half of the frames it shares with a bigger face is
+  dropped in every frame (it is a print in the frames where the wearer's face was missed too). Active speaker
+  detection drops them per frame (`withoutPrints`) before matching faces to seats. On the Bad Friends merch
+  shirts the prints are 0.35-0.7 of the wearer's face height, 1.9-2.2 heights under it, within 0.8 widths
+  across. A real person that close under a face is in front of it, so nearer the camera and bigger.
+The render logs both (`ignoring static faces`, `ignoring faces printed on clothes`).
 
 **Follow speaker, shot by shot.** A section forced to "Follow speaker" (or a project's `reframe: face`)
 is cut at its scene cuts (`shotSpans`; a shot under 1.5 s folds into the one before) and each shot is
@@ -238,7 +257,17 @@ change is a real edge, so a piece between cuts may be as short as `MIN_SHOT_SEC`
 cuts every 3-4 s on average with many 1-2 s shots, and a multi-camera talk show alternating a
 close-up with a wide shot every 2 s must change layout at every edit (AutoFlip likewise decides per
 scene and resets at each shot boundary). Each piece runs `decideLayout` on its own samples, and
-neighbours with the same layout (and panel side) merge. Last, `insetRuns` stretches replace whatever
+neighbours with the same layout (and panel side) merge. Then hysteresis across shots (`settleLayouts`):
+a segment under `MIN_LAYOUT_SEC` (2 s), or one under `BLIP_SEC` (3 s) between two segments of one other
+layout, takes a neighbour's layout when that layout can show the shot (`canShow`: the whole frame shows
+anything; a face crop shows the lead person of a two-shot or a small-face stack; the whole frame over the
+face shows a close-up or a two-shot; nothing else), framed on the shot's own faces (`forcedDecision`, its
+reason "`<layout>` held through a 1.5s shot (...)"). Shortest first; the neighbour that matches the other
+side too wins, then the longer one. A shot no neighbour can show keeps its layout (a close-up between two
+splits is not split). So the layout changes at a cut between shots that last, within a shot only on a
+sustained change in the faces (the 2.5 s rule above), and between talkers only on active speaker
+detection's turns: a multi-camera podcast cutting every 1-3 s between a host's close-up, the guests' couch
+and a wide shot went from 13 pieces in 30 s (fit, split, stack, face every second or two) to 3. Last, `insetRuns` stretches replace whatever
 was decided inside them with `fit` showing the inset (`overrideRuns`, the same folding rule as
 `fitTextHeavy` below).
 Content regions are segmented separately (`contentRuns`, `content-runs.ts`): runs of frames that voted for a
@@ -296,6 +325,13 @@ decision is stored per clip (`layoutSegments`, with `content`) and shown in the 
   the two main faces (under 60% of the second face's height) is ignored and the two largest get crops.
 - Speaker swaps faster than the 2.5 s minimum shot are smoothed away, so a quick back-and-forth stays
   on one speaker or the split.
+- A two-shot under 2 s (3 s between two close-ups) is shown as a face crop on its lead person (larger and
+  nearer the centre), not on whoever talks: active speaker detection runs on splits of 3 s or more only.
+  A 1 s close-up between two-shots or crowd shots keeps its own crop (a split or crop cannot show the other).
+- A face printed on clothes is recognised only under its wearer's visible face: a print on someone whose face
+  is out of frame or never detected, a face on a screen or a photo held up to the camera, and a person sitting
+  directly in front of and lower than a bigger face (a child on a lap, nearer the camera but smaller) are not
+  told apart by position alone. A picture on the wall that the camera pans or zooms past moves, so it counts.
 - A bystander as big as the talker (a drummer right behind a stand-up) is told apart only by not
   talking: the faces alone plan a split, and the section becomes the talker's face crop only once
   active-speaker detection has run (sections of 3 s or more). Neither model judges depth or which
@@ -354,6 +390,7 @@ committed samples (faces, plus text boxes and divider for `panel` cases), so it 
 | `fit` with an inset: a 9:16 and a square phone clip between blurred bars, cut with a full-frame presenter | `shots-phone-inset-blur-bars` (negatives: every other shots / tile case's source shows no inset; `apps/server/test/inset.test.ts`) |
 | `center` following the subject: no-face b-roll (a speedboat's wake, a worker on a lift; a worker at a machine, which fails since YuNet boxes the profile face and the small-face rule stacks it) beside interviews, a chart animation and diffuse shots that stay `fit`; hands husking corn beside a recipe card that stays `fit` | `shots-no-face-broll-subject`, `shots-no-face-hands-product` |
 | `fit`: no face, nothing clearly moving (graphics, landscapes, crowds) | the `fit` windows of `shots-no-face-broll-subject`; `shots-pov-hands-no-face` (fit or centre); a tweet card with an embedded video (`shots-couch-multicam-guest-story`, 0-12 s: the post's text keeps it from a subject crop, though since YuNet the face in its video makes it a corner stack); unit tests (`apps/server/test/saliency.test.ts`) |
+| printed faces (shirts printed with the hosts' faces, a painting on the wall) never framed; layout churn on a multi-camera podcast (segments a minute, shortest piece); real two-shots still split | `shots-multicam-printed-shirts`, `shots-multicam-guest-cutaways`, `shots-multicam-guest-two-shots` (`printed`, `maxSegmentsPerMin`, `minSegmentSec`; unit tests in `apps/server/test/live-faces-settle.test.ts`) |
 | `fit`: text-heavy run over a speaker | no fixture yet |
 | negatives: lower-third text, text on both sides, room edges, narrow panel | unit tests only (`apps/server/test/side-panel.test.ts`); no real-footage fixture yet |
 | two faces close together, profile faces, glare, tiny webcam | no fixture yet |
