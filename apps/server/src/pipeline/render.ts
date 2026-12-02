@@ -90,7 +90,7 @@ import { WATERMARK_LOGO, watermarkPlacement, type TextOverlayEvent } from "./cap
 import { ensureFontsDir, loadFontState, mergeGlyphs, missingGlyphs, pickFont, systemGlyphs, uploadedGlyphs } from "../fonts.js";
 import { languageCode } from "./language.js";
 import type { Logger } from "../log.js";
-import { filterThreadArgs, type VideoEncoder } from "../media.js";
+import { filterThreadArgs, seekVideoArgs, type VideoEncoder } from "../media.js";
 import { ENCODE_PASS_CPU, SAMPLE_CPU, sceneScanCpu } from "../resources.js";
 import {
   bumperConcat,
@@ -1062,10 +1062,7 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
     await svc.resources.withCpu({ kind: "render-encode", cpu: svc.resources.renderEncodeCpu(), ids: { projectId: clip.projectId } }, (threads) =>
       svc.media.ffmpeg(
         [
-          "-ss",
-          at.toFixed(3),
-          "-t",
-          duration.toFixed(3),
+          ...seekVideoArgs(at, duration),
           "-i",
           sourcePath,
           ...[...(withOverlays ? overlayItems.items : []), ...logo].flatMap(overlayInputArgs),

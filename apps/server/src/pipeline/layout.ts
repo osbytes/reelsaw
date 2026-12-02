@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import type { Config } from "../config.js";
-import { decodeThreadArgs, rgbFramesToPipe, CommandError } from "../media.js";
+import { decodeThreadArgs, rgbFramesToPipe, seekVideoArgs, CommandError } from "../media.js";
 import { FULL_FRAME, isFullFrame, contentSide, verticalCrop, type ContentRegion } from "@reelsaw/shared";
 import { FACE_INPUT_W, FACE_INPUT_H, faceRaster, type FaceDetector, type FaceBox } from "../vision/faces.js";
 import { createFaceTracker } from "../vision/tracker.js";
@@ -177,10 +177,7 @@ export async function sampleFaces(det: FaceDetector, opts: LayoutOptions): Promi
       "error",
       "-nostdin",
       ...decodeThreadArgs(opts.threads),
-      "-ss",
-      opts.startSec.toFixed(3),
-      "-t",
-      opts.durationSec.toFixed(3),
+      ...seekVideoArgs(opts.startSec, opts.durationSec),
       "-i",
       opts.source,
       "-vf",

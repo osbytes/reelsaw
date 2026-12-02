@@ -8,7 +8,7 @@
  * a coarse grid, and keep only cells that show text in several different shots.
  */
 import { spawn } from "node:child_process";
-import { decodeThreadArgs, rgbFramesToPipe, CommandError } from "../media.js";
+import { decodeThreadArgs, rgbFramesToPipe, seekVideoArgs, CommandError } from "../media.js";
 import type { SourceOverlay, TextProfile } from "@reelsaw/shared";
 import type { TextDetector } from "../vision/text.js";
 import { TEXT_INPUT_W, TEXT_INPUT_H } from "../vision/text.js";
@@ -485,10 +485,7 @@ export async function sampleClipText(
       "error",
       "-nostdin",
       ...decodeThreadArgs(deps.threads),
-      "-ss",
-      startSec.toFixed(3),
-      "-t",
-      durationSec.toFixed(3),
+      ...seekVideoArgs(startSec, durationSec),
       "-i",
       source,
       "-vf",
