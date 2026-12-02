@@ -85,7 +85,7 @@ import { t } from "./i18n.js";
  *                                           same as projects.create and create_project; takes the same settings as update-project
  *   retry <projectId>                       resume a failed, stopped or stuck project from its furthest completed stage (same as the Retry button, projects.retry and retry_project)
  *   stop <projectId>                        stop a working project, e.g. to change its settings or the models first; retry resumes it, rerun starts
- *                                           over (same as the Stop button, projects.stop and retry_project action stop)
+ *                                           over (same as Stop processing in a project's ⋯ menu, projects.stop and retry_project action stop)
  *   rerun <projectId> [--set key=value]…    start over from the video with the current settings and models: a new transcript and new picks; clips
  *                                           made or edited by hand stay (same as Re-run, projects.rerun and reanalyze_project from source)
  *   extend-project <projectId> [--range start-end[:find|clip]]…
