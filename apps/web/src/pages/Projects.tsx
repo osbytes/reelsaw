@@ -1,4 +1,4 @@
-import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
@@ -7,8 +7,8 @@ import { useCommandPalette } from "../components/CommandPalette";
 import { setPendingBumperFiles, useUploads } from "../lib/uploads";
 import { useTRPC } from "../lib/trpc";
 import { PosterBumperCards } from "../components/PosterBumperCards";
-import { Pending, projectDisplayStatus, Skeleton, SkeletonRegion, StatusText } from "../components/ui";
-import { pendingToast } from "../lib/pendingToast";
+import { ProjectCardMenu } from "../components/ProjectCardMenu";
+import { projectDisplayStatus, Skeleton, SkeletonRegion, StatusText } from "../components/ui";
 import { ScrollArea } from "../components/scroll-area";
 import { formatTime, isProjectSortKey, listSortFirstDir, type ProjectSortKey } from "@reelsaw/shared";
 import { plural, t } from "@lingui/core/macro";
@@ -266,7 +266,6 @@ export function ProjectsPage() {
   const toggle = (id: string) => setSel((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
   useShortcuts(t`Projects`, [[t`Clear the selection`, "Esc"]]);
   useShortcut("escape", () => setSel([]), { enabled: selecting, preventDefault: false });
-  const stop = useMutation(trpc.projects.stop.mutationOptions());
   const refreshAll = () => {
     void qc.invalidateQueries({ queryKey: trpc.projects.pathKey() });
   };
@@ -377,21 +376,8 @@ export function ProjectsPage() {
                     className="h-4 w-4 cursor-pointer accent-[var(--acc)]"
                   />
                 </label>
-                {/* over the thumbnail's other corner, outside the link like the checkbox: stop a project that is working */}
-                {active && (
-                  <button
-                    type="button"
-                    className="absolute end-2.5 top-2.5 z-20 inline-flex min-w-[4.5rem] items-center justify-center gap-1 rounded-[8px] bg-black/60 px-2 py-1 text-xs font-semibold text-white backdrop-blur-sm hover:bg-black/80 disabled:opacity-70"
-                    disabled={stop.isPending && stop.variables?.id === p.id}
-                    aria-busy={stop.isPending && stop.variables?.id === p.id}
-                    title={t`Stop processing, then change settings and resume or re-run`}
-                    onClick={() => void pendingToast(t`Stopping…`, stop.mutateAsync({ id: p.id }), (r) => (refreshAll(), r.message), t`Couldn’t stop`)}
-                  >
-                    <Pending busy={stop.isPending && stop.variables?.id === p.id}>
-                      <Trans>■ Stop</Trans>
-                    </Pending>
-                  </button>
-                )}
+                {/* over the thumbnail's other corner, outside the link like the checkbox: Stop, Resume, Delete, … */}
+                <ProjectCardMenu project={p} selected={checked} onToggleSelect={() => toggle(p.id)} onChanged={refreshAll} />
                 <Link
                   to={`/p/${p.id}`}
                   // while something is selected a plain click adds or removes the card (a modified click still opens it)

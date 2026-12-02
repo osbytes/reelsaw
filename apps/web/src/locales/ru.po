@@ -1774,8 +1774,6 @@ msgid "~{expected} expected · estimate"
 msgstr "~{expected} ожидается · оценка"
 
 #: src/components/TranscriptPanel.tsx
-#: src/pages/Project.tsx
-#: src/pages/Projects.tsx
 msgid "■ Stop"
 msgstr "■ Стоп"
 
@@ -1943,6 +1941,7 @@ msgstr "Ключ позволяет агенту (Claude Code, Claude Desktop, C
 msgid "A layer template still names this item"
 msgstr "На этот элемент всё ещё ссылается шаблон слоёв"
 
+#: src/components/ProjectCardMenu.tsx
 #: src/pages/Project.tsx
 msgid "A link anyone can download the zip from, without signing in"
 msgstr "Ссылка, по которой любой может скачать zip-архив без входа в аккаунт"
@@ -2106,7 +2105,9 @@ msgid "Actions (→)"
 msgstr "Действия (→)"
 
 #. placeholder {0}: it.label
+#. placeholder {0}: p.title
 #: src/components/CommandPaletteDialog.tsx
+#: src/components/ProjectCardMenu.tsx
 msgid "Actions for {0}"
 msgstr "Действия для {0}"
 
@@ -3750,6 +3751,7 @@ msgid "Copy link to this selection"
 msgstr "Копировать ссылку на это выделение"
 
 #: src/components/BatchBar.tsx
+#: src/components/ProjectCardMenu.tsx
 #: src/pages/Project.tsx
 msgid "Copy link to zip"
 msgstr "Копировать ссылку на zip"
@@ -3936,6 +3938,7 @@ msgstr "Не удалось связаться с сервером Reelsaw (HTTP
 msgid "Couldn’t reach the Reelsaw server. Check your connection and try again."
 msgstr "Не удалось связаться с сервером Reelsaw. Проверьте подключение и попробуйте ещё раз."
 
+#: src/components/ProjectCardMenu.tsx
 #: src/pages/Project.tsx
 msgid "Couldn’t restart"
 msgstr "Не удалось перезапустить"
@@ -3970,8 +3973,8 @@ msgstr "Не удалось задать интро: {why}"
 msgid "Couldn’t set the outro: {why}"
 msgstr "Не удалось задать аутро: {why}"
 
+#: src/components/ProjectCardMenu.tsx
 #: src/pages/Project.tsx
-#: src/pages/Projects.tsx
 msgid "Couldn’t stop"
 msgstr "Не удалось остановить"
 
@@ -4319,12 +4322,14 @@ msgid "Delete from your library?"
 msgstr "Удалить из вашей библиотеки?"
 
 #: src/components/CommandPaletteDialog.tsx
+#: src/components/ProjectCardMenu.tsx
 #: src/components/ProjectsBar.tsx
 #: src/pages/Project.tsx
 msgid "Delete project"
 msgstr "Удалить проект"
 
 #: src/components/CommandPaletteDialog.tsx
+#: src/components/ProjectCardMenu.tsx
 #: src/pages/Project.tsx
 msgid "Delete project…"
 msgstr "Удалить проект…"
@@ -4354,6 +4359,7 @@ msgid "Delete this fix; the words stay as heard"
 msgstr "Удалить это исправление; слова останутся в распознанном виде"
 
 #: src/components/CommandPaletteDialog.tsx
+#: src/components/ProjectCardMenu.tsx
 #: src/components/ProjectsBar.tsx
 #: src/pages/Project.tsx
 msgid "Delete this project?"
@@ -4508,6 +4514,10 @@ msgstr "По убыванию"
 #: src/components/ReportDialog.tsx
 msgid "Describe what went wrong (a sentence is enough)."
 msgstr "Опишите, что пошло не так (достаточно одного предложения)."
+
+#: src/components/ProjectCardMenu.tsx
+msgid "Deselect"
+msgstr ""
 
 #: src/components/AssetTile.tsx
 #: src/components/ClipEditor.tsx
@@ -5577,6 +5587,7 @@ msgid "From the first to the last second of every clip."
 msgstr "От первой до последней секунды каждого клипа."
 
 #: src/components/CommandPaletteDialog.tsx
+#: src/components/ProjectCardMenu.tsx
 #: src/pages/Project.tsx
 msgid "From the last stage that didn’t finish"
 msgstr "С последнего незавершенного этапа"
@@ -7078,6 +7089,7 @@ msgstr "Модули · Уровень"
 msgid "Monthly"
 msgstr "Ежемесячно"
 
+#: src/components/ProjectCardMenu.tsx
 #: src/components/ui.tsx
 msgid "More actions"
 msgstr "Другие действия"
@@ -7493,6 +7505,7 @@ msgstr "Нет чистой точки склейки"
 msgid "No clean cut ({tries} tries)"
 msgstr "Нет чистой точки склейки ({tries} попыток)"
 
+#: src/components/ProjectCardMenu.tsx
 #: src/pages/Project.tsx
 msgid "No clip is rendered yet"
 msgstr "Ни один клип ещё не отрендерен"
@@ -8104,6 +8117,10 @@ msgstr "Открыть аккаунт"
 msgid "Open in library"
 msgstr "Открыть в библиотеке"
 
+#: src/components/ProjectCardMenu.tsx
+msgid "Open in new tab"
+msgstr ""
+
 #: src/components/CommandPaletteDialog.tsx
 msgid "Open in project"
 msgstr "Открыть в проекте"
@@ -8405,6 +8422,7 @@ msgid "Pipeline log lines, including model calls when they’re recorded"
 msgstr "Строки журнала пайплайна, включая вызовы моделей, если они записываются"
 
 #: src/components/CommandPaletteDialog.tsx
+#: src/components/ProjectCardMenu.tsx
 #: src/pages/Project.tsx
 msgid "Pipeline resumed"
 msgstr "Пайплайн возобновлён"
@@ -9556,6 +9574,7 @@ msgstr "Восстановлено: {changed}"
 msgid "Restored {count} items"
 msgstr "Восстановлено элементов: {count}"
 
+#: src/components/ProjectCardMenu.tsx
 #: src/pages/Project.tsx
 msgid "Resume"
 msgstr "Продолжить"
@@ -9574,6 +9593,7 @@ msgstr "Вернуть слежение · {0}"
 msgid "Resume pipeline"
 msgstr "Возобновить пайплайн"
 
+#: src/components/ProjectCardMenu.tsx
 #: src/pages/Project.tsx
 msgid "Resuming…"
 msgstr "Возобновление…"
@@ -10192,6 +10212,10 @@ msgstr "Перейти сюда"
 #: src/components/ClipCard.tsx
 msgid "Seek source to this clip"
 msgstr "Перемотать исходник к этому клипу"
+
+#: src/components/ProjectCardMenu.tsx
+msgid "Select"
+msgstr ""
 
 #. placeholder {0}: p.title
 #. placeholder {0}: r.title
@@ -11044,8 +11068,12 @@ msgstr "По-прежнему занимает {size}, пока вы не уда
 msgid "Stop playing in context (P) · Space pauses"
 msgstr "Остановить воспроизведение с контекстом (P) · пробел ставит паузу"
 
+#: src/components/ProjectCardMenu.tsx
 #: src/pages/Project.tsx
-#: src/pages/Projects.tsx
+msgid "Stop processing"
+msgstr ""
+
+#: src/components/ProjectCardMenu.tsx
 msgid "Stop processing, then change settings and resume or re-run"
 msgstr "Остановить обработку, затем изменить настройки и продолжить или запустить заново"
 
@@ -11083,8 +11111,8 @@ msgstr "Остановлено до расшифровки"
 msgid "Stopped: {why}"
 msgstr "Остановлено: {why}"
 
+#: src/components/ProjectCardMenu.tsx
 #: src/pages/Project.tsx
-#: src/pages/Projects.tsx
 msgid "Stopping…"
 msgstr "Останавливаем…"
 
@@ -11453,6 +11481,7 @@ msgstr "Сейчас проект в статусе «{status}». Импорти
 msgid "The project transcript with this clip's words selected (new tab)"
 msgstr "Расшифровка проекта с выделенными словами этого клипа (в новой вкладке)"
 
+#: src/components/ProjectCardMenu.tsx
 #: src/pages/Project.tsx
 msgid "The project, its transcript and every clip are hidden. Work in progress stops. {hint} Storage still counts until you delete it forever."
 msgstr "Проект, его расшифровка и все клипы будут скрыты. Выполняемая работа остановится. {hint} Хранилище остаётся занятым, пока вы не удалите всё навсегда."
@@ -11565,6 +11594,7 @@ msgstr "Всё видео"
 msgid "The work in progress stops. The video is transcribed again with the current settings and models, then refined and picked again. Fixes you made to the transcript, and a transcript you imported, are lost. Clips you made or edited stay; the AI picks you haven’t touched are replaced and can be restored."
 msgstr "Текущая обработка остановится. Видео будет расшифровано заново с текущими настройками и моделями, затем снова уточнено, и моменты будут выбраны заново. Ваши исправления расшифровки и импортированная расшифровка будут потеряны. Клипы, которые вы создали или изменили, останутся; нетронутые клипы ИИ будут заменены, их можно восстановить."
 
+#: src/components/ProjectCardMenu.tsx
 #: src/pages/Project.tsx
 msgid "the zip of every rendered clip"
 msgstr "zip-архив всех отрендеренных клипов"
@@ -11576,6 +11606,10 @@ msgstr "Тема"
 #: src/components/SignupRules.tsx
 msgid "Then"
 msgstr "Тогда"
+
+#: src/pages/Project.tsx
+msgid "Then change settings and resume or re-run"
+msgstr ""
 
 #: src/pages/NewProject.tsx
 msgid "These ranges don’t fit your plan’s minutes; see the note under them"
