@@ -35,6 +35,8 @@ export interface ClipView {
   reasoning: string;
   hashtags: string[];
   status: "preparing" | "pending" | "rendering" | "done" | "failed";
+  /** failed because a person stopped the work (Stop, Re-run), not a render failure */
+  stopped?: boolean;
   origin?: "ai" | "manual" | "manual-ai";
   error: string | null;
   layout: string | null;
@@ -129,29 +131,40 @@ export function ClipCard({
       .then(() => void toast(t`Title, caption + hashtags copied`))
       .catch(() => void toast.error(t`Couldn’t copy`));
   const meta = clipMeta(clip, { modeLabel: MODE_LABEL, projectHasIntro: !!projectIntroId, projectHasOutro: !!projectOutroId });
-  const fail = clip.status === "failed" ? summarizeError(clip.error ?? t`Render failed`, { admin: isAdmin }) : null;
-  const detail: { text: string; cls: string; title?: string | undefined } | null = fail
-    ? { text: fail.summary, cls: "bg-err-soft", title: isAdmin ? (clip.error ?? undefined) : undefined }
-    : clip.status === "pending"
-      ? { text: t`Waiting for a render slot.`, cls: "bg-warn-soft" }
-      : clip.status === "preparing"
-        ? {
-            text: clip.origin === "manual-ai" ? t`AI is finding the best moment in your selection.` : t`AI is writing the title, hook and caption.`,
-            cls: "bg-acc-soft",
-          }
-        : null;
+  const stopped = clip.status === "failed" && !!clip.stopped;
+  const fail = clip.status === "failed" && !stopped ? summarizeError(clip.error ?? t`Render failed`, { admin: isAdmin }) : null;
+  const detail: { text: string; cls: string; title?: string | undefined } | null = stopped
+    ? { text: t`Stopped before it finished rendering. Retry renders it.`, cls: "bg-warn-soft" }
+    : fail
+      ? { text: fail.summary, cls: "bg-err-soft", title: isAdmin ? (clip.error ?? undefined) : undefined }
+      : clip.status === "pending"
+        ? { text: t`Waiting for a render slot.`, cls: "bg-warn-soft" }
+        : clip.status === "preparing"
+          ? {
+              text: clip.origin === "manual-ai" ? t`AI is finding the best moment in your selection.` : t`AI is writing the title, hook and caption.`,
+              cls: "bg-acc-soft",
+            }
+          : null;
   const statusLabel =
-    clip.status === "rendering" ? t`Rendering ${pct}%` : clip.status === "failed" ? t`Render failed` : clip.status === "pending" ? t`Queued` : undefined;
+    clip.status === "rendering"
+      ? t`Rendering ${pct}%`
+      : stopped
+        ? t`Stopped`
+        : clip.status === "failed"
+          ? t`Render failed`
+          : clip.status === "pending"
+            ? t`Queued`
+            : undefined;
   const number = clip.index + 1;
   const rank = clip.scores?.rank;
-  const statusKey = clip.status === "pending" ? "queued" : clip.status;
+  const statusKey = stopped ? "stopped" : clip.status === "pending" ? "queued" : clip.status;
   const ghost =
     "inline-flex h-8 w-[5.25rem] items-center justify-center rounded-[8px] text-xs font-semibold no-underline disabled:cursor-not-allowed disabled:text-ink3 disabled:hover:bg-transparent";
 
   return (
     <article
       data-clip={clip.id}
-      className={`group relative scroll-m-3 flex flex-col gap-2.5 rounded-[14px] border bg-panel p-3.5 ${clip.status === "failed" ? "border-err" : active || selected ? "border-acc" : "border-line"}`}
+      className={`group relative scroll-m-3 flex flex-col gap-2.5 rounded-[14px] border bg-panel p-3.5 ${fail ? "border-err" : active || selected ? "border-acc" : "border-line"}`}
     >
       <div className="flex gap-3">
         {/* over the thumbnail's corner, not in the flow: the card looks the same with or without selection */}
@@ -171,7 +184,9 @@ export function ClipCard({
         >
           {clip.thumbnailUrl && <img src={clip.thumbnailUrl} alt="" className="absolute inset-0 h-full w-full bg-black object-contain" />}
           <span className="absolute inset-0 grid place-items-center font-mono text-[11px] text-white [text-shadow:0_1px_2px_rgba(0,0,0,.6)]">
-            {clip.status === "failed" ? (
+            {stopped ? (
+              "■"
+            ) : clip.status === "failed" ? (
               "!"
             ) : clip.status === "preparing" ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -342,7 +357,7 @@ export function ClipCard({
               <DropdownMenu.Item className="menu-item" disabled={clip.status === "preparing"} onSelect={() => setTemplateOpen(true)}>
                 <Trans>Layer template…</Trans>
               </DropdownMenu.Item>
-              {clip.status === "failed" && (
+              {fail && (
                 <DropdownMenu.Item className="menu-item" onSelect={() => openReport({ projectId, clipId: clip.id })}>
                   <Trans>Report an issue…</Trans>
                 </DropdownMenu.Item>

@@ -15,8 +15,14 @@ type Tone = "ok" | "acc" | "warn" | "err" | "idle";
 const TONE_BG: Record<Tone, string> = { ok: "bg-ok-soft", acc: "bg-acc-soft", warn: "bg-warn-soft", err: "bg-err-soft", idle: "bg-sunk" };
 const TONE_FG: Record<Tone, string> = { ok: "text-ok", acc: "text-acc-text", warn: "text-warn", err: "text-err", idle: "text-ink3" };
 
+/** What a status line shows: a project or clip status, or `stopped` for a failed project a person stopped (not a failure). */
+type DisplayStatus = ProjectStatus | ClipStatus | "stopped";
+
+/** A project's display status: stopped when it is failed because someone stopped it. */
+export const projectDisplayStatus = (p: { status: ProjectStatus; stopped?: boolean }): DisplayStatus => (p.stopped ? "stopped" : p.status);
+
 /** The glyph, word (in the active locale) and tone of a status; read at render time so a locale change shows. */
-const statusTable = (): Record<ProjectStatus | ClipStatus, [glyph: string, word: string, tone: Tone]> => ({
+const statusTable = (): Record<DisplayStatus, [glyph: string, word: string, tone: Tone]> => ({
   queued: ["◷", t`Queued`, "warn"],
   pending: ["○", t`Waiting`, "idle"],
   ingesting: ["◔", t`Preparing`, "acc"],
@@ -27,14 +33,15 @@ const statusTable = (): Record<ProjectStatus | ClipStatus, [glyph: string, word:
   preparing: ["…", t`Preparing`, "acc"],
   done: ["●", t`Ready`, "ok"],
   failed: ["▲", t`Failed`, "err"],
+  stopped: ["■", t`Stopped`, "warn"],
 });
 
-export function statusMeta(s: ProjectStatus | ClipStatus) {
+export function statusMeta(s: DisplayStatus) {
   return statusTable()[s] ?? (["○", s, "idle"] as const);
 }
 
 /** Status indicator: a glyph and a word, never colour alone. */
-export function StatusBadge({ status, label, tone }: { status: ProjectStatus | ClipStatus; label?: string; tone?: Tone }) {
+export function StatusBadge({ status, label, tone }: { status: DisplayStatus; label?: string; tone?: Tone }) {
   useLinguiContext();
   const [g, w, own] = statusMeta(status);
   return (
@@ -45,7 +52,7 @@ export function StatusBadge({ status, label, tone }: { status: ProjectStatus | C
 }
 
 /** Inline status: glyph + word in the tone colour, no background. */
-export function StatusText({ status, label, className = "" }: { status: ProjectStatus | ClipStatus; label?: string | undefined; className?: string }) {
+export function StatusText({ status, label, className = "" }: { status: DisplayStatus; label?: string | undefined; className?: string }) {
   useLinguiContext();
   const [g, w, tone] = statusMeta(status);
   return (

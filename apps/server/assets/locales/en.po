@@ -2010,6 +2010,7 @@ msgid "template.no_such_layer_template_removed"
 msgstr "No such layer template. A removed template can be restored for {restoreDays} days (restore_layer_template)."
 
 #. js-lingui-explicit-id
+#: src/projects/service.ts
 #: src/transcript-files.ts
 msgid "project.no_such"
 msgstr "No such project"
@@ -2157,6 +2158,10 @@ msgstr "Nothing to change"
 #: src/trpc/router.ts
 msgid "Nothing to forget."
 msgstr "Nothing to forget."
+
+#: src/projects/service.ts
+msgid "Nothing to stop: the project is not working."
+msgstr "Nothing to stop: the project is not working."
 
 #: src/cli.ts
 msgid "nothing waiting"
@@ -2915,6 +2920,18 @@ msgstr "Speech-to-text and the language model run in their own containers: Speac
 msgid "stage   {stage}"
 msgstr "stage   {stage}"
 
+#: src/projects/service.ts
+msgid "Starting over from the video with the current settings and models."
+msgstr "Starting over from the video with the current settings and models."
+
+#: src/projects/service.ts
+msgid "Starting over from the video with the current settings and models. {kept, plural, one {# clip you made or edited stays.} other {# clips you made or edited stay.}}"
+msgstr "Starting over from the video with the current settings and models. {kept, plural, one {# clip you made or edited stays.} other {# clips you made or edited stay.}}"
+
+#: src/cli.ts
+msgid "starts at {stage}; replaced {replaced} clips, restorable {restorable}"
+msgstr "starts at {stage}; replaced {replaced} clips, restorable {restorable}"
+
 #: src/cli.ts
 msgid "status"
 msgstr "status"
@@ -2938,6 +2955,10 @@ msgstr "Stop these emails?"
 #: src/cli.ts
 msgid "stopped on its time budget; resumes after \"{cursor}\""
 msgstr "stopped on its time budget; resumes after \"{cursor}\""
+
+#: src/projects/service.ts
+msgid "Stopped. Change settings now if you like: Resume continues where it stopped, Re-run starts over with the current settings and models."
+msgstr "Stopped. Change settings now if you like: Resume continues where it stopped, Re-run starts over with the current settings and models."
 
 #: src/cli.ts
 msgid "stored; re-render clips to apply"
@@ -3260,6 +3281,11 @@ msgstr "The stored value cannot be decrypted (BETTER_AUTH_SECRET changed?). Ente
 #: src/ee/billing/service.ts
 msgid "billing.subscription_no_item_change_contact"
 msgstr "The subscription has no item to change; contact support."
+
+#. js-lingui-explicit-id
+#: src/projects/service.ts
+msgid "project.rerun_source_gone"
+msgstr "The uploaded video is no longer stored, so this project cannot start over. Upload the video again as a new project."
 
 #. js-lingui-explicit-id
 #: src/clips/service.ts

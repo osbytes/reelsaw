@@ -23,7 +23,7 @@ import { eventRow, eventSubject, isProjectEventType, type EventPayload, type Eve
 import { TX_LOCK_SQL, txLock } from "./locks.js";
 import type { Entitlements, InstanceLimits } from "./quota.js";
 import { checkJobLimits, limitsFor, queuePriorityOf } from "./quota.js";
-import { isWebhookEvent, writeDeliveries } from "./webhooks/outbox.js";
+import { deliversWebhook, writeDeliveries } from "./webhooks/outbox.js";
 
 /**
  * Who asked for the work running now. Set around every approved user's tRPC call (protectedProcedure, which MCP
@@ -197,7 +197,7 @@ export function createUnitOfWork(
             if (!projectId) throw new Error(`${type} without its projectId`);
             await client.query("SELECT pg_notify($1, $2)", [EVENTS_CHANNEL, JSON.stringify({ id, projectId })]);
             // webhooks: the deliveries and their jobs commit with the event (webhooks/outbox.ts)
-            if (isWebhookEvent(type)) await writeDeliveries(exec.db, queue, id, projectId, type);
+            if (deliversWebhook(type, payload)) await writeDeliveries(exec.db, queue, id, projectId, type);
           }
           return id;
         },
