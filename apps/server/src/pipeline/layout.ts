@@ -740,19 +740,8 @@ export function segmentLayouts(
       decision: { ...nb.decision, reason: `${nb.decision.reason}; held through ${Math.round(sg.end - sg.start)}s with one speaker undetected` },
     };
   }
-  // merge neighbours with the same layout
-  const merged: LayoutSegment[] = [];
-  for (const seg of holdFaceThroughStacks(segs, cuts)) {
-    const last = merged[merged.length - 1];
-    if (last && sameFraming(last.decision, seg.decision)) {
-      last.end = seg.end;
-      last.decision = {
-        ...last.decision,
-        track: [...last.decision.track, ...seg.decision.track],
-        track2: last.decision.track2 && seg.decision.track2 ? [...last.decision.track2, ...seg.decision.track2] : last.decision.track2,
-      };
-    } else merged.push({ ...seg, decision: { ...seg.decision } });
-  }
+  // merge neighbours with the same layout, then give a shot too short for a layout of its own its neighbour's
+  const merged = settleLayouts(mergeFramings(holdFaceThroughStacks(segs, cuts)), samples, config, cuts);
   // a merged stack keeps its first piece's decision; when that piece alone had too few tile probes
   // (the detector lost the webcam face for a while) the webcam tile is looked for over the whole span
   for (const seg of merged) {
@@ -772,6 +761,114 @@ export function segmentLayouts(
     else acc.push(seg);
     return acc;
   }, []);
+}
+
+/** Neighbours with the same framing (`sameFraming`) as one segment, their tracks joined. */
+function mergeFramings(segs: LayoutSegment[]): LayoutSegment[] {
+  const merged: LayoutSegment[] = [];
+  for (const seg of segs) {
+    const last = merged[merged.length - 1];
+    if (last && sameFraming(last.decision, seg.decision)) {
+      last.end = seg.end;
+      last.decision = {
+        ...last.decision,
+        track: [...last.decision.track, ...seg.decision.track],
+        track2: last.decision.track2 && seg.decision.track2 ? [...last.decision.track2, ...seg.decision.track2] : last.decision.track2,
+      };
+    } else merged.push({ ...seg, decision: { ...seg.decision } });
+  }
+  return merged;
+}
+
+/**
+ * Shortest stretch an automatic layout keeps on its own. A multi-camera show cuts every 1-3 s between a host's
+ * close-up, a two-shot of the guests and a wide shot; giving every shot its own layout flips the output between a
+ * face crop, a split, a stack and the whole frame every second or two (13 layout changes in 30 s of a Bad Friends
+ * episode). A shot under this takes a neighbour's layout when that layout can show it (`canShow`), framed on the
+ * shot's own faces; a shot no neighbour can show keeps its layout (a close-up between two splits is not split).
+ */
+export const MIN_LAYOUT_SEC = 2;
+/**
+ * A layout between two stretches of one other layout (a two-shot between two close-ups of the same host) gives way
+ * to it when it is shorter than this and that layout can show it: one switch out and one back for under 3 s.
+ */
+const BLIP_SEC = 3;
+
+/**
+ * Whether `target`'s layout can frame a shot decided as `d` without losing the shot: the whole frame (`fit`)
+ * shows anything; a face crop shows the lead person of a two-shot or a speaker the small-face rule stacked; the
+ * whole frame over the face (`stack`) shows a close-up or a two-shot. Never a split over a shot without two
+ * people, a crop over a crowd, an app screen or a slide, nor an inset or a subject crop over anything else.
+ */
+function canShow(target: LayoutDecision, d: LayoutDecision): boolean {
+  if (sameFraming(target, d)) return true;
+  if (target.inset || target.focus || d.inset) return false;
+  const plainStack = (x: LayoutDecision) => x.layout === "stack" && isFullFrame(x.content) && !x.tile;
+  switch (target.layout) {
+    case "fit":
+      return true;
+    case "face":
+      return d.layout === "split" || plainStack(d);
+    case "stack":
+      return plainStack(target) && (d.layout === "face" || d.layout === "split");
+    default:
+      return false;
+  }
+}
+
+/**
+ * Hysteresis for automatic layouts across shots: segments shorter than MIN_LAYOUT_SEC (but the first and the last,
+ * which may be longer shots cut by the clip's edges), and A-B-A blips shorter than BLIP_SEC between two face crops,
+ * splits or stacks, take a neighbour's layout when it can show them (`canShow`), re-framed on their own samples
+ * (`forcedDecision`: a face crop on the lead seat, the whole frame over the face). The shortest goes first;
+ * where both neighbours can take it, the one that also matches the other side wins, then the longer one.
+ * Layout still changes at a cut between shots that last; within a shot it changes only on a sustained change in
+ * the faces (`segmentLayouts`' `minSeg`), and between talkers only on active speaker detection's turns.
+ */
+function settleLayouts(segs: LayoutSegment[], samples: FaceSample[], config: LayoutConfig, cuts: number[]): LayoutSegment[] {
+  let out = segs;
+  for (let guard = 0; guard < 64 && out.length > 1; guard++) {
+    let best: { i: number; sg: LayoutSegment; into: LayoutSegment } | undefined;
+    let bestDur = Number.POSITIVE_INFINITY;
+    for (const [i, sg] of out.entries()) {
+      const dur = sg.end - sg.start;
+      if (dur >= bestDur) continue;
+      const prev = out[i - 1];
+      const next = out[i + 1];
+      // the whole frame takes a blip only under MIN_LAYOUT_SEC: a 2.5 s close-up between two crowd shots stays a close-up
+      const blip = !!prev && !!next && sameFraming(prev.decision, next.decision) && prev.decision.layout !== "fit" && dur < BLIP_SEC;
+      // a piece at the clip's edge may be the end of a longer shot cut by the clip: only a blip moves it
+      const edge = i === 0 || i === out.length - 1;
+      if ((dur >= MIN_LAYOUT_SEC || edge) && !blip) continue;
+      const fits = [prev, next].filter((n): n is LayoutSegment => !!n && canShow(n.decision, sg.decision));
+      if (!fits.length) continue;
+      const into = blip && prev && fits.includes(prev) ? prev : fits.sort((a, b) => b.end - b.start - (a.end - a.start))[0];
+      if (!into) continue;
+      best = { i, sg, into };
+      bestDur = dur;
+    }
+    if (!best) break;
+    const { i: at, sg, into } = best;
+    const d = held(into.decision, sg, samples, config, cuts);
+    out = mergeFramings(out.map((s, i) => (i === at ? { ...s, decision: d } : s)));
+  }
+  return out;
+}
+
+/** `target`'s layout over the shot `sg`, framed on its own samples (`settleLayouts`). */
+function held(target: LayoutDecision, sg: LayoutSegment, samples: FaceSample[], config: LayoutConfig, cuts: number[]): LayoutDecision {
+  const dur = Math.round((sg.end - sg.start) * 10) / 10;
+  const note = `${target.layout} held through a ${dur}s shot (${sg.decision.reason})`;
+  if (target.layout === "fit") return { ...staticDecision("fit", note), faceCount: sg.decision.faceCount };
+  const inside = samples.filter((s) => s.t >= sg.start && s.t < sg.end);
+  const d = forcedDecision(
+    inside,
+    target.layout,
+    config,
+    cuts.filter((c) => c > sg.start && c < sg.end),
+  );
+  // the seats are for a forced face crop's active speaker detection; an automatic face crop shows the lead seat
+  return { ...d, seats: undefined, reason: note };
 }
 
 /**
@@ -1432,8 +1529,14 @@ export function dropStaticFaces(
     const m = xs.reduce((a, b) => a + b, 0) / xs.length;
     return Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / xs.length);
   };
-  const still = (bs: FaceBox[]) =>
-    std(bs.map((b) => (b.x1 + b.x2) / 2)) < maxStd && std(bs.map((b) => (b.y1 + b.y2) / 2)) < maxStd && std(bs.map((b) => b.y2 - b.y1)) < maxStd;
+  const centred = (bs: FaceBox[]) => std(bs.map((b) => (b.x1 + b.x2) / 2)) < maxStd && std(bs.map((b) => (b.y1 + b.y2) / 2)) < maxStd;
+  const still = (bs: FaceBox[]) => centred(bs) && std(bs.map((b) => b.y2 - b.y1)) < maxStd;
+  // A picture re-detected where it was after a cut (two or more face tracks at one spot) whose eyes and mouth hold still
+  // in its box (`landmarkSpread`) is static though its box height wobbles a little: a painting at a low detector score
+  // wobbles by ~1.5% of its height (std 0.003 of the frame on a 0.21 face) with a landmark spread of 0.004. One track
+  // alone is never enough: a speaker holding still for a second measured 0.006.
+  const pictured = (bs: FaceBox[]) =>
+    centred(bs) && std(bs.map((b) => b.y2 - b.y1)) < STILL_SIZE_REL * median(bs.map((b) => b.y2 - b.y1)) && landmarkSpread(bs) < STILL_LANDMARKS;
   const units = new Map<number | FaceBox, FaceBox[]>();
   for (const s of samples)
     for (const b of s.boxes) {
@@ -1442,25 +1545,28 @@ export function dropStaticFaces(
       if (u) u.push(b);
       else units.set(key, [b]);
     }
-  type Cluster = { x: number; y: number; members: FaceBox[] };
+  type Cluster = { x: number; y: number; members: FaceBox[]; units: number };
   const clusters: Cluster[] = [];
   for (const members of units.values()) {
-    if (members.length >= 3 && !still(members)) continue;
+    if (members.length >= 3 && !still(members) && !pictured(members)) continue;
     const cx = members.reduce((a, b) => a + (b.x1 + b.x2) / 2, 0) / members.length;
     const cy = members.reduce((a, b) => a + (b.y1 + b.y2) / 2, 0) / members.length;
     const c = clusters.find((k) => Math.abs(k.x - cx) < radius && Math.abs(k.y - cy) < radius);
     if (c) {
       const n = c.members.length;
       c.members.push(...members);
+      c.units++;
       c.x += ((cx - c.x) * members.length) / (n + members.length);
       c.y += ((cy - c.y) * members.length) / (n + members.length);
-    } else clusters.push({ x: cx, y: cy, members: [...members] });
+    } else clusters.push({ x: cx, y: cy, members: [...members], units: 1 });
   }
   const isStatic = new Set<FaceBox>();
   const dropped: Array<{ x: number; y: number; frames: number }> = [];
   for (const c of clusters) {
-    if (c.members.length < minFrames) continue;
-    if (still(c.members)) {
+    // a picture seen again after a cut needs half the footage (a painting in two 1 s cutaways)
+    const isStill =
+      (c.members.length >= minFrames && still(c.members)) || (c.units >= 2 && c.members.length >= Math.ceil(minFrames / 2) && pictured(c.members));
+    if (isStill) {
       for (const b of c.members) isStatic.add(b);
       dropped.push({ x: Number(c.x.toFixed(3)), y: Number(c.y.toFixed(3)), frames: c.members.length });
     }
@@ -1471,6 +1577,116 @@ export function dropStaticFaces(
     return { ...s, boxes, box: boxes[0] ?? null };
   });
   return { samples: out, dropped };
+}
+
+/** `dropStaticFaces`: a box height may wobble by this share of the face and still be static, when its landmarks hold still. */
+const STILL_SIZE_REL = 0.03;
+/** `dropStaticFaces`: landmark spread under which a face's features do not move inside its box (a picture). */
+const STILL_LANDMARKS = 0.007;
+
+/**
+ * How much a face's five landmarks move inside its box over a set of boxes: the mean standard deviation of
+ * each landmark coordinate measured as a share of the box's width or height. Infinity without landmarks
+ * (UltraFace samples, synthetic tests), so the test never fires on them.
+ */
+function landmarkSpread(bs: FaceBox[]): number {
+  const rel = bs.flatMap((b) => {
+    const lm = b.landmarks;
+    if (!lm || lm.length < 10) return [];
+    const w = Math.max(1e-6, b.x2 - b.x1);
+    const h = Math.max(1e-6, b.y2 - b.y1);
+    return [lm.slice(0, 10).map((v, i) => (i % 2 === 0 ? (v - b.x1) / w : (v - b.y1) / h))];
+  });
+  if (rel.length < 3) return Number.POSITIVE_INFINITY;
+  let sum = 0;
+  for (let k = 0; k < 10; k++) {
+    const xs = rel.map((r) => r[k] ?? 0);
+    const m = xs.reduce((a, b) => a + b, 0) / xs.length;
+    sum += Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / xs.length);
+  }
+  return sum / 10;
+}
+
+/**
+ * A printed face on someone's clothes (a t-shirt with the hosts' faces on it, a band shirt, a badge photo) sits on
+ * the torso right under a real face: its centre 1-3 of that face's heights below the face's centre, within 1.25
+ * face widths of it across, and smaller than it (at most 0.85 of its height). On the Bad Friends merch shirts the
+ * prints are 0.35-0.7 of the wearer's face height, 1.9-2.2 heights below it and within 0.8 widths across. A real
+ * person that close under someone else's face is in front of them, so nearer the camera and bigger, never smaller.
+ */
+export function onTorso(b: FaceBox, boxes: FaceBox[]): boolean {
+  const h = b.y2 - b.y1;
+  const cx = (b.x1 + b.x2) / 2;
+  const cy = (b.y1 + b.y2) / 2;
+  return boxes.some((a) => {
+    if (a === b) return false;
+    const ah = a.y2 - a.y1;
+    const aw = a.x2 - a.x1;
+    if (h > TORSO.maxSize * ah) return false;
+    const below = (cy - (a.y1 + a.y2) / 2) / ah;
+    return below >= TORSO.below[0] && below <= TORSO.below[1] && Math.abs(cx - (a.x1 + a.x2) / 2) <= TORSO.across * aw;
+  });
+}
+const TORSO = { below: [1, 3] as const, across: 1.25, maxSize: 0.85 };
+
+/** The boxes of one frame without the faces printed on someone's clothes (`onTorso`). */
+export function withoutPrints(boxes: FaceBox[]): FaceBox[] {
+  const printed = boxes.filter((b) => onTorso(b, boxes));
+  return printed.length ? boxes.filter((b) => !printed.includes(b)) : boxes;
+}
+
+/**
+ * Drop faces printed on clothes (`onTorso`). A face track that is on a torso in at least half of the frames it
+ * shares with a bigger face is a print in every frame: it moves with the wearer, so it stays a print in the frames
+ * where the wearer's own face was missed (turned away, behind the mic). A box without a track is judged alone.
+ */
+function dropPrintedFaces(samples: FaceSample[]): { samples: FaceSample[]; dropped: Array<{ x: number; y: number; frames: number }> } {
+  const hits = new Map<number, { on: number; with: number; boxes: FaceBox[] }>();
+  const printed = new Set<FaceBox>();
+  for (const s of samples)
+    for (const b of s.boxes) {
+      const on = onTorso(b, s.boxes);
+      if (b.track === undefined) {
+        if (on) printed.add(b);
+        continue;
+      }
+      const h = hits.get(b.track) ?? { on: 0, with: 0, boxes: [] };
+      h.boxes.push(b);
+      if (s.boxes.some((a) => a !== b && a.y2 - a.y1 > b.y2 - b.y1)) h.with++;
+      if (on) h.on++;
+      hits.set(b.track, h);
+    }
+  const dropped: Array<{ x: number; y: number; frames: number }> = [];
+  for (const h of hits.values()) {
+    if (!h.on || h.on < 0.5 * h.with) continue;
+    for (const b of h.boxes) printed.add(b);
+    const mean = (f: (b: FaceBox) => number) => Number((h.boxes.reduce((a, b) => a + f(b), 0) / h.boxes.length).toFixed(3));
+    dropped.push({ x: mean((b) => (b.x1 + b.x2) / 2), y: mean((b) => (b.y1 + b.y2) / 2), frames: h.boxes.length });
+  }
+  if (!printed.size) return { samples, dropped };
+  return {
+    samples: samples.map((s) => {
+      const boxes = s.boxes.filter((b) => !printed.has(b));
+      return boxes.length === s.boxes.length ? s : { ...s, boxes, box: boxes[0] ?? null };
+    }),
+    dropped,
+  };
+}
+
+/**
+ * The faces of live people only: static pictures (`dropStaticFaces`: posters, photos and paintings on the wall, a
+ * logo) and faces printed on clothes (`dropPrintedFaces`) removed. Every caller that turns face samples into a
+ * layout (the render, the evals, the CLI) goes through this, so a picture never gets a pane, a crop or a vote in
+ * how many people are on screen.
+ */
+export function liveFaces(samples: FaceSample[]): {
+  samples: FaceSample[];
+  dropped: Array<{ x: number; y: number; frames: number }>;
+  printed: Array<{ x: number; y: number; frames: number }>;
+} {
+  const still = dropStaticFaces(samples);
+  const worn = dropPrintedFaces(still.samples);
+  return { samples: worn.samples, dropped: still.dropped, printed: worn.dropped };
 }
 
 /**

@@ -1,0 +1,171 @@
+{
+  "kind": "shots",
+  "note": "Bad Friends Ep 348, source 8:46.6-9:27.6: host close-ups (face x ~0.54) with 1-1.5 s cutaways to the two guests on the couch (x 0.31 / 0.74, the man in a shirt printed with the hosts' faces, a painted portrait top right), then a 4.4 s wide shot of the desk (hosts x 0.26 / 0.75, faces 0.10 tall: split or the whole frame), a 13.5 s picture-in-picture graphic (a phone video beside three webcam tiles: `uncertain`) and the hosts again. Production rendered it as 12 pieces (face 0.9 s, split 1.5 s, face 2 s, ...). The cutaways are `uncertain`; the layout may change at most 8 times a minute. Standard YouTube licence: no frames committed.",
+  "source": {
+    "id": "badfriends-348-520-570",
+    "url": "https://www.youtube.com/watch?v=9y_U0IP1tK0",
+    "start": 520,
+    "end": 570,
+    "sha256": "7aa8312d672577e7e5b9d68b1e0eada6884af5bbae97b493d9621259f0113384"
+  },
+  "start": 6.6,
+  "end": 47.6,
+  "srcW": 1920,
+  "srcH": 1080,
+  "sceneCuts": [
+    0.907,
+    2.409,
+    4.411,
+    5.912,
+    8.415,
+    9.416,
+    10.417,
+    11.418,
+    12.919,
+    18.425,
+    19.426,
+    23.864,
+    37.344,
+    39.413,
+    40.914
+  ],
+  "expect": {
+    "minAgreement": 0.8,
+    "faceTol": 0.08,
+    "windows": [
+      {
+        "from": 0,
+        "to": 0.91,
+        "layout": "face",
+        "faces": [
+          0.54
+        ]
+      },
+      {
+        "from": 0.91,
+        "to": 2.41,
+        "layout": [
+          "face",
+          "split",
+          "stack",
+          "fit"
+        ],
+        "uncertain": true
+      },
+      {
+        "from": 2.41,
+        "to": 4.41,
+        "layout": "face",
+        "faces": [
+          0.55
+        ]
+      },
+      {
+        "from": 4.41,
+        "to": 5.91,
+        "layout": [
+          "face",
+          "split",
+          "stack",
+          "fit"
+        ],
+        "uncertain": true
+      },
+      {
+        "from": 5.91,
+        "to": 8.41,
+        "layout": "face",
+        "faces": [
+          0.54
+        ]
+      },
+      {
+        "from": 8.41,
+        "to": 9.42,
+        "layout": [
+          "face",
+          "split",
+          "stack",
+          "fit"
+        ],
+        "uncertain": true
+      },
+      {
+        "from": 9.42,
+        "to": 18.43,
+        "layout": "face",
+        "faces": [
+          0.55
+        ]
+      },
+      {
+        "from": 18.43,
+        "to": 19.43,
+        "layout": [
+          "face",
+          "split",
+          "stack",
+          "fit"
+        ],
+        "uncertain": true
+      },
+      {
+        "from": 19.43,
+        "to": 23.86,
+        "layout": [
+          "split",
+          "fit",
+          "stack"
+        ]
+      },
+      {
+        "from": 23.86,
+        "to": 37.34,
+        "layout": [
+          "face",
+          "split",
+          "stack",
+          "fit",
+          "center"
+        ],
+        "uncertain": true
+      },
+      {
+        "from": 37.34,
+        "to": 41,
+        "layout": "face",
+        "faces": [
+          0.54
+        ]
+      }
+    ],
+    "printed": [
+      [
+        0.46,
+        0.88
+      ],
+      [
+        0.54,
+        0.86
+      ],
+      [
+        0.61,
+        0.83
+      ],
+      [
+        0.74,
+        0.77
+      ],
+      [
+        0.79,
+        0.77
+      ],
+      [
+        0.93,
+        0.11
+      ]
+    ],
+    "maxSegmentsPerMin": 8,
+    "minSegmentSec": 2
+  }
+}

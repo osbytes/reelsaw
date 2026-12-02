@@ -700,6 +700,15 @@ whisper-1 on a 10-minute chunk looped `"no"` 2,270 times after a spoken "No, no,
 - **Face detectors see posters.** UltraFace (the detector before YuNet) returned a wall object as a face (score
   ~0.88, identical box every frame) and split paired it with the real speaker. `dropStaticFaces` removes face
   tracks that never move.
+- **Face detectors see shirts.** A merch shirt printed with the hosts' faces (Bad Friends, report 2026-12) gave
+  every close-up two to three extra "people" 2 face heights under the host's face, so the close-up became a
+  split on the shirt, and a guest's shirt plus a painting on the wall made the couch shot a crowd. A print moves
+  with its wearer, so the static test misses it: `onTorso` drops a smaller face on the torso under a bigger one,
+  and the painting goes once its landmarks are seen not to move inside its box (`landmarkSpread`). Every layout
+  caller reads `liveFaces`, never the raw samples (evals `framing/shots-multicam-*`).
+- **Per-shot layouts flip on multi-camera shows.** Deciding every shot alone gave 13 layouts in 30 s on a podcast
+  cutting every 1-3 s; `settleLayouts` gives a shot under 2 s (or a 3 s blip) its neighbour's layout when that
+  layout can show it. Track `segmentsPerMin` in the framing eval when changing how pieces fold.
 - **Face detectors see pans.** UltraFace boxed round stainless pans seen from above with scores up to 0.99 (38% of
   the frames of a face-free POV clip, eval `framing/shots-pov-hands-no-face`); YuNet at 640x360 puts a face on a
   few percent. The fix was the model, not another probe: when a class of false faces appears, check the detector

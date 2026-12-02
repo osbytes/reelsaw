@@ -1,0 +1,252 @@
+{
+  "kind": "shots",
+  "note": "Bad Friends Ep 348, source 54:00.7-55:00.5: the regression check that real two-person splits still happen after the printed faces and short shots are dealt with. The guests' couch shot (x 0.33 / 0.74, both talking) holds for 5 s at 16.99-21.99 and must be split on both of them; shorter couch shots between the host close-ups (1-2.5 s) and the 3 s one at 41.98 are `uncertain`; a 1 s still photo at 51.99 is `uncertain`. The man's shirt is printed with the hosts' faces. Production rendered the minute as 22 pieces; the layout may change at most 10 times a minute. Standard YouTube licence: no frames committed. `minSegmentSec` is 1, not 2: the 1 s still photo of a crowd at 51.99 is shown whole between two face crops (no neighbour's crop can show a crowd).",
+  "source": {
+    "id": "badfriends-348-3235-3305",
+    "url": "https://www.youtube.com/watch?v=9y_U0IP1tK0",
+    "start": 3235,
+    "end": 3305,
+    "sha256": "860d6491492b958a41cd8b8fe83cd415d997abdac75dfe4e65ecc8d02c75189f"
+  },
+  "start": 5.7,
+  "end": 65.5,
+  "srcW": 1920,
+  "srcH": 1080,
+  "sceneCuts": [
+    7.98,
+    9.982,
+    11.484,
+    12.985,
+    14.487,
+    16.989,
+    21.994,
+    22.995,
+    24.497,
+    25.998,
+    27.5,
+    29.001,
+    30.002,
+    31.003,
+    32.505,
+    33.506,
+    34.974,
+    37.977,
+    40.479,
+    41.981,
+    44.984,
+    45.985,
+    47.486,
+    48.487,
+    49.989,
+    51.991,
+    52.992,
+    54.493,
+    55.995
+  ],
+  "expect": {
+    "minAgreement": 0.8,
+    "faceTol": 0.08,
+    "windows": [
+      {
+        "from": 0,
+        "to": 7.98,
+        "layout": "face",
+        "faces": [
+          0.5
+        ]
+      },
+      {
+        "from": 7.98,
+        "to": 9.98,
+        "layout": "face",
+        "faces": [
+          0.55
+        ]
+      },
+      {
+        "from": 9.98,
+        "to": 14.49,
+        "layout": [
+          "face",
+          "split",
+          "stack",
+          "fit"
+        ],
+        "uncertain": true
+      },
+      {
+        "from": 14.49,
+        "to": 16.99,
+        "layout": "face",
+        "faces": [
+          0.54
+        ]
+      },
+      {
+        "from": 16.99,
+        "to": 21.99,
+        "layout": "split",
+        "faces": [
+          0.33,
+          0.74
+        ]
+      },
+      {
+        "from": 21.99,
+        "to": 23.0,
+        "layout": "face",
+        "faces": [
+          0.54
+        ]
+      },
+      {
+        "from": 23.0,
+        "to": 24.5,
+        "layout": [
+          "face",
+          "split",
+          "stack",
+          "fit"
+        ],
+        "uncertain": true
+      },
+      {
+        "from": 24.5,
+        "to": 27.5,
+        "layout": "face",
+        "faces": [
+          0.5
+        ]
+      },
+      {
+        "from": 27.5,
+        "to": 29.0,
+        "layout": [
+          "face",
+          "split",
+          "stack",
+          "fit"
+        ],
+        "uncertain": true
+      },
+      {
+        "from": 29.0,
+        "to": 31.0,
+        "layout": "face",
+        "faces": [
+          0.5
+        ]
+      },
+      {
+        "from": 31.0,
+        "to": 32.51,
+        "layout": [
+          "face",
+          "split",
+          "stack",
+          "fit"
+        ],
+        "uncertain": true
+      },
+      {
+        "from": 32.51,
+        "to": 37.98,
+        "layout": "face",
+        "faces": [
+          0.54
+        ]
+      },
+      {
+        "from": 37.98,
+        "to": 40.48,
+        "layout": [
+          "face",
+          "split",
+          "stack",
+          "fit"
+        ],
+        "uncertain": true
+      },
+      {
+        "from": 40.48,
+        "to": 41.98,
+        "layout": "face",
+        "faces": [
+          0.55
+        ]
+      },
+      {
+        "from": 41.98,
+        "to": 44.98,
+        "layout": [
+          "split",
+          "face"
+        ],
+        "uncertain": true
+      },
+      {
+        "from": 44.98,
+        "to": 51.99,
+        "layout": [
+          "face",
+          "split"
+        ],
+        "uncertain": true
+      },
+      {
+        "from": 51.99,
+        "to": 52.99,
+        "layout": [
+          "face",
+          "split",
+          "stack",
+          "fit"
+        ],
+        "uncertain": true
+      },
+      {
+        "from": 52.99,
+        "to": 54.49,
+        "layout": [
+          "face",
+          "split",
+          "stack",
+          "fit"
+        ],
+        "uncertain": true
+      },
+      {
+        "from": 54.49,
+        "to": 59.8,
+        "layout": "face",
+        "faces": [
+          0.53
+        ]
+      }
+    ],
+    "printed": [
+      [
+        0.46,
+        0.88
+      ],
+      [
+        0.54,
+        0.86
+      ],
+      [
+        0.61,
+        0.83
+      ],
+      [
+        0.74,
+        0.77
+      ],
+      [
+        0.79,
+        0.77
+      ]
+    ],
+    "maxSegmentsPerMin": 10,
+    "minSegmentSec": 1
+  }
+}
