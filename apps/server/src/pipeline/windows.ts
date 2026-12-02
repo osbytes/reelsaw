@@ -24,7 +24,7 @@ import { keys } from "../storage/index.js";
 import { removeScratchWindows } from "../storage/sweep.js";
 import { clipPcm } from "../audio/pcm.js";
 import { VAD_SR } from "../audio/vad.js";
-import { isDownloadBlocked, isPermanentDownloadFailure } from "../ytdlp-errors.js";
+import { isAgeRestricted, isDownloadBlocked, isPermanentDownloadFailure } from "../ytdlp-errors.js";
 import { count } from "../metrics.js";
 import { sessionLock, waitSessionLock } from "../locks.js";
 import { NoEligibleProxyError } from "../ytdlp-proxy.js";
@@ -403,7 +403,7 @@ async function downloadPiece(ctx: StageContext, project: Project, [start, end]: 
       const text = `${err.message}\n${stderrTail}`;
       // gone for good, or the site is turning us away (every exit already tried): render from the preview copy now
       // rather than retry into the same block and fail the clip
-      if (isPermanentDownloadFailure(text) || isDownloadBlocked(text)) throw new WindowUnavailableError(message);
+      if (isPermanentDownloadFailure(text) || isDownloadBlocked(text) || isAgeRestricted(text)) throw new WindowUnavailableError(message);
       throw new DownloadFailedError(message);
     });
   const name = (await fs.readdir(dir)).find((f) => f.startsWith(`${stem}.`) && f.endsWith(".mp4"));

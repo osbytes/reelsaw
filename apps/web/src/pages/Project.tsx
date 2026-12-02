@@ -37,7 +37,7 @@ import { usePlayback } from "../lib/playback";
 import { openReport } from "../lib/report";
 import { useMe } from "../lib/account";
 import { stageTimes, useNow } from "../lib/timing";
-import { DELETED_PATH, formatDay, formatLocale, formatNumber, formatTime, masksSourceText, type ProjectEvent } from "@reelsaw/shared";
+import { DELETED_PATH, formatDay, formatLocale, formatNumber, formatTime, masksSourceText, newUploadPath, type ProjectEvent } from "@reelsaw/shared";
 import { useDeletedToast } from "../lib/deletedToast";
 import { useRestoreWindow } from "../lib/retention";
 import { describeStageDetail, type StageDetail } from "../lib/stage-detail";
@@ -805,6 +805,8 @@ export function ProjectPage() {
   const fail = p.status === "failed" && p.error && !p.stopped ? summarizeError(p.error, { admin: isAdmin }) : null;
   const failLabel = STAGE_LABEL[p.stage ?? ""];
   const failStage = failLabel ? i18n._(failLabel) : t`Processing`;
+  /** the link's video could not be downloaded: the way past it is the same video as a file */
+  const uploadInstead = !!fail && !!p.failure?.uploadInstead;
   const alert = p.stopped ? (
     <div role="status" className="mx-4 mt-3 flex shrink-0 flex-wrap items-start gap-3 rounded-[14px] border border-warn/50 bg-warn-soft px-4 py-3 sm:mx-5">
       <span className="mt-0.5 font-mono text-sm leading-none text-warn" aria-hidden>
@@ -856,12 +858,29 @@ export function ProjectPage() {
           </details>
         )}
         <p className="mt-1.5 text-xs text-ink3">
-          <Trans>Earlier results are kept. Retry picks up from this step.</Trans>
+          {uploadInstead ? (
+            <Trans>Uploading the video file skips the download. Retry tries the link again.</Trans>
+          ) : p.failure?.cause === "input" ? (
+            <Trans>Retrying the same video fails the same way: change the source or settings first.</Trans>
+          ) : (
+            <Trans>Earlier results are kept. Retry picks up from this step.</Trans>
+          )}
         </p>
       </div>
-      <button className="btn-ink shrink-0" disabled={retry.isPending} onClick={() => orToast(retry.mutateAsync({ id }).then(invalidate), t`Couldn’t retry`)}>
-        <Trans>↻ Retry</Trans>
-      </button>
+      <div className="flex shrink-0 gap-2">
+        <button
+          className={uploadInstead ? "btn-ghost" : "btn-ink"}
+          disabled={retry.isPending}
+          onClick={() => orToast(retry.mutateAsync({ id }).then(invalidate), t`Couldn’t retry`)}
+        >
+          <Trans>↻ Retry</Trans>
+        </button>
+        {uploadInstead && (
+          <Link to={newUploadPath(p.title)} className="btn-ink no-underline">
+            <Trans>Upload the file</Trans>
+          </Link>
+        )}
+      </div>
     </div>
   ) : stalled ? (
     <div role="alert" className="mx-4 mt-3 flex shrink-0 flex-wrap items-start gap-3 rounded-[14px] border border-warn/50 bg-warn-soft px-4 py-3 sm:mx-5">

@@ -29,14 +29,14 @@ export function summarizeError(raw: string, opts: { admin?: boolean | undefined 
   if (match(/Tunnel connection failed|ProxyError|407\s*NO_USER|(?:proxy|PROXY).*(?:fail|refus|auth|error)|Unable to connect to proxy|the proxy rejected/i)) {
     user = t`Couldn't download this video — a network proxy blocked the connection. Try uploading the file instead.`;
     hint = t`Check YTDLP_PROXY on the server.`;
-  } else if (match(/sign in to confirm|not a bot|HTTP Error 403|refused the download from this server \(bot check\)/i)) {
+  } else if (match(/sign in to confirm(?! your age)|not a bot|HTTP Error 403|refused the download from this server \(bot check\)/i)) {
     user = t`Couldn't download this video — the site blocked the download. Try uploading the file instead.`;
     hint = t`Set YTDLP_PROXY or YTDLP_COOKIES_FILE on the server.`;
   } else if (match(/This video is private|video is private/i)) {
     user = t`Couldn't download — the video is private.`;
   } else if (match(/confirm your age|age.restricted|age.gate|age-restricted/i)) {
     user = t`Couldn't download — the video is age-restricted. Try uploading the file instead.`;
-    hint = t`Set YTDLP_COOKIES_FILE on the server if you need age-restricted links.`;
+    hint = t`To fetch these, set YTDLP_COOKIES_FILE to an age-verified account's cookies (docs/TROUBLESHOOTING.md, “Age-restricted videos”).`;
   } else if (match(/Video unavailable|video is unavailable/i)) {
     user = t`Couldn't download — the video is unavailable.`;
   } else if (match(/Unsupported URL|No video formats|Requested format is not available|no usable video format/i)) {

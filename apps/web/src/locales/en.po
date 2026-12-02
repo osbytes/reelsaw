@@ -9727,6 +9727,10 @@ msgstr "Retrying {count, plural, one {# clip} other {# clips}}"
 msgid "Retrying {step} (attempt {attempt} of {max}) after: {reason}"
 msgstr "Retrying {step} (attempt {attempt} of {max}) after: {reason}"
 
+#: src/pages/Project.tsx
+msgid "Retrying the same video fails the same way: change the source or settings first."
+msgstr "Retrying the same video fails the same way: change the source or settings first."
+
 #: src/components/TranscriptPanel.tsx
 msgid "review"
 msgstr "review"
@@ -10429,10 +10433,6 @@ msgstr "Set the in point at the playhead (I)"
 #: src/components/ClipEditor.tsx
 msgid "Set the out point at the playhead (O)"
 msgstr "Set the out point at the playhead (O)"
-
-#: src/lib/errors.ts
-msgid "Set YTDLP_COOKIES_FILE on the server if you need age-restricted links."
-msgstr "Set YTDLP_COOKIES_FILE on the server if you need age-restricted links."
 
 #: src/lib/errors.ts
 msgid "Set YTDLP_PROXY or YTDLP_COOKIES_FILE on the server."
@@ -11878,6 +11878,10 @@ msgstr "to"
 msgid "To cut a stumble or a pause yourself, select it in the project transcript and choose Cut; it applies to every clip that contains it."
 msgstr "To cut a stumble or a pause yourself, select it in the project transcript and choose Cut; it applies to every clip that contains it."
 
+#: src/lib/errors.ts
+msgid "To fetch these, set YTDLP_COOKIES_FILE to an age-verified account's cookies (docs/TROUBLESHOOTING.md, “Age-restricted videos”)."
+msgstr "To fetch these, set YTDLP_COOKIES_FILE to an age-verified account's cookies (docs/TROUBLESHOOTING.md, “Age-restricted videos”)."
+
 #: src/components/TranscriptPanel.tsx
 msgid "To review {pendingCount}"
 msgstr "To review {pendingCount}"
@@ -12259,6 +12263,10 @@ msgstr "Upload font…"
 msgid "Upload intro / outro…"
 msgstr "Upload intro / outro…"
 
+#: src/pages/Project.tsx
+msgid "Upload the file"
+msgstr "Upload the file"
+
 #: src/components/CommandPaletteDialog.tsx
 #: src/pages/Projects.tsx
 msgid "Upload videos…"
@@ -12276,6 +12284,10 @@ msgstr "Uploaded fonts"
 #: src/components/FontsSection.tsx
 msgid "Uploading {0}"
 msgstr "Uploading {0}"
+
+#: src/pages/Project.tsx
+msgid "Uploading the video file skips the download. Retry tries the link again."
+msgstr "Uploading the video file skips the download. Retry tries the link again."
 
 #: src/pages/NewProject.tsx
 msgid "Uploading… {uploadPctText}%"

@@ -30,7 +30,7 @@ import { type StageContext, DownloadFailedError, NonRetryableError, SourceUnavai
 import { count, histogram, realtimeFactor } from "../metrics.js";
 import { sha256File } from "./bumpers.js";
 import { CommandError, DownloadStalledError, DownloadTooLargeError, IndirectMediaError } from "../media.js";
-import { BOT_CHECK, FFMPEG_REFUSED, isPageMissing, isPermanentDownloadFailure, largestReportedFile } from "../ytdlp-errors.js";
+import { BOT_CHECK, FFMPEG_REFUSED, fatalYtdlpLine, isAgeRestricted, isPageMissing, isPermanentDownloadFailure, largestReportedFile } from "../ytdlp-errors.js";
 import { NoEligibleProxyError } from "../ytdlp-proxy.js";
 import { ENCODE_PASS_CPU } from "../resources.js";
 
@@ -283,7 +283,7 @@ export async function ingest(ctx: StageContext) {
             // a hung connection, not a refusal: the retry starts a fresh download (often through another exit)
             if (err instanceof DownloadStalledError) {
               ctx.log.warn({ stallMs: err.stallMs, part }, "source download stalled; retrying");
-              throw new DownloadFailedError(`The download stopped making progress for ${Math.round(err.stallMs / 60_000)} minutes`);
+              throw new DownloadFailedError(`${DOWNLOAD_FAILED}: the download stopped making progress for ${Math.round(err.stallMs / 60_000)} minutes.`);
             }
             // this server's download route cannot fetch parts of a video: say so, not "the site blocked it"
             if (err instanceof NoEligibleProxyError) throw new DownloadFailedError(NO_SECTION_ROUTE_MESSAGE);
@@ -648,6 +648,22 @@ function sizeBytes(s: string): number | null {
   return m ? Number(m[1]) * SIZE_UNITS[m[2]!]! : null;
 }
 
+/**
+ * How every failure to fetch a link's video begins, so `uploadAvoids` can tell them from ingest's other failures (no
+ * audio, over a limit) in a stored error. test/ingest-download.test.ts holds each message to it.
+ */
+const DOWNLOAD_FAILED = "Could not download";
+
+/**
+ * A stored project error that uploading the file instead would not hit: the link's video could not be fetched (blocked,
+ * age-restricted, private, gone, a live stream). The project page offers Upload for it, and get_project says so to
+ * agents. "Download failed:" is how rows from before these messages read.
+ */
+export function uploadAvoids(error: string | null): boolean {
+  if (!error) return false;
+  return error.startsWith(DOWNLOAD_FAILED) || error.startsWith("Download failed:") || error === LIVE_SOURCE_MESSAGE;
+}
+
 /** A project with ranges on a server whose download route cannot fetch parts of a video (SOCKS-only YTDLP_PROXY). */
 const NO_SECTION_ROUTE_MESSAGE =
   "Could not download: this server cannot fetch only parts of a video, so the ranges could not be downloaded. Clip the whole video instead, or upload the file (New project → Upload).";
@@ -659,18 +675,18 @@ const NO_SECTION_ROUTE_MESSAGE =
  */
 export function describeDownloadFailure(err: Error, stderr: string): string {
   const text = `${err.message}\n${stderr}`;
+  // the line yt-dlp gave up on: retry notices and warnings name 403s and pages ("webpage") it then got past
+  const fatal = fatalYtdlpLine(text) ?? text;
   if (/Tunnel connection failed|ProxyError|407\s*NO_USER|Unable to connect to proxy/i.test(text)) {
-    return "Could not download: a network proxy blocked the connection. Try uploading the file instead (New project → Upload).";
+    return `${DOWNLOAD_FAILED}: a network proxy blocked the connection. Try uploading the file instead (New project → Upload).`;
   }
-  if (BOT_CHECK.test(text) || FFMPEG_REFUSED.test(text) || /HTTP Error 403|confirm your age|This video is private|Video unavailable/i.test(text)) {
-    const why = /private/i.test(text)
-      ? "the video is private"
-      : /unavailable/i.test(text)
-        ? "the video is unavailable"
-        : /age/i.test(text)
-          ? "the video is age-restricted"
-          : "the site blocked the download";
-    return `Could not download: ${why}. Try uploading the file instead (New project → Upload).`;
+  if (isAgeRestricted(text)) {
+    return `${DOWNLOAD_FAILED}: the video is age-restricted, so the site only shows it to a signed-in adult account. Upload the file instead (New project → Upload).`;
+  }
+  if (/This video is private|private video/i.test(fatal)) return `${DOWNLOAD_FAILED}: the video is private. Upload the file instead (New project → Upload).`;
+  if (/Video unavailable/i.test(fatal)) return `${DOWNLOAD_FAILED}: the video is unavailable. Try uploading the file instead (New project → Upload).`;
+  if (BOT_CHECK.test(text) || FFMPEG_REFUSED.test(text) || /HTTP Error 403/i.test(fatal)) {
+    return `${DOWNLOAD_FAILED}: the site blocked the download. Try uploading the file instead (New project → Upload).`;
   }
   if (isPageMissing(text)) {
     return "Could not download: the link no longer exists (the site answered page not found). Check the URL, or upload the file instead (New project → Upload).";
@@ -683,7 +699,10 @@ export function describeDownloadFailure(err: Error, stderr: string): string {
     .map((l) => l.trim())
     .filter((l) => /^ERROR/i.test(l))
     .at(-1);
-  if (!last) return scrubStoredDownloadError(err.message.slice(0, 300));
+  if (!last) {
+    const said = err.message.slice(0, 300);
+    return scrubStoredDownloadError(said.startsWith(DOWNLOAD_FAILED) ? said : `${DOWNLOAD_FAILED}: ${said}`);
+  }
   // Drop the "please report this on github" trailer — keep a short ERROR line without ops advice.
   const cleaned = last
     .replace(/^ERROR:\s*/i, "")

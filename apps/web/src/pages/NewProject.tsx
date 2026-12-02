@@ -18,7 +18,9 @@ import {
   defaultProjectSettings,
   formatNumber,
   projectSettingsSchema,
+  SOURCE_MODE_PARAM,
   SOURCE_URL_PARAM,
+  TITLE_PARAM,
   userProjectDefaultsSchema,
   styleSchema,
   type ClearableSetting,
@@ -108,7 +110,8 @@ export function NewProjectPage() {
   };
   // a file handed over from the dropzone that this page never took must not stay behind
   useEffect(() => clearPendingFile, []);
-  const [mode, setMode] = useState<"url" | "upload">(() => (file ? "upload" : "url"));
+  // ?source=upload: a project whose link could not be downloaded sends its owner here to upload the file instead
+  const [mode, setMode] = useState<"url" | "upload">(() => (file || search.get(SOURCE_MODE_PARAM) === "upload" ? "upload" : "url"));
   const [url, setUrl] = useState(() => search.get(SOURCE_URL_PARAM) ?? "");
   useEffect(() => {
     const f = takePendingFile();
@@ -120,10 +123,12 @@ export function NewProjectPage() {
     if (u) {
       setUrl(u);
       setMode("url");
-    }
+    } else if (search.get(SOURCE_MODE_PARAM) === "upload") setMode("upload");
+    const named = search.get(TITLE_PARAM);
+    if (named) setTitle(named);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loc.key]);
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(() => search.get(TITLE_PARAM) ?? "");
   // the whole video, or only the ranges drawn on the shadow timeline (docs/specs/range-clipping.md)
   const [scope, setScope] = useState<"whole" | "ranges">("whole");
   const [ranges, setRanges] = useState<DraftRange[]>([]);

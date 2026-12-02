@@ -64,6 +64,10 @@ msgid "  skipped {email}: {reason}"
 msgstr "  пропущено {email}: {reason}"
 
 #: src/cli.ts
+msgid "  the link's video could not be downloaded: upload the file instead (New project → Upload)"
+msgstr "  видео по ссылке не удалось скачать: загрузите файл (Новый проект → Загрузить)"
+
+#: src/cli.ts
 msgid "  time zone  {timeZone}"
 msgstr "  часовой пояс  {timeZone}"
 
@@ -3210,6 +3214,10 @@ msgstr "Название шрифта \"{name}\" нельзя использов
 #: src/library/service.ts
 msgid "library.library_still_indexing_which_projects"
 msgstr "Библиотека ещё индексирует, какие проекты что используют. Попробуйте через несколько минут."
+
+#: src/mcp.ts
+msgid "The link's video could not be downloaded. Get the video file, POST it to /api/upload, then create_project with the uploadId it returns."
+msgstr "Видео по ссылке не удалось скачать. Возьмите файл видео, отправьте его POST-запросом на /api/upload, затем вызовите create_project с полученным uploadId."
 
 #: src/cli.ts
 msgid "the local store hardlinks scratch and store: nothing to evict (set SOURCE_RETENTION_DAYS / CLIP_RETENTION_DAYS to free disk)"

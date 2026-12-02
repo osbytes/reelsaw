@@ -29,6 +29,7 @@ import { startUpgradeWork, upgradeWork } from "./projects/after-upgrade.js";
 import { emailPreferences, setEmailPreferences } from "./notify/preferences.js";
 import { localePrefs, setLocalePrefs } from "./notify/locale.js";
 import { describeRun, runsOfProject } from "./pipeline/runs.js";
+import { uploadAvoids } from "./pipeline/ingest.js";
 import { msg, plural as icuPlural } from "@lingui/core/runtime-macro";
 import { t } from "./i18n.js";
 /**
@@ -2213,6 +2214,8 @@ ${usage}`);
           (p.stageDetail.etaSec !== null ? t(msg`, about ${{ eta: formatTime(p.stageDetail.etaSec) }} left`) : ""),
       );
     if (p.error) console.log(t(msg`  error: ${{ error: p.error }}`));
+    if (p.status === "failed" && p.sourceType === "url" && uploadAvoids(p.error))
+      console.log(t(msg`  the link's video could not be downloaded: upload the file instead (New project → Upload)`));
     if (p.deletedAt) console.log(t(msg`  DELETED ${{ at: p.deletedAt.toISOString() }} (reelsaw restore ${{ id: p.id }})`));
     const ev = await svc.database.pool.query<{ total: string; progress: string }>(
       `select count(*) as total, count(*) filter (where type = 'stage.progress') as progress from events where project_id = $1`,

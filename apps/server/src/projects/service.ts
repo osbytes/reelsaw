@@ -83,7 +83,10 @@ import { enqueueRefine, REFINE_QUEUE } from "../pipeline/refine.js";
 import { resolveProjectSettings, userDefaults } from "../pipeline/settings.js";
 import { syncProjectRefs } from "../library/refs.js";
 import { assetVisibleTo } from "../library/visible.js";
-import { LIVE_SOURCE_MESSAGE, LiveSourceError, announcedDuration, announcedHeatmap, peekUrlMeta } from "./peek.js";
+import { UnusableSourceError, announcedDuration, announcedHeatmap, peekUrlMeta } from "./peek.js";
+import { describeDownloadFailure } from "../pipeline/ingest.js";
+import { CommandError } from "../media.js";
+import { isAgeRestricted, isPermanentDownloadFailure } from "../ytdlp-errors.js";
 import { failedRow, runFacts } from "../pipeline/common.js";
 import { deadlineIn, keysetLoop } from "../lib/batch.js";
 import { getLayerTemplate } from "../library/templates.js";
@@ -1150,7 +1153,7 @@ export async function createProject(
       // ranges are planned against the video's length, so it is looked up for them whatever the account's limits
       (input.ranges || input.rangesFrom ? announcedLengthFor(svc, input.sourceUrl, log) : announcedMinutesFor(svc, userId, input.sourceUrl, log)).catch(
         (err: unknown) => {
-          if (err instanceof LiveSourceError) throw new TRPCError({ code: "BAD_REQUEST", message: err.message });
+          if (err instanceof UnusableSourceError) throw new TRPCError({ code: "BAD_REQUEST", message: err.message });
           throw err;
         },
       ),
@@ -1244,7 +1247,8 @@ export async function createProject(
 /**
  * The length a link announces, in seconds, looked up only when the account has a minutes limit (no lookup, no wait, for
  * everyone else). Null when the site does not say, the link is not a public address, or the lookup is slow or fails:
- * ingest checks again before downloading and on the file itself. Throws `LiveSourceError` for a live or scheduled stream.
+ * ingest checks again before downloading and on the file itself. Throws `UnusableSourceError` for a live or scheduled
+ * stream, and for a video the lookup found age-restricted, private or removed.
  */
 async function announcedMinutesFor(svc: Services, userId: string, url: string, log: Services["log"]): Promise<number | null> {
   if (!(await hasMinuteLimits(svc.database.db, svc.settings.get(), userId, svc.entitlements))) return null;
@@ -1270,7 +1274,12 @@ async function announcedLengthFor(svc: Services, url: string, log: Services["log
     await assertPublicHttpUrl(url, { allowPrivate: svc.settings.get().ALLOW_PRIVATE_SOURCE_URLS });
     return await announcedDuration(svc.media, url, AbortSignal.timeout(ANNOUNCED_LOOKUP_MS));
   } catch (err) {
-    if (err instanceof LiveSourceError) throw err;
+    if (err instanceof UnusableSourceError) throw err;
+    // the video, not the lookup: an age check, or a private or removed video, fails the download the same way
+    const stderr = err instanceof CommandError ? err.stderr : "";
+    const text = `${err instanceof Error ? err.message : String(err)}\n${stderr}`;
+    if (err instanceof Error && (isPermanentDownloadFailure(text) || isAgeRestricted(text)))
+      throw new UnusableSourceError(describeDownloadFailure(err, stderr));
     log.debug({ err }, "could not look up the video's length before creating the project");
     return null;
   }
@@ -1348,20 +1357,20 @@ export async function checkSource(svc: Services, userId: string, input: z.infer<
       (input.sourceUrl
         ? (input.ranges || input.lookupLength ? announcedLengthFor(svc, input.sourceUrl, log) : announcedMinutesFor(svc, userId, input.sourceUrl, log)).catch(
             (err: unknown) => {
-              if (err instanceof LiveSourceError) return "live" as const;
+              if (err instanceof UnusableSourceError) return err;
               throw err;
             },
           )
         : null),
   ]);
-  if (durationSec === "live")
+  if (durationSec instanceof UnusableSourceError)
     return {
       minutes: null,
       durationSec: null,
       mostReplayed: [],
       partial: null,
       fits: false,
-      message: LIVE_SOURCE_MESSAGE,
+      message: durationSec.message,
       quota: null,
       allowance,
       ranges: null,

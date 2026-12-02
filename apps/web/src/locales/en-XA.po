@@ -9727,6 +9727,10 @@ msgstr ""
 msgid "Retrying {step} (attempt {attempt} of {max}) after: {reason}"
 msgstr ""
 
+#: src/pages/Project.tsx
+msgid "Retrying the same video fails the same way: change the source or settings first."
+msgstr ""
+
 #: src/components/TranscriptPanel.tsx
 msgid "review"
 msgstr ""
@@ -10428,10 +10432,6 @@ msgstr ""
 
 #: src/components/ClipEditor.tsx
 msgid "Set the out point at the playhead (O)"
-msgstr ""
-
-#: src/lib/errors.ts
-msgid "Set YTDLP_COOKIES_FILE on the server if you need age-restricted links."
 msgstr ""
 
 #: src/lib/errors.ts
@@ -11878,6 +11878,10 @@ msgstr ""
 msgid "To cut a stumble or a pause yourself, select it in the project transcript and choose Cut; it applies to every clip that contains it."
 msgstr ""
 
+#: src/lib/errors.ts
+msgid "To fetch these, set YTDLP_COOKIES_FILE to an age-verified account's cookies (docs/TROUBLESHOOTING.md, “Age-restricted videos”)."
+msgstr ""
+
 #: src/components/TranscriptPanel.tsx
 msgid "To review {pendingCount}"
 msgstr ""
@@ -12259,6 +12263,10 @@ msgstr ""
 msgid "Upload intro / outro…"
 msgstr ""
 
+#: src/pages/Project.tsx
+msgid "Upload the file"
+msgstr ""
+
 #: src/components/CommandPaletteDialog.tsx
 #: src/pages/Projects.tsx
 msgid "Upload videos…"
@@ -12275,6 +12283,10 @@ msgstr ""
 #. placeholder {0}: formatPercent(uploading)
 #: src/components/FontsSection.tsx
 msgid "Uploading {0}"
+msgstr ""
+
+#: src/pages/Project.tsx
+msgid "Uploading the video file skips the download. Retry tries the link again."
 msgstr ""
 
 #: src/pages/NewProject.tsx
