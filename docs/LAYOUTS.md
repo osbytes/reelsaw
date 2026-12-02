@@ -14,7 +14,7 @@ writing; search for the function name if they drifted.
 
 | layout | source looks like | 9:16 output | automatic trigger (config) | user override |
 |---|---|---|---|---|
-| `face` | one speaker, big in frame | full-height 9:16 crop that follows the face (heavy-tripod smoothing) | face in at least `LAYOUT_MIN_FACE_RATIO` (0.6) of sampled frames, median face height at least `LAYOUT_MIN_FACE_SIZE` (0.18), not in a corner, no second face, no side panel (`decideLayout`, `layout.ts:92`) | section mode "Follow speaker" (or a project's `reframe: face`): decided shot by shot (split at scene cuts) over everyone in the shot, on whoever is talking (see "Follow speaker, shot by shot" below), never just the left face or the largest one; drag the picture to offset (`offsetX`/`offsetY`), or point at another person (`subjectX`), and the crop stays where you put it, across cuts |
+| `face` | one speaker, big in frame | full-height 9:16 crop that follows the face (tripod camera: still through sways, one eased move when the face would leave the frame; see "The crop's path" below) | face in at least `LAYOUT_MIN_FACE_RATIO` (0.6) of sampled frames, median face height at least `LAYOUT_MIN_FACE_SIZE` (0.18), not in a corner, no second face, no side panel (`decideLayout`, `layout.ts:92`) | section mode "Follow speaker" (or a project's `reframe: face`): decided shot by shot (split at scene cuts) over everyone in the shot, on whoever is talking (see "Follow speaker, shot by shot" below), never just the left face or the largest one; drag the picture to offset (`offsetX`/`offsetY`), or point at another person (`subjectX`), and the crop stays where you put it, across cuts |
 | `split` | two people in one wide shot | two speaker-sized crops, one above the other | a second person in at least 50% of frames: a second face at least 8% tall and at least 0.6 of the main face's height (0.8 when its centre is in the outer 8% of the width), `secondPerson` in `layout.ts`; then `speakerPlan` (`speaker.ts`) keeps the split only when both people talk: one talker gets one face crop for the section, clear turns a crop per turn | section mode "Two stacked" |
 | `stack` | small webcam over a screen share or slides | whole frame on top, zoomed speaker below | median face under `LAYOUT_MIN_FACE_SIZE`, or face centre in a corner (x < 0.22 or > 0.78 and y < 0.3 or > 0.7) (`layout.ts:106`) | section mode "Screen + speaker" |
 | `stack` with a webcam tile | the speaker is a picture-in-picture box (Zoom, Teams, Meet, OBS) over the screen or in a flat band beside it | the tile alone below, at its own aspect over a blurred copy of itself; on top the whole frame, or the frame without the tile's flat band | the small / corner rule above, or a face seen too rarely for `face` whose tile stands steady; `probeTiles` + `aggregateTile` (`webcam-tile.ts`): see thresholds below | the tile applies to a forced "Screen + speaker" too (it is the speaker's own bounds, not a content region); a drag on the pane moves the tile's window |
@@ -69,7 +69,7 @@ Subject thresholds (`SALIENCY`, `saliency.ts`), from the same 320x240 frames, as
 | active frame | 0.6% to 35% of the frame moved (more is a cut, a flash or a whip pan) |
 | vote | at least 70% of the frame's motion inside one window 0.85x the crop's width, and that window at least 2.5% moving (a flag fluttering at the frame's edge is not a subject) |
 | per shot | at least 2 s of probed frames (a frame whose previous sample lies across a scene cut is skipped); motion in at least 50% of them, and at least 65% of the active frames vote |
-| stationary or track | vote centres spread (10th to 90th percentile) at most 0.08: one crop at their median; else the votes drive `tripodTrack` (dead zone, capped pan, hard cut at a scene cut) |
+| stationary or track | vote centres spread (10th to 90th percentile) at most 0.08: one crop at their median; else the votes drive `tripodTrack` (lookahead dead zone, eased moves, hard cut at a scene cut) |
 | text | text whose centre lies between 10% and 90% of the height, cut by the crop's edge or left outside the crop as 3+ lines (a post or caption card beside an embedded video), in over 25% of the frames that show text: the shot stays whole |
 | source | a 9:16 crop that keeps 90% of the width or more (a vertical source): nothing to follow |
 | decision | `center` with `focus: "subject"` and the track; reason "no face detected; crop on the moving subject at 81% (100% of active frames)" or "… crop follows the moving subject …" |
@@ -238,6 +238,32 @@ last frame (a spurious box is a track of its own, and a box picked by position w
 face blinks out fills that frame only), falling back to x continuity when that face is not seen; the
 tripod (`trackBreaks`) never treats a step within one track as a cut.
 
+**The crop's path (tripod camera).** Whatever the layout picked, a face crop, a split or stack pane and a
+subject crop move along `tripodTrack`: a camera on a heavy tripod with a lookahead dead zone, so a head or
+body sway does not pan the crop.
+
+- The window is what the frame will show (`cropView`): the full-height 9:16 crop, 0.316 of a 16:9 source's
+  width (0.42 of a 4:3, all of a vertical one), or a split / stack pane sized to the face as `speakerCrop`
+  sizes it (3.2 face heights tall, 9:8 or 9:12 wide). Wider frames (1:1, 4:5) show more than that.
+- The camera holds still while the whole face box stays inside the window less a 10% margin on each side
+  (`TRIPOD.margin`). A face too wide for that (a tight close-up) may still wander 12% of the window either way
+  (`TRIPOD.minRoom`). There is no slow creep back to the centre.
+- When the face (3-sample average) is about to leave that zone, the camera reads the next 2 s
+  (`TRIPOD.lookahead`) and picks one position that keeps the face inside it for as long as a single position
+  can, at the median of where the face is over that time, and makes one smoothstep move there: 0.8-1.6 s at
+  0.25 source widths a second on average (`TRIPOD.panSpeed`, `minMove`, `maxMove`), started half its length
+  before the face would cross the margin. No new move starts before it ends, so a sway that does reach the edge
+  is one move over and, when the person comes back, one move back, not a series of small corrections.
+- At a scene cut, or a face that steps more than 0.15 of the width between two samples with a different face
+  track (a cut the detector missed, `trackBreaks`), it cuts: each stretch is planned on its own and starts at
+  the position its first lookahead picks. A move that would run past a cut stops at it.
+- Who the crop is on (talker, lead seat, a split's two people) is decided before this; `talkerTrack` still
+  eases between people over 0.6 s and holds each person's own tripod path in between.
+
+On the clips of the 2026-12 report (framing `track-sway-*`): a podcast close-up went from 27 moves a minute
+(1.3 window widths of sliding) to none; a comic rocking at the mic from continuous motion (13.8 window widths a
+minute) to 3 moves a minute (0.09 widths), with the face inside the window in every frame.
+
 **Order of rules in `decideLayout`** (first match wins):
 
 1. face in fewer than `LAYOUT_MIN_FACE_RATIO` of frames: `fit`, or `center` following the moving subject when `subjectFraming` finds one (thresholds above); a steady webcam tile still makes it a `stack` (rule 4)
@@ -378,7 +404,8 @@ committed samples (faces, plus text boxes and divider for `panel` cases), so it 
 
 | layout / caveat | fixture in `eval/fixtures/framing/` |
 |---|---|
-| `face`: tripod settles on the face, no fast pans | `track-closeup-settle` |
+| `face`: the crop path keeps the face inside the 9:16 window and its margin, no fast pans, no creep after small head movements (`cropMotion`: moves and window widths a minute) | `track-closeup-settle`, `track-4x3-interview`, `track-recentre-after-card` |
+| `face`: a podcast guest's head and body sways and a comic rocking at the mic do not move the crop; an excursion is one eased move | `track-sway-podcast-closeup`, `track-sway-standup-mic` (`minInView`, `minInMargin`, `maxMovesPerMin`, `maxPanPerMin`; unit tests in `apps/server/test/tripod.test.ts`) |
 | `split`: wide two-speaker shot, speakers at the edges, caption band kept out | `split-wide-two-speakers` |
 | `split`: spurious box beside a speaker must not swap crops | `split-spurious-box-beside-speaker` |
 | `stack` with panel, right (app screen, panel appears mid-range) | `panel-right-app-screen` |

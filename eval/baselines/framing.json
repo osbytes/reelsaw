@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-02T19:12:40.328Z",
+  "updatedAt": "2026-12-02T20:42:05.279Z",
   "acceptedRegressions": [
     {
       "metric": "passRate",
@@ -57,21 +57,23 @@
     "shots-no-face-hands-product": true,
     "shots-multicam-guest-cutaways": true,
     "shots-multicam-guest-two-shots": true,
-    "shots-multicam-printed-shirts": true
+    "shots-multicam-printed-shirts": true,
+    "track-sway-podcast-closeup": true,
+    "track-sway-standup-mic": true
   },
   "metrics": {
     "worstSpeakerOffset": {
-      "value": 0.045,
+      "value": 0.002,
       "better": "lower",
       "tolerance": 0.03
     },
     "worstTrackErrPx": {
-      "value": 3.6,
+      "value": 9.2,
       "better": "lower",
       "tolerance": 6
     },
     "passRate": {
-      "value": 0.92,
+      "value": 0.93,
       "better": "higher"
     },
     "worstShotAgreement": {
@@ -93,6 +95,26 @@
       "value": 0,
       "better": "lower",
       "tolerance": 0
+    },
+    "worstMovesPerMin": {
+      "value": 4,
+      "better": "lower",
+      "tolerance": 0.5
+    },
+    "worstPanPerMin": {
+      "value": 0.665,
+      "better": "lower",
+      "tolerance": 0.1
+    },
+    "worstFaceInView": {
+      "value": 1,
+      "better": "higher",
+      "tolerance": 0.01
+    },
+    "worstFaceInMargin": {
+      "value": 0.951,
+      "better": "higher",
+      "tolerance": 0.02
     }
   }
 }

@@ -1,0 +1,48 @@
+{
+  "kind": "track",
+  "note": "Kill Tony #794, source 30:48.25-31:42.83: the second clip of a 2026-12 report that the face crop chases sways. A comic at the mic who rocks his head and torso side to side while telling a joke, with three shot changes (13.74, 29.06, 42.94 s). The camera must hold while the sway stays inside the 9:16 viewport's 10% margin and, when he does step out of it, make one eased move that covers the excursion instead of a series of small corrections. Cuts are the project's stored scene cuts. Standard YouTube licence: no frames committed.",
+  "source": {
+    "id": "killtony-794-1838-1913",
+    "url": "https://www.youtube.com/watch?v=1rJeSuXEiBk",
+    "start": 1838.25,
+    "end": 1913.25
+  },
+  "start": 10,
+  "end": 64.58,
+  "srcW": 1920,
+  "srcH": 1080,
+  "sceneCuts": [
+    13.74,
+    29.06,
+    42.94
+  ],
+  "subject": [
+    {
+      "from": 0,
+      "to": 13.74,
+      "x": 0.5
+    },
+    {
+      "from": 13.74,
+      "to": 29.06,
+      "x": 0.33
+    },
+    {
+      "from": 29.06,
+      "to": 42.94,
+      "x": 0.45
+    },
+    {
+      "from": 42.94,
+      "to": 54.58,
+      "x": 0.33
+    }
+  ],
+  "expect": {
+    "maxPanFracPerSec": 0.625,
+    "minInView": 0.98,
+    "minInMargin": 0.95,
+    "maxMovesPerMin": 6,
+    "maxPanPerMin": 1
+  }
+}

@@ -9,10 +9,13 @@
  *    divider probe too (generated with the text model on first run). The layout must be "stack" with
  *    the content region on the expected side and at least `minWidth` wide, and the auto segmentation of the
  *    range (`segments`) must show the region as its own piece when it appears and goes away.
- *  - track cases: the "heavy tripod" camera (`tripodTrack`) must settle within `maxErrFrac` (of the
- *    source width) of the face after `settleSec`, and never pan faster than `maxPanFracPerSec`
- *    (source widths per second). Source-size independent; the legacy `maxErrPx` / `maxPanPxPerSec`
- *    keys (1920 px source) are still accepted and converted.
+ *  - track cases: the tripod camera (`tripodTrack`) on one face (the primary box, or per-shot `subject` labels
+ *    when others share the shot) must keep the face box inside the 9:16 window (`minInView`) and its 10% margin
+ *    (`minInMargin`), move at most `maxMovesPerMin` times and slide at most `maxPanPerMin` window widths a
+ *    minute (`cropMotion`), and never pan faster than `maxPanFracPerSec` (source widths per second). With
+ *    `maxErrFrac` it must also sit within that (of the source width) of the face centre after `settleSec`.
+ *    Source-size independent; the legacy `maxErrPx` / `maxPanPxPerSec` keys (1920 px source) are still
+ *    accepted and converted.
  *  - shots cases: any source shape (multi-camera, screencast + webcam, hands-only POV, 4:3, 9:16). The
  *    range is segmented the way a render does it (faces that are not people dropped, the source aspect passed, the
  *    detected scene cuts) and compared with hand-labelled `windows`: the share of labelled time whose
@@ -42,10 +45,22 @@ import fs from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { speakerCrop, cropX, isFullFrame, contentSide, verticalCrop } from "@reelsaw/shared";
-import { decideLayout, segmentLayouts, sampleFaces, tripodTrack, trackCenter, liveFaces, forcedDecision, type FaceSample } from "../../pipeline/layout.js";
+import {
+  decideLayout,
+  segmentLayouts,
+  sampleFaces,
+  tripodTrack,
+  trackCenter,
+  trackAt,
+  cropView,
+  cropMotion,
+  liveFaces,
+  forcedDecision,
+  type FaceSample,
+} from "../../pipeline/layout.js";
 import { attachText } from "../../pipeline/content-region.js";
 import { sampleClipText } from "../../pipeline/overlays.js";
-import { loadFaceDetector } from "../../vision/faces.js";
+import { loadFaceDetector, type FaceBox } from "../../vision/faces.js";
 import { loadTextDetector } from "../../vision/text.js";
 import { materialize, type CaseResult, type MediaSource, type Suite, type EvalContext } from "../framework.js";
 
@@ -117,7 +132,15 @@ interface FramingCase {
     maxSegmentsPerMin?: number;
     /** shots cases: no segment but the first and the last may be shorter than this (seconds) */
     minSegmentSec?: number;
+    /** track cases: the share of frames whose face box lies inside the 9:16 window (`cropMotion`), and inside its margin */
+    minInView?: number;
+    minInMargin?: number;
+    /** track cases: separate crop moves a minute, and the distance it slides in window widths a minute */
+    maxMovesPerMin?: number;
+    maxPanPerMin?: number;
   };
+  /** track cases: who the crop follows, per stretch (seconds from the range start, x of the person when it starts) */
+  subject?: Array<{ from: number; to: number; x: number }>;
 }
 
 const fmtBox = (b: { x1: number; y1: number; x2: number; y2: number }) => [b.x1, b.y1, b.x2, b.y2].map((v) => v.toFixed(2)).join(",");
@@ -182,6 +205,87 @@ function judgeTile(id: string, c: FramingCase, raw: FaceSample[], config: Parame
   checks["tileErr"] = Number(worst.toFixed(3));
   checks["faceFrames"] = Number((samples.filter((s) => s.box).length / Math.max(1, samples.length)).toFixed(3));
   return { id, pass: !fails.length, metrics: checks, notes: fails.join("; ") || c.note || "" };
+}
+
+/**
+ * The face a track case follows in each sample: the primary box, or with `subject` labels the box nearest the labelled
+ * x, tracked from there (within 0.15 of where it was last seen), so a panel behind a comic cannot pull the case onto
+ * another person: these cases score the crop path on one person, not who to frame.
+ */
+function subjectFaces(c: FramingCase, samples: FaceSample[]): FaceSample[] {
+  const labels = c.subject;
+  if (!labels?.length) return samples;
+  const cx = (b: FaceBox) => (b.x1 + b.x2) / 2;
+  let label: (typeof labels)[number] | undefined;
+  let at = 0;
+  return samples.map((s) => {
+    const want = labels.find((w) => s.t >= w.from && s.t < w.to);
+    if (!want) return { ...s, box: null };
+    if (want !== label) [label, at] = [want, want.x];
+    const near = s.boxes.filter((b) => Math.abs(cx(b) - at) <= 0.15).sort((p, q) => Math.abs(cx(p) - at) - Math.abs(cx(q) - at))[0];
+    if (near) at = cx(near);
+    return { ...s, box: near ?? null };
+  });
+}
+
+/**
+ * A track case: the tripod camera's path on one face (`tripodTrack`), scored on how much it moves (`cropMotion`:
+ * window widths a minute, moves a minute, top speed) and whether the face stays in the 9:16 window and inside its
+ * margin. `maxErrFrac` / `recentre` additionally ask for the crop to sit on the face (after `settleSec`, or right after
+ * a shot change).
+ */
+function judgeTrack(id: string, c: FramingCase, raw: FaceSample[]): CaseResult {
+  const samples = subjectFaces(c, raw);
+  const srcAspect = c.srcW / c.srcH;
+  const track = tripodTrack(samples, c.sceneCuts ?? [], { srcAspect });
+  const faceH = samples.flatMap((s) => (s.box ? [s.box.y2 - s.box.y1] : []));
+  const view = cropView("face", faceH.sort((a, b) => a - b)[faceH.length >> 1] ?? 0.3, srcAspect);
+  const motion = cropMotion(track, samples, view);
+  // tolerances are fractions of the source width; legacy px keys are 1920 px source pixels
+  const maxErrFrac = c.expect.maxErrFrac ?? (c.expect.maxErrPx !== undefined ? c.expect.maxErrPx / 1920 : undefined);
+  const maxPan = c.expect.maxPanFracPerSec ?? (c.expect.maxPanPxPerSec ?? 1200) / 1920;
+  const settle = c.expect.settleSec ?? 2;
+  const t0 = samples[0]?.t ?? 0;
+  const off = (s: FaceSample) => (s.box ? [Math.abs(trackAt(track, s.t).x - (s.box.x1 + s.box.x2) / 2)] : []);
+  const errs = samples
+    .filter((s) => s.t - t0 >= settle)
+    .flatMap(off)
+    .sort((a, b) => a - b);
+  const median = errs[Math.floor(errs.length / 2)] ?? NaN;
+  const fails: string[] = [];
+  if (maxErrFrac !== undefined && !(median <= maxErrFrac)) fails.push(`median error ${(median * c.srcW).toFixed(0)}px after ${settle}s`);
+  const rc = c.expect.recentre;
+  let recentreErr = 0;
+  if (rc) {
+    // the face must be framed by `within` seconds after the shot change, and stay framed for the next second and a half
+    const late = samples.filter((s) => s.t - t0 >= rc.at + rc.within && s.t - t0 <= rc.at + rc.within + 1.5).flatMap(off);
+    recentreErr = late.length ? Math.max(...late) : NaN;
+    const tol = 2 * (maxErrFrac ?? 30 / 1920);
+    if (!(recentreErr <= tol)) fails.push(`${(recentreErr * c.srcW).toFixed(0)}px off the face ${rc.within}s after the shot change`);
+  }
+  if (motion.maxSpeed > maxPan) fails.push(`pans at ${(motion.maxSpeed * c.srcW).toFixed(0)}px/s`);
+  const e = c.expect;
+  if (e.minInView !== undefined && motion.inView < e.minInView) fails.push(`face inside the window in ${(motion.inView * 100).toFixed(0)}% of frames`);
+  if (e.minInMargin !== undefined && motion.inMargin < e.minInMargin)
+    fails.push(`face inside the window's margin in ${(motion.inMargin * 100).toFixed(0)}% of frames`);
+  if (e.maxMovesPerMin !== undefined && motion.movesPerMin > e.maxMovesPerMin) fails.push(`${motion.movesPerMin} moves a minute`);
+  if (e.maxPanPerMin !== undefined && motion.panPerMin > e.maxPanPerMin) fails.push(`slides ${motion.panPerMin} window widths a minute`);
+  return {
+    id,
+    pass: !fails.length,
+    metrics: {
+      // how far off the face centre the crop sits: judged (and summarised) only for a case that asks for a centred crop
+      [maxErrFrac !== undefined ? "medianErrPx" : "offCentrePx"]: Number((median * c.srcW).toFixed(1)),
+      maxPanPxPerSec: Math.round(motion.maxSpeed * c.srcW),
+      panPerMin: motion.panPerMin,
+      movesPerMin: motion.movesPerMin,
+      inView: motion.inView,
+      inMargin: motion.inMargin,
+      points: errs.length,
+      ...(rc ? { recentreErrPx: Math.round(recentreErr * c.srcW) } : {}),
+    },
+    notes: fails.join("; ") || c.note || "",
+  };
 }
 
 async function samplesFor(ctx: EvalContext, dir: string, c: FramingCase): Promise<FaceSample[]> {
@@ -337,7 +441,7 @@ function judgeShots(id: string, c: FramingCase, raw: FaceSample[], config: Param
 
 export const framingSuite: Suite = {
   name: "framing",
-  description: "speaker crops centre faces and avoid burned-in text; tripod camera settles on the face",
+  description: "speaker crops centre faces and avoid burned-in text; the crop holds still through sways and keeps the face in the 9:16 window",
   needs: [],
   async run(ctx) {
     const root = ctx.fixtures("framing");
@@ -430,50 +534,7 @@ export const framingSuite: Suite = {
       } else if (c.kind === "tile") {
         out.push(judgeTile(name, c, samples, lcfg));
       } else {
-        const track = tripodTrack(samples, c.sceneCuts ?? []);
-        // tolerances are fractions of the source width; legacy px keys are 1920 px source pixels
-        const maxErrPx = (c.expect.maxErrFrac ?? (c.expect.maxErrPx ?? 30) / 1920) * c.srcW;
-        const maxPanPxPerSec = (c.expect.maxPanFracPerSec ?? (c.expect.maxPanPxPerSec ?? 1200) / 1920) * c.srcW;
-        const settle = c.expect.settleSec ?? 2;
-        const t0 = samples[0]?.t ?? 0;
-        const errs: number[] = [];
-        let maxSpeed = 0;
-        for (let i = 0; i < track.length; i++) {
-          const s = samples.find((x) => Math.abs(x.t - track[i]!.t) < 1e-6);
-          // a hard cut (two points a few ms apart) is a snap, not a pan
-          if (i > 0 && track[i]!.t - track[i - 1]!.t >= 0.01)
-            maxSpeed = Math.max(maxSpeed, (Math.abs(track[i]!.x - track[i - 1]!.x) * c.srcW) / (track[i]!.t - track[i - 1]!.t));
-          if (!s?.box || track[i]!.t - t0 < settle) continue;
-          errs.push(Math.abs(track[i]!.x - (s.box.x1 + s.box.x2) / 2) * c.srcW);
-        }
-        errs.sort((a, b) => a - b);
-        const median = errs[Math.floor(errs.length / 2)] ?? NaN;
-        const fails: string[] = [];
-        if (!(median <= maxErrPx)) fails.push(`median error ${median.toFixed(0)}px after ${settle}s`);
-        const rc = c.expect.recentre;
-        let recentreErr = 0;
-        if (rc) {
-          // the face must be framed by `within` seconds after the shot change, and stay framed for the next second and a half
-          const late = track.flatMap((tp, i) =>
-            tp.t - t0 >= rc.at + rc.within && tp.t - t0 <= rc.at + rc.within + 1.5 && samples[i]?.box
-              ? [Math.abs(tp.x - (samples[i]!.box!.x1 + samples[i]!.box!.x2) / 2) * c.srcW]
-              : [],
-          );
-          recentreErr = late.length ? Math.max(...late) : NaN;
-          if (!(recentreErr <= maxErrPx * 2)) fails.push(`${recentreErr.toFixed(0)}px off the face ${rc.within}s after the shot change`);
-        }
-        if (maxSpeed > maxPanPxPerSec) fails.push(`pans at ${maxSpeed.toFixed(0)}px/s`);
-        out.push({
-          id: name,
-          pass: !fails.length,
-          metrics: {
-            medianErrPx: Number(median.toFixed(1)),
-            maxPanPxPerSec: Math.round(maxSpeed),
-            points: errs.length,
-            ...(rc ? { recentreErrPx: Math.round(recentreErr) } : {}),
-          },
-          notes: fails.join("; ") || c.note || "",
-        });
+        out.push(judgeTrack(name, c, samples));
       }
     }
     return out;
@@ -497,7 +558,13 @@ export const framingSuite: Suite = {
       .filter((r) => !r.skipped)
       .map((r) => r.metrics?.["printedTargets"])
       .filter((v): v is number => typeof v === "number");
+    const tracks = results.filter((r) => !r.skipped && typeof r.metrics?.["movesPerMin"] === "number");
+    const trackMetric = (k: string) => tracks.map((r) => r.metrics![k] as number);
     return {
+      worstMovesPerMin: { value: tracks.length ? Math.max(...trackMetric("movesPerMin")) : 0, better: "lower", tolerance: 0.5 },
+      worstPanPerMin: { value: tracks.length ? Math.max(...trackMetric("panPerMin")) : 0, better: "lower", tolerance: 0.1 },
+      worstFaceInView: { value: tracks.length ? Math.min(...trackMetric("inView")) : 1, better: "higher", tolerance: 0.01 },
+      worstFaceInMargin: { value: tracks.length ? Math.min(...trackMetric("inMargin")) : 1, better: "higher", tolerance: 0.02 },
       worstSegmentsPerMin: { value: churn.length ? Math.max(...churn) : 0, better: "lower", tolerance: 1 },
       worstPrintedTargets: { value: printed.length ? Math.max(...printed) : 0, better: "lower", tolerance: 0 },
       worstShotAgreement: { value: agree.length ? Math.min(...agree) : 1, better: "higher", tolerance: 0.05 },

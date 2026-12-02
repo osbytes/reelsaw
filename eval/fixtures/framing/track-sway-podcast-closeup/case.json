@@ -1,0 +1,11 @@
+{
+  "kind": "track",
+  "note": "Stavvy's World #203 (Michael Che), source 8:21.81-9:10.25: the clip of a 2026-12 report that the face crop pans left and right every time the guest sways his head. A podcast close-up (face ~0.19 tall, x ~0.50-0.54) with small head and body sways of +-0.02-0.04 of the width and four shot changes (0.44, 33.2, 35.4, 43.6 s). The 9:16 crop is ~0.32 of the width, so none of the sways can take the face out of it: the camera must stay still, keep the face inside the viewport and its 10% margin, and move at most a few times a minute. Cuts are the project's stored scene cuts. Standard YouTube licence: no frames committed.",
+  "source": { "id": "stavvy-203-491-561", "url": "https://www.youtube.com/watch?v=oAh31pNeKaA", "start": 491.81, "end": 561.81 },
+  "start": 10,
+  "end": 58.44,
+  "srcW": 1920,
+  "srcH": 1080,
+  "sceneCuts": [0.252, 33.018, 35.187, 43.395],
+  "expect": { "maxPanFracPerSec": 0.625, "minInView": 0.98, "minInMargin": 0.95, "maxMovesPerMin": 4, "maxPanPerMin": 0.5 }
+}

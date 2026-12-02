@@ -1,10 +1,11 @@
 /**
- * Tripod camera: it cuts, never pans, across a scene cut or a face that jumps (a cut the detector missed).
+ * Tripod camera: it cuts, never pans, across a scene cut or a face that jumps (a cut the detector missed), holds still
+ * while a sway keeps the face inside the 9:16 window and its margin, and covers an excursion with one eased move.
  * Run: pnpm --filter @reelsaw/server test
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { tripodTrack, trackBreaks, localTrack, piecewiseExpr, type FaceSample } from "../src/pipeline/layout.js";
+import { tripodTrack, trackBreaks, localTrack, piecewiseExpr, cropView, cropMotion, trackAt, TRIPOD, type FaceSample } from "../src/pipeline/layout.js";
 
 const at = (t: number, cx: number): FaceSample => {
   const box = { x1: cx - 0.08, x2: cx + 0.08, y1: 0.2, y2: 0.55, score: 0.9 };
@@ -32,10 +33,13 @@ describe("tripod", () => {
     assert.deepEqual(trackBreaks(s, []), []);
   });
 
-  it("a slow drift still pans, within the speed cap", () => {
-    const s = run((t) => 0.4 + 0.004 * t * 4);
+  it("a slow drift is followed in a few eased moves, never letting the face out of the window", () => {
+    const s = run((t) => 0.4 + 0.016 * t);
     const tr = tripodTrack(s, []);
-    for (let i = 1; i < tr.length; i++) assert.ok(Math.abs(tr[i]!.x - tr[i - 1]!.x) / (tr[i]!.t - tr[i - 1]!.t) <= 0.13);
+    const m = cropMotion(tr, s, cropView("face", 0.35));
+    assert.equal(m.inView, 1);
+    assert.ok(m.movesPerMin <= 16, `${m.movesPerMin} moves a minute`); // 0.24 of the width in 15 s: a handful of moves, not one per sample
+    assert.ok(m.maxSpeed <= 0.4, `top speed ${m.maxSpeed}`);
   });
 
   it("a piece starts at its own first position and holds back to t=0", () => {
@@ -60,5 +64,65 @@ describe("tripod", () => {
     );
     assert.match(expr, /600/);
     assert.match(expr, /1\.99/);
+  });
+});
+
+describe("tripod dead zone", () => {
+  const view = cropView("face", 0.35); // ~0.316 of a 16:9 source
+  const monotonic = (tr: Array<{ t: number }>) => tr.every((p, i) => p.t >= (tr[i - 1]?.t ?? p.t));
+
+  it("sizes the window from the frame: 9:16 of a 16:9 or 4:3 source, the whole of a vertical one", () => {
+    assert.ok(Math.abs(cropView("face", 0.2) - 0.316) < 0.001);
+    assert.ok(Math.abs(cropView("face", 0.2, 4 / 3) - 0.422) < 0.001);
+    assert.equal(cropView("face", 0.2, 9 / 16), 1);
+    // a split pane is sized to the face: small faces get a narrower window than the face crop
+    assert.ok(cropView("split", 0.1) < cropView("face", 0.1));
+  });
+
+  it("holds still while a head and body sway keeps the face inside the margin", () => {
+    // +-0.04 of the width, twice a second, around 0.5: the reported podcast sway
+    const s = run((t) => 0.5 + 0.04 * Math.sin(t * Math.PI), 120);
+    const tr = tripodTrack(s, []);
+    const xs = new Set(tr.map((p) => p.x));
+    assert.equal(xs.size, 1, `moved through ${[...xs].join(", ")}`);
+    const m = cropMotion(tr, s, view);
+    assert.equal(m.movesPerMin, 0);
+    assert.equal(m.inMargin, 1);
+  });
+
+  it("covers an excursion out of the margin with one move, started before the face reaches it", () => {
+    // the face sits at 0.4, steps over to 0.52 at 5 s for four seconds (rocking +-0.015 there), then comes back
+    // (walking there and back over half a second instead of jumping: a jump would be a cut)
+    const s = run((t) => {
+      if (t >= 4.5 && t < 5) return 0.4 + (0.12 * (t - 4.5)) / 0.5;
+      if (t >= 9 && t < 9.5) return 0.52 - (0.12 * (t - 9)) / 0.5;
+      return t >= 5 && t < 9 ? 0.52 + 0.015 * Math.sin(t * 6) : 0.4;
+    }, 60);
+    const tr = tripodTrack(s, []);
+    const m = cropMotion(tr, s, view);
+    assert.equal(m.inView, 1);
+    assert.equal(Math.round((m.movesPerMin * 14.75) / 60), 2, `${m.movesPerMin} moves a minute`); // out and back: two moves
+    // the camera is already under way when the face leaves the margin
+    const home = tr[0]?.x ?? NaN;
+    const firstMove = tr.find((p) => p.x !== home)?.t ?? Infinity;
+    const leaves = s.find((q) => q.box && Math.abs((q.box.x1 + q.box.x2) / 2 - home) > view / 2 - TRIPOD.margin * view - 0.08)?.t ?? -Infinity;
+    assert.ok(firstMove <= leaves, `moves at ${firstMove}, face leaves the margin at ${leaves}`);
+    // and does not creep while the face rocks at the far side
+    const mid = tr.filter((p) => p.t >= 6.5 && p.t <= 8.5);
+    assert.equal(new Set(mid.map((p) => p.x)).size, 1);
+  });
+
+  it("keeps points in time order when a move runs into a cut", () => {
+    // the face steps over the margin just before a scene cut: the move is cut short, the next shot starts on time
+    const s = run((t) => (t < 4 ? 0.4 + (t > 3.5 ? 0.06 : 0) : 0.7), 40);
+    const tr = tripodTrack(s, [4]);
+    assert.ok(monotonic(tr));
+    assert.ok(Math.abs(trackAt(tr, 4.25).x - 0.7) < 0.03);
+  });
+
+  it("measures a still path as no motion", () => {
+    const s = run(() => 0.5, 40);
+    const m = cropMotion(tripodTrack(s, []), s, view);
+    assert.deepEqual([m.panPerMin, m.movesPerMin, m.inView, m.inMargin], [0, 0, 1, 1]);
   });
 });
