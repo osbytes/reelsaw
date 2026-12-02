@@ -90,7 +90,7 @@ import { WATERMARK_LOGO, watermarkPlacement, type TextOverlayEvent } from "./cap
 import { ensureFontsDir, loadFontState, mergeGlyphs, missingGlyphs, pickFont, systemGlyphs, uploadedGlyphs } from "../fonts.js";
 import { languageCode } from "./language.js";
 import type { Logger } from "../log.js";
-import { filterThreadArgs, type VideoEncoder } from "../media.js";
+import { filterThreadArgs, seekVideoArgs, type VideoEncoder } from "../media.js";
 import { ENCODE_PASS_CPU, SAMPLE_CPU, sceneScanCpu } from "../resources.js";
 import {
   bumperConcat,
@@ -965,11 +965,12 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
     const ovl = composited.length > 0;
     const nOverlayInputs = composited.length;
     if (hasCutBranch) {
-      const XF = 0.02; // crossfade length; each audio piece (but the last) is trimmed this much longer so the fade consumes it
       const src = sourceVideo(overlays, srcW, srcH, pieces.length);
-      const parts = pieces.map((pc, i) => {
+      const body = jumpCutGraph(pieces, duration, src.labels, (i) => {
+        const pc = pieces[i];
+        if (!pc) throw new Error(`no piece ${i}`);
         const d = pc.seg.decision;
-        const chainI = suffixLabels(
+        return suffixLabels(
           layoutFilter(
             d.layout === "none" ? "fit" : d.layout,
             srcW,
@@ -981,28 +982,8 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
           `s${i}`,
           `[t${i}]`,
         );
-        const aEnd = i < pieces.length - 1 ? Math.min(duration, pc.end + XF) : pc.end;
-        return (
-          // at the clip's rate before the cut: ffmpeg 5.1 (the image's) places segments by the rate the source states,
-          // and one that states a wrong rate (1 fps: a sparse join that began with filler) put the picture behind
-          `${src.labels[i]}fps=${CLIP_FPS},trim=start=${pc.start.toFixed(3)}:end=${pc.end.toFixed(3)},setpts=PTS-STARTPTS[t${i}];${chainI}[v${i}];` +
-          `[0:a]atrim=start=${pc.start.toFixed(3)}:end=${aEnd.toFixed(3)},asetpts=PTS-STARTPTS[a${i}]`
-        );
       });
-      const vInputs = pieces.map((_, i) => `[v${i}]`).join("");
-      // audio: chain of equal-power crossfades; no clicks at the seams
-      let audio = "";
-      if (pieces.length === 1) audio = `[a0]anull[ca]`;
-      else {
-        let prev = "[a0]";
-        for (let i = 1; i < pieces.length; i++) {
-          const out = i === pieces.length - 1 ? "[ca]" : `[x${i}]`;
-          audio += `${prev}[a${i}]acrossfade=d=${XF}:c1=tri:c2=tri${out};`;
-          prev = out;
-        }
-        audio = audio.replace(/;$/, "");
-      }
-      graph = `${src.prefix}${parts.join(";")};${vInputs}concat=n=${pieces.length}:v=1:a=0[cv];${audio};${captioned("[cv]")}`;
+      graph = `${src.prefix}${body};${captioned("[cv]")}`;
       audioMap = ["-map", "[ca]"];
     } else {
       const src = sourceVideo(overlays, srcW, srcH, 1);
@@ -1062,10 +1043,7 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
     await svc.resources.withCpu({ kind: "render-encode", cpu: svc.resources.renderEncodeCpu(), ids: { projectId: clip.projectId } }, (threads) =>
       svc.media.ffmpeg(
         [
-          "-ss",
-          at.toFixed(3),
-          "-t",
-          duration.toFixed(3),
+          ...seekVideoArgs(at, duration),
           "-i",
           sourcePath,
           ...[...(withOverlays ? overlayItems.items : []), ...logo].flatMap(overlayInputArgs),
@@ -1871,6 +1849,44 @@ export async function planClipCuts(
  * so the text itself is fully covered; none along a frame edge), and a patch with one window fades
  * in before it and out after it (`BLUR_FADE_SEC`), so the blur doesn't switch on and off as a hard box.
  */
+/**
+ * The body of a clip with jump cuts (or several framings): each kept piece cut from the source at the clip's rate and
+ * framed by `chainOf(i)` (which reads `[t<i>]`), the pictures joined back to back as `[cv]` and the sounds as `[ca]`,
+ * crossfaded at the seams. Input 0 is the source, read from the clip's start (`seekVideoArgs`); `srcLabels` are the
+ * source picture per piece. The `av-sync` eval renders with it, so it measures the render's own cut graph.
+ */
+export function jumpCutGraph(
+  pieces: ReadonlyArray<{ start: number; end: number }>,
+  duration: number,
+  srcLabels: readonly string[],
+  chainOf: (i: number) => string,
+): string {
+  const XF = 0.02; // crossfade length; each audio piece (but the last) is trimmed this much longer so the fade consumes it
+  const parts = pieces.map((pc, i) => {
+    const aEnd = i < pieces.length - 1 ? Math.min(duration, pc.end + XF) : pc.end;
+    return (
+      // at the clip's rate before the cut: ffmpeg 5.1 (the image's) places segments by the rate the source states,
+      // and one that states a wrong rate (1 fps: a sparse join that began with filler) put the picture behind
+      `${srcLabels[i]}fps=${CLIP_FPS},trim=start=${pc.start.toFixed(3)}:end=${pc.end.toFixed(3)},setpts=PTS-STARTPTS[t${i}];${chainOf(i)}[v${i}];` +
+      `[0:a]atrim=start=${pc.start.toFixed(3)}:end=${aEnd.toFixed(3)},asetpts=PTS-STARTPTS[a${i}]`
+    );
+  });
+  const vInputs = pieces.map((_, i) => `[v${i}]`).join("");
+  // audio: chain of equal-power crossfades; no clicks at the seams
+  let audio = "";
+  if (pieces.length === 1) audio = `[a0]anull[ca]`;
+  else {
+    let prev = "[a0]";
+    for (let i = 1; i < pieces.length; i++) {
+      const out = i === pieces.length - 1 ? "[ca]" : `[x${i}]`;
+      audio += `${prev}[a${i}]acrossfade=d=${XF}:c1=tri:c2=tri${out};`;
+      prev = out;
+    }
+    audio = audio.replace(/;$/, "");
+  }
+  return `${parts.join(";")};${vInputs}concat=n=${pieces.length}:v=1:a=0[cv];${audio}`;
+}
+
 export function sourceVideo(overlays: SourceOverlay[], srcW: number, srcH: number, consumers: number): { prefix: string; labels: string[] } {
   if (!overlays.length) return { prefix: "", labels: Array.from({ length: consumers }, () => "[0:v]") };
   const parts: string[] = [];

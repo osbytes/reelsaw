@@ -12,6 +12,12 @@
  * segments with its picture about a second behind its sound.
  * A spike (plan 3.1) found yt-dlp's sections start on the requested second for YouTube, so each piece is placed at its
  * requested start.
+ *
+ * The joined file stores one set of H.264 parameters (the first part's, often the filler's Baseline ones), and
+ * YouTube's open GOPs make some sync frames recovery points that carry none of their own. A seek that landed on one
+ * decoded it with the filler's parameters: garbage until the next IDR, seconds later, so a render's picture began
+ * late and fell out of step with its sound. So every part goes in with its own parameters on each keyframe
+ * (`withInbandParams`), and any sync frame decodes on its own.
  */
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -180,6 +186,9 @@ export async function buildSparseSource(ctx: StageContext, pieces: SourcePiece[]
     ]);
     parts.push(out);
   }
+  const keyed = (file: string, i: number | "filler") =>
+    withInbandParams(ctx, file, path.join(dir, i === "filler" ? "filler-keyed.mp4" : `piece-${i}-keyed.mp4`));
+  for (const [i, p] of parts.entries()) parts[i] = await keyed(p, i);
   const quote = (file: string) => `file '${file.replace(/'/g, "'\\''")}'`;
   let filler: string | null = null;
   const lines: string[] = [];
@@ -189,13 +198,25 @@ export async function buildSparseSource(ctx: StageContext, pieces: SourcePiece[]
       continue;
     }
     // black and silent in the first piece's shape and frame rate, encoded once and listed for every gap
-    filler ??= await encodeFiller(encode, shape, path.join(dir, "filler.mp4"));
+    filler ??= await keyed(await encodeFiller(encode, shape, path.join(dir, "filler.mp4")), "filler");
     for (const sec of fillerCuts(step.sec)) lines.push(quote(filler), `outpoint ${sec.toFixed(3)}`);
   }
   const list = path.join(dir, "sparse.txt");
   await fs.writeFile(list, `${lines.join("\n")}\n`);
   const out = path.join(dir, "source.mp4");
   await svc.media.ffmpeg(["-y", "-f", "concat", "-safe", "0", "-i", list, "-c", "copy", "-movflags", "+faststart", out], {
+    signal: ctx.signal,
+    threads: "light",
+  });
+  return out;
+}
+
+/**
+ * `file` copied with its SPS and PPS in front of every keyframe, recovery points included, so a decoder that starts at
+ * any of its sync frames has the parameters that frame was encoded with, whatever parameters the joined file stores.
+ */
+async function withInbandParams(ctx: StageContext, file: string, out: string): Promise<string> {
+  await ctx.svc.media.ffmpeg(["-y", "-i", file, "-map", "0:v:0", "-map", "0:a:0", "-c", "copy", "-bsf:v", "h264_mp4toannexb,dump_extra=freq=keyframe", out], {
     signal: ctx.signal,
     threads: "light",
   });

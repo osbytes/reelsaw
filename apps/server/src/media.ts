@@ -289,6 +289,30 @@ export function decodeThreadArgs(threads: number): string[] {
   return ["-threads", String(Math.max(1, Math.floor(threads)))];
 }
 
+/** Seconds a video seek starts decoding before the time asked for (`seekVideoArgs`); more than the IDR spacing seen in sources. */
+const SEEK_PREROLL_SEC = 10;
+
+/**
+ * The input options that read `[startSec, startSec + durationSec)` of a video's picture and sound, with the output
+ * clock at 0 on `startSec`. Every pass that seeks a source to decode its picture (the render, the face, speaker and
+ * text samplers) takes them, because a plain `-ss` decodes from the nearest sync frame before the cut, and a sync
+ * frame may be a recovery point that carries no parameter sets of its own (YouTube's open GOPs). In a file whose
+ * stored parameters are another stream's (a range join made before the parts carried their own) the decoder then
+ * has none that fit, and the picture is garbage or missing until the next IDR, seconds in: a render's video began
+ * late and ended its `-t` late, a cut clip's picture ran ahead of its sound, a sampler timed its frames wrong.
+ * Seeking `SEEK_PREROLL_SEC` earlier lets the decoder meet an IDR with its parameters first; `-itsoffset` moves the
+ * clock back, so ffmpeg's accurate seek still drops everything before `startSec` and `-t` still counts from it.
+ */
+export function seekVideoArgs(startSec: number, durationSec?: number): string[] {
+  const at = Math.max(0, startSec);
+  const pre = Math.min(SEEK_PREROLL_SEC, at);
+  return [
+    ...(at > 0 ? ["-ss", (at - pre).toFixed(3)] : []),
+    ...(pre > 0 ? ["-itsoffset", (-pre).toFixed(3)] : []),
+    ...(durationSec !== undefined ? ["-t", durationSec.toFixed(3)] : []),
+  ];
+}
+
 /**
  * The output half of every frame sampler: RGB24 frames on stdout. Frame-threaded rawvideo fails to open
  * (`ff_frame_thread_encoder_init`), so the encoder gets one thread. `-threads` is per file and binds to the file that

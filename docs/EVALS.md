@@ -196,6 +196,7 @@ Generated from the registry in `apps/server/src/eval/suites/index.ts` (`pnpm doc
 | `asr-loops` | nothing (runs offline) | ASR decoder-loop collapse: runaway unigram/n-gram repeats are trimmed; short emphatic repeats and 2-copy phrases are kept |
 | `scenes` | media | shot-cut detection on real footage (dark/low-contrast included): precision and recall vs hand-verified cuts |
 | `pauses` | nothing (runs offline) | voice activity detection + pause trimming: inserted silences found and shortened to the target pause, inserted sound without speech kept |
+| `av-sync` | nothing (runs offline) | rendered clips from a range join keep picture and sound together: stream lengths within 0.1 s, and every piece between jump cuts in step with its sound (a synthetic open-GOP range offline, the reported YouTube clips with network) |
 | `alignment` | nothing (runs offline) | wav2vec2 forced alignment: deleted words land inside cuts verified clean by ear; spans ordered and in bounds |
 | `speakers` | media | active speaker detection (LR-ASD audio-visual model; the mouth-motion × audio synchrony fallback with --set ASD_MODEL=false) vs known talkers, incl. a drinking listener and a silent drummer behind a stand-up, and what the render makes of each section (one talker's face crop, turns, or the split kept) |
 | `overlays` | media | burned-in captions/watermarks: per-frame detection recall and whole-video aggregation (no scene text) |
