@@ -1,5 +1,17 @@
 # @reelsaw/server
 
+## 0.57.0
+
+### Minor Changes
+
+- [#417](https://github.com/osbytes/reelsaw/pull/417) [`582a582`](https://github.com/osbytes/reelsaw/commit/582a582740f44cb48bdda89200fa1d429ce3b293) Thanks [@angelrdavila](https://github.com/angelrdavila)! - Stop a project while it works, change its settings or the models, then resume or start over. A **Stop** button sits on the project page and on each working card on the Projects page: queued and running work ends, finished clips and the transcript stay, and the project and the clips it cut off show as stopped rather than failed (Failed work and the retry-all commands leave them out, and no `project.failed` webhook is sent). **Resume** continues where it stopped; **Re-run from the start…** (the project's ⋯ menu) transcribes the video again with the current settings and models, then refines and picks again, without uploading it again or counting its minutes again. Clips you made or edited stay; untouched AI picks are replaced and can be restored. Over MCP: `retry_project` with `action: "stop"` and `reanalyze_project` with `from: "source"`; on the CLI: `reelsaw stop` and `reelsaw rerun`.
+
+### Patch Changes
+
+- [#415](https://github.com/osbytes/reelsaw/pull/415) [`ab9b944`](https://github.com/osbytes/reelsaw/commit/ab9b94415bbfc684528f80ccbbe90cad294d0fde) Thanks [@angelrdavila](https://github.com/angelrdavila)! - Running from source: `pnpm dev` now reads the repo-root `.env`, and the ports are settings (`PORT`, `DEV_WEB_PORT`, `POSTGRES_PORT`) that the server, Vite and compose agree on, so another project holding 3000, 5173 or 5432 no longer leaves you with endless 404s or "Something went wrong" on sign-up. Vite stops with an error on a busy port instead of moving to one the server does not trust. When the AI models fail the startup check, the error now says to fix them in `.env` (Settings → Models cannot open until Reelsaw starts) and points to the fully local preset that needs no keys.
+
+- [#416](https://github.com/osbytes/reelsaw/pull/416) [`8e76340`](https://github.com/osbytes/reelsaw/commit/8e76340d31716577b1b946a7e09e6ed4f963beb7) Thanks [@angelrdavila](https://github.com/angelrdavila)! - When the server cannot be reached (it is restarting or down, or another program answers on its address), the app no longer fires the same requests in a tight loop: it shows "Couldn't load your account" with the reason and a Try again button. Sign-in, sign-up, password reset and account settings say "Couldn't reach the Reelsaw server (HTTP 502)…" instead of "Something went wrong", lists and panels show that sentence instead of a JSON parse error, and a sign-in from an address the server does not trust says so.
+
 ## 0.56.2
 
 ### Patch Changes
