@@ -31,7 +31,7 @@ import { ASD_CROP, ASD_FPS, faceCrop, type AsdModel } from "../vision/asd.js";
 import { mfcc as mfccOf } from "../audio/mfcc.js";
 import { decodeThreadArgs, rgbFramesToPipe } from "../media.js";
 import { VAD_FRAME_SEC, VAD_SR } from "../audio/vad.js";
-import { dropStaticFaces, type ResolvedSegment } from "./layout.js";
+import { cleanAdjust, dropStaticFaces, type ResolvedSegment } from "./layout.js";
 
 export interface SpeakerRun {
   start: number;
@@ -388,27 +388,56 @@ export function speakerPlan(tl: Pick<SpeakerTimeline, "runs" | "confidence" | "t
 }
 
 /**
- * A split section as the render shows it under `plan`: one face crop on the talker for the whole section
- * ("solo"), a face crop per turn ("turns"), or the split as it was ("split", its reason noting why). The face
- * pieces keep the section's adjustments (the tracks already carry them), so the editor can take them back out.
+ * Whether active speaker detection decides what a section shows: an automatic split, or a face crop the user
+ * forced over a two-person shot (it carries the other seat as `track2`, `forcedDecision`), so "Follow speaker"
+ * follows the one talking rather than a face that never speaks (the drummer behind a stand-up). A split forced in
+ * the editor (manual) is left alone, as is a face crop the user pointed or nudged (`adjust`): they chose the person.
+ */
+export function asksWhoTalks(sg: ResolvedSegment): boolean {
+  if (!sg.decision.track2?.length || sg.end - sg.start < 3) return false;
+  if (sg.decision.layout === "split") return !sg.manual;
+  return sg.decision.layout === "face" && !cleanAdjust(sg.adjust);
+}
+
+/**
+ * A two-seat section as the render shows it under `plan`: one face crop on the talker for the whole section
+ * ("solo"), a face crop per turn ("turns"), or the section as it was ("split", its reason noting why; a forced
+ * face crop keeps its lead seat, `leadSeat`). The face pieces keep the section's adjustments (the tracks already
+ * carry them), so the editor can take them back out. A split becomes automatic face crops; a forced face crop
+ * stays what the user asked for (`manual` kept, reason "manual; ...").
  */
 export function followSpeakers<S extends ResolvedSegment>(sg: S, plan: SpeakerPlan): S[] {
-  if (plan.kind === "split") return [{ ...sg, decision: { ...sg.decision, reason: `${sg.decision.reason}; ${plan.reason}` } }];
+  const forced = sg.decision.layout === "face";
+  if (plan.kind === "split")
+    return [
+      {
+        ...sg,
+        decision: {
+          ...sg.decision,
+          reason: `${sg.decision.reason}; ${plan.reason}`,
+          ...(forced ? { track2: undefined, speakerSizes: undefined } : {}),
+        },
+      },
+    ];
   const runs = plan.kind === "solo" ? [{ start: 0, end: sg.end - sg.start, who: plan.who }] : plan.runs;
-  return runs.map((r) => ({
-    ...sg,
-    start: sg.start + r.start,
-    end: sg.start + r.end,
-    manual: false,
-    decision: {
-      ...sg.decision,
-      layout: "face" as const,
-      track: r.who === 0 ? sg.decision.track : (sg.decision.track2 ?? sg.decision.track),
-      track2: undefined,
-      faceSize: sg.decision.speakerSizes?.[r.who] ?? sg.decision.faceSize,
-      reason: plan.kind === "solo" ? plan.reason : `active speaker ${r.who === 0 ? "left" : "right"} (${plan.reason})`,
-    },
-  }));
+  return runs.map((r) => {
+    const why = plan.kind === "solo" ? plan.reason : `active speaker ${r.who === 0 ? "left" : "right"} (${plan.reason})`;
+    return {
+      ...sg,
+      start: sg.start + r.start,
+      end: sg.start + r.end,
+      manual: forced ? sg.manual : false,
+      decision: {
+        ...sg.decision,
+        layout: "face" as const,
+        track: r.who === 0 ? sg.decision.track : (sg.decision.track2 ?? sg.decision.track),
+        track2: undefined,
+        speakerSizes: forced ? undefined : sg.decision.speakerSizes,
+        faceSize: sg.decision.speakerSizes?.[r.who] ?? sg.decision.faceSize,
+        reason: forced ? `manual; ${why}` : why,
+      },
+    };
+  });
 }
 
 // ---------- the learned model ----------

@@ -24,7 +24,7 @@ import { speechSegments, planPauseTrim, VAD_SR } from "../audio/vad.js";
 import { measureLoudness, speechGainDb, PEAK_LIMITER, type Loudness } from "../audio/loudness.js";
 import { clipPcm } from "../audio/pcm.js";
 import { alignWordTimes } from "../audio/align.js";
-import { activeSpeakers, speechAt, speakerPlan, followSpeakers } from "./speaker.js";
+import { activeSpeakers, speechAt, speakerPlan, followSpeakers, asksWhoTalks } from "./speaker.js";
 import { refineCuts, type CutRange, type RefineResult } from "./audiocuts.js";
 import { normalizeToken, upperCase } from "@reelsaw/shared";
 import { toWords } from "./transcript.js";
@@ -550,11 +550,12 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
   );
   for (const sm of samples) log.trace(voteTrace(sm), "content vote");
   // two people on screen: follow the one talker, or whoever is talking when the turns are clear, otherwise
-  // keep the split (`speakerPlan`). No setting: a section forced to Split in the editor (manual) is always left alone.
-  if (svc.faces && speechProbs && segments.some((sg) => sg.decision.layout === "split" && !sg.manual)) {
+  // keep the split (`speakerPlan`); a forced face crop over two people follows the talker the same way and
+  // otherwise keeps its lead seat. No setting: a section forced to Split in the editor (manual) is always left alone (`asksWhoTalks`).
+  if (svc.faces && speechProbs && segments.some(asksWhoTalks)) {
     const expanded: typeof segments = [];
     for (const sg of segments) {
-      if (sg.decision.layout !== "split" || sg.manual || !sg.decision.track2?.length || sg.end - sg.start < 3) {
+      if (!asksWhoTalks(sg)) {
         expanded.push(sg);
         continue;
       }
@@ -589,6 +590,10 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
     }
     segments = expanded;
   }
+  // a forced face crop shows one seat: the other one was only for active speaker detection
+  segments = segments.map((sg) =>
+    sg.decision.layout === "face" && sg.decision.track2 ? { ...sg, decision: { ...sg.decision, track2: undefined, speakerSizes: undefined } } : sg,
+  );
   // a small-face stack beside a face crop of the same person (a split that became one talker's face crop above) keeps that crop
   segments = holdFaceThroughStacks(segments, sceneCuts);
   // slides and documents in auto sections are shown whole: cropping a 16:9 slide to 9:16 cuts the text
