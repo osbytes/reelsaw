@@ -24,7 +24,7 @@ import { speechSegments, planPauseTrim, VAD_SR } from "../audio/vad.js";
 import { measureLoudness, speechGainDb, PEAK_LIMITER, type Loudness } from "../audio/loudness.js";
 import { clipPcm } from "../audio/pcm.js";
 import { alignWordTimes } from "../audio/align.js";
-import { activeSpeakers, speechAt } from "./speaker.js";
+import { activeSpeakers, speechAt, speakerPlan, followSpeakers } from "./speaker.js";
 import { refineCuts, type CutRange, type RefineResult } from "./audiocuts.js";
 import { normalizeToken, upperCase } from "@reelsaw/shared";
 import { toWords } from "./transcript.js";
@@ -40,6 +40,7 @@ import {
   resolveSegments,
   newLayoutDiag,
   trackCenter,
+  holdFaceThroughStacks,
   sparseTrack,
   type Layout,
   type LayoutDecision,
@@ -548,8 +549,8 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
     "content runs",
   );
   for (const sm of samples) log.trace(voteTrace(sm), "content vote");
-  // two people on screen: follow whoever is talking when detection is confident, otherwise keep the
-  // split. No setting: a section forced to Split in the editor (manual) is always left alone.
+  // two people on screen: follow the one talker, or whoever is talking when the turns are clear, otherwise
+  // keep the split (`speakerPlan`). No setting: a section forced to Split in the editor (manual) is always left alone.
   if (svc.faces && speechProbs && segments.some((sg) => sg.decision.layout === "split" && !sg.manual)) {
     const expanded: typeof segments = [];
     for (const sg of segments) {
@@ -573,34 +574,13 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
             { srcAspect: srcW / srcH },
           ),
         );
-        const confident = tl.confidence >= 0.5;
+        const plan = speakerPlan(tl);
         if (tl.fallback) log.warn({ segment: [sg.start, sg.end], err: tl.fallback }, "active speaker model failed; used the synchrony heuristic");
         log.info(
-          { segment: [sg.start, sg.end], method: tl.method, confidence: tl.confidence, runs: tl.runs, used: confident && tl.runs.length > 0 },
+          { segment: [sg.start, sg.end], method: tl.method, confidence: tl.confidence, talk: tl.talk, check: tl.check, runs: tl.runs, plan: plan.kind },
           "active speaker detection",
         );
-        if (!confident || !tl.runs.length) {
-          expanded.push(sg);
-          continue;
-        }
-        for (const r of tl.runs) {
-          const tr = r.who === 0 ? sg.decision.track : sg.decision.track2;
-          // keeps the section's adjustments (the tracks already carry them), so the editor can take them back out
-          expanded.push({
-            ...sg,
-            start: sg.start + r.start,
-            end: sg.start + r.end,
-            manual: false,
-            decision: {
-              ...sg.decision,
-              layout: "face",
-              track: tr,
-              track2: undefined,
-              faceSize: sg.decision.speakerSizes?.[r.who] ?? sg.decision.faceSize,
-              reason: `active speaker ${r.who === 0 ? "left" : "right"} (${tl.method}, confidence ${tl.confidence})`,
-            },
-          });
-        }
+        expanded.push(...followSpeakers(sg, plan));
       } catch (err) {
         if (ctx.signal.aborted) throw err;
         log.warn({ err }, "active speaker detection failed; keeping split");
@@ -609,6 +589,8 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
     }
     segments = expanded;
   }
+  // a small-face stack beside a face crop of the same person (a split that became one talker's face crop above) keeps that crop
+  segments = holdFaceThroughStacks(segments, sceneCuts);
   // slides and documents in auto sections are shown whole: cropping a 16:9 slide to 9:16 cuts the text
   const textRuns = textHeavyRuns(frames, 2, duration, sceneCuts);
   if (textRuns.length) {
