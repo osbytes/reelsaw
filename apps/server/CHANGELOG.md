@@ -1,5 +1,19 @@
 # @reelsaw/server
 
+## 0.58.2
+
+### Patch Changes
+
+- [#436](https://github.com/osbytes/reelsaw/pull/436) [`24aac5c`](https://github.com/osbytes/reelsaw/commit/24aac5c444c15ce1a5f575a97450eb7d4c368e73) Thanks [@dillonstreator](https://github.com/dillonstreator)! - "Follow speaker" framing (a section set to it, or a project's `reframe: face`) now decides shot by shot and stays on the person talking. Before, one choice covered the whole section across camera cuts, so on a stage show the crop could lock onto a panelist at the desk while the comic talked, and over three people it jumped between faces every few seconds. Each shot now looks at everyone in it, not just two faces. When it can't tell who is talking, it takes the person talking in the shot before or after, recognised by their clothes, and otherwise shows the whole shot rather than a bystander near the centre. The crop moves to a new speaker only after they've talked for about 1.5 seconds, and it pans there smoothly.
+
+- [#438](https://github.com/osbytes/reelsaw/pull/438) [`040ee16`](https://github.com/osbytes/reelsaw/commit/040ee167fcdbb7a3d74087e2ff7147671aa58230) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Auto layout no longer frames faces printed on clothes (a t-shirt printed with the hosts' faces) or a painting on the wall: they never get a pane, never become the crop target and do not count as people. On multi-camera shows the layout stops flipping between face, split, stack and the whole frame every second or two: a shot under 2 s, or a 3 s blip between two stretches of one layout, takes its neighbour's layout when that layout can show it.
+
+- [#435](https://github.com/osbytes/reelsaw/pull/435) [`9983217`](https://github.com/osbytes/reelsaw/commit/9983217e9fa64c48a959052e4677d3c8f8957d77) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Fix clips from ranges of a video coming out with picture and sound of different lengths. A render that started
+  just past certain keyframes decoded the first seconds of picture wrongly, so the picture began late, ran past the
+  clip's end, and in clips with trimmed pauses drifted ahead of the speech. Renders and the face, speaker and text
+  scans now start decoding a little earlier, and new range downloads are joined so any keyframe decodes on its own.
+  Re-render affected clips to fix them.
+
 ## 0.58.1
 
 ### Patch Changes
