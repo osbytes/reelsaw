@@ -277,14 +277,18 @@ export function decideLayout(samples: FaceSample[], config: LayoutConfig, sceneC
   const cy = median(cys);
   const inCorner = withFace.length > 0 && (cx < 0.22 || cx > 0.78) && (cy < 0.3 || cy > 0.7);
 
-  const track = tripodTrack(samples, sceneCuts);
+  const srcAspect = config.srcAspect;
+  const track = tripodTrack(samples, sceneCuts, { srcAspect });
+  // a stack shows the face in a pane narrower than the face crop: its path is planned for that window
+  const stackTrack = () => tripodTrack(samples, sceneCuts, { srcAspect, layout: "stack" });
   const base = { faceRatio: Number(faceRatio.toFixed(2)), faceSize: Number(faceSize.toFixed(3)), track, faceCount };
 
   if (faceRatio < config.LAYOUT_MIN_FACE_RATIO) {
     // a webcam too small for the detector most of the time is still a speaker when its tile stands
     // steady through the clip (probed around the last face seen): stack the tile, not the whole frame
     const { reasonSuffix, ...stack } = webcamStack(samples);
-    if (stack.tile && withFace.length >= 2) return { ...base, ...stack, reason: `face in only ${Math.round(faceRatio * 100)}% of frames${reasonSuffix}` };
+    if (stack.tile && withFace.length >= 2)
+      return { ...base, track: stackTrack(), ...stack, reason: `face in only ${Math.round(faceRatio * 100)}% of frames${reasonSuffix}` };
     const noFace = withFace.length ? `face in only ${Math.round(faceRatio * 100)}% of frames` : "no face detected";
     // one thing clearly moving and nothing else (a ship, a car, a product in the hand): a crop that follows it
     const subject = subjectDecision(samples, config, sceneCuts);
@@ -299,14 +303,15 @@ export function decideLayout(samples: FaceSample[], config: LayoutConfig, sceneC
   const twoFaces = samples.filter((s) => secondPerson(s, config)).length / Math.max(1, samples.length);
   if (twoFaces >= 0.5) {
     const pair = assignPair(samples);
-    const t1 = tripodTrack(pair.a, sceneCuts);
-    const t2 = tripodTrack(pair.b, sceneCuts);
+    const t1 = tripodTrack(pair.a, sceneCuts, { srcAspect, layout: "split" });
+    const t2 = tripodTrack(pair.b, sceneCuts, { srcAspect, layout: "split" });
     return { ...base, track: t1, track2: t2, speakerSizes: pairSizes(pair), layout: "split", reason: `two faces in ${Math.round(twoFaces * 100)}% of frames` };
   }
   if (faceSize < faceFloor(config.LAYOUT_MIN_FACE_SIZE, config) || inCorner) {
     const { reasonSuffix, ...stack } = webcamStack(samples);
     return {
       ...base,
+      track: stackTrack(),
       ...stack,
       reason: `${inCorner ? "small webcam in a corner over screen content" : `face too small (${Math.round(faceSize * 100)}% of frame height)`}${reasonSuffix}`,
     };
@@ -317,7 +322,7 @@ export function decideLayout(samples: FaceSample[], config: LayoutConfig, sceneC
   const found = detectContentRegion(samples);
   if (found.content) {
     const { content, ...signals } = found;
-    return { ...base, layout: "stack", content, contentSignals: signals, reason: contentReason(content, signals) };
+    return { ...base, track: stackTrack(), layout: "stack", content, contentSignals: signals, reason: contentReason(content, signals) };
   }
   return { ...base, layout: "face", contentSignals: found, reason: `face in ${Math.round(faceRatio * 100)}% of frames, ${Math.round(faceSize * 100)}% tall` };
 }
@@ -344,7 +349,7 @@ function subjectDecision(
       const x = at.get(s.t);
       return { t: s.t, box: x === undefined ? null : { x1: x - 0.01, x2: x + 0.01, y1: 0.49, y2: 0.51, score: 1 }, boxes: [] };
     });
-    track = tripodTrack(pseudo, sceneCuts);
+    track = tripodTrack(pseudo, sceneCuts, { srcAspect: aspect });
   }
   return { layout: "center", focus: "subject", track, reason: subjectReason(f) };
 }
@@ -442,73 +447,228 @@ export function trackSpans(samples: FaceSample[]): Map<number, number> {
   return out;
 }
 
+/** A 9:16 frame's split pane (1080 x 960) and the speaker pane under a letterboxed 16:9 frame (1080 x ~1313). */
+const SPLIT_PANE_ASPECT = 1080 / 960;
+const STACK_PANE_ASPECT = 1080 / 1313;
+
 /**
- * "Heavy tripod" camera: the crop stays put while the face is inside a dead zone, pans with a
- * capped velocity when it leaves, and snaps instantly at scene cuts (no pan across an edit).
- * Produces one point per sample, normalized coordinates.
+ * How wide the window the crop path moves is, as a fraction of the source width, in a 9:16 frame: the full-height
+ * face crop (and the subject crop), or a split or stack pane sized to the face the way `speakerCrop` sizes it
+ * (~3.2 face heights tall, at least 0.42 of the height). Wider frames (1:1, 4:5) show more, so this is the
+ * narrowest window the path can end up in. `faceSize` is a fraction of the source height.
+ */
+export function cropView(layout: Layout, faceSize: number, srcAspect: number | undefined = 16 / 9): number {
+  const face = verticalCrop(srcAspect, 1).w / srcAspect;
+  if (layout !== "split" && layout !== "stack") return Math.min(1, face);
+  const paneH = clamp((faceSize || 0.3) * 3.2, 0.42, 1);
+  return Math.min(1, (paneH * (layout === "split" ? SPLIT_PANE_ASPECT : STACK_PANE_ASPECT)) / srcAspect);
+}
+
+/**
+ * The tripod camera's plan (`tripodTrack`). Distances are fractions of the crop window's width (`cropView`).
+ *  - margin: the band inside each edge of the window the face should stay out of; the camera holds still while the
+ *    whole face box stays inside the window less this margin, however the person sways;
+ *  - minRoom: the least the face centre may wander either way before the camera moves, for a face too wide for the
+ *    margin to leave any room (a tight close-up);
+ *  - lookahead: seconds of track the camera reads ahead when it has to move, so one move covers the whole excursion;
+ *  - panSpeed: the average speed of a move (source widths a second); a move takes minMove..maxMove seconds, eased
+ *    in and out, and starts half its length before the face would cross the margin;
+ *  - jump: a face step between consecutive samples that is a cut, not a pan (`trackBreaks`).
+ */
+export const TRIPOD = { margin: 0.1, minRoom: 0.12, lookahead: 2, panSpeed: 0.25, minMove: 0.8, maxMove: 1.6, jump: 0.15 };
+
+/**
+ * How much a crop path moves, and how well it keeps the face, over `faces` (the face it frames per sample, null
+ * when unseen). The window is `view` wide (`cropView`) and clamped to the frame, as the render clamps it.
+ *  - `panPerMin`: the distance it slides, in window widths a minute (a hard cut, two points < 10 ms apart, is
+ *    not a slide);
+ *  - `movesPerMin`: separate moves a minute, a move being a run of motion (> 0.5 px of a 1920 px source between
+ *    points) that 0.3 s of stillness ends;
+ *  - `inView` / `inMargin`: the share of frames with a face whose box lies inside the window (0.002 tolerance) /
+ *    inside it less `margin` of its width on each side.
+ */
+export function cropMotion(
+  track: LayoutDecision["track"],
+  faces: Array<{ t: number; box: FaceBox | null }>,
+  view: number,
+  margin = TRIPOD.margin,
+): { panPerMin: number; movesPerMin: number; inView: number; inMargin: number; maxSpeed: number } {
+  const lo = Math.min(0.5, view / 2);
+  const cam = (x: number) => clamp(x, lo, 1 - lo);
+  const span = Math.max(1e-6, (track.at(-1)?.t ?? 0) - (track[0]?.t ?? 0), (faces.at(-1)?.t ?? 0) - (faces[0]?.t ?? 0));
+  let dist = 0;
+  let moves = 0;
+  let maxSpeed = 0;
+  let moving = false;
+  let still = 0;
+  for (const [i, b] of track.entries()) {
+    const a = track[i - 1];
+    if (!a) continue;
+    const dt = b.t - a.t;
+    if (dt < 0.01) continue;
+    const dx = Math.abs(cam(b.x) - cam(a.x));
+    maxSpeed = Math.max(maxSpeed, dx / dt);
+    if (dx > 0.5 / 1920) {
+      dist += dx;
+      if (!moving) moves++;
+      moving = true;
+      still = 0;
+    } else if ((still += dt) >= 0.3) moving = false;
+  }
+  let seen = 0;
+  let inView = 0;
+  let inMargin = 0;
+  for (const f of faces) {
+    if (!f.box) continue;
+    seen++;
+    const c = cam(trackAt(track, f.t).x);
+    const m = margin * view;
+    if (f.box.x1 >= c - view / 2 - 0.002 && f.box.x2 <= c + view / 2 + 0.002) inView++;
+    if (f.box.x1 >= c - view / 2 + m - 0.002 && f.box.x2 <= c + view / 2 - m + 0.002) inMargin++;
+  }
+  const r = (v: number, d = 3) => Number(v.toFixed(d));
+  return {
+    panPerMin: r((dist / view / span) * 60),
+    movesPerMin: r((moves / span) * 60, 2),
+    inView: seen ? r(inView / seen) : 1,
+    inMargin: seen ? r(inMargin / seen) : 1,
+    maxSpeed: r(maxSpeed),
+  };
+}
+
+/** Where a track is at time `t`: linear between its points, held before the first and after the last. */
+export function trackAt(track: LayoutDecision["track"], t: number): { x: number; y: number } {
+  let a: { t: number; x: number; y: number } | undefined;
+  for (const b of track) {
+    if (t <= b.t) {
+      if (!a) return b;
+      const u = b.t - a.t < 1e-9 ? 1 : (t - a.t) / (b.t - a.t);
+      return { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u };
+    }
+    a = b;
+  }
+  return a ?? { x: 0.5, y: 0.5 };
+}
+
+/**
+ * "Heavy tripod" camera with a lookahead dead zone. The crop window (`view` of the source width, `cropView`) holds
+ * still while the face box stays inside it less a safe margin (`TRIPOD.margin`), so a head or body sway does not
+ * move it. When the face is about to leave that zone the camera reads the next `TRIPOD.lookahead` seconds and makes
+ * one eased move (smoothstep) to a position that keeps the face inside the zone for as long as it can, centred on
+ * where the face spends that time: one move per excursion, not a series of small corrections. The move starts half
+ * its length before the face would cross the margin. At a scene cut, or a face that jumps further than
+ * `TRIPOD.jump` between two samples (a cut the scene detector missed), the camera cuts instead of panning: each
+ * stretch between breaks is planned on its own and starts where its face sits.
+ * Points are normalized; one per sample, plus the in-between points of each move.
  */
 export function tripodTrack(
   samples: FaceSample[],
   sceneCuts: number[] = [],
-  opts = { deadZone: 0.025, maxSpeed: 0.12, fastThreshold: 0.2, fastSpeed: 0.4, settleSpeed: 0.04, jump: 0.15 },
+  opts: { srcAspect?: number | undefined; layout?: Layout | undefined; view?: number | undefined } = {},
 ): Array<{ t: number; x: number; y: number }> {
   if (!samples.length) return [];
-  // The camera never pans across a break: a scene cut, or a face that jumps further than `jump` between
-  // two consecutive samples (a cut the scene detector missed). Each stretch between breaks is smoothed
-  // on its own, so no average straddles the break, and the camera snaps to where the face sits in the
-  // new stretch instead of sliding there.
-  const breaks = trackBreaks(samples, sceneCuts, opts.jump);
-  const raw: Array<{ t: number; x: number; y: number }> = [];
-  const starts = new Set<number>();
-  let group: FaceSample[] = [];
+  const sizes = samples.flatMap((s) => (s.box ? [s.box.y2 - s.box.y1] : []));
+  const view = opts.view ?? cropView(opts.layout ?? "face", sizes.length ? median(sizes) : 0.3, opts.srcAspect);
+  const breaks = trackBreaks(samples, sceneCuts, TRIPOD.jump);
+  const stretches: FaceSample[][] = [];
+  let stretch: FaceSample[] = [];
   let bi = 0;
   for (const s of samples) {
-    if (bi < breaks.length && s.t >= breaks[bi]! - 1e-9) {
-      while (bi < breaks.length && s.t >= breaks[bi]! - 1e-9) bi++;
-      if (group.length) {
-        raw.push(...smoothTrack(group, 3));
-        starts.add(raw.length);
-        group = [];
-      }
+    let crossed = false;
+    for (let b = breaks[bi]; b !== undefined && s.t >= b - 1e-9; b = breaks[++bi]) crossed = true;
+    if (crossed && stretch.length) {
+      stretches.push(stretch);
+      stretch = [];
     }
-    group.push(s);
+    stretch.push(s);
   }
-  raw.push(...smoothTrack(group, 3)); // light denoise: 3-sample average
-  // start where the face sits for the first second, not on one noisy sample
-  const head = raw.filter((p) => p.t <= raw[0]!.t + 1);
-  const med = (xs: number[]) => xs.slice().sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
+  stretches.push(stretch);
   const out: Array<{ t: number; x: number; y: number }> = [];
-  let cx = med(head.map((p) => p.x));
-  let cy = med(head.map((p) => p.y));
-  let prevT = raw[0]!.t;
-  for (let i = 0; i < raw.length; i++) {
-    const p = raw[i]!;
-    const dt = Math.max(0.001, p.t - prevT);
-    if (starts.has(i)) {
-      // hold the old position to the instant before the break, then jump to where the face sits
-      // (median of the new stretch's first half second): a hard cut, not a lerp between two samples
-      out.push({ t: Number(Math.max(prevT, p.t - 0.003).toFixed(3)), x: Number(cx.toFixed(4)), y: Number(cy.toFixed(4)) });
-      const first = raw.slice(i, i + 3).filter((q) => q.t <= p.t + 0.5);
-      cx = med(first.map((q) => q.x));
-      cy = med(first.map((q) => q.y));
-    } else {
-      const dx = p.x - cx;
-      const dy = p.y - cy;
-      if (Math.abs(dx) > opts.deadZone) {
-        const speed = Math.abs(dx) > opts.fastThreshold ? opts.fastSpeed : opts.maxSpeed; // normalized units per second
-        const step = Math.min(Math.abs(dx), speed * dt);
-        cx += Math.sign(dx) * step;
-      } else if (Math.abs(dx) > 0.004) {
-        // inside the dead zone: settle onto the face so it ends up centred, too slowly to read as a pan
-        cx += Math.sign(dx) * Math.min(Math.abs(dx), opts.settleSpeed * dt);
-      }
-      if (Math.abs(dy) > opts.deadZone * 1.5) {
-        const step = Math.min(Math.abs(dy) - opts.deadZone, opts.maxSpeed * dt);
-        cy += Math.sign(dy) * step;
-      }
+  for (const part of stretches) {
+    const planned = planStretch(part, view);
+    const last = out.at(-1);
+    const start = planned[0];
+    // hold the old position to the instant before the break, then jump: a hard cut, not a lerp between two samples
+    if (last && start) out.push({ t: Number(Math.max(last.t, start.t - 0.003).toFixed(3)), x: last.x, y: last.y });
+    out.push(...planned);
+  }
+  return out;
+}
+
+/** One stretch of `tripodTrack` (no break inside): holds and eased moves, as points. */
+function planStretch(stretch: FaceSample[], view: number): Array<{ t: number; x: number; y: number }> {
+  const halves = stretch.flatMap((s) => (s.box ? [(s.box.x2 - s.box.x1) / 2] : []));
+  const typical = halves.length ? median(halves) : 0.04;
+  const lo = Math.min(0.5, view / 2);
+  const hi = 1 - lo;
+  // each point (3-sample average) with how far the face centre may sit from the window's centre and keep its box
+  // inside the margin
+  const pts = smoothTrack(stretch, 3).map((p, i) => {
+    const box = stretch[i]?.box;
+    const half = box ? (box.x2 - box.x1) / 2 : typical;
+    return { ...p, room: Math.max(TRIPOD.minRoom * view, view / 2 - TRIPOD.margin * view - half) };
+  });
+  const head = pts[0];
+  const tail = pts.at(-1);
+  if (!head || !tail) return [];
+  // where to put the camera from point j: inside every allowed range of the lookahead for as long as one position
+  // can satisfy them all, at the median of where the face is over that time
+  const target = (j: number, from: (typeof pts)[number]) => {
+    let a = lo;
+    let b = hi;
+    const xs: number[] = [];
+    const ys: number[] = [];
+    for (const p of pts.slice(j)) {
+      if (p.t > from.t + TRIPOD.lookahead) break;
+      const na = Math.max(a, p.x - p.room);
+      const nb = Math.min(b, p.x + p.room);
+      if (na > nb) break;
+      [a, b] = [na, nb];
+      xs.push(p.x);
+      ys.push(p.y);
     }
-    out.push({ t: p.t, x: Number(cx.toFixed(4)), y: Number(cy.toFixed(4)) });
-    prevT = p.t;
+    // the face is beyond where the window can go (at the frame's edge): as far as it goes
+    if (!xs.length) return { x: clamp(from.x, lo, hi), y: from.y };
+    return { x: clamp(median(xs), a, b), y: median(ys) };
+  };
+  type Move = { start: number; end: number; x0: number; x1: number; y0: number; y1: number };
+  const moves: Move[] = [];
+  const first = target(0, head);
+  let c = first.x;
+  let cy = first.y;
+  let free = head.t; // when the camera may start its next move
+  for (const [j, p] of pts.entries()) {
+    if (p.t < free || Math.abs(p.x - c) <= p.room + 1e-6) continue;
+    const to = target(j, p);
+    const d = Math.abs(to.x - c);
+    if (d < 0.002) continue; // already as close as the frame allows
+    const len = clamp(d / TRIPOD.panSpeed, TRIPOD.minMove, TRIPOD.maxMove);
+    const start = Math.max(free, p.t - len / 2);
+    moves.push({ start, end: start + len, x0: c, x1: to.x, y0: cy, y1: to.y });
+    [c, cy, free] = [to.x, to.y, start + len];
+  }
+  const times = new Set(pts.map((p) => p.t));
+  // the in-between points of each move, up to the stretch's last sample: what comes after it is the next stretch's
+  for (const m of moves)
+    for (let k = 0; k <= 6; k++) {
+      const t = Number((m.start + ((m.end - m.start) * k) / 6).toFixed(3));
+      if (t <= tail.t) times.add(t);
+    }
+  const smooth = (u: number) => u * u * (3 - 2 * u);
+  const out: Array<{ t: number; x: number; y: number }> = [];
+  const pending = [...moves];
+  let x = first.x;
+  let y = first.y;
+  for (const t of [...times].sort((p, q) => p - q)) {
+    for (let m = pending[0]; m && t >= m.end - 1e-9; m = pending[0]) {
+      [x, y] = [m.x1, m.y1];
+      pending.shift();
+    }
+    const m = pending[0];
+    if (m && t > m.start) {
+      const u = smooth((t - m.start) / (m.end - m.start));
+      out.push({ t, x: Number((m.x0 + (m.x1 - m.x0) * u).toFixed(4)), y: Number((m.y0 + (m.y1 - m.y0) * u).toFixed(4)) });
+    } else out.push({ t, x: Number(x.toFixed(4)), y: Number(y.toFixed(4)) });
   }
   return out;
 }
@@ -1084,6 +1244,7 @@ export function subjectTrack(
   sceneCuts: number[],
   start: number,
   opts = { reach: 0.15, minSeen: 0.3 },
+  view: { layout?: Layout | undefined; srcAspect?: number | undefined } = {},
 ): { track: LayoutDecision["track"]; size: number; fixed: boolean } {
   const cx = (b: FaceBox) => (b.x1 + b.x2) / 2;
   let at = subjectX;
@@ -1100,7 +1261,7 @@ export function subjectTrack(
   }
   if (!samples.length || seen / samples.length < opts.minSeen) return { track: [{ t: start, x: subjectX, y: 0.45 }], size: 0, fixed: true };
   const size = median(picked.filter((s) => s.box).map((s) => s.box!.y2 - s.box!.y1));
-  return { track: tripodTrack(picked, sceneCuts), size: Number(size.toFixed(3)), fixed: false };
+  return { track: tripodTrack(picked, sceneCuts, view), size: Number(size.toFixed(3)), fixed: false };
 }
 
 export function staticDecision(layout: Layout, reason: string): LayoutDecision {
@@ -1162,7 +1323,7 @@ const MAX_SEATS = 4;
  * first (`seatWeight`), at most MAX_SEATS. Unlike `assignPair` this is not limited to two people, so a panel of
  * three is three seats rather than whichever face is the largest in each frame.
  */
-export function shotSeats(samples: FaceSample[], sceneCuts: number[] = []): Seat[] {
+export function shotSeats(samples: FaceSample[], sceneCuts: number[] = [], srcAspect?: number): Seat[] {
   if (!samples.length) return [];
   const cx = (b: FaceBox) => (b.x1 + b.x2) / 2;
   const cy = (b: FaceBox) => (b.y1 + b.y2) / 2;
@@ -1198,7 +1359,7 @@ export function shotSeats(samples: FaceSample[], sceneCuts: number[] = []): Seat
     .map((g) => {
       const own: FaceSample[] = samples.map((s, i) => ({ t: s.t, box: g.hits.get(i) ?? null, boxes: [] }));
       return {
-        track: tripodTrack(own, sceneCuts),
+        track: tripodTrack(own, sceneCuts, { srcAspect }),
         path: smoothTrack(own, 3).map((p) => ({ t: p.t, x: p.x })),
         size: Number(height(g).toFixed(3)),
         seen: Number((g.hits.size / samples.length).toFixed(2)),
@@ -1218,7 +1379,7 @@ export function forcedDecision(samples: FaceSample[], layout: Layout, config: La
   // active speaker detection says who talks (`followTalker`, which drops the seats). Never the largest face of
   // each frame, which hops between people of about the same size.
   if (layout === "face") {
-    const seats = shotSeats(samples, sceneCuts);
+    const seats = shotSeats(samples, sceneCuts, config.srcAspect);
     const lead = seats[0];
     if (lead) {
       const at = (s: Seat) => `${Math.round(trackCenter(s.track).x * 100)}%`;
@@ -1244,7 +1405,15 @@ export function forcedDecision(samples: FaceSample[], layout: Layout, config: La
   const base = layout === "stack" ? oneSeat(decided, samples) : decided;
   if (layout === "split" && !base.track2) {
     const pair = assignPair(samples);
-    return { ...base, layout, reason: "manual", track: tripodTrack(pair.a, sceneCuts), track2: tripodTrack(pair.b, sceneCuts), speakerSizes: pairSizes(pair) };
+    const split = { srcAspect: config.srcAspect, layout: "split" as const };
+    return {
+      ...base,
+      layout,
+      reason: "manual",
+      track: tripodTrack(pair.a, sceneCuts, split),
+      track2: tripodTrack(pair.b, sceneCuts, split),
+      speakerSizes: pairSizes(pair),
+    };
   }
   // a forced Stack is the whole frame on top: the detected content region only applies to the automatic choice.
   // A webcam tile is not a content region but the speaker's own bounds, so it applies to a forced stack too.
@@ -1299,6 +1468,7 @@ export function adjustDecision(
   samples: FaceSample[],
   sceneCuts: number[],
   start: number,
+  srcAspect?: number,
 ): { decision: LayoutDecision; subject?: "followed" | "fixed"; subject2?: "followed" | "fixed" } {
   const a = cleanAdjust(adjust);
   if (!a || d.layout === "none" || (d.layout === "fit" && !a.crop)) return { decision: d };
@@ -1321,7 +1491,7 @@ export function adjustDecision(
     return { decision: out };
   }
   if (a.subjectX !== undefined && !a.crop) {
-    const s = subjectTrack(samples, a.subjectX, sceneCuts, start);
+    const s = subjectTrack(samples, a.subjectX, sceneCuts, start, undefined, { layout: d.layout, srcAspect });
     subject = s.fixed ? "fixed" : "followed";
     out = {
       ...out,
@@ -1331,7 +1501,7 @@ export function adjustDecision(
     notes.push(s.fixed ? `no face at ${Math.round(a.subjectX * 100)}%, fixed crop` : `following the person at ${Math.round(a.subjectX * 100)}%`);
   }
   if (a.subjectX2 !== undefined && d.layout === "split" && !a.crop2) {
-    const s = subjectTrack(samples, a.subjectX2, sceneCuts, start);
+    const s = subjectTrack(samples, a.subjectX2, sceneCuts, start, undefined, { layout: d.layout, srcAspect });
     subject2 = s.fixed ? "fixed" : "followed";
     out = { ...out, track2: s.track, ...(s.size ? { speakerSizes: [out.speakerSizes?.[0] ?? out.faceSize, s.size] as [number, number] } : {}) };
     notes.push(
@@ -1400,6 +1570,7 @@ export function resolveSegments(
           within,
           sceneCuts.filter((c) => c > start && c < end),
           start,
+          config.srcAspect,
         );
         out.push({
           start,
@@ -1432,7 +1603,7 @@ export function resolveSegments(
         ? forcedDecision(inside, layout, config, cutsIn)
         : staticDecision("center", "manual (no face detector)")
       : staticDecision(layout, "manual");
-    const adj = adjustDecision(decision, pc.adjust, inside, cutsIn, pc.start);
+    const adj = adjustDecision(decision, pc.adjust, inside, cutsIn, pc.start, config.srcAspect);
     out.push({
       start: pc.start,
       end: pc.end,
