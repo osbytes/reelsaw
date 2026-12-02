@@ -578,13 +578,6 @@ export async function deletedClips(db: Db, projectId: string) {
 export { keepReason };
 
 /**
- * Make room for picking moments again (re-analyze, re-run), in the caller's unit of work after lockProjectClips and
- * supersedeStages: clips the user made or edited stay (keepReason) and keep rendering; untouched AI picks are
- * soft-deleted (restorable), with a newer render generation so a render still running discards its output, and an
- * unfinished one comes back failed with `why`. Every range is picked from again, so an extension waiting for its picks
- * is folded in. Writes the analyze "kept" artifact.
- */
-/**
  * The settings column with `patch` merged in, for a run that starts with new settings (re-analyze, re-run): the merged
  * result is validated, but only the keys given are written (atomic jsonb merge), so a settings change made meanwhile by
  * another request is not overwritten with this read of the whole object.
@@ -596,6 +589,13 @@ function settingsPatchWrite(current: ProjectSettings, patch: ProjectSettingsPatc
   return sql`${schema.projects.settings} || ${JSON.stringify(write)}::jsonb`;
 }
 
+/**
+ * Make room for picking moments again (re-analyze, re-run), in the caller's unit of work after lockProjectClips and
+ * supersedeStages: clips the user made or edited stay (keepReason) and keep rendering; untouched AI picks are
+ * soft-deleted (restorable), with a newer render generation so a render still running discards its output, and an
+ * unfinished one comes back failed with `why`. Every range is picked from again, so an extension waiting for its picks
+ * is folded in. Writes the analyze "kept" artifact.
+ */
 async function replaceAiPicks(svc: Services, u: UnitOfWork, projectId: string, why: string) {
   const clips = await listClips(u.db, projectId);
   const kept = clips.map((c) => ({ c, why: keepReason(c) })).filter((x) => x.why);

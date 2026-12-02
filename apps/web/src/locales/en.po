@@ -1779,6 +1779,10 @@ msgstr "~{expected} expected · estimate"
 msgid "■ Stop"
 msgstr "■ Stop"
 
+#: src/components/ClipEditor.tsx
+msgid "■ Stopped"
+msgstr "■ Stopped"
+
 #: src/components/TranscriptPanel.tsx
 msgid "▲ cut unverified"
 msgstr "▲ cut unverified"
@@ -11049,10 +11053,15 @@ msgstr "Stop using as intro default"
 msgid "Stop using as outro default"
 msgstr "Stop using as outro default"
 
+#: src/components/ClipCard.tsx
 #: src/components/ui.tsx
 #: src/pages/Project.tsx
 msgid "Stopped"
 msgstr "Stopped"
+
+#: src/components/ClipCard.tsx
+msgid "Stopped before it finished rendering. Retry renders it."
+msgstr "Stopped before it finished rendering. Retry renders it."
 
 #: src/pages/Project.tsx
 msgid "Stopped before the transcript"
@@ -11520,8 +11529,8 @@ msgid "The video ends at {ends}."
 msgstr "The video ends at {ends}."
 
 #: src/pages/Project.tsx
-msgid "The video is transcribed again with the current settings and models, then refined and picked again. Fixes you made to the transcript are lost. Clips you made or edited stay; the AI picks you haven’t touched are replaced and can be restored."
-msgstr "The video is transcribed again with the current settings and models, then refined and picked again. Fixes you made to the transcript are lost. Clips you made or edited stay; the AI picks you haven’t touched are replaced and can be restored."
+msgid "The video is transcribed again with the current settings and models, then refined and picked again. Fixes you made to the transcript, and a transcript you imported, are lost. Clips you made or edited stay; the AI picks you haven’t touched are replaced and can be restored."
+msgstr "The video is transcribed again with the current settings and models, then refined and picked again. Fixes you made to the transcript, and a transcript you imported, are lost. Clips you made or edited stay; the AI picks you haven’t touched are replaced and can be restored."
 
 #: src/components/QueueSection.tsx
 msgid "The video, link or settings: retrying the same thing fails the same way"
@@ -11536,8 +11545,8 @@ msgid "The whole video"
 msgstr "The whole video"
 
 #: src/pages/Project.tsx
-msgid "The work in progress stops. The video is transcribed again with the current settings and models, then refined and picked again. Fixes you made to the transcript are lost. Clips you made or edited stay; the AI picks you haven’t touched are replaced and can be restored."
-msgstr "The work in progress stops. The video is transcribed again with the current settings and models, then refined and picked again. Fixes you made to the transcript are lost. Clips you made or edited stay; the AI picks you haven’t touched are replaced and can be restored."
+msgid "The work in progress stops. The video is transcribed again with the current settings and models, then refined and picked again. Fixes you made to the transcript, and a transcript you imported, are lost. Clips you made or edited stay; the AI picks you haven’t touched are replaced and can be restored."
+msgstr "The work in progress stops. The video is transcribed again with the current settings and models, then refined and picked again. Fixes you made to the transcript, and a transcript you imported, are lost. Clips you made or edited stay; the AI picks you haven’t touched are replaced and can be restored."
 
 #: src/pages/Project.tsx
 msgid "the zip of every rendered clip"

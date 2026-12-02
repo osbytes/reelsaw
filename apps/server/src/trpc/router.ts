@@ -238,6 +238,8 @@ function publicClip(c: schema.Clip) {
     scores: c.scores ?? null,
     emphasis: c.emphasis ?? [],
     status: c.status,
+    /** failed because a person stopped the work while it rendered (Stop, Re-run), not a render failure: Retry renders it */
+    stopped: c.status === "failed" && c.failureCause === "stopped",
     origin: c.origin,
     /** the project range the clip came from (get_project lists them); null for clips from before ranges */
     rangeId: c.rangeId ?? null,

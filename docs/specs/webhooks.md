@@ -43,7 +43,7 @@ project finished by calling `wait_for_project` in a loop.
 |---|---|---|
 | `project.created` | `project.created` emitted | project summary (id, title, status, source, settings summary, `url`) |
 | `project.done` | a run ends done | project summary plus `run` (`seq`, `reason`, `runSec`) and `clips[]`, the same fields as `get_project`'s clips (id, title, hook, score, durationSec, layout, status, `videoUrl`), plus `exportUrl` |
-| `project.failed` | a run ends failed | project summary, `run`, `error` (the sentence the UI shows) |
+| `project.failed` | a run ends failed (not a run a person stopped: Stop, Re-run or deleting the project sends nothing) | project summary, `run`, `error` (the sentence the UI shows) |
 | `clip.done` | a clip render committed | project id and title, the clip as `get_clip` returns it, `renderGen` |
 | `clip.failed` | a clip render failed for good | project id, clip id and title, `error` |
 | `webhook.test` | Send test / `test_webhook` | `{ message }` |

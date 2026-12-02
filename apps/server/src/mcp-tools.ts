@@ -585,7 +585,8 @@ export const TOOLS = {
   },
   retry_project: {
     title: "Retry or stop project",
-    annotations: { destructiveHint: false },
+    // action "stop" fails the clips still rendering (Resume renders them again)
+    annotations: { destructiveHint: true },
     description:
       'Resume a failed or stopped project where it stopped (finished clips, transcript and source kept). Returns { queue }; then wait_for_project. action "stop" ends the run of a working project, to change settings or models; returns { changed, message }. For other clips use reanalyze_project.',
     inputSchema: { id: projectId(), action: z.enum(["resume", "stop"]).default("resume").describe("stop ends the work") },

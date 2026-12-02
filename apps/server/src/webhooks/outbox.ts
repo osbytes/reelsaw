@@ -8,6 +8,14 @@ import { WEBHOOK_QUEUE, type Queue } from "../queue/boss.js";
 
 export const isWebhookEvent = (type: string): type is WebhookEventType => (WEBHOOK_EVENT_TYPES as readonly string[]).includes(type);
 
+/**
+ * Whether a committed event goes out to webhook endpoints: a webhook event type, except a run a person stopped (Stop,
+ * Re-run, deleting the project), which is `project.failed` with `cancelled` in the event feed but not a failure an
+ * integration should act on.
+ */
+export const deliversWebhook = (type: string, payload: Record<string, unknown>): type is WebhookEventType =>
+  isWebhookEvent(type) && !(type === "project.failed" && payload["cancelled"] === true);
+
 /** The unit of work's own connection, inside its BEGIN: never a pool, or rows and jobs would commit apart. */
 export type TxConnection = { executeSql: (text: string, values?: unknown[]) => Promise<{ rows: unknown[] }> };
 

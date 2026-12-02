@@ -2161,7 +2161,7 @@ msgstr "Забывать нечего."
 
 #: src/projects/service.ts
 msgid "Nothing to stop: the project is not working."
-msgstr ""
+msgstr "Нечего останавливать: проект сейчас не обрабатывается."
 
 #: src/cli.ts
 msgid "nothing waiting"
@@ -2922,15 +2922,15 @@ msgstr "этап    {stage}"
 
 #: src/projects/service.ts
 msgid "Starting over from the video with the current settings and models."
-msgstr ""
+msgstr "Начинаем заново с видео с текущими настройками и моделями."
 
 #: src/projects/service.ts
 msgid "Starting over from the video with the current settings and models. {kept, plural, one {# clip you made or edited stays.} other {# clips you made or edited stay.}}"
-msgstr ""
+msgstr "Начинаем заново с видео с текущими настройками и моделями. {kept, plural, one {# клип, созданный или изменённый вами, остаётся.} few {# клипа, созданных или изменённых вами, остаются.} many {# клипов, созданных или изменённых вами, остаются.} other {# клипа, созданных или изменённых вами, остаются.}}"
 
 #: src/cli.ts
 msgid "starts at {stage}; replaced {replaced} clips, restorable {restorable}"
-msgstr ""
+msgstr "начинается с этапа {stage}; заменено клипов: {replaced}, можно восстановить: {restorable}"
 
 #: src/cli.ts
 msgid "status"
@@ -2958,7 +2958,7 @@ msgstr "остановлено по лимиту времени; продолж�
 
 #: src/projects/service.ts
 msgid "Stopped. Change settings now if you like: Resume continues where it stopped, Re-run starts over with the current settings and models."
-msgstr ""
+msgstr "Остановлено. При желании измените настройки: «Продолжить» продолжит с места остановки, «Запустить заново» начнёт сначала с текущими настройками и моделями."
 
 #: src/cli.ts
 msgid "stored; re-render clips to apply"
@@ -3285,7 +3285,7 @@ msgstr "У подписки нет элемента для изменения; �
 #. js-lingui-explicit-id
 #: src/projects/service.ts
 msgid "project.rerun_source_gone"
-msgstr ""
+msgstr "Загруженное видео больше не хранится, поэтому проект нельзя запустить заново. Загрузите видео снова как новый проект."
 
 #. js-lingui-explicit-id
 #: src/clips/service.ts

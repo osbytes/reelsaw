@@ -59,6 +59,18 @@ describe("stop and re-run", { skip: notReady ?? false }, () => {
     assert.equal((await lastPayload(id, "project.failed")).cancelled, true);
   });
 
+  it("a stop sends no project.failed webhook: integrations hear about failures, not a person's Stop", async () => {
+    const id = await h.makeProject(userId, "transcribing");
+    await h.pool.query(
+      `insert into webhook_endpoints (id, user_id, url, events, secret_sealed) values ($1, $2, 'https://example.test/hook', '{project.failed}', 'v1:x')`,
+      [`we-${randomUUID().slice(0, 8)}`, userId],
+    );
+    await stopOwnedProject(h.svc, owner(), id);
+    assert.equal(await h.eventCount(id, "project.failed"), 1, "the event feed still ends the run");
+    const n = (await h.pool.query(`select count(*)::int as n from webhook_deliveries where project_id = $1`, [id])).rows[0].n;
+    assert.equal(n, 0);
+  });
+
   it("stopped work is not a failure: the account's failure counts leave it out", async () => {
     const id = await h.makeProject(userId, "transcribing");
     await stopOwnedProject(h.svc, owner(), id);

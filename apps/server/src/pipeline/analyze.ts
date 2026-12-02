@@ -1,5 +1,5 @@
 import { and, eq, asc, inArray, isNull, sql } from "drizzle-orm";
-import { finalizeProjectIfDone, lockProjectClips, requestPrepare } from "./lifecycle.js";
+import { finalizeProjectIfDone, lockProjectClips, requestPrepare, requestRender } from "./lifecycle.js";
 import { needsPrepare } from "./manual.js";
 import { sceneScanCpu } from "../resources.js";
 import type { Services } from "../services.js";
@@ -964,6 +964,12 @@ export async function analyze(ctx: StageContext) {
         .set({ status: "rendering", stage: "render", stageProgress: 0, stageStartedAt: sql`now()`, extendFromSec: null, updatedAt: new Date() })
         .where(eq(schema.projects.id, projectId));
       for (const r of placed) await u.enqueue(QUEUES.render, { projectId, clipId: r.id, gen: 0 });
+      // clips this pick kept that a Stop (or a Re-run's stop) cut off mid-render: they render again with this run
+      for (const c of liveNow) {
+        if (c.status !== "failed" || c.failureCause !== "stopped") continue;
+        if (needsPrepare(c)) await requestPrepare(svc, u, projectId, c.id, { restart: true });
+        else await requestRender(svc, u, projectId, c.id);
+      }
     },
   );
   void db;

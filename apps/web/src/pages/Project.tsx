@@ -1427,8 +1427,8 @@ export function ProjectPage() {
         title={t`Re-run from the start?`}
         body={
           active
-            ? t`The work in progress stops. The video is transcribed again with the current settings and models, then refined and picked again. Fixes you made to the transcript are lost. Clips you made or edited stay; the AI picks you haven’t touched are replaced and can be restored.`
-            : t`The video is transcribed again with the current settings and models, then refined and picked again. Fixes you made to the transcript are lost. Clips you made or edited stay; the AI picks you haven’t touched are replaced and can be restored.`
+            ? t`The work in progress stops. The video is transcribed again with the current settings and models, then refined and picked again. Fixes you made to the transcript, and a transcript you imported, are lost. Clips you made or edited stay; the AI picks you haven’t touched are replaced and can be restored.`
+            : t`The video is transcribed again with the current settings and models, then refined and picked again. Fixes you made to the transcript, and a transcript you imported, are lost. Clips you made or edited stay; the AI picks you haven’t touched are replaced and can be restored.`
         }
         confirm={t`Re-run`}
         onConfirm={() =>
