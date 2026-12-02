@@ -18,7 +18,8 @@ step of a larger workflow, and a person on a small plan can spend their minutes 
   replayed** heatmap as suggestions.
 - **Minutes count the ranges**, not the video. Context padding is fetched but not counted.
 - **Only the ranges are fetched** for a link (yt-dlp `--download-sections`), transcribed and analyzed. An upload
-  still uploads whole; only its ranges are transcribed, analyzed and counted.
+  still uploads whole; only its ranges are transcribed, analyzed and counted. A retried ingest keeps the ranges an
+  earlier attempt already fetched and downloads only the rest.
 - **Add a range later** to a finished project: only the new time is fetched and counted; clips, transcript fixes
   and decisions stay. Today's partial project ("first N minutes, clip the rest") becomes the special case: one
   range `[0, N)`, and `extend_project` with no ranges keeps its meaning.

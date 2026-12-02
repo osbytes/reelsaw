@@ -23,6 +23,55 @@ export interface SourcePiece {
   endSec: number;
 }
 
+/**
+ * What a finished piece was downloaded for: the link, its span and the format asked for. A retry keeps a piece only
+ * when all three match, so a changed range, plan (a source cap) or link fetches it again.
+ */
+export interface PieceKey {
+  url: string;
+  span: [number, number];
+  format: string;
+}
+
+interface PieceMark {
+  key: PieceKey;
+  /** the piece's file name in the project folder */
+  file: string;
+  /** yt-dlp's `--print-json` line for the piece: the video's title and facts when every piece is kept */
+  info: string | null;
+}
+
+const markPath = (dir: string, stem: string) => path.join(dir, `${stem}.done.json`);
+
+const sameKey = (a: PieceKey, b: PieceKey) => a.url === b.url && a.format === b.format && a.span[0] === b.span[0] && a.span[1] === b.span[1];
+
+/**
+ * A piece an earlier attempt finished, when its mark matches `key` and its file is still there; null otherwise. A link
+ * with many ranges is many downloads, and one refusal fails the attempt: without this every retry starts at part 1,
+ * so a long list of ranges might never get through a site that turns away one request in a few.
+ */
+export async function keptPiece(dir: string, stem: string, key: PieceKey): Promise<{ path: string; info: string | null } | null> {
+  const mark = await fs
+    .readFile(markPath(dir, stem), "utf8")
+    .then((s) => JSON.parse(s) as PieceMark)
+    .catch(() => null);
+  if (!mark || !sameKey(mark.key, key) || path.basename(mark.file) !== mark.file) return null;
+  const file = path.join(dir, mark.file);
+  const size = await fs
+    .stat(file)
+    .then((s) => s.size)
+    .catch(() => 0);
+  return size > 0 ? { path: file, info: mark.info } : null;
+}
+
+/** Record that `file` holds the finished piece for `key`; written only after yt-dlp exited cleanly. */
+export async function markPiece(dir: string, stem: string, key: PieceKey, file: string, info: string | null): Promise<void> {
+  const mark: PieceMark = { key, file: path.basename(file), info };
+  const tmp = `${markPath(dir, stem)}.tmp`;
+  await fs.writeFile(tmp, JSON.stringify(mark));
+  await fs.rename(tmp, markPath(dir, stem));
+}
+
 /** What a part must share with the first piece for a stream-copy join. */
 type Shape = Required<Pick<ProbeInfo, "width" | "height" | "videoCodec" | "audioCodec" | "sampleRate" | "channels" | "videoTimescale">>;
 

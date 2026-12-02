@@ -24,7 +24,7 @@
  * yt-dlp process stays pinned to that exit IP; the next process gets a different one. That is
  * how a residential gateway (DataImpulse `sessid.{session}`) should be used — not a dashboard-wide
  * sticky login, which makes every ingest share one IP until YouTube flags it.
- * URLs never appear in logs; only `id`.
+ * URLs never appear in logs; only `id`. A failed attempt logs yt-dlp's reason with the login scrubbed (`failureReason`).
  */
 import { randomBytes } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -45,7 +45,8 @@ import {
 import type { Logger } from "./log.js";
 import { openProxyBridge } from "./proxy-bridge.js";
 import { count, gauge, histogram } from "./metrics.js";
-import { classifyYtdlpError } from "./ytdlp-errors.js";
+import { classifyYtdlpError, fatalYtdlpLine } from "./ytdlp-errors.js";
+import { scrubOutboundText } from "./report/redact.js";
 
 export { classifyYtdlpError, type YtdlpErrorKind } from "./ytdlp-errors.js";
 
@@ -242,6 +243,30 @@ function errorText(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
+const REASON_MAX = 500;
+
+/**
+ * Why an attempt through a candidate failed, fit for a log line: yt-dlp's fatal `ERROR:` line (or the tail of the
+ * error when there is none, as when ffmpeg refused a section), with the candidate's login and any signed-URL query
+ * scrubbed. Without it an operator sees only "proxy failed" and cannot tell a bot check from a 403 on the media URL.
+ */
+export function failureReason(text: string, candidateUrl: string | null): string {
+  const reason = fatalYtdlpLine(text) ?? text.trim().slice(-REASON_MAX);
+  return scrubOutboundText(reason, proxyLogin(candidateUrl)).slice(0, REASON_MAX);
+}
+
+/** The username and password inside a candidate URL (the `{session}` token left in place), for scrubbing. */
+function proxyLogin(url: string | null): string[] {
+  if (!url) return [];
+  try {
+    const u = new URL(url);
+    // a username with `{session}` is filled per attempt: what is around the token is the login
+    return [u.username, u.password].flatMap((v) => decodeURIComponent(v).split(PROXY_SESSION_TOKEN)).filter(Boolean);
+  } catch {
+    return [];
+  }
+}
+
 function circuitOf(state: CircuitState): ProxyCircuit {
   switch (state) {
     case CircuitState.Closed:
@@ -435,7 +460,10 @@ export function createYtdlpProxyPool(
           exclude.add(id);
           usedFallback = state.fallback = true;
           const hasNext = slots.some((s) => !exclude.has(s.candidate.id));
-          log?.warn({ proxyId: id, kind }, hasNext ? "yt-dlp proxy failed, trying next" : "yt-dlp proxy failed");
+          log?.warn(
+            { proxyId: id, kind, reason: failureReason(errorText(err), slot.candidate.url) },
+            hasNext ? "yt-dlp proxy failed, trying next" : "yt-dlp proxy failed",
+          );
         }
       }
       if (skippedBusy) {
