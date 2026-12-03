@@ -213,6 +213,7 @@ export const envSchema = z.object({
   SENTRY_DSN: z.string().url().optional(),
   SENTRY_ENVIRONMENT: z.string().max(60).optional(),
   SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(0),
+  SENTRY_PROFILE_SESSION_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(0),
   POSTHOG_KEY: z.string().max(200).optional(),
   POSTHOG_HOST: z.string().url().default("https://us.i.posthog.com"),
   // the browser sends PostHog events to this origin at /api/relay, forwarded to POSTHOG_HOST (posthog-proxy.ts); off = direct
