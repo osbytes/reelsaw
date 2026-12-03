@@ -1,0 +1,62 @@
+{
+  "kind": "teaser-labels",
+  "note": "Seed set: short synthetic clips written for this suite (not from real episodes), labelled by their author from the text. Replace or extend with labelled clips from the selection fixtures before using it to change the coldOpen default.",
+  "cases": [
+    {
+      "id": "result-first-revenue",
+      "title": "We almost shut the company down",
+      "hook": "Six months from closing the doors",
+      "text": "So two years ago we sat down and honestly talked about closing the company. We had six months of cash left and nobody was buying. We tried ads, we tried cold email, we tried a new logo, none of it worked. Then one customer asked if they could pay us yearly instead of monthly, and we said sure. We put that option on the pricing page the same night. Within ninety days we had collected more cash up front than the whole previous year combined. That one checkbox saved the business.",
+      "label": { "use": true, "reason": "result_first", "quote": "we had collected more cash up front than the whole previous year combined" }
+    },
+    {
+      "id": "payoff-experiment",
+      "title": "The cold plunge experiment",
+      "hook": "I tracked my sleep for a month",
+      "text": "I wanted to know if the cold plunge actually did anything, so I tracked my sleep every night for a month. First two weeks no plunge, normal routine, same bedtime. Then two weeks of three minutes in cold water every evening. I expected deeper sleep, that's what everyone says online. What the numbers showed was the complete opposite of what I expected. My deep sleep dropped almost every single night I did it late. Moving it to the morning fixed it, and now I only plunge before lunch.",
+      "label": { "use": true, "reason": "payoff", "quote": "What the numbers showed was the complete opposite of what I expected" }
+    },
+    {
+      "id": "reaction-guest",
+      "title": "He did not believe the number",
+      "hook": "Guess how much this cost",
+      "text": "So we were looking at the quote for the new studio and I asked him to guess the total. He said maybe forty thousand, fifty tops. I told him to add a zero. He just stared at me and then started laughing so hard he had to stand up and walk around the room. The reason it was so expensive was the soundproofing, the room shares a wall with a train line. We ended up building in a different place entirely and it cost a fraction.",
+      "label": { "use": true, "reason": "reaction", "quote": "started laughing so hard he had to stand up and walk around the room" }
+    },
+    {
+      "id": "punchline-joke",
+      "title": "My dad and the GPS",
+      "hook": "My dad versus technology",
+      "text": "My dad refuses to use the GPS on his phone, he says he has a better system. So last summer we drive to my cousin's wedding, three hours away, he has printed directions on paper. We miss the exit twice and he blames the paper. Finally my mom quietly opens the map on her phone and starts reading turns out loud. We arrive on time and he walks in and tells everyone, see, my system works, I just had to delegate it.",
+      "label": { "use": false, "reason": "punchline" }
+    },
+    {
+      "id": "punchline-story",
+      "title": "The interview question",
+      "hook": "Worst answer I ever got",
+      "text": "I was hiring for a sales role and I always ask the same question at the end. If you could sell me anything in this room, what would it be. Most people pick the pen, the classic. This one guy looks around for a long time, very serious, and then points at my chair. I ask why the chair. He says because you've been sitting in it for an hour and you clearly need a new one. I hired him on the spot.",
+      "label": { "use": false, "reason": "punchline" }
+    },
+    {
+      "id": "needs-setup-argument",
+      "title": "Why I stopped setting goals",
+      "hook": "Goals are making you slower",
+      "text": "Here's the thing about yearly goals. You set the goal in January based on what you know in January. By March you know a lot more, the market moved, your skills moved, but the goal didn't. So you either chase something that no longer makes sense or you quietly drop it and feel bad. What I do instead is pick a direction and a weekly habit. The habit adjusts every week. Which is why I say the goal was never the point, the system was.",
+      "label": { "use": false, "reason": "needs_setup" }
+    },
+    {
+      "id": "opens-strong",
+      "title": "Never sign this contract",
+      "hook": "Read this before you sign",
+      "text": "If a client ever asks you to sign a contract with an unlimited revisions clause, walk away. I learned this the hard way. We signed one for a small website, the budget was fine, the timeline was fine. Eight months later we were on revision forty one of the homepage. Every change was small, every change was free, and every change pushed the launch back. Now every contract we send has three revisions included and a price for each one after that.",
+      "label": { "use": false, "reason": "opens_strong" }
+    },
+    {
+      "id": "no-peak-explainer",
+      "title": "How we organise the week",
+      "hook": "Our weekly planning routine",
+      "text": "Every Monday morning the whole team spends thirty minutes on planning. Each person writes the three things they want to finish by Friday. We put them on one shared board so everyone can see them. On Wednesday we check in quickly, just a message, nothing formal. Friday afternoon we look at the board together and move anything unfinished to next week. It is not complicated but it keeps everyone pointed in the same direction.",
+      "label": { "use": false, "reason": "no_peak" }
+    }
+  ]
+}

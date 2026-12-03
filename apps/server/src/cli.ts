@@ -114,7 +114,7 @@ import { t } from "./i18n.js";
  *   create-clip <projectId> <startSec> <endSec> [--mode exact|ai]
  *                                           add a clip from a time range of the source: exact keeps the bounds, ai picks the best moment inside them
  *                                           (same as clips.create and create_clip)
- *   update-clip <clipId> [--title t] [--hook t] [--caption t] [--start s] [--end s] [--style '<json>'|none] [--emphasis w1,w2] [--rerender|--no-rerender]
+ *   update-clip <clipId> [--title t] [--hook t] [--caption t] [--start s] [--end s] [--style '<json>'|none] [--emphasis w1,w2] [--teaser start-end|suggested|none] [--rerender|--no-rerender]
  *                                           edit one clip; --style is the clip's own style (replaces it; none = the project's, e.g. '{"punchIn":true}'),
  *                                           --emphasis its key words; a change burned into the video re-renders it unless told not to (same as clips.update and update_clip)
  *   purge [--dry-run]                       remove deleted projects and replaced clips past DELETED_RETENTION_DAYS now
@@ -1190,11 +1190,21 @@ ${usage}`);
         : t(msg`created clip ${{ id: r.clip.id }} (${{ start: formatTime(r.clip.startSec) }}-${{ end: formatTime(r.clip.endSec) }}); it is queued`),
     );
   },
-  /** Edit one clip: `reelsaw update-clip <clipId> [--title t] [--hook t] [--caption t] [--start s] [--end s] [--style json|none] [--emphasis a,b] [--rerender|--no-rerender]`. Same function as clips.update and the update_clip tool. */
+  /** Edit one clip: `reelsaw update-clip <clipId> [--title t] [--hook t] [--caption t] [--start s] [--end s] [--style json|none] [--emphasis a,b] [--teaser start-end|suggested|none] [--rerender|--no-rerender]`. Same function as clips.update and the update_clip tool. */
   async "update-clip"(svc) {
     const usage =
-      "usage: reelsaw update-clip <clipId> [--title t] [--hook t] [--caption t] [--start s] [--end s] [--style '<json>'|none] [--emphasis w1,w2] [--rerender|--no-rerender]";
+      "usage: reelsaw update-clip <clipId> [--title t] [--hook t] [--caption t] [--start s] [--end s] [--style '<json>'|none] [--emphasis w1,w2] [--teaser start-end|suggested|none] [--rerender|--no-rerender]";
     if (!pos[0]) throw new Error(usage);
+    // the cold open: "42.1-45.3" (source seconds), "suggested" or "none"
+    const teaserArg = flag("teaser");
+    let teaser: { startSec: number; endSec: number } | "suggested" | null | undefined;
+    if (teaserArg === "none") teaser = null;
+    else if (teaserArg === "suggested") teaser = "suggested";
+    else if (teaserArg !== undefined) {
+      const [a, b] = teaserArg.split("-");
+      if (a === undefined || b === undefined) throw new Error(usage);
+      teaser = { startSec: seconds(a, "--teaser"), endSec: seconds(b, "--teaser") };
+    }
     const start = flag("start");
     const end = flag("end");
     const styleArg = flag("style");
@@ -1222,6 +1232,7 @@ ${usage}`);
               .split(",")
               .map((w) => w.trim())
               .filter(Boolean),
+      teaser,
       rerender: args.includes("--no-rerender") ? false : args.includes("--rerender") ? true : undefined,
     });
     if (!r.changed.length) return void console.log(t(msg`nothing changed`));

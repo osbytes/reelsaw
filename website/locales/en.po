@@ -5637,8 +5637,8 @@ msgid "Yes: faster-whisper word-level subtitles, hook overlays, AI FFmpeg effect
 msgstr "Yes: faster-whisper word-level subtitles, hook overlays, AI FFmpeg effects"
 
 #: content/reelsaw.ts
-msgid "Yes: karaoke highlight, AI-picked key words, boxed or outlined, fonts your instance admin uploads, drag positions on a live preview, optional punch-in zooms on the key words; every script the transcriber takes, from Hindi and Thai to Japanese and Arabic"
-msgstr "Yes: karaoke highlight, AI-picked key words, boxed or outlined, fonts your instance admin uploads, drag positions on a live preview, optional punch-in zooms on the key words; every script the transcriber takes, from Hindi and Thai to Japanese and Arabic"
+msgid "Yes: karaoke highlight, AI-picked key words, boxed or outlined, fonts your instance admin uploads, drag positions on a live preview, optional punch-in zooms on the key words, a cold open on the clip's best moment where the AI judges it helps; every script the transcriber takes, from Hindi and Thai to Japanese and Arabic"
+msgstr "Yes: karaoke highlight, AI-picked key words, boxed or outlined, fonts your instance admin uploads, drag positions on a live preview, optional punch-in zooms on the key words, a cold open on the clip's best moment where the AI judges it helps; every script the transcriber takes, from Hindi and Thai to Japanese and Arabic"
 
 #: content/reelsaw.ts
 msgid "Yes: map, pool, rank with pairwise comparison; any language model, optional separate judge model. On long videos, clip only chosen ranges or YouTube's Most replayed peaks, and pay for those minutes only"

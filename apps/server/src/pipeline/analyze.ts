@@ -35,6 +35,17 @@ import {
   distinctTitles,
 } from "./select.js";
 import { isAbortError } from "./steps.js";
+import {
+  NO_TEASER_ANSWER,
+  TEASER_PROMPT_VERSION,
+  clipWords,
+  decideTeaser,
+  teaserAnswersSchema,
+  teaserEvent,
+  teaserSample,
+  type TeaserAnswer,
+  type TeaserClip,
+} from "./teaser.js";
 import { isSelfHostedModel } from "../ai/self-hosted.js";
 import { RANGE_PAD_SEC, clipCandidateSchema, formatTime, plural, processedEndSec, spansSec } from "@reelsaw/shared";
 import { z } from "zod";
@@ -880,6 +891,39 @@ export async function analyze(ctx: StageContext) {
     log.debug({ compared: top.length, passes, order }, "pairwise re-rank");
   }
 
+  // 6. cold open: whether each pick opens on a moment from later in it, and which (pipeline/teaser.ts)
+  ctx.throwIfAborted();
+  const coldOpen = settings.coldOpen ?? "suggest";
+  const teasers = new Map<number, ReturnType<typeof decideTeaser>>();
+  if (coldOpen !== "off" && chosen.length) {
+    const decided = await ctx.steps(chosen, { concurrency, range: [0.97, 0.99], message: (d, t) => `Looking for cold opens (${d}/${t})` }, (x, i, signal) => {
+      const tc: TeaserClip = {
+        title: x.c.title,
+        hook: x.c.hook,
+        words: clipWords(transcript.words, x.c.startSec, x.c.endSec),
+        startSec: x.c.startSec,
+        endSec: x.c.endSec,
+      };
+      return ctx
+        .step(
+          `teaser:${i}`,
+          { input: tc, model: judgeModelId, promptVersion: TEASER_PROMPT_VERSION, params: { samples } },
+          async (sig) => {
+            const out: TeaserAnswer[] = [];
+            for (let k = 0; k < samples; k++) out.push((await teaserSample({ ...judge, signal: sig, timeoutMs: undefined }, tc, samples)) ?? NO_TEASER_ANSWER);
+            return out;
+          },
+          { schema: teaserAnswersSchema, timeoutMs: scoreUnitMs * samples, model: judgeModelId, signal },
+        )
+        .then((answers) => [x.id, decideTeaser(answers, tc, coldOpen)] as const);
+    });
+    for (const [id, d] of decided) teasers.set(id, d);
+    log.debug(
+      { mode: coldOpen, suggested: [...teasers.values()].filter((d) => d.suggestion.startSec !== undefined).length, of: chosen.length },
+      "cold opens decided",
+    );
+  }
+
   if (kept.length)
     log.debug(
       { kept: kept.map((k) => ({ clipId: k.id, start: k.startSec, end: k.endSec })), droppedForKept: fate.filter((f) => f.outcome === "kept-overlap").length },
@@ -904,6 +948,8 @@ export async function analyze(ctx: StageContext) {
     hashtags: c.hashtags.map((h) => h.replace(/^#/, "")),
     status: "pending" as const,
     rangeId: hasChosenRanges ? (findRangeOf(c)?.id ?? null) : rangeIdOf(c.startSec),
+    teaser: teasers.get(id)?.teaser ?? null,
+    teaserSuggestion: teasers.get(id)?.suggestion ?? null,
   }));
   const rows = distinctTitles(
     picks,
@@ -959,6 +1005,7 @@ export async function analyze(ctx: StageContext) {
       await markPicked(u);
       await u.artifact(projectId, "analyze", "candidates", candidatesArtifact({ pairwiseRanked: !!ranks }), artifactModels());
       for (const r of placed) await u.emit("clip.created", { projectId: projectId, clipId: r.id, index: r.index, title: r.title });
+      for (const r of placed) if (r.teaserSuggestion) await u.emit("clip.teaser_suggested", teaserEvent(projectId, r.id, r.teaserSuggestion, r.teaser));
       await u.db
         .update(schema.projects)
         .set({ status: "rendering", stage: "render", stageProgress: 0, stageStartedAt: sql`now()`, extendFromSec: null, updatedAt: new Date() })

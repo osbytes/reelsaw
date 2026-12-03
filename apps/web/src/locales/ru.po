@@ -1916,6 +1916,10 @@ msgstr "Превью {height}p — для монтажа. Ваши клипы п
 msgid "A 10-minute video takes about <0>{tenMinutes}</0> end to end with <1>{language}</1> and <2>{transcription}</2>. Refine runs alongside finding moments, so stages don’t add up exactly."
 msgstr "10-минутное видео обрабатывается от начала до конца примерно за <0>{tenMinutes}</0> с <1>{language}</1> и <2>{transcription}</2>. Уточнение идёт параллельно поиску моментов, поэтому этапы не складываются точно."
 
+#: src/components/ClipEditor.tsx
+msgid "a bold claim"
+msgstr ""
+
 #: src/lib/activity.ts
 msgid "A clip"
 msgstr "Клип"
@@ -1925,9 +1929,21 @@ msgstr "Клип"
 msgid "A clip can have at most {MAX_CLIP_LAYERS} layers"
 msgstr "У клипа может быть не больше {MAX_CLIP_LAYERS} слоёв"
 
+#: src/pages/NewProject.tsx
+msgid "A clip can open on a few seconds of its best moment, then play from the start. Only clips that benefit get one."
+msgstr ""
+
 #: src/lib/activity.ts
 msgid "A clip failed to render: {why}"
 msgstr "Клип не удалось отрендерить: {why}"
+
+#: src/components/ClipEditor.tsx
+msgid "A cold open can be at most 6 seconds"
+msgstr ""
+
+#: src/components/ClipEditor.tsx
+msgid "A cold open must be at least 1 second"
+msgstr ""
 
 #: src/components/FontsSection.tsx
 msgid "A font may be {maxMb} MB at most."
@@ -1983,12 +1999,20 @@ msgid "A range needs at least {min} seconds."
 msgstr "Диапазон должен быть не меньше {min} секунд."
 
 #: src/components/ClipEditor.tsx
+msgid "a reaction"
+msgstr ""
+
+#: src/components/ClipEditor.tsx
 msgid "A saved set of layers, fitted to this clip's length"
 msgstr "Сохранённый набор слоёв, подобранный под длину этого клипа"
 
 #: src/pages/AdminUsers.tsx
 msgid "A scan past it gets fewer threads, a render waits in the queue."
 msgstr "При превышении анализа получает меньше потоков, рендер ждёт в очереди."
+
+#: src/pages/NewProject.tsx
+msgid "A suggested cold open is applied to the clip"
+msgstr ""
 
 #: src/components/TemplateEditor.tsx
 msgid "A template can have at most {MAX_CLIP_LAYERS} layers"
@@ -2007,6 +2031,10 @@ msgstr "Шаблон — это набор слоёв (логотип в пер�
 #: src/pages/Templates.tsx
 msgid "A to Z"
 msgstr "От А до Я"
+
+#: src/components/ClipEditor.tsx
+msgid "A white flash; the length stays the same"
+msgstr ""
 
 #: src/pages/AdminUsers.tsx
 msgid "A whole number from {prioMin} to {prioMax}."
@@ -2707,6 +2735,10 @@ msgstr "Применить и перерендерить {rerenderable}"
 msgid "Apply a template to this clip"
 msgstr "Применить шаблон к этому клипу"
 
+#: src/components/ProjectDefaults.tsx
+msgid "apply automatically"
+msgstr ""
+
 #: src/components/ClipEditor.tsx
 msgid "Apply style to"
 msgstr "Применить стиль к"
@@ -2796,13 +2828,14 @@ msgstr "Аудио"
 msgid "Authorize · Reelsaw"
 msgstr "Авторизация · Reelsaw"
 
+#: src/components/Timeline.tsx
+#: src/pages/NewProject.tsx
+msgid "Auto"
+msgstr "Авто"
+
 #. js-lingui-explicit-id
 #: src/lib/clipMeta.ts
 msgid "clipmeta.auto"
-msgstr "Авто"
-
-#: src/components/Timeline.tsx
-msgid "Auto"
 msgstr "Авто"
 
 #: src/components/Timeline.tsx
@@ -3640,6 +3673,32 @@ msgstr "Закрыть список исправлений"
 #: src/components/InstanceSettings.tsx
 msgid "Closed"
 msgstr "Закрыто"
+
+#: src/components/ClipEditor.tsx
+#: src/components/ProjectDefaults.tsx
+#: src/pages/NewProject.tsx
+msgid "Cold open"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "Cold open added: {span}"
+msgstr ""
+
+#: src/components/Timeline.tsx
+msgid "Cold open from here"
+msgstr ""
+
+#: src/components/ClipEditor.tsx
+msgid "Cold open join"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "Cold open removed: {span} is now outside the clip"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "Cold open suggested: {span}"
+msgstr ""
 
 #: src/pages/Project.tsx
 msgid "Collapse"
@@ -4903,6 +4962,10 @@ msgstr "напр. предпочитать практические советы
 msgid "e.g. Prefer stories over tips. Avoid sponsor reads."
 msgstr "напр. Предпочитать истории советам. Избегать рекламных вставок."
 
+#: src/pages/NewProject.tsx
+msgid "Each clip gets a suggestion you can apply in the editor"
+msgstr ""
+
 #: src/components/CommandPaletteDialog.tsx
 msgid "each from the last stage that didn’t finish"
 msgstr "каждый с последнего незавершенного этапа"
@@ -5440,6 +5503,10 @@ msgstr "Флаг"
 msgid "flags {verdictFlags}"
 msgstr "флаги {verdictFlags}"
 
+#: src/components/ClipEditor.tsx
+msgid "Flash"
+msgstr ""
+
 #: src/components/ClipCard.tsx
 msgid "Flow"
 msgstr "Поток"
@@ -5865,6 +5932,10 @@ msgstr "Как долго хранятся файлы и история. Очи�
 #: src/pages/NewProject.tsx
 msgid "How many"
 msgstr "Сколько"
+
+#: src/components/ClipEditor.tsx
+msgid "How the cold open joins the clip"
+msgstr ""
 
 #: src/components/ClipEditor.tsx
 msgid "How the intro and outro join the clip"
@@ -6647,6 +6718,10 @@ msgstr "Слева / справа"
 #: src/components/ProcessingTimes.tsx
 msgid "Length"
 msgstr "Длина"
+
+#: src/components/ClipEditor.tsx
+msgid "Length of the cold open join"
+msgstr ""
 
 #: src/components/ClipEditor.tsx
 msgid "Length of the intro and outro join"
@@ -7585,6 +7660,18 @@ msgstr "Совпадающих клипов нет"
 msgid "No clips yet"
 msgstr "Клипов пока нет"
 
+#: src/components/ClipEditor.tsx
+msgid "no cold open"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "No cold open suggested"
+msgstr ""
+
+#: src/pages/NewProject.tsx
+msgid "No cold open suggestions"
+msgstr ""
+
 #: src/components/SocialPosting.tsx
 msgid "No connected accounts. Connect one in <0>Settings</0>."
 msgstr ""
@@ -7759,6 +7846,10 @@ msgstr "Ссылок для публикации пока нет. Скопиру
 msgid "No sign-up address was recorded for this account, so address rules are not offered."
 msgstr "Для этого аккаунта не записан адрес регистрации, поэтому правила по адресу недоступны."
 
+#: src/components/ClipEditor.tsx
+msgid "no single moment stands out"
+msgstr ""
+
 #: src/pages/Project.tsx
 msgid "No source video"
 msgstr "Нет исходного видео"
@@ -7871,6 +7962,11 @@ msgstr "У выбранных проектов пока нет клипов"
 #: src/components/MultiCombobox.tsx
 msgid "None selected"
 msgstr "Ничего не выбрано"
+
+#. placeholder {0}: TEASER_REASON_NAME[clip.teaserSuggestion.reason]
+#: src/components/ClipEditor.tsx
+msgid "None suggested: {0}."
+msgstr ""
 
 #: src/pages/AdminUsers.tsx
 msgid "none suspended"
@@ -7995,6 +8091,10 @@ msgstr "Здесь пока пусто. Загрузите файл."
 #: src/pages/Project.tsx
 msgid "Nothing in this video stood on its own. Try a different focus, or select text in the transcript and make a clip yourself."
 msgstr "В этом видео нет самостоятельного момента. Попробуйте другой фокус или выделите текст в транскрипте и сделайте клип вручную."
+
+#: src/components/ClipEditor.tsx
+msgid "Nothing is said in that part of the clip, so it cannot be the cold open"
+msgstr ""
 
 #: src/components/Webhooks.tsx
 msgid "Nothing more is sent to {deleteTarget}, and its delivery log is removed."
@@ -8620,6 +8720,12 @@ msgstr "Проиграть последние секунды с фейдом"
 msgid "Play the pinned fix in context"
 msgstr "Проиграть закреплённое исправление в контексте"
 
+#. placeholder {0}: TEASER.minSec
+#. placeholder {1}: TEASER.maxSec
+#: src/components/ClipEditor.tsx
+msgid "Play these words first, before the clip ({0}-{1}s)"
+msgstr ""
+
 #: src/components/ClipEditor.tsx
 msgid "Play under the whole clip"
 msgstr "Играть под всем клипом"
@@ -8643,6 +8749,10 @@ msgstr "Проигрывается после клипа."
 #: src/components/ClipEditor.tsx
 msgid "Plays before the clip."
 msgstr "Проигрывается перед клипом."
+
+#: src/components/ClipEditor.tsx
+msgid "plays first, then the clip"
+msgstr ""
 
 #: src/components/ClipEditor.tsx
 msgid "Portrait 4:5"
@@ -10436,6 +10546,10 @@ msgstr "Выбрать клип {number}"
 msgid "Select the loaded accounts in {label}"
 msgstr "Выбрать загруженные аккаунты в {label}"
 
+#: src/components/ClipEditor.tsx
+msgid "Select words in the transcript and choose Cold open."
+msgstr ""
+
 #: src/pages/AdminUsers.tsx
 msgid "Selected accounts"
 msgstr "Выбранные аккаунты"
@@ -11350,6 +11464,22 @@ msgstr "Прямой переход"
 msgid "Style"
 msgstr "Стиль"
 
+#: src/components/ProjectDefaults.tsx
+msgid "suggest"
+msgstr ""
+
+#: src/pages/NewProject.tsx
+msgid "Suggest"
+msgstr ""
+
+#: src/components/ClipEditor.tsx
+msgid "suggested"
+msgstr ""
+
+#: src/components/ClipEditor.tsx
+msgid "Suggested:"
+msgstr ""
+
 #: src/components/ModelRetirement.tsx
 msgid "Suggested: {replacement}"
 msgstr ""
@@ -11569,6 +11699,14 @@ msgstr "Спасибо — мы получили ваш отчёт"
 msgid "Thanks! Your plan updates as soon as Stripe confirms the payment"
 msgstr "Спасибо! Тариф обновится, как только Stripe подтвердит оплату"
 
+#: src/components/ClipEditor.tsx
+msgid "That is the clip's ending"
+msgstr ""
+
+#: src/components/ClipEditor.tsx
+msgid "That is the clip's own opening"
+msgstr ""
+
 #: src/pages/NewProject.tsx
 msgid "That time was clipped already."
 msgstr "Этот отрезок уже нарезан."
@@ -11589,6 +11727,14 @@ msgstr "Автоотборы ИИ, которые вы не меняли, буд
 msgid "The app, emails, notices and messages to your agents use this language. Dates in email are read in this time zone."
 msgstr "На этом языке работают приложение, письма, уведомления и сообщения вашим агентам. Даты в письмах читаются в этом часовом поясе."
 
+#: src/components/ClipEditor.tsx
+msgid "the best moment is a punchline"
+msgstr ""
+
+#: src/components/ClipEditor.tsx
+msgid "the best moment needs its setup"
+msgstr ""
+
 #: src/components/ClipCard.tsx
 msgid "The caption and hashtags to post with this clip."
 msgstr "Подпись и хэштеги для публикации с этим клипом."
@@ -11597,8 +11743,20 @@ msgstr "Подпись и хэштеги для публикации с этим
 msgid "The changes show on the next render."
 msgstr "Изменения появятся при следующем рендере."
 
+#: src/components/ClipEditor.tsx
+msgid "the clip already opens strong"
+msgstr ""
+
 #: src/components/SocialPosting.tsx
 msgid "The clip is still rendering: posts wait for it."
+msgstr ""
+
+#: src/components/ClipEditor.tsx
+msgid "The cold open must be inside the clip"
+msgstr ""
+
+#: src/components/ClipEditor.tsx
+msgid "The cold open must end after it starts"
 msgstr ""
 
 #: src/components/ClipEditor.tsx
@@ -11669,6 +11827,10 @@ msgstr "Тариф владельца отклонил это видео. Пов
 msgid "The password from your first sign-up is the one on the account. Sign in with that, or reset it."
 msgstr "Пароль из первой регистрации — это пароль аккаунта. Войдите с ним или сбросьте его."
 
+#: src/components/ClipEditor.tsx
+msgid "the payoff"
+msgstr ""
+
 #: src/pages/AdminUsers.tsx
 msgid "The plan gives {planPrio}."
 msgstr "Тариф даёт {planPrio}."
@@ -11702,6 +11864,10 @@ msgstr "Удаление не удалось подтвердить, поэто�
 #: src/components/CommandPaletteDialog.tsx
 msgid "The rendered mp4"
 msgstr "Готовый mp4"
+
+#: src/components/ClipEditor.tsx
+msgid "the result first"
+msgstr ""
 
 #: src/components/ModelsSection.tsx
 msgid "The saved {k} model is ignored and the .env one runs: {why}"
@@ -12030,6 +12196,10 @@ msgstr "Эти клипы уже удалены"
 #: src/pages/AdminUsers.tsx
 msgid "Three or more accounts signed up from the same address in the last 7 days"
 msgstr "Три или более аккаунта зарегистрировались с одного адреса за последние 7 дней"
+
+#: src/components/ClipEditor.tsx
+msgid "Through black; the length stays the same"
+msgstr ""
 
 #: src/components/ShareLinks.tsx
 msgid "Thumbnail"
@@ -12531,6 +12701,7 @@ msgstr "URL"
 msgid "Usage rows"
 msgstr "Строки использования"
 
+#: src/components/ClipEditor.tsx
 #: src/components/TranscriptPanel.tsx
 msgid "Use"
 msgstr "Применить"
@@ -13192,6 +13363,10 @@ msgstr "Ваш диапазон"
 #: src/components/TemplateEditor.tsx
 msgid "Your text"
 msgstr "Ваш текст"
+
+#: src/components/ClipEditor.tsx
+msgid "yours"
+msgstr ""
 
 #: src/components/AssetFinder.tsx
 msgid "Yours"

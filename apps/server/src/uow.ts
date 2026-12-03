@@ -92,6 +92,7 @@ const EVENT_LEVEL: Record<string, "info" | "warn" | "error"> = {
   "clip.posted": "info",
   "clip.post_failed": "warn",
   "clip.post_cancelled": "info",
+  "clip.teaser_removed": "warn",
   "clip.preview_source": "warn",
   "language.degraded": "warn",
   "job.stalled": "warn",

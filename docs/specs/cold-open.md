@@ -29,11 +29,11 @@ educational clips, reactions and action. Research notes: `docs/RESEARCH.md`.
 - A rewind sound at the join. A follow-up once the join has proved useful; for now a person can add a sound
   themselves.
 - Placing the teaser with YouTube's Most replayed heatmap. Its bins are about 1% of the video (36 s on a 1-hour
-  video), too coarse to place a 3 s span. It is recorded for the eval only.
+  video), too coarse to place a 3 s span.
 
 ## Must-be
-- **One planner.** `planTeaser` (in `packages/shared`) validates and fits a span: inside the clip, inside one kept
-  range (no transcript cut in it) and one layout segment, on word boundaries, 1-6 s. The editor, `update_clip`, the
+- **One planner.** `planTeaser` (in `packages/shared`) validates and fits a span: inside the clip, on word
+  boundaries, 1-6 s. The editor, `update_clip`, the
   picker and the render all call it, so a span the editor accepts is the span that renders, and a span it cannot
   fit is refused with the reason (never quietly moved).
 - **The LLM chooses words, code chooses time.** The model quotes words from the clip; code finds them in the
@@ -46,35 +46,37 @@ educational clips, reactions and action. Research notes: `docs/RESEARCH.md`.
 ## What the user sees
 
 ### Project settings and defaults
-"Cold open: Off / Suggest / Auto" next to the hook settings, with one line of help: "Opens a clip on a few seconds
-of its best moment. Skipped for clips that already open strong or whose payoff needs the setup." Default: Suggest.
+"Cold open: Off / Suggest / Auto" in the new project's transcript and clip settings and in the account's project
+defaults, with one line of help. Default: Suggest.
 `set_project_defaults` / `update_project { settings: { coldOpen } }` and the CLI set the same value.
 
 ### Clip editor, Details tab
-One row, always present so nothing shifts:
-- **Suggested:** `Cold open suggested · 0:42-0:45 · "the payoff"` with **Use**, **Play**, **Dismiss**.
-- **Applied:** `Cold open · 0:42-0:45` with **Play**, **Remove**, and the join (Cut / Flash / Dip).
-- **None:** `No cold open · opens strong` (the picker's reason) or `No cold open`, with **Suggest** (runs the step
-  for this clip).
+One row under the hook, always present so nothing shifts:
+- **Applied:** the span (clip time) and its length, whether it was suggested or yours, with **Play** and **Remove**.
+- **Suggested:** the span and the reason, the quote on hover, with **Play** and **Use**.
+- **None:** the picker's reason when it decided against one, and how to choose one from the transcript.
+
+The join (Cut / Flash / Dip to black, and its length) sits under Fades, next to the intro and outro join, and is
+part of the style.
 
 ### Timeline and transcript
-- The teaser shows as a block at the head of the clip lane, before the intro block, styled like a bumper, and its
-  span is outlined in the words lane. Dragging its edges in the words lane moves the span (snapped by `planTeaser`).
-- Right-click on a word or a word selection: **Use as cold open**, next to "Set in/out point here".
-- The transcript selection bar gets **Cold open** next to Make clip / Cut / Correct, enabled when the selection is
-  inside an open clip.
+- The timeline's context menu: **Cold open from here** (the next 3 s of words, fitted by `planTeaser`).
+- The transcript selection bar gets **Cold open** next to Set range: the selected words, fitted the same way, or a
+  message with the reason they cannot be one.
+- Not built yet: a teaser block on the clip lane and dragging its edges in the words lane.
 
 ### Preview
-Play runs the teaser span, the join (a white or black flash drawn with the same curve as `fadeLevel`), the intro if
-there is one, then the clip. "Play start" plays from the teaser. Paused, the editor shows the clip's own frame as
-today.
+**Play** on the Details row runs the teaser span, the join (a white or black flash over the frame), then the clip
+from its start. The hook shows during the teaser, not on the clip's first seconds, as it renders. Paused, the editor
+shows the clip's own frame as today.
 
 ### Agents and integrations
 - `get_clip` returns `teaser` (applied span, source, join) and `teaserSuggestion` (span, quote, reason, agreement),
   each or null.
 - `update_clip { teaser: { startSec, endSec } | "suggested" | null }` applies a span, accepts the stored suggestion
-  or removes the teaser; `rerender: true` as for bumpers. `update_clip { suggestTeaser: true }` queues the
-  suggestion step for that clip. No new tool.
+  or removes the teaser; `rerender: true` as for bumpers. `reelsaw update-clip --teaser start-end|suggested|none`
+  does the same. No new tool. There is no on-demand suggestion: it runs with the analysis and when a clip is made
+  (below), and a new queue for one clip's suggestion was not worth it.
 - `style.teaserJoin` (`cut` / `flash` / `dip`) and `style.teaserJoinSec` (0.1-0.6, default 0.2) follow style
   precedence like the fades (`update_project_style`, `update_clip { style }`).
 
@@ -84,38 +86,48 @@ the one that has to stop the scroll, so it is never spent on a brand intro. The 
 it starts at t=0 of the finished video for `hookSeconds`, as it does today without a teaser.
 
 ## Rules (the planner)
-1. Inside `[clip.startSec, clip.endSec]`, inside one kept range of `cutPlan` and one layout segment, so it is one
-   piece of the render.
-2. Starts and ends on word boundaries, padded by the word gap up to 0.15 s, as clip bounds are.
-3. 1-6 s for a person; 1.2-4 s for the picker.
-4. Picker only: does not start in the clip's first 5 s (that is the opening, not a teaser) and does not end on the
+1. Inside `[clip.startSec, clip.endSec]`. It may span the project's cuts and the clip's layout changes: the render
+   reuses the body's pieces that fall inside the span, so cut words stay out and the framing matches the clip.
+2. Starts and ends on word boundaries, padded by up to 0.15 s, never into a neighbouring word.
+3. 1-6 s for a person; 1.2-4.5 s for the picker.
+4. Picker only: does not start in the clip's first 8 s (that is the opening, not a teaser) and does not end on the
    clip's last word when the reason is `payoff` (it would show the ending and then repeat it).
 5. When the clip's bounds or cuts change and the teaser no longer fits, the teaser is removed with an event
    ("Cold open removed: 0:42-0:45 is now outside the clip") rather than clamped. A stale suggestion is dropped the
    same way.
 
 ## The suggestion step
-Runs after insert for clips in `suggest` or `auto` projects, and on demand for one clip. It uses one prompt per clip,
-not the score pass: the score pass sees every pooled candidate before the gate, and most of them are discarded.
+Runs for `suggest` and `auto` projects in two places, before the clip's first render so `auto` applies to it:
+- the analysis, after the pairwise ranking, once per pick, sampled like the score pass and checkpointed as a job step;
+- a clip a person makes (prepare), with one sample. `auto` applies it only to clips made in `ai` mode; an `exact`
+  clip gets the suggestion only, since its bounds are the person's.
 
-Prompt (`TEASER_PROMPT_VERSION = "teaser-1"`): the clip's text, the title and the hook. It asks whether opening on a
-short moment from later in the clip would make a scrolling viewer stop, returning JSON:
+It uses one prompt per clip, not the score pass: the score pass sees every pooled candidate before the gate, and
+most of them are discarded.
+
+Prompt (`TEASER_PROMPT_VERSION` in `apps/server/src/pipeline/teaser.ts`): the title, the hook, the clip's opening
+(its first 8 s) and its whole text. It asks whether opening on a short moment from later in the clip would make a
+scrolling viewer stop, returning JSON:
 
 ```json
-{ "use": true, "quote": "exact words from the clip, 4-14 words", "reason": "payoff" }
+{ "use": true, "quote": "exact words from the clip, 4-12 words", "reason": "payoff" }
 ```
+
+A quote longer than the picker's maximum keeps its first words (`fitQuote`).
 
 `reason` is closed: `payoff`, `result_first`, `reaction`, `bold_claim` when `use` is true; `opens_strong`,
 `punchline`, `needs_setup`, `no_peak` when it is false. The prompt tells the model to tease an outcome without
 resolving it, and names the false cases with one line each.
 
 Aggregation (the same sample count as the score pass):
-1. Locate each sample's quote in the clip's words (exact match after the normalisation `aggregateScores` uses for
-   emphasis words). An unlocatable quote counts as `use: false, reason: no_peak`.
-2. A teaser is suggested only when a majority of samples say `use` and their located spans overlap pairwise at
-   IoU ≥ 0.5. The span is the median start and end of those samples, then fitted by `planTeaser`. If the fitted span
-   breaks a picker rule, no teaser is suggested.
-3. Otherwise the clip stores `teaserSuggestion: null` with the majority reason, so the editor can say why.
+1. Locate each sample's quote in the clip's words (exact match after `normalizeToken`; a phrase said twice resolves
+   to the later one). An unlocatable quote counts as `use: false, reason: no_peak`. A failed model call counts as no.
+2. A teaser is suggested only when a strict majority of all samples say `use` and want the same moment: the largest
+   group of spans that overlap at IoU ≥ 0.5. The span is that group's median start and end, then fitted by
+   `planTeaser`. If the fitted span breaks a picker rule, no teaser is suggested.
+3. Otherwise the clip stores `teaserSuggestion` with no span and the majority reason, so the editor can say why.
+4. Every decision is a `clip.teaser_suggested` event (reason, span, applied), and a teaser dropped by a bounds change
+   is a `clip.teaser_removed` event.
 
 Learning from edits (`docs/SELF-IMPROVEMENT.md`) can later count Use, Dismiss and Remove per reason. Not in this
 change.
@@ -128,19 +140,18 @@ change.
 - Style `teaserJoin`, `teaserJoinSec` in `styleSchema`.
 - `teaser` and the two style fields join the `burned` map in `clips/service.ts`, so a change marks the clip for
   re-render; `teaserSuggestion` does not.
-- `ClipDiagnostics.teaser`: `{ startSec, endSec, sec, join, joinSec, source, reason?, heat? }`, where `heat` is the
-  Most replayed value at the span when the source has one (eval only).
+- `ClipDiagnostics.teaser`: `{ startSec, endSec, sec, join, joinSec, source, reason? }`.
 
 ## Render pipeline
 The obstacle is time mapping: captions, layers, punch-ins and music go through `cutPlan().mapTime`, which maps each
 source second to one output second. A teaser plays a span twice, so it cannot be inside that map.
 
 **Chosen: render the teaser as a separate branch of the same graph and join it like an intro.**
-- `buildGraph` splits the framed source (`split`) and trims the teaser span from the same input. It is always inside
-  the decoded window (rule 1). It is framed with that span's own layout decision and track (`layoutFilter` with
-  `localTrack`), with no punch-in.
-- The teaser gets its own ASS, made by `buildAss` from its words on its own timeline, carrying the hook event. The
-  clip's ASS loses the hook event when a teaser exists.
+- The teaser's pieces are the body's pieces (after cuts, with their own framing) intersected with the span, run
+  through the same jump-cut graph under their own labels. It is always inside the decoded window (rule 1). A teaser
+  that comes to under 0.5 s after cuts is skipped with a warning.
+- The teaser gets its own ASS, made by `buildAss` from its words on its own timeline, carrying the hook event and the
+  watermark. The clip's ASS loses the hook event when a teaser exists. Layers and punch-ins stay on the clip.
 - Audio: the source audio over the span, with the same speech gain, and a 20 ms fade at both ends.
 - `bumperConcat` gains a `teaserVideo` / `teaserAudio` slot ahead of the intro. `planTransitions` gains `teaserSec`,
   `teaserJoin` and `teaserJoinSec`. `flash` is `fade` with `color=white` over half the join on each side, and `dip`
@@ -158,10 +169,10 @@ Why not the alternatives:
 New suite `teaser` in `apps/server/src/eval/suites/`:
 - **Offline invariants:** quote locator (exact, punctuation, repeated phrase picks the latest), `planTeaser` rules,
   IoU vote, a stale span after a bounds change.
-- **Model runs:** clips from the existing selection fixtures, hand-labelled `{ use, span, reason }` in
-  `eval/fixtures/teaser/`, with comedy and needs-setup clips deliberately included. Metrics: precision of
-  `use: true` (a wrong teaser costs more than a missing one), the false-positive rate on clips labelled
-  `punchline` / `needs_setup`, span IoU with the label, and sample agreement.
+- **Model runs:** labelled clips in `eval/fixtures/teaser/cases.json` (`{ use, reason, quote }`), with comedy and
+  needs-setup clips deliberately included. Metrics: pass rate, precision of `use: true` (a wrong teaser costs more
+  than a missing one), recall, the rate of teasers on clips labelled `punchline` / `needs_setup` (`harmfulRate`), and
+  span IoU with the label. The seed set is small; grow it from real clips before trusting recall.
 - **Gate for changing the default to `auto`:** precision ≥ 0.8 and a false-positive rate on punchline clips ≤ 0.1 on
   the default model. Until then the default stays `suggest`.
 
@@ -189,7 +200,10 @@ New suite `teaser` in `apps/server/src/eval/suites/`:
 
 Steps 2 and 3 depend on 1. Step 4 needs the fields from 2 but not the picker.
 
-## Open questions
-- Should `auto` apply a teaser to manual (`exact`) clips, or only to picked ones?
-- Should the join default to `flash` or `cut`? `cut` is the least template-like, but without a marker viewers may
-  read the jump back as an editing mistake.
+## Decided
+- `auto` applies to picked clips and to `ai`-mode manual clips; `exact` clips only get the suggestion.
+- The join defaults to `flash`: without a marker viewers may read the jump back as an editing mistake.
+
+## Later
+- A teaser block on the timeline's clip lane, with its edges draggable in the words lane.
+- Learning from Use and Remove per reason (`docs/SELF-IMPROVEMENT.md`).

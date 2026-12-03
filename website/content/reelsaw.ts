@@ -53,7 +53,7 @@ export const FEATURES: { key: FeatureKey; label: string; reelsaw: string }[] = [
     key: "captions",
     label: t(msg`Word-level captions`),
     reelsaw: t(
-      msg`Yes: karaoke highlight, AI-picked key words, boxed or outlined, fonts your instance admin uploads, drag positions on a live preview, optional punch-in zooms on the key words; every script the transcriber takes, from Hindi and Thai to Japanese and Arabic`,
+      msg`Yes: karaoke highlight, AI-picked key words, boxed or outlined, fonts your instance admin uploads, drag positions on a live preview, optional punch-in zooms on the key words, a cold open on the clip's best moment where the AI judges it helps; every script the transcriber takes, from Hindi and Thai to Japanese and Arabic`,
     ),
   },
   {

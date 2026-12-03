@@ -191,6 +191,8 @@ interface Props {
   /** a whole template of layers (the + menu's last item; left out where templates do not apply, e.g. the template editor) */
   onLayerTemplate?: () => void;
   onLayerRemove?: (id: string) => void;
+  /** the context menu's "Cold open from here": the words from this point play first */
+  onColdOpen?: (t: number) => void;
   /** the in/out editor (fields and nudges), shown in a popover from the clip block's length label */
   renderClipEditor?: () => ReactNode;
   /** the intro and outro the clip renders with, drawn as blocks around the clip range */
@@ -255,6 +257,7 @@ export function Timeline({
   onLayerAdd,
   onLayerTemplate,
   onLayerRemove,
+  onColdOpen,
   renderClipEditor,
   bumpers,
   selectedBumper = null,
@@ -915,6 +918,7 @@ export function Timeline({
               onLayerAdd={onLayerAdd && ((t, kind) => inClip(t) && onLayerAdd(t, kind))}
               onLayerTemplate={onLayerTemplate}
               onLayerRemove={onLayerRemove}
+              onColdOpen={onColdOpen && ((t) => inClip(t) && onColdOpen(t))}
             />
           </ContextMenu.Portal>
         </ContextMenu.Root>
@@ -962,6 +966,7 @@ function TimelineMenu(p: {
   onLayerAdd?: ((t: number, kind: LayerAddKind) => void) | undefined;
   onLayerTemplate?: (() => void) | undefined;
   onLayerRemove?: ((id: string) => void) | undefined;
+  onColdOpen?: ((t: number) => void) | undefined;
   sections: EditorSection[];
   detected: DetectedSegment[];
   range: [number, number];
@@ -1068,6 +1073,11 @@ function TimelineMenu(p: {
       <ContextMenu.Item className={item} onSelect={() => p.onSeek(at.t)}>
         <Trans>Move playhead here</Trans>
       </ContextMenu.Item>
+      {p.onColdOpen && (
+        <ContextMenu.Item className={item} disabled={at.t < p.range[0] || at.t > p.range[1]} onSelect={() => p.onColdOpen?.(at.t)}>
+          <Trans>Cold open from here</Trans>
+        </ContextMenu.Item>
+      )}
       <ContextMenu.Separator className="mx-1.5 my-1 h-px bg-line" />
       <ContextMenu.Item className={item} disabled={!p.canUndo} onSelect={p.onUndo}>
         <Undo2 className="h-3.5 w-3.5" /> <Trans>Undo</Trans> <span className="kbd ms-auto">{MOD}Z</span>

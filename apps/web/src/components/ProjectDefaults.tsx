@@ -1,7 +1,7 @@
 import { Select, Skeleton } from "./ui";
 import { useEffect, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { BUMPER_TRANSITIONS, FADE_PRESETS, formatNumber, type BumperTransition, type UserProjectDefaults } from "@reelsaw/shared";
+import { BUMPER_TRANSITIONS, FADE_PRESETS, formatNumber, type BumperTransition, type ColdOpenMode, type UserProjectDefaults } from "@reelsaw/shared";
 import type { MessageDescriptor } from "@lingui/core";
 import { msg } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
@@ -22,6 +22,7 @@ type Form = {
   instructions: string;
   focus: string;
   pauses: "off" | "natural" | "tight" | "";
+  coldOpen: ColdOpenMode | "";
   sourceText: "hide" | "keep" | "always" | "";
   minClipSeconds: string;
   maxClipSeconds: string;
@@ -43,6 +44,7 @@ const EMPTY: Form = {
   instructions: "",
   focus: "",
   pauses: "",
+  coldOpen: "",
   sourceText: "",
   minClipSeconds: "",
   maxClipSeconds: "",
@@ -73,6 +75,7 @@ function fromSaved(d: UserProjectDefaults): Form {
     instructions: d.instructions ?? "",
     focus: d.focus ?? "",
     pauses: d.pauses ?? "",
+    coldOpen: d.coldOpen ?? "",
     sourceText: d.sourceText ?? "",
     minClipSeconds: d.minClipSeconds?.toString() ?? "",
     maxClipSeconds: d.maxClipSeconds?.toString() ?? "",
@@ -101,6 +104,7 @@ function toSaved(f: Form): UserProjectDefaults {
     instructions: f.instructions.trim() || undefined,
     focus: f.focus.trim() || undefined,
     pauses: f.pauses || undefined,
+    coldOpen: f.coldOpen || undefined,
     sourceText: f.sourceText || undefined,
     minClipSeconds: num(f.minClipSeconds),
     maxClipSeconds: num(f.maxClipSeconds),
@@ -123,6 +127,7 @@ function toSaved(f: Form): UserProjectDefaults {
 
 /** Lower-case option names, as they read inside "built-in (…)" and the lists below. */
 const PAUSES: Record<"natural" | "tight" | "off", MessageDescriptor> = { natural: msg`natural`, tight: msg`tight`, off: msg`keep as recorded` };
+const COLD_OPEN: Record<ColdOpenMode, MessageDescriptor> = { off: msg`off`, suggest: msg`suggest`, auto: msg`apply automatically` };
 const SOURCE_TEXT: Record<"hide" | "always" | "keep", MessageDescriptor> = {
   hide: msg`hide, except in presentations`,
   always: msg`always hide`,
@@ -231,6 +236,20 @@ export function ProjectDefaultsSection() {
             ]}
           />
         </label>
+        <div className="flex flex-col gap-1 text-xs text-ink2">
+          <Trans>Cold open</Trans>
+          <Select
+            ariaLabel={t`Cold open`}
+            value={f.coldOpen}
+            onValueChange={pick("coldOpen")}
+            options={[
+              { value: "", label: builtIn(t(COLD_OPEN[b?.coldOpen ?? "suggest"])) },
+              { value: "suggest", label: t(COLD_OPEN.suggest) },
+              { value: "auto", label: t(COLD_OPEN.auto) },
+              { value: "off", label: t(COLD_OPEN.off) },
+            ]}
+          />
+        </div>
         <label className="flex flex-col gap-1 text-xs text-ink2">
           <Trans>Text already in the video</Trans>
           <Select

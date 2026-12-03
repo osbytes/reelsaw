@@ -1,5 +1,6 @@
 import { objectKeys } from "ts-extras";
 import { z } from "zod";
+import { coldOpenModeSchema, teaserJoinSchema, teaserReasonSchema, type TeaserJoin, type TeaserReason } from "./teaser.js";
 import { MAX_RANGES, rangeSchema } from "./ranges.js";
 import { endsClause, endsSentence, textWidth, wordJoiner } from "./language-profile.js";
 import { outputShapeSchema } from "./shape.js";
@@ -164,18 +165,12 @@ export const styleSchema = z.object({
   shape: outputShapeSchema.default("9:16"),
   captions: captionStyleSchema.default("karaoke"),
   /** Caption and hook typeface; unset or null = the instance caption font (CAPTION_FONT). */
-  font: fontFamilySchema
-    .nullable()
-    .optional()
-    .describe("Caption and hook font: a family from list_fonts (built-in or uploaded by an admin); unset or null = the instance caption font"),
+  font: fontFamilySchema.nullable().optional().describe("Caption and hook font from list_fonts; null = the instance font"),
   captionSize: z.number().min(0.5).max(2).describe("Caption size multiplier (0.5-2, default 1)").default(1),
   captionX: frac("Caption centre, horizontal").default(0.5),
   captionY: frac("Caption centre, vertical (default 0.72)").default(0.72),
   /** Split and stack sections: captions sit on the line between the two panes instead of on the lower speaker. */
-  captionSeam: z
-    .boolean()
-    .describe("In split and stack sections, put captions on the line between the two panes instead of at captionY (default true)")
-    .default(true),
+  captionSeam: z.boolean().describe("Captions on the line between split/stack panes, not at captionY").default(true),
   /** Karaoke active-word colour. */
   highlightColor: hexColor.describe("Karaoke active-word colour, #RRGGBB (default #FFD700)").default("#FFD700"),
   /** Max words on screen at once (1 = one-word-at-a-time "Hormozi" style). */
@@ -188,37 +183,25 @@ export const styleSchema = z.object({
    * Punch-in zooms on the key words (`punch-in.ts`): face and centre crops only, never across a cut. Off by default: a
    * re-render must not change a clip's look unasked, and the key words are the model's guess.
    */
-  punchIn: z.boolean().describe("Zoom in briefly on the clip's key words (face and centre crops only, never across a cut; default false)").default(false),
+  punchIn: z.boolean().describe("Zoom briefly on key words (face and centre crops)").default(false),
   punchInScale: z.number().min(1.05).max(1.3).describe("How far a punch-in zooms (1.05-1.3x, default 1.12)").default(1.12),
-  showHook: z.boolean().describe("Show the hook text at the start of the clip (default true)").default(true),
+  showHook: z.boolean().describe("Show the hook text at the start").default(true),
   hookX: frac("Hook centre, horizontal").default(0.5),
   hookY: frac("Hook centre, vertical (default 0.16)").default(0.16),
-  hookSeconds: z.number().min(0).max(15).describe("How long the hook shows, seconds (0-15, default 3.5)").default(3.5),
+  hookSeconds: z.number().min(0).max(15).describe("How long the hook shows, seconds").default(3.5),
   /**
    * Transitions (docs/specs/transitions.md). The fades are on the finished video: from black and silence at its first
    * frame (the intro's when there is one), to black and silence at its last (the outro's). Off by default: the first
    * frame is the hook, and a fade to black is a visible seam where a platform loops the video.
    */
-  fadeIn: z
-    .number()
-    .min(0)
-    .max(MAX_FADE_SEC)
-    .describe(`Fade in from black (picture and sound) at the start of the video, seconds (0-${MAX_FADE_SEC}, default 0 = off)`)
-    .default(0),
-  fadeOut: z
-    .number()
-    .min(0)
-    .max(MAX_FADE_SEC)
-    .describe(`Fade out to black (picture and sound) at the end of the video, seconds (0-${MAX_FADE_SEC}, default 0 = off)`)
-    .default(0),
+  fadeIn: z.number().min(0).max(MAX_FADE_SEC).describe("Fade in from black at the start, seconds").default(0),
+  fadeOut: z.number().min(0).max(MAX_FADE_SEC).describe("Fade out to black at the end, seconds").default(0),
   /** How the intro and outro join the clip: a straight cut, a dip through black, or a crossfade that overlaps them. */
   bumperTransition: bumperTransitionSchema.default("cut"),
-  bumperTransitionSec: z
-    .number()
-    .min(MIN_TRANSITION_SEC)
-    .max(MAX_FADE_SEC)
-    .describe(`Length of the intro/outro transition, seconds (${MIN_TRANSITION_SEC}-${MAX_FADE_SEC}, default 0.5); ignored for cut`)
-    .default(0.5),
+  bumperTransitionSec: z.number().min(MIN_TRANSITION_SEC).max(MAX_FADE_SEC).describe("Intro/outro transition seconds; ignored for cut").default(0.5),
+  /** How the cold open joins the clip (docs/specs/cold-open.md); only used when the clip has one. */
+  teaserJoin: teaserJoinSchema.default("flash"),
+  teaserJoinSec: z.number().min(0.1).max(0.6).describe("Cold open join seconds").default(0.2),
 });
 export type Style = z.infer<typeof styleSchema>;
 /** Partial style without the defaults (`.partial()` would fill every unset field with its default). */
@@ -951,6 +934,8 @@ export interface ClipDiagnostics {
   overlays?: { used: number; skipped?: string[] };
   /** the fades and the intro/outro join this render burned in, in seconds after fitting them to the video (absent = none) */
   transitions?: { fadeIn: number; fadeOut: number; join?: BumperTransition; joinSec?: number };
+  /** the cold open this render played first (source seconds, its length after cuts and its join); absent = none */
+  teaser?: { startSec: number; endSec: number; sec: number; join: TeaserJoin; joinSec: number; source: "picker" | "person"; reason?: TeaserReason };
   renderMs: number;
 }
 
@@ -1058,6 +1043,8 @@ export const projectSettingsSchema = styleSchema.extend({
     .describe("Layer template id (list_layer_templates) applied to each new clip of this project; null = none. Existing clips: apply_layer_template"),
   /** Post each new clip to connected social accounts once it renders (docs/SOCIAL.md); null or unset = off. */
   autoPost: autoPostSettingSchema,
+  /** Cold open (docs/specs/cold-open.md): whether the picker suggests a teaser per clip, and whether it is applied. */
+  coldOpen: coldOpenModeSchema.default("suggest"),
 });
 export type ProjectSettings = z.infer<typeof projectSettingsSchema>;
 export const defaultProjectSettings: ProjectSettings = projectSettingsSchema.parse({});
@@ -1106,6 +1093,7 @@ export const userProjectDefaultsSchema = z
     fadeOut: z.number().min(0).max(MAX_FADE_SEC),
     bumperTransition: bumperTransitionSchema,
     bumperTransitionSec: z.number().min(MIN_TRANSITION_SEC).max(MAX_FADE_SEC),
+    coldOpen: coldOpenModeSchema,
     refineEntities: z.boolean(),
     refineDisfluency: z.boolean(),
     disfluencyLlm: z.boolean(),
@@ -1319,6 +1307,10 @@ export const PROJECT_EVENT_TYPES = [
   "clip.overlay_skipped",
   /** a cut the user made was applied without a seam check (the audio around it couldn't be matched) */
   "clip.cut_unverified",
+  /** the picker suggested a cold open for a clip, or decided against one (docs/specs/cold-open.md) */
+  "clip.teaser_suggested",
+  /** a clip's cold open no longer fit it (its bounds changed) and was removed */
+  "clip.teaser_removed",
   /** a full-quality window of a preview-sized source was fetched for a clip (pipeline/sections.ts) */
   "source.section_fetched",
   /** the full-quality window could not be fetched for good (the video is gone): the clip rendered from the preview copy */
@@ -1441,6 +1433,14 @@ export const projectEventSchemas = {
   /** the clip's overlay or music layers (`layerIds`) and their library assets that were left out */
   "clip.overlay_skipped": event({ ...skipped, layerIds: z.array(z.string()), assetIds: z.array(z.string()) }),
   "clip.cut_unverified": event({ clipId: z.string(), at: z.number(), reason: z.string() }),
+  "clip.teaser_suggested": event({
+    clipId: z.string(),
+    reason: teaserReasonSchema,
+    startSec: z.number().optional(),
+    endSec: z.number().optional(),
+    applied: z.boolean(),
+  }),
+  "clip.teaser_removed": event({ clipId: z.string(), startSec: z.number(), endSec: z.number() }),
   "source.section_fetched": event({
     clipId: z.string(),
     start: z.number(),
@@ -2006,6 +2006,7 @@ export * from "./locale.js";
 export * from "./partial.js";
 export * from "./ranges.js";
 export * from "./punch-in.js";
+export * from "./teaser.js";
 export * from "./shape.js";
 export * from "./fuzzy.js";
 export * from "./fix-pairs.js";

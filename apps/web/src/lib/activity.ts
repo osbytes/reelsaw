@@ -228,6 +228,15 @@ export function describeEvent(e: ProjectEvent, opts?: DescribeOpts | ((stage: st
       const at = formatTime(Number(p["at"]));
       return { text: t`Applied your cut at ${at} without a seam check: the audio around it couldn't be matched`, tone: "warn" };
     }
+    case "clip.teaser_suggested": {
+      if (p["startSec"] === undefined) return { text: t`No cold open suggested`, tone: "run" };
+      const span = `${formatTime(Number(p["startSec"]))}–${formatTime(Number(p["endSec"]))}`;
+      return { text: p["applied"] ? t`Cold open added: ${span}` : t`Cold open suggested: ${span}`, tone: "ok" };
+    }
+    case "clip.teaser_removed": {
+      const span = `${formatTime(Number(p["startSec"]))}–${formatTime(Number(p["endSec"]))}`;
+      return { text: t`Cold open removed: ${span} is now outside the clip`, tone: "warn" };
+    }
     case "source.section_fetched": {
       const span = `${formatTime(Number(p["start"]))}–${formatTime(Number(p["end"]))}`;
       const height = String(p["height"]);

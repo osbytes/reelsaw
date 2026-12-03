@@ -956,6 +956,16 @@ msgid "clip.too_short"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/clips/service.ts
+msgid "clip.teaser_too_long"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/clips/service.ts
+msgid "clip.teaser_too_short"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/fonts.ts
 msgid "font.already_uploaded"
 msgstr ""
@@ -2250,6 +2260,11 @@ msgstr ""
 msgid "nothing in progress"
 msgstr ""
 
+#. js-lingui-explicit-id
+#: src/clips/service.ts
+msgid "clip.teaser_no_words"
+msgstr ""
+
 #: src/cli.ts
 msgid "nothing started"
 msgstr ""
@@ -3234,6 +3249,16 @@ msgid "library_provider.openverse_id_image_uuid_audio"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/clips/service.ts
+msgid "clip.teaser_ending"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/clips/service.ts
+msgid "clip.teaser_opening"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/library/providers/reelsaw-catalog.ts
 msgid "library_provider.item_reelsaw_catalog_may_been"
 msgstr ""
@@ -3324,6 +3349,16 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/export.ts
 msgid "export.invalid_clip_list"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/clips/service.ts
+msgid "clip.teaser_outside"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/clips/service.ts
+msgid "clip.teaser_order"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -3464,6 +3499,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/signup-rules.ts
 msgid "signup_rule.duplicate"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/clips/service.ts
+msgid "clip.teaser_no_suggestion"
 msgstr ""
 
 #: src/email.ts

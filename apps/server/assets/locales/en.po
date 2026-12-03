@@ -956,6 +956,16 @@ msgid "clip.too_short"
 msgstr "A clip must be at least {seconds} seconds"
 
 #. js-lingui-explicit-id
+#: src/clips/service.ts
+msgid "clip.teaser_too_long"
+msgstr "A cold open can be at most 6 seconds"
+
+#. js-lingui-explicit-id
+#: src/clips/service.ts
+msgid "clip.teaser_too_short"
+msgstr "A cold open must be at least 1 second"
+
+#. js-lingui-explicit-id
 #: src/fonts.ts
 msgid "font.already_uploaded"
 msgstr "A font named {existing} is already uploaded. Remove it first to replace it."
@@ -2250,6 +2260,11 @@ msgstr "nothing in flight"
 msgid "nothing in progress"
 msgstr "nothing in progress"
 
+#. js-lingui-explicit-id
+#: src/clips/service.ts
+msgid "clip.teaser_no_words"
+msgstr "Nothing is said in that part of the clip, so it cannot be the cold open"
+
 #: src/cli.ts
 msgid "nothing started"
 msgstr "nothing started"
@@ -3234,6 +3249,16 @@ msgid "library_provider.openverse_id_image_uuid_audio"
 msgstr "That is not an Openverse id (image:<uuid> or audio:<uuid>)."
 
 #. js-lingui-explicit-id
+#: src/clips/service.ts
+msgid "clip.teaser_ending"
+msgstr "That is the clip's ending"
+
+#. js-lingui-explicit-id
+#: src/clips/service.ts
+msgid "clip.teaser_opening"
+msgstr "That is the clip's own opening"
+
+#. js-lingui-explicit-id
 #: src/library/providers/reelsaw-catalog.ts
 msgid "library_provider.item_reelsaw_catalog_may_been"
 msgstr "That item is not in the Reelsaw catalog (it may have been removed in a newer version)."
@@ -3325,6 +3350,16 @@ msgstr "The bundled file does not match the catalog (corrupted install?)."
 #: src/export.ts
 msgid "export.invalid_clip_list"
 msgstr "The clip list is not valid: give up to {max} clip ids of this project."
+
+#. js-lingui-explicit-id
+#: src/clips/service.ts
+msgid "clip.teaser_outside"
+msgstr "The cold open must be inside the clip"
+
+#. js-lingui-explicit-id
+#: src/clips/service.ts
+msgid "clip.teaser_order"
+msgstr "The cold open must end after it starts"
 
 #. js-lingui-explicit-id
 #: src/library/service.ts
@@ -3465,6 +3500,11 @@ msgstr "The video must be downloaded and transcribed first"
 #: src/signup-rules.ts
 msgid "signup_rule.duplicate"
 msgstr "There is already a rule for {rule} ({action}). Remove it first to change what it does."
+
+#. js-lingui-explicit-id
+#: src/clips/service.ts
+msgid "clip.teaser_no_suggestion"
+msgstr "There is no suggested cold open for this clip"
 
 #: src/email.ts
 msgid "These are the first projects you've finished."

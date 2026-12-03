@@ -956,6 +956,16 @@ msgid "clip.too_short"
 msgstr "Клип должен быть не короче {seconds} секунд"
 
 #. js-lingui-explicit-id
+#: src/clips/service.ts
+msgid "clip.teaser_too_long"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/clips/service.ts
+msgid "clip.teaser_too_short"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/fonts.ts
 msgid "font.already_uploaded"
 msgstr "Шрифт с именем {existing} уже загружен. Сначала удалите его, чтобы заменить."
@@ -2250,6 +2260,11 @@ msgstr "ничего не выполняется"
 msgid "nothing in progress"
 msgstr "ничего в работе"
 
+#. js-lingui-explicit-id
+#: src/clips/service.ts
+msgid "clip.teaser_no_words"
+msgstr ""
+
 #: src/cli.ts
 msgid "nothing started"
 msgstr "ничего не запущено"
@@ -3234,6 +3249,16 @@ msgid "library_provider.openverse_id_image_uuid_audio"
 msgstr "Это не id Openverse (image:<uuid> или audio:<uuid>)."
 
 #. js-lingui-explicit-id
+#: src/clips/service.ts
+msgid "clip.teaser_ending"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/clips/service.ts
+msgid "clip.teaser_opening"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/library/providers/reelsaw-catalog.ts
 msgid "library_provider.item_reelsaw_catalog_may_been"
 msgstr "Этого элемента нет в каталоге Reelsaw (возможно, он удалён в более новой версии)."
@@ -3325,6 +3350,16 @@ msgstr "Встроенный файл не соответствует катал
 #: src/export.ts
 msgid "export.invalid_clip_list"
 msgstr "Список клипов недействителен: укажите до {max} id клипов этого проекта."
+
+#. js-lingui-explicit-id
+#: src/clips/service.ts
+msgid "clip.teaser_outside"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/clips/service.ts
+msgid "clip.teaser_order"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/library/service.ts
@@ -3465,6 +3500,11 @@ msgstr "Сначала видео нужно скачать и транскри�
 #: src/signup-rules.ts
 msgid "signup_rule.duplicate"
 msgstr "Правило для {rule} ({action}) уже есть. Сначала удалите его, чтобы изменить его действие."
+
+#. js-lingui-explicit-id
+#: src/clips/service.ts
+msgid "clip.teaser_no_suggestion"
+msgstr ""
 
 #: src/email.ts
 msgid "These are the first projects you've finished."

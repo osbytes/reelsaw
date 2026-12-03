@@ -37,6 +37,19 @@ candidate ranks below every scored one. With several samples (`ANALYZE_SCORE_SAM
 rotated by k places, because a judge scores the last place of a batch about 2 points lower. Measured in the
 selection eval's creator picks (docs/EVALS.md): `creatorTiedShare` and `creatorMatchPercentile`.
 
+## Cold open suggestions
+
+After the pairwise ranking, each pick gets one more prompt (`pipeline/teaser.ts`, docs/specs/cold-open.md): should
+the clip open on a short moment from later in it, and which words. The model quotes 4-12 words and gives a reason
+from a closed list; `locateQuote` finds the words in the clip's timings (a phrase said twice resolves to the later
+one), and `voteTeaser` keeps a span only when a strict majority of the samples want the same moment. The span is
+then fitted by `planTeaser` with the picker's rules: 1.2-4.5 s, not in the clip's first 8 s (that is its opening)
+and a payoff not on the clip's last word. Anything else is stored as no suggestion with the majority reason
+(`opens_strong`, `punchline`, `needs_setup`, `no_peak`), so the editor can say why. A failed call counts as no: a
+wrong cold open costs more than a missing one. The project's `coldOpen` setting decides whether a suggestion is
+applied (`auto`), only shown (`suggest`) or not made (`off`). The `teaser` eval measures precision, recall, the rate
+of cold opens on punchline and needs-setup clips, and span overlap with the label.
+
 ## Checkpointed windows
 
 Finding moments is made of *steps* saved in `job_steps` as they finish: one per map window (`map:<i>`), per second look

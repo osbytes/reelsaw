@@ -512,6 +512,13 @@
       "when": 1796329031894,
       "tag": "0072_social_posting",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1796335141656,
+      "tag": "0073_clip_teaser",
+      "breakpoints": true
     }
   ]
 }
