@@ -19,8 +19,8 @@ About 2 days. Cut scope, not quality.
 - `reelsaw import-report <zip>` in a dev checkout recreates the project and opens it in the app.
 
 ## Non-goals
-- Strong code protection (licence keys, bytecode, obfuscation beyond minification). Minified JS
-  can be reversed by a determined person; this stops casual reading only.
+- Strong code protection (licence keys, bytecode, obfuscation). The server bundle keeps its
+  identifiers and only strips whitespace and comments and simplifies syntax, so it is readable.
 - Uploading the reproduction zip anywhere. On self-host the user downloads it and sends it
   however they like. On hosted (with Sentry/PostHog), "Report an issue" is feedback through
   those channels — not a zip upload to Reelsaw.

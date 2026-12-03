@@ -1013,8 +1013,8 @@ blockers that block posthog.com do not drop the events. Both are off unless set,
 from `system.status`, and the SDK chunks are only requested when on. Prompts, transcripts and media
 never go through either (`apps/server/src/telemetry.ts`). Release images upload their source maps to
 Sentry when the release workflow has `SENTRY_AUTH_TOKEN` (`.github/workflows/release.yml`); no map
-ships in the image. The server bundle keeps its function names, so stack traces and profiles name
-the functions even in a Sentry project that has no maps.
+ships in the image. The server bundle keeps its identifiers, so CPU profiles name the functions
+even in a Sentry project that has no maps (stack traces name them either way).
 
 
 ```
