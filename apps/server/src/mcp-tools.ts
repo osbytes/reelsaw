@@ -212,7 +212,7 @@ export const TOOLS = {
         .optional()
         .describe("Optional settings to reset to their default, e.g. maxClips (back to automatic) or focus"),
       metadata: projectMetadataSchema.optional().describe("Replace the project's metadata (the whole map; {} clears it)"),
-      keep: z.boolean().optional().describe("true: retention never removes this project or its files"),
+      keep: z.boolean().optional().describe("true: retention never touches this project"),
     },
     annotations: { idempotentHint: true },
   },
