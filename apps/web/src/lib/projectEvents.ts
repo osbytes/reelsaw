@@ -45,6 +45,7 @@ export function useProjectEvents(id: string, h: Handlers) {
     pending.current = new Set();
     if (scopes.has("project")) void qc.invalidateQueries({ queryKey: trpc.projects.get.queryKey({ id }) });
     if (scopes.has("transcript")) void qc.invalidateQueries({ queryKey: trpc.transcripts.get.queryKey({ projectId: id }) });
+    if (scopes.has("posts")) void qc.invalidateQueries({ queryKey: trpc.social.pathKey() });
     if (scopes.has("list") && handlers.current.list) void qc.invalidateQueries({ predicate: (q) => isListKey(q.queryKey) });
   }, [qc, trpc, id]);
   const schedule = useCallback(

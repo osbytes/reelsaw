@@ -1,4 +1,14 @@
-import { formatNumber, formatTime, languageLabel, RUN_REASONS, type ProjectEvent, type RunReason } from "@reelsaw/shared";
+import {
+  formatDateTime,
+  formatNumber,
+  formatTime,
+  languageLabel,
+  RUN_REASONS,
+  SOCIAL_PLATFORM_FACTS,
+  socialPlatformSchema,
+  type ProjectEvent,
+  type RunReason,
+} from "@reelsaw/shared";
 import { plural, t } from "@lingui/core/macro";
 import { summarizeError } from "./errors";
 
@@ -20,6 +30,13 @@ const stepName = (step: string): string => {
   return names[step] ?? step;
 };
 export type Tone = "ok" | "run" | "warn" | "err";
+
+/** "YouTube (My channel)": the platform and the account a post event names. */
+const socialWhere = (p: Record<string, unknown>): string => {
+  const platform = socialPlatformSchema.safeParse(p["platform"]);
+  const label = platform.success ? SOCIAL_PLATFORM_FACTS[platform.data].label : String(p["platform"] ?? "");
+  return typeof p["account"] === "string" && p["account"] ? `${label} (${p["account"]})` : label;
+};
 
 const isRunReason = (r: string): r is RunReason => (RUN_REASONS as readonly string[]).includes(r);
 
@@ -164,6 +181,27 @@ export function describeEvent(e: ProjectEvent, opts?: DescribeOpts | ((stage: st
     case "clip.failed": {
       const why = errText(p["error"]);
       return { text: t`A clip failed to render: ${why}`, tone: "err" };
+    }
+    case "clip.post_scheduled": {
+      const where = socialWhere(p);
+      const at = typeof p["at"] === "string" ? formatDateTime(p["at"]) : null;
+      return { text: at ? t`Scheduled for ${where} at ${at}` : t`Posting to ${where}`, tone: "run" };
+    }
+    case "clip.posted": {
+      const where = socialWhere(p);
+      return { text: t`Posted to ${where}`, tone: "ok" };
+    }
+    case "clip.post_failed": {
+      const where = socialWhere(p);
+      const why = errText(p["error"]);
+      return {
+        text: p["uncertain"] === true ? t`Not sure the post to ${where} went out, check the account: ${why}` : t`Posting to ${where} failed: ${why}`,
+        tone: "err",
+      };
+    }
+    case "clip.post_cancelled": {
+      const where = socialWhere(p);
+      return { text: t`Post to ${where} cancelled`, tone: "warn" };
     }
     case "clip.retrying": {
       const step = String(p["step"]);

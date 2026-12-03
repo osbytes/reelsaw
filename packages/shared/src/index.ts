@@ -3,6 +3,7 @@ import { z } from "zod";
 import { MAX_RANGES, rangeSchema } from "./ranges.js";
 import { endsClause, endsSentence, textWidth, wordJoiner } from "./language-profile.js";
 import { outputShapeSchema } from "./shape.js";
+import { autoPostSettingSchema, socialPlatformSchema } from "./social.js";
 import { clamp } from "lodash-es";
 
 /** Canonical source repository (app UI, emails, update checks). */
@@ -1055,6 +1056,8 @@ export const projectSettingsSchema = styleSchema.extend({
     .nullable()
     .optional()
     .describe("Layer template id (list_layer_templates) applied to each new clip of this project; null = none. Existing clips: apply_layer_template"),
+  /** Post each new clip to connected social accounts once it renders (docs/SOCIAL.md); null or unset = off. */
+  autoPost: autoPostSettingSchema,
 });
 export type ProjectSettings = z.infer<typeof projectSettingsSchema>;
 export const defaultProjectSettings: ProjectSettings = projectSettingsSchema.parse({});
@@ -1342,6 +1345,14 @@ export const PROJECT_EVENT_TYPES = [
   "project.updated",
   /** a transcript was imported from an SRT / VTT file instead of transcribed (importTranscript); payload { format, cues, words } */
   "transcript.imported",
+  /** a post of a clip to a connected social account was asked for, now or at a time (social/posts.ts) */
+  "clip.post_scheduled",
+  /** the platform accepted the post; payload names the platform's post id and URL */
+  "clip.posted",
+  /** a post failed for good (retries used up, the account needs reconnecting, the platform refused it) */
+  "clip.post_failed",
+  /** a scheduled or queued post was cancelled (by its owner, or its account was disconnected) */
+  "clip.post_cancelled",
   "project.done",
   "project.failed",
 ] as const;
@@ -1356,6 +1367,8 @@ const runFactsSchema = {
 };
 const clipRef = { clipId: z.string(), index: z.number().int(), title: z.string() };
 const skipped = { clipId: z.string(), reason: z.string(), error: z.string().optional() };
+/** a post of a clip to one connected account: which post, where, and the account's name as it was then */
+const socialPostRef = { clipId: z.string(), postId: z.string(), platform: socialPlatformSchema, accountId: z.string().nullable(), account: z.string() };
 
 /**
  * The payload of every project event. Each names the resources it is about: the project always
@@ -1473,6 +1486,11 @@ export const projectEventSchemas = {
   "clip.restored": event(clipRef),
   "clip.deleted": event({ ...clipRef, days: z.number() }),
   "project.updated": event({ changed: z.array(z.string()), framingCleared: z.number().int().optional() }),
+  "clip.post_scheduled": event({ ...socialPostRef, at: z.string().nullable(), auto: z.boolean().optional() }),
+  "clip.posted": event({ ...socialPostRef, platformPostId: z.string(), url: z.string().nullable() }),
+  /** `uncertain`: the platform may have taken the post before the failure; Reelsaw does not post it again on its own */
+  "clip.post_failed": event({ ...socialPostRef, error: z.string(), uncertain: z.boolean().optional() }),
+  "clip.post_cancelled": event({ ...socialPostRef, reason: z.string().optional() }),
   "transcript.imported": event({
     uploadId: z.string().optional(),
     format: z.string(),
@@ -1995,3 +2013,4 @@ export * from "./attribution.js";
 export * from "./languages.js";
 export * from "./whisper-languages.js";
 export * from "./language-profile.js";
+export * from "./social.js";

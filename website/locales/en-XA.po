@@ -1864,10 +1864,6 @@ msgid "Export a zip with each clip, a paste-ready LinkedIn or YouTube caption, a
 msgstr ""
 
 #: content/guides.ts
-msgid "Export with API bodies; no built-in posting"
-msgstr ""
-
-#: content/guides.ts
 msgid "Export zip with platform-ready metadata"
 msgstr ""
 
@@ -2514,6 +2510,10 @@ msgid "Issues and feature requests"
 msgstr ""
 
 #: content/use-cases.ts
+msgid "It can post them to accounts you connect, now or scheduled; submitting to the campaign stays with you, or with an agent you set up."
+msgstr ""
+
+#: content/use-cases.ts
 msgid "It clips any recording it is given, and everything is an MCP tool and a signed webhook, so a script, n8n or Make flow or AI agent can start a project when a recording lands and post the clips when they finish. It does not connect to your Zoom account itself."
 msgstr ""
 
@@ -2538,10 +2538,6 @@ msgid "It does not invent a heatmap: new or small videos, and most sites other t
 msgstr ""
 
 #: content/use-cases.ts
-msgid "It does not post for you: the export zip carries paste-ready text, a YouTube Data API body and a TikTok post body per clip, and share links a scheduler can fetch."
-msgstr ""
-
-#: content/use-cases.ts
 msgid "It does not read chat, comments or clip counts. The heatmap is a suggestion source; the clip bounds come from the transcript."
 msgstr ""
 
@@ -2559,6 +2555,10 @@ msgstr ""
 
 #: content/guides.ts
 msgid "It needs a video input. For audio-only shows, render a static or waveform video first; the fit layout places it over a blurred background with captions and a hook."
+msgstr ""
+
+#: content/use-cases.ts
+msgid "It posts for you only to accounts you connect, on a server with that platform's developer app set up; otherwise the export zip carries paste-ready text, a YouTube Data API body and a TikTok post body per clip, and share links a scheduler can fetch."
 msgstr ""
 
 #: content/guides.ts
@@ -2657,7 +2657,7 @@ msgid "Klap alternative: unlimited clips on your own machine"
 msgstr ""
 
 #: content/competitors.ts
-msgid "Klap prices by clips per month and bundles publishing to TikTok, Instagram and LinkedIn. Reelsaw is open-source software that turns long videos into vertical clips on hardware you control, and leaves publishing to you; a hosted plan meters source minutes, never clips."
+msgid "Klap prices by clips per month and bundles publishing to TikTok, Instagram and LinkedIn. Reelsaw is open-source software that turns long videos into vertical clips on hardware you control, and can post or schedule clips to the accounts you connect (on a server with each platform's developer app set up); a hosted plan meters source minutes, never clips."
 msgstr ""
 
 #: content/guides.ts
@@ -3126,14 +3126,6 @@ msgstr ""
 msgid "No. Export all gives you every clip with a paste-ready caption, a YouTube Data API body and a TikTok Content Posting API body, so a script or agent can publish; Reelsaw itself does not hold social accounts."
 msgstr ""
 
-#: content/reelsaw.ts
-msgid "No. Export zip with paste-ready text, a YouTube Data API body and a TikTok post body per clip, plus share links a scheduler (Buffer, Metricool) can fetch"
-msgstr ""
-
-#: content/use-cases.ts
-msgid "No. It makes and exports the clips with post text; posting and submitting stay with you, or with a scheduler or agent you set up."
-msgstr ""
-
 #: content/use-cases.ts
 msgid "No. It picks from what was said, scored by a language model on hook, value, flow and shareability. A moment chat spammed but nobody talked about will not rank; a story you told while nobody clipped it will."
 msgstr ""
@@ -3144,10 +3136,6 @@ msgstr ""
 
 #: content/use-cases.ts
 msgid "No. Reelsaw picks moments from the transcript, so it needs someone talking: your commentary, party or voice chat, or a streamer reacting. A capture with only game audio fails at transcription with a clear message instead of producing random clips. Turn on mic audio in your capture settings, or clip the stream VOD where you were talking."
-msgstr ""
-
-#: content/use-cases.ts
-msgid "No. The export zip has a TikTok post body, a YouTube Data API body and paste-ready text per clip, and share links a scheduler such as Buffer or Metricool can fetch."
 msgstr ""
 
 #: content/guides.ts
@@ -3700,6 +3688,10 @@ msgstr ""
 
 #: components/pipeline-film.tsx
 msgid "Position in the animation"
+msgstr ""
+
+#: content/guides.ts
+msgid "Post or schedule to connected accounts (you register the developer apps), or export with API bodies"
 msgstr ""
 
 #: content/competitors.ts
@@ -5545,6 +5537,10 @@ msgstr ""
 msgid "Yes, large caption-style library"
 msgstr ""
 
+#: content/use-cases.ts
+msgid "Yes, once you connect a TikTok account on a server with a TikTok developer app set up (TikTok keeps posts private until it audits that app). Otherwise the export zip has a TikTok post body, a YouTube Data API body and paste-ready text per clip, and share links a scheduler such as Buffer or Metricool can fetch."
+msgstr ""
+
 #: content/competitors.ts
 msgid "Yes, the core product, with animated styles"
 msgstr ""
@@ -5563,6 +5559,10 @@ msgstr ""
 
 #: content/competitors.ts
 msgid "Yes, vidyo.ai was renamed quso.ai. Its pricing on {checked} ran from a 75-credit free plan (720p with a quso.ai watermark) to a $49-a-month Growth plan with 600 credits."
+msgstr ""
+
+#: content/reelsaw.ts
+msgid "Yes, where the server has the platforms' developer apps set up: post or schedule to YouTube Shorts, TikTok, Instagram, Facebook, X, LinkedIn and Threads, or have a project post every new clip. The export zip and share links still serve a scheduler (Buffer, Metricool)"
 msgstr ""
 
 #: content/guides.ts

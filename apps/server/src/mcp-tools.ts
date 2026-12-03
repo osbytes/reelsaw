@@ -36,6 +36,9 @@ import {
   emailPreferencesPatchSchema,
   localePrefsPatchSchema,
   templateBumpersSchema,
+  socialPlatformSchema,
+  socialPostTextSchema,
+  SOCIAL_PRIVACY,
 } from "@reelsaw/shared";
 import { settingsPatchSchema } from "./instance-settings.js";
 import { BULK_USERS, bulkUsersShape, resourceCeilingInput, userListToolInput } from "./accounts-schema.js";
@@ -51,6 +54,7 @@ Which tool when:
 - change: update_clip (one clip's text, bounds, framing, style, layers), create_clip (a new moment from a time range), update_project (title and settings, nothing re-run), update_project_style (caption look, font and fades for every clip, re-renders; fonts from list_fonts), set_project_source_text (hide or keep text burned into the source, re-renders), reanalyze_project (pick clips again); get_project_defaults / set_project_defaults (the settings every new project starts with; the spoken language codes are list_languages)
 - reuse a look: save_layer_template (from a clip) then apply_layer_template (to clips); layerTemplateId in update_project covers future clips only. One framing for the whole video (slides, a fixed camera): set it on one clip with update_clip, then apply_framing
 - recover: retry_project (resume a failed or stopped project where it stopped; action stop stops a working one; retry_projects for several) vs reanalyze_project (different clips; from source starts over with the current models); extend_project (a long video processed only from its start: clip the rest); render: rerender_clip (one clip) vs rerender_clips (many clips of a project) vs rerender_projects (every clip of several projects)
+- publish: post_clip posts or schedules a rendered clip to the user's connected social accounts (action accounts lists them and what this server offers); get_media_links / export_project hand the files to other tools
 Your library (search_assets, add_asset, update_asset, delete_asset, restore_asset, asset_usage) holds videos, images, GIFs, SVGs and sounds. Bumpers are short intro/outro videos or images (max 10 s) from it that are joined around every clip; set one as your default for new projects (set_default_bumper), per project (set_project_bumpers) or per clip (set_clip_bumpers). Bumpers are burned into the rendered video, so a change only shows after a re-render: pass rerender: true to re-render just the affected clips. The same library items go on a clip as layers over a time range: update_clip { layers: [{ kind: "asset", id, assetId, start, end, x, y, w }, { kind: "text", id, text, start, end, x, y, size, color, box }, { kind: "audio", id, assetId, start, end, volume, duck, fade, loop }] } (a sound effect is an audio layer with loop false, duck false, fade 0).
 Layer templates (list_layer_templates, save_layer_template, update_layer_template, delete_layer_template, restore_layer_template, apply_layer_template) are sets of layers whose timing fits any clip length (head = first seconds, tail = last seconds, fill = whole clip, relative = fractions of the clip), optionally with an intro and outro: save one from a clip you styled, then apply_layer_template puts it on chosen clips (clips keep their own copy of the layers and get the template's intro / outro as their own choice), and update_project { settings: { layerTemplateId } } gives every clip created afterwards the template.
 Deleting is reversible for a while: delete_project / delete_projects, delete_clip / delete_clips and the clips a reanalyze_project replaces can be brought back (restore_project, restore_clip); clips you made or edited survive a re-analyze. list_deleted is the Deleted page: one list of projects, clips of live projects, library items and templates with when they auto-remove. A deleted item still counts toward storage until you purge it (purge_project, purge_clip, purge_asset, purge_layer_template) or the retention sweep does; minutes, hourly creates and first-video-free are never refunded.
@@ -296,7 +300,7 @@ export const TOOLS = {
   get_clip: {
     title: "Get clip",
     description:
-      "One clip in full: text, bounds, scores, emphasis, layers, render diagnostics, links, and what the next render will use with where each comes from: style { own, effective, from: clip|project|default }, framing { own, effective: { mode, adjust, sections }, from }, bumpers { own, effective } (intro/outro), punchIns { on, scale, lastRender } (key-word zooms). Returns the clip object. Poll it after an edit until status is done.",
+      "One clip in full: text, bounds, scores, emphasis, layers, render diagnostics, links, and what the next render will use with where each comes from: style { own, effective, from: clip|project|default }, framing { own, effective: { mode, adjust, sections }, from }, bumpers { own, effective } (intro/outro), punchIns { on, scale, lastRender } (key-word zooms), posts (where post_clip posted it). Returns the clip object. Poll it after an edit until status is done.",
     inputSchema: { id: clipId() },
     annotations: { readOnlyHint: true },
   },
@@ -513,6 +517,27 @@ export const TOOLS = {
     description:
       "Send a delivery again (a new series of attempts, same webhook-id and body, signed afresh). The webhook must be on. Returns { ok, deliveryId, message }.",
     inputSchema: { deliveryId: z.number().int().positive().describe("Delivery id (from list_webhook_deliveries)") },
+  },
+  post_clip: {
+    title: "Post clip to social accounts",
+    description:
+      "Post rendered clips to the user's connected YouTube, TikTok, Instagram, Facebook, X, LinkedIn or Threads accounts, now or at a time; manage those accounts. Returns per action: accounts → { platforms, accounts }; connect → a sign-in URL for the user's browser; post → { posts, message } (uploads run in the background); posts → status, url, error; disconnect / cancel / retry → { message }. A failed post marked uncertain may already be live: check first. Auto-post: update_project settings.autoPost.",
+    inputSchema: {
+      action: z.enum(["accounts", "connect", "disconnect", "post", "posts", "cancel", "retry"]).default("post").describe("What to do (default post)"),
+      clipId: z.string().optional().describe("post: the clip; posts: only this clip's"),
+      accountIds: z.array(z.string()).min(1).max(10).optional().describe("post: connected account ids (action accounts)"),
+      title: socialPostTextSchema.shape.title,
+      description: socialPostTextSchema.shape.description,
+      hashtags: socialPostTextSchema.shape.hashtags,
+      privacy: z.enum(SOCIAL_PRIVACY).optional().describe("post: public (default), unlisted or private where the platform has it"),
+      at: z.string().datetime({ offset: true }).optional().describe("post: when, ISO 8601 (up to a year ahead); omit = now"),
+      platform: socialPlatformSchema.optional().describe("connect: which platform"),
+      accountId: z.string().optional().describe("disconnect: the account"),
+      postId: z.string().optional().describe("cancel / retry: the post"),
+      projectId: z.string().optional().describe("posts: only this project's"),
+      cursor: z.string().optional().describe("posts: nextCursor of the previous page"),
+    },
+    annotations: { destructiveHint: true, openWorldHint: true },
   },
   export_project: {
     title: "Export clips",

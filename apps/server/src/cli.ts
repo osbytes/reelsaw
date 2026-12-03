@@ -20,6 +20,9 @@ import {
   type SourceRangeInput,
   parseRangeArg,
   localePrefsPatchSchema,
+  socialPlatformSchema,
+  SOCIAL_POST_STATUSES,
+  SOCIAL_PRIVACY,
 } from "@reelsaw/shared";
 import { SCENARIOS, seedScenario } from "./dev/scenarios.js";
 import { CommandError } from "./media.js";
@@ -130,6 +133,15 @@ import { t } from "./i18n.js";
  *   webhooks deliveries <endpointId> [--status failed] [--json]   an endpoint's delivery log (list_webhook_deliveries)
  *   webhooks resend <deliveryId> | test <endpointId> | enable <endpointId> | disable <endpointId>
  *                                           send one again, send a test now, or turn an endpoint on / off (resend_webhook_delivery, test_webhook, update_webhook)
+ *   social <email> [--json]                 platforms this server offers and the account's connected social accounts (post_clip accounts)
+ *   social connect <email> <platform>       a sign-in URL to open in the browser where that account is signed in (post_clip connect)
+ *   social disconnect <accountId>           remove an account's tokens and cancel its waiting posts (post_clip disconnect)
+ *   social post <clipId> <accountId…> [--at ISO] [--privacy public|unlisted|private] [--title t] [--description d]
+ *                                           post (or schedule) a rendered clip, as its owner (post_clip post)
+ *   social posts <email> [--clip id] [--project id] [--status s] [--json]   the account's posts, newest first (post_clip posts)
+ *   social cancel <postId> | retry <postId>
+ *                                           cancel a waiting post, or try a failed one again (post_clip cancel / retry)
+ *   social reseal                           seal every stored token with SOCIAL_TOKEN_SECRET after rotating it (docs/SOCIAL.md)
  *   machine [--json]                        this box: cpus, memory, disk, GPU, ffmpeg encoder in use and why,
  *                                           where each on-device model runs (same as Settings → System → Overview)
  *   ytdlp-proxies [--json]                  yt-dlp egress pool: operator priority vs circuit (reliability), never URLs
@@ -259,6 +271,8 @@ import { describeCoverage } from "./library/summary.js";
 import { eq, desc, and, inArray, isNull, or, sql } from "drizzle-orm";
 import { listDeliveries, listEndpoints, resendDelivery, updateEndpoint, WEBHOOK_DELIVERY_STATUSES } from "./webhooks/service.js";
 import { testEndpoint } from "./webhooks/deliver.js";
+import { disconnectAccount, listAccounts, platformsView, resealAll, startConnect } from "./social/accounts.js";
+import { cancelPost, listPosts, postClip, retryPost } from "./social/posts.js";
 import {
   clearMessage,
   clearStoppedLinks,
@@ -1319,6 +1333,119 @@ ${usage}`);
         last: e.lastDelivery ? `${e.lastDelivery.status} ${e.lastDelivery.code ?? ""} ${e.lastDelivery.at.toISOString().slice(0, 16)}` : "",
       })),
     );
+  },
+  /** Social posting (docs/SOCIAL.md), the same services as Settings → Connected accounts, a clip's Post… and post_clip. */
+  async social(svc) {
+    const db = svc.database.db;
+    const usage =
+      "usage: reelsaw social <email> [--json] | connect <email> <platform> | disconnect <accountId> | post <clipId> <accountId…> [--at ISO] [--privacy p] [--title t] [--description d] | posts <email> [--clip id] [--project id] [--status s] [--json] | cancel <postId> | retry <postId> | reseal";
+    const sub = pos[0];
+    const ownerOfPost = async (id: string | undefined) => {
+      if (!id) throw new Error(usage);
+      const p = await db.query.socialPosts.findFirst({ where: eq(schema.socialPosts.id, id), columns: { userId: true } });
+      if (!p) throw new Error(t(msg`no such post`));
+      return p.userId;
+    };
+    switch (sub) {
+      case "reseal": {
+        const r = await resealAll(svc);
+        console.log(t(msg`Sealed ${{ resealed: r.resealed }} accounts again; ${{ unreadable: r.unreadable }} could not be read and need reconnecting.`));
+        return;
+      }
+      case "connect": {
+        const u = await userByEmail(svc, pos[1]);
+        const platform = socialPlatformSchema.safeParse(pos[2]);
+        if (!platform.success) throw new Error(usage);
+        const r = await startConnect(svc, u.id, platform.data, "/settings#social");
+        console.log(r.url);
+        console.log(
+          t(msg`Open it in the browser where ${{ email: u.email }} is signed in to Reelsaw, before ${{ at: r.expiresAt.toISOString().slice(0, 16) }} UTC.`),
+        );
+        return;
+      }
+      case "disconnect": {
+        const a = pos[1] ? await db.query.socialAccounts.findFirst({ where: eq(schema.socialAccounts.id, pos[1]), columns: { userId: true } }) : undefined;
+        if (!a || !pos[1]) throw new Error(pos[1] ? t(msg`no such connected account`) : usage);
+        console.log((await disconnectAccount(svc, a.userId, pos[1])).message);
+        return;
+      }
+      case "post": {
+        const clipId = pos[1];
+        const accountIds = pos.slice(2);
+        if (!clipId || !accountIds.length) throw new Error(usage);
+        const owner = await db
+          .select({ userId: schema.projects.userId })
+          .from(schema.clips)
+          .innerJoin(schema.projects, eq(schema.projects.id, schema.clips.projectId))
+          .where(eq(schema.clips.id, clipId));
+        const userId = owner[0]?.userId;
+        if (!userId) throw new Error(t(msg`no such clip`));
+        const privacy = SOCIAL_PRIVACY.find((p) => p === (flag("privacy") ?? "public"));
+        if (!privacy) throw new Error(t(msg`--privacy must be one of ${{ values: SOCIAL_PRIVACY.join(", ") }}`));
+        const at = flag("at");
+        const r = await postClip(svc, userId, {
+          clipId,
+          accountIds,
+          privacy,
+          ...(at ? { at: new Date(at) } : {}),
+          ...(flag("title") ? { title: flag("title") } : {}),
+          ...(flag("description") ? { description: flag("description") } : {}),
+        });
+        console.log(r.message);
+        table(
+          r.posts.map((p) => ({ id: p.id, platform: p.platform, account: p.account, status: p.status, at: p.scheduledAt?.toISOString().slice(0, 16) ?? "" })),
+        );
+        return;
+      }
+      case "cancel":
+        console.log((await cancelPost(svc, await ownerOfPost(pos[1]), pos[1] ?? "")).message);
+        return;
+      case "retry":
+        console.log((await retryPost(svc, await ownerOfPost(pos[1]), pos[1] ?? "")).message);
+        return;
+      case "posts": {
+        const u = await userByEmail(svc, pos[1]);
+        const status = flag("status");
+        const s = SOCIAL_POST_STATUSES.find((x) => x === status);
+        if (status && !s) throw new Error(t(msg`--status must be one of ${{ values: SOCIAL_POST_STATUSES.join(", ") }}`));
+        const page = await listPosts(svc, u.id, { clipId: flag("clip"), projectId: flag("project"), status: s, limit: 100 });
+        if (args.includes("--json")) return console.log(JSON.stringify(page, null, 2));
+        console.log(
+          t(msg`${icuPlural({ total: page.total }, { one: "# post", other: "# posts" })}`) +
+            (page.total > page.items.length ? t(msg`, showing the newest ${{ shown: page.items.length }}`) : ""),
+        );
+        table(
+          page.items.map((p) => ({
+            id: p.id,
+            clip: p.clipId,
+            platform: p.platform,
+            account: p.account,
+            status: p.uncertain ? `${p.status} (uncertain)` : p.status,
+            at: (p.publishedAt ?? p.scheduledAt ?? p.createdAt).toISOString().slice(0, 16),
+            url: p.url ?? "",
+            error: p.error ?? "",
+          })),
+        );
+        return;
+      }
+    }
+    if (!sub) throw new Error(usage);
+    const u = await userByEmail(svc, sub);
+    const accounts = await listAccounts(svc, u.id);
+    const platforms = platformsView(svc.config);
+    if (args.includes("--json")) return console.log(JSON.stringify({ platforms, accounts }, null, 2));
+    console.log(
+      t(
+        msg`Offered here: ${{
+          list:
+            platforms
+              .filter((p) => p.available)
+              .map((p) => p.label)
+              .join(", ") || "none (no developer app is configured)",
+        }}`,
+      ),
+    );
+    table(accounts.map((a) => ({ id: a.id, platform: a.platform, name: a.name, handle: a.handle ?? "", status: a.status, note: a.error ?? "" })));
   },
   /** Share links (docs/specs/media-links.md), the same service as Settings → Share links and the *_media_link(s) tools. */
   async "media-links"(svc) {
@@ -3600,7 +3727,7 @@ async function run() {
   const fn = cmd ? commands[cmd] : undefined;
   if (!fn) {
     console.log(
-      "usage: reelsaw <version|releases|users|users-bulk|approve|make-admin|set-password|usage|limits|email-prefs|locale-prefs|abuse|signup-rules|languages|fonts|billing|settings|retention|deleted|restore|restore-clip|delete-clip|delete-clips|purge-clip|captions|transcript-file|import-transcript|update-project|update-style|source-text|check-source|create-project|retry|stop|rerun|extend-project|upgrade-work|start-upgrade-work|reanalyze|refine|delete-project|delete-projects|retry-projects|rerender-projects|export|create-clip|update-clip|purge|purge-project|decisions|media-links|webhooks|machine|ytdlp-proxies|workers|queue|failure|retry-failures|dismiss-failures|status|storage|events|clip|faces|import-report|scenario|report|rerender|stuck|recover|logs|log-level|cuts|align|test-model|models|hear|flags|scenes|overlays|library|project-bumpers|clip-bumpers|clip-layers|apply-framing|templates|catalog|mcp> ...  (see src/cli.ts)",
+      "usage: reelsaw <version|releases|users|users-bulk|approve|make-admin|set-password|usage|limits|email-prefs|locale-prefs|abuse|signup-rules|languages|fonts|billing|settings|retention|deleted|restore|restore-clip|delete-clip|delete-clips|purge-clip|captions|transcript-file|import-transcript|update-project|update-style|source-text|check-source|create-project|retry|stop|rerun|extend-project|upgrade-work|start-upgrade-work|reanalyze|refine|delete-project|delete-projects|retry-projects|rerender-projects|export|create-clip|update-clip|purge|purge-project|decisions|media-links|webhooks|social|machine|ytdlp-proxies|workers|queue|failure|retry-failures|dismiss-failures|status|storage|events|clip|faces|import-report|scenario|report|rerender|stuck|recover|logs|log-level|cuts|align|test-model|models|hear|flags|scenes|overlays|library|project-bumpers|clip-bumpers|clip-layers|apply-framing|templates|catalog|mcp> ...  (see src/cli.ts)",
     );
     process.exit(cmd ? 2 : 0);
   }

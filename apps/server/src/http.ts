@@ -34,7 +34,8 @@ import { requireMcpAuth } from "@better-auth/mcp";
 import { handleMcp } from "./mcp.js";
 import { clientIp, requestPeer, WindowCounter } from "./abuse.js";
 import { createReportZip, reportCapabilities, reportPreview } from "./report/bundle.js";
-import { EMAIL_TOPICS, isEmailTopic, reportRequestSchema, TEXT_FONTS } from "@reelsaw/shared";
+import { EMAIL_TOPICS, isEmailTopic, reportRequestSchema, socialPlatformSchema, TEXT_FONTS } from "@reelsaw/shared";
+import { finishConnect } from "./social/accounts.js";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { assetVisibleTo } from "./library/visible.js";
@@ -579,6 +580,23 @@ export function createApp(svc: Services) {
       svc.telemetry.capture("clip.downloaded", session.user.id, { projectId, clipId, surface: session.via === "session" ? "web" : "api" });
     if ("url" in loc) return c.redirect(loc.url, 302);
     return sendFile(c.req.raw, loc.file, download ? name : undefined, { revalidate: true });
+  });
+
+  // Connecting a social account (social/accounts.ts): the platform sends the person back here with a code and the
+  // state. Only the signed-in session that started it may finish it; the answer is a redirect into the app with the outcome.
+  app.get("/api/social/callback/:platform", async (c) => {
+    const platform = socialPlatformSchema.safeParse(c.req.param("platform"));
+    if (!platform.success) return c.text("not found", 404);
+    const who = await actor(c);
+    const r = await finishConnect(svc, who?.via === "session" ? who.user.id : null, platform.data, {
+      code: c.req.query("code"),
+      state: c.req.query("state"),
+      error: c.req.query("error"),
+      errorDescription: c.req.query("error_description"),
+    });
+    const [path, hash = "social"] = (r.returnTo ?? "/settings#social").split("#");
+    const q = new URLSearchParams(r.ok ? { social: "connected", platform: r.platform } : { social: "error", platform: r.platform, message: r.message });
+    return c.redirect(`${path}${path?.includes("?") ? "&" : "?"}${q}#${hash}`, 302);
   });
 
   // Share links (media-links/service.ts): no session, no cookie; the file itself with a 200, never a redirect unless the

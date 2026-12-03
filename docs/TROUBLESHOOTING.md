@@ -110,6 +110,13 @@ Run as `docker compose exec app reelsaw <command>` (from source: `pnpm --filter 
 | `reelsaw webhooks <email> [--json]` | the account's webhook endpoints: masked URL, events, status, last delivery (Settings → Webhooks / list_webhooks) |
 | `reelsaw webhooks deliveries <endpointId> [--status failed] [--json]` | an endpoint's delivery log (list_webhook_deliveries) |
 | `reelsaw webhooks resend <deliveryId> \| test <endpointId> \| enable <endpointId> \| disable <endpointId>` | send one again, send a test now, or turn an endpoint on / off (resend_webhook_delivery, test_webhook, update_webhook) |
+| `reelsaw social <email> [--json]` | platforms this server offers and the account's connected social accounts (post_clip accounts) |
+| `reelsaw social connect <email> <platform>` | a sign-in URL to open in the browser where that account is signed in (post_clip connect) |
+| `reelsaw social disconnect <accountId>` | remove an account's tokens and cancel its waiting posts (post_clip disconnect) |
+| `reelsaw social post <clipId> <accountId…> [--at ISO] [--privacy public\|unlisted\|private] [--title t] [--description d]` | post (or schedule) a rendered clip, as its owner (post_clip post) |
+| `reelsaw social posts <email> [--clip id] [--project id] [--status s] [--json]` | the account's posts, newest first (post_clip posts) |
+| `reelsaw social cancel <postId> \| retry <postId>` | cancel a waiting post, or try a failed one again (post_clip cancel / retry) |
+| `reelsaw social reseal` | seal every stored token with SOCIAL_TOKEN_SECRET after rotating it (docs/SOCIAL.md) |
 | `reelsaw machine [--json]` | this box: cpus, memory, disk, GPU, ffmpeg encoder in use and why, where each on-device model runs (same as Settings → System → Overview) |
 | `reelsaw ytdlp-proxies [--json]` | yt-dlp egress pool: operator priority vs circuit (reliability), never URLs |
 | `reelsaw workers [--json]` | every process that has checked in: role, specs, last seen, current jobs (same as Settings → System → Workers) |

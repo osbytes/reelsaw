@@ -314,7 +314,11 @@ export const GUIDES: Guide[] = [
             [t(msg`Source length`), t(msg`No limit beyond your disk`), t(msg`Metered per minute or per credit; some cap export length`)],
             [t(msg`Where the video goes`), t(msg`Stays on your machine`), t(msg`Uploaded to the vendor`)],
             [t(msg`Automation`), t(msg`MCP server and CLI on every install, including hosted Free`), t(msg`API or MCP on higher plans, where offered`)],
-            [t(msg`Publishing`), t(msg`Export with API bodies; no built-in posting`), t(msg`Built-in scheduling on most paid plans`)],
+            [
+              t(msg`Publishing`),
+              t(msg`Post or schedule to connected accounts (you register the developer apps), or export with API bodies`),
+              t(msg`Built-in scheduling on most paid plans`),
+            ],
           ],
         },
       },

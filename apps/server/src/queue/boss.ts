@@ -29,6 +29,12 @@ export const EVENT_HANDLER_QUEUE_LIKE = "event.%";
  */
 export const WEBHOOK_QUEUE = "webhooks.deliver";
 
+/**
+ * Social posts (social/publish.ts): one job per attempt, retries off in pg-boss (the post row keeps the schedule,
+ * as webhooks do). An upload of a long clip on a slow link takes minutes, so the expiry is an hour.
+ */
+export const SOCIAL_QUEUE = "social.publish";
+
 export interface ProjectJob {
   projectId: string;
   /** the project's owner, written by `enqueue` (fairness: live jobs are counted per user) */
@@ -280,6 +286,7 @@ export function createQueue(
       }
       // the http process sends to it too (test, resend), so it exists wherever the queue starts
       await boss.createQueue(WEBHOOK_QUEUE, { policy: "standard", retryLimit: 0, expireInSeconds: 120, deleteAfterSeconds: 3 * 24 * 3600 });
+      await boss.createQueue(SOCIAL_QUEUE, { policy: "standard", retryLimit: 0, expireInSeconds: 3600, deleteAfterSeconds: 3 * 24 * 3600 });
       started = true;
     },
     started: () => started,

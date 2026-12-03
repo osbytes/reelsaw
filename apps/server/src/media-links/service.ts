@@ -191,7 +191,7 @@ export async function getOrCreateLink(svc: Services, userId: string, target: Lin
   const row = await svc.tx(async (u) => {
     if (!reuse) return insertLink(svc, u.db, userId, t, target.kind, opts.source, label, expiresAt);
     await takeTxLock(u.db, txLock.mediaLinks(userId));
-    const family: MediaLinkSource[] = opts.source === "webhook" ? ["webhook"] : ["ui", "mcp", "cli"];
+    const family: MediaLinkSource[] = opts.source === "webhook" || opts.source === "social" ? [opts.source] : ["ui", "mcp", "cli"];
     const minLeft = reuseMinRemainingMs(svc.settings.get().MEDIA_LINK_TTL_DAYS);
     const candidates = await u.db.query.mediaLinks.findMany({
       where: and(
