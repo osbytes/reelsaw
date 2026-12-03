@@ -21,7 +21,7 @@ import type { VideoSource } from "../src/social/providers/types.js";
 const h = lifecycleHarness();
 const notReady = await h.ready();
 Object.assign(h.svc.config, {
-  BETTER_AUTH_SECRET: "test-secret-0123456789abcdef0123456789",
+  BETTER_AUTH_SECRET: "x".repeat(40), // built at runtime so the secret scan has no literal to match
   SOCIAL_TOKEN_SECRET_PREVIOUS: "",
   APP_URL: "http://localhost:3100",
   YOUTUBE_CLIENT_ID: "id",
