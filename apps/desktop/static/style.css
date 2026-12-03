@@ -1,0 +1,10 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --muted: color-mix(in srgb, currentColor 60%, transparent);
+}
+body { margin: 0; padding: 28px 32px; }
+h1 { font-size: 20px; margin: 0 0 6px; }
+.center { display: flex; flex-direction: column; align-items: center; justify-content: center; height: calc(100dvh - 56px); text-align: center; }
+.center img { width: 56px; height: 56px; margin-bottom: 14px; }
+#status { font-size: 13px; color: var(--muted); min-height: 1.4em; }

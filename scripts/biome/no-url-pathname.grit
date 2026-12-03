@@ -1,0 +1,6 @@
+// A file: URL's .pathname is not a file path: on Windows it reads "/C:/..." (the server bundle once failed to build there).
+// Use fileURLToPath(new URL(..., import.meta.url)) from node:url.
+`$url.pathname` where {
+  $url <: or { `new URL($_, import.meta.url)`, `new URL(import.meta.url)` },
+  register_diagnostic(span=$url, message="A file URL pathname is not a path on Windows, where it starts /C:/ - use fileURLToPath from node:url")
+}

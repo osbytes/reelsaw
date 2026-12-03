@@ -18,6 +18,7 @@
     "formatter": { "quoteStyle": "double", "jsxQuoteStyle": "double", "semicolons": "always", "trailingCommas": "all", "arrowParentheses": "always" }
   },
   "assist": { "enabled": false },
+  "plugins": ["./scripts/biome/no-url-pathname.grit"],
   "linter": {
     "enabled": true,
     "rules": {

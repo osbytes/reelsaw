@@ -1,3 +1,4 @@
+import { LOCAL_SERVERS } from "../ai/local-host.js";
 import { deleteProjects, projectIdsInput, rerenderProjects, retryProjects } from "../projects/bulk.js";
 import { MAX_REVIEW_DECISIONS } from "../lib/request-limits.js";
 import { rendersFromWindows } from "../pipeline/windows.js";
@@ -1247,6 +1248,7 @@ const restRouter = router({
               });
           }
           await ctx.svc.providers.set(input.provider, input, { id: ctx.user.id, email: ctx.user.email });
+          void ctx.svc.modelHealth.recheck(); // a key or server entered here may be what the models in force were missing
           return ctx.svc.providers.state().find((p) => p.provider === input.provider)!;
         }),
       /** Remove what was entered here; the environment (if any) applies again. */
@@ -1292,7 +1294,22 @@ const restRouter = router({
         }),
     }),
     models: router({
-      get: adminProcedure.query(({ ctx }) => ({ ...ctx.svc.models.state(), pulls: ctx.svc.catalog.pulls() })),
+      get: adminProcedure.query(({ ctx }) => ({
+        ...ctx.svc.models.state(),
+        pulls: ctx.svc.catalog.pulls(),
+        /** why the models in force do not answer (MODEL_CHECK=warn); null when they do */
+        problem: ctx.svc.modelHealth.problem(),
+        /** model servers the desktop app installs on request (ai/local-host.ts); empty elsewhere */
+        local: ctx.svc.localHost.offered(),
+      })),
+      /** Install and start a local model server through the desktop app, then use it (local transcription: Speaches). */
+      setupLocal: adminProcedure.input(z.object({ server: z.enum(LOCAL_SERVERS) })).mutation(({ ctx, input }) => {
+        try {
+          return ctx.svc.localHost.setup(input.server, { id: ctx.user.id, email: ctx.user.email });
+        } catch (err) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: (err as Error).message });
+        }
+      }),
       /** The models in use and when their providers retire them (ai/retirement.ts). Same as check_model_retirements / `reelsaw models retirements`. */
       lifecycle: adminProcedure
         .input(z.object({ refresh: z.boolean().default(false) }).default({ refresh: false }))
@@ -1311,7 +1328,9 @@ const restRouter = router({
           if (!MODEL_KINDS.some((k) => input[k] !== undefined))
             throw new AppError("BAD_REQUEST", msg({ id: "model.nothing_to_change", message: "Nothing to change" }));
           try {
-            return await ctx.svc.models.set(input, { id: ctx.user.id, email: ctx.user.email });
+            const state = await ctx.svc.models.set(input, { id: ctx.user.id, email: ctx.user.email });
+            void ctx.svc.modelHealth.recheck();
+            return state;
           } catch (err) {
             throw new TRPCError({ code: "BAD_REQUEST", message: (err as Error).message });
           }

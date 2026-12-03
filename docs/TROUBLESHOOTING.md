@@ -836,7 +836,9 @@ It looked frozen and the evidence was gone with the container's logs. What chang
   unusable (step `ai model check`). "Effective" means the admin override from Settings → Models when one is
   in force, else `AI_MODEL` / `TRANSCRIPTION_MODEL`; the error label says which. A dead server behind an
   unused env default only logs a warning naming the env var, so a deployment switched to a cloud model still
-  boots. On a host where Ollama is started by hand, check `curl localhost:11434/api/version` first. On Linux
+  boots; that check never downloads the unused default onto a Speaches server. With `MODEL_CHECK=warn` (the desktop
+  app) boot goes on instead: Settings → Models and the header show the reason, new projects are refused with it, and
+  the models are checked again every 30 s and after each change there until they answer. On a host where Ollama is started by hand, check `curl localhost:11434/api/version` first. On Linux
   with a host Ollama, the container reaches it through `host.docker.internal`, so Ollama must listen on
   `0.0.0.0` (`OLLAMA_HOST=0.0.0.0`), not only 127.0.0.1; test with
   `docker run --rm --add-host host.docker.internal:host-gateway busybox:1.36 wget -qO- http://host.docker.internal:11434/api/tags`.

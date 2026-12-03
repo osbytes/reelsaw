@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTRPC } from "../lib/trpc";
 import { toast } from "sonner";
 import { ModelPicker } from "./ModelPicker";
 import { ModelRetirementLine } from "./ModelRetirement";
 import { PANEL_FOCUS_CLEARANCE, StickyPanelFooter } from "./StickyPanelFooter";
-import { ConfirmDialog, ProgressBar, Skeleton } from "./ui";
+import { ConfirmDialog, Notice, ProgressBar, Skeleton, Spinner } from "./ui";
 import { formatBytes, formatDateTime, formatNumber } from "@reelsaw/shared";
 import { i18n, type MessageDescriptor } from "@lingui/core";
 import { msg, plural } from "@lingui/core/macro";
@@ -35,15 +35,18 @@ export function ModelsSection() {
   const qc = useQueryClient();
   const state = useQuery({
     ...trpc.admin.models.get.queryOptions(),
-    refetchInterval: (q) => (q.state.data?.pulls.some((p) => p.status === "running") ? 1000 : 10_000),
+    refetchInterval: (q) =>
+      q.state.data?.pulls.some((p) => p.status === "running") || q.state.data?.local.some((l) => l.status === "installing" || l.status === "starting")
+        ? 1000
+        : 10_000,
   });
   // each picker loads its own listing a page at a time (ModelPicker → admin.models.catalog)
   const providers = useQuery(trpc.admin.providers.get.queryOptions());
-  const refreshCatalogs = () => {
+  const refreshCatalogs = useCallback(() => {
     void qc.invalidateQueries({ queryKey: trpc.admin.providers.pathKey() });
     void qc.invalidateQueries({ queryKey: trpc.admin.models.catalog.pathKey() });
     void qc.invalidateQueries({ queryKey: trpc.admin.system.pathKey() });
-  };
+  }, [qc, trpc]);
   const saveCredentials = useMutation(
     trpc.admin.providers.set.mutationOptions({
       onSuccess: (st) => {
@@ -116,6 +119,12 @@ export function ModelsSection() {
     }),
   );
   const cancel = useMutation(trpc.admin.models.cancelPull.mutationOptions({ onSuccess: invalidate }));
+  const setupLocal = useMutation(trpc.admin.models.setupLocal.mutationOptions({ onSuccess: invalidate, onError: (e) => toast.error(e.message) }));
+  // a local server that just came up adds its models to the listings
+  const localKey = s?.local.map((l) => `${l.server}:${l.status}`).join(",") ?? "";
+  useEffect(() => {
+    if (localKey) refreshCatalogs();
+  }, [localKey, refreshCatalogs]);
   // a finished download changes what is installed: refresh the listings once
   const running = s?.pulls.filter((p) => p.status === "running") ?? [];
   const runningKey = running.map((p) => p.id).join(",");
@@ -167,6 +176,25 @@ export function ModelsSection() {
           ))}
         </div>
       )}
+      {s?.problem && (
+        <Notice tone="warn" glyph="!">
+          <div className="font-semibold">
+            <Trans>These models do not answer yet, so new projects wait. Choose working ones below and Save.</Trans>
+          </div>
+          <div className="mt-1 whitespace-pre-wrap break-words font-mono text-xs text-ink2">{s.problem}</div>
+        </Notice>
+      )}
+      {s?.local.map((l) => (
+        <LocalServerRow
+          key={l.server}
+          state={l}
+          inUse={
+            l.status === "ready" && s.current.transcription.startsWith("openai:") && providers.data?.find((p) => p.provider === "openai")?.baseUrl === l.baseUrl
+          }
+          busy={setupLocal.isPending}
+          onSetup={() => setupLocal.mutate({ server: l.server })}
+        />
+      ))}
       <div className="grid gap-4 md:grid-cols-3">
         {KINDS.map(({ kind, title: titleMsg, help: helpMsg, catalog }) => {
           const title = i18n._(titleMsg);
@@ -305,5 +333,52 @@ export function ModelsSection() {
         </span>
       </StickyPanelFooter>
     </section>
+  );
+}
+
+type LocalState = { status: "absent" | "installing" | "starting" | "ready" | "failed"; step: string | null; error: string | null };
+
+/**
+ * Local transcription, offered by the desktop app only (ai/local-host.ts): nothing is downloaded until an admin sets it
+ * up here, then the app installs Speaches, downloads the speech model and selects it.
+ */
+function LocalServerRow({ state, inUse, busy, onSetup }: { state: LocalState; inUse: boolean; busy: boolean; onSetup: () => void }) {
+  const { t } = useLingui();
+  const working = state.status === "installing" || state.status === "starting";
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-[10px] bg-sunk px-3 py-2.5 text-[13px]">
+      <div className="min-w-0 flex-1">
+        <div className="font-semibold">
+          <Trans>Transcription on this computer</Trans>
+        </div>
+        <div className="text-[12px] text-ink3">
+          {state.status === "ready" ? (
+            inUse ? (
+              <Trans>Speaches runs here and transcribes your videos. Nothing leaves this computer.</Trans>
+            ) : (
+              <Trans>Speaches is installed and running.</Trans>
+            )
+          ) : state.status === "failed" ? (
+            <span className="text-err">{state.error}</span>
+          ) : working ? (
+            (state.step ?? t`installing`)
+          ) : (
+            <Trans>Speaches with faster-whisper. A one-time download of about 1 GB; audio then stays on this computer.</Trans>
+          )}
+        </div>
+      </div>
+      {working ? (
+        <span className="flex items-center gap-2 text-xs text-ink3">
+          <Spinner />
+          <Trans>Setting up…</Trans>
+        </span>
+      ) : (
+        !inUse && (
+          <button type="button" className="btn-ghost text-xs" disabled={busy} onClick={onSetup}>
+            {state.status === "ready" ? t`Use for transcription` : state.status === "failed" ? t`Try again` : t`Set up`}
+          </button>
+        )
+      )}
+    </div>
   );
 }

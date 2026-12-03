@@ -26,6 +26,10 @@ export type GroupId = (typeof GROUPS)[number][0];
 export const DOCS: Record<string, [GroupId, string]> = {
   NODE_ENV: ["core", "`production` enforces a 32+ character BETTER_AUTH_SECRET. The image sets it."],
   PORT: ["core", "Port the HTTP server listens on."],
+  HOST: [
+    "core",
+    "Address the HTTP server binds. Unset: every interface, which a container needs. `127.0.0.1` keeps the app to this machine (the desktop app sets it).",
+  ],
   APP_URL: ["core", "Public URL people open in the browser; used for auth cookies, CORS, the OAuth issuer and links in emails."],
   DEV_WEB_PORT: [
     "core",
@@ -185,6 +189,10 @@ export const DOCS: Record<string, [GroupId, string]> = {
   TRANSCRIPTION_MODEL: [
     "models",
     "Default speech-to-text model as `provider:model`, e.g. `openai:whisper-1`, `deepgram:nova-3`, `assemblyai:best`, `groq:whisper-large-v3-turbo`, `gateway:openai/whisper-1`, a Speaches model through OPENAI_BASE_URL, or a compatible router's model (`openrouter:openai/whisper-large-v3-turbo`). It must return word timestamps; boot transcribes a 5-second test clip once to check, and refuses a model that does not (e.g. `openai:gpt-4o-transcribe`).",
+  ],
+  MODEL_CHECK: [
+    "models",
+    "`strict`: boot stops when the language or transcription model does not answer. `warn`: Reelsaw starts anyway, admins see why and choose models under Settings -> System -> Models, new projects wait until they work, and the check repeats every 30 s. The desktop app sets `warn`.",
   ],
   TRANSCRIPT_ALIGN_MODEL: [
     "models",

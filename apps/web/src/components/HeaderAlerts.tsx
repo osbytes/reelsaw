@@ -5,6 +5,8 @@
  * into a "N alerts" chip that opens a menu of the full items.
  */
 import { Link } from "react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useTRPC } from "../lib/trpc";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import { Plural, useLingui } from "@lingui/react/macro";
 import { plural } from "@lingui/core/macro";
@@ -39,7 +41,21 @@ export function useHeaderAlerts(): HeaderAlert[] {
   const dirty = useUnsaved();
   // admins only (the query is off for everyone else): a model in use that its provider is retiring
   const lifecycle = useModelLifecycle().data;
+  // admins only: Reelsaw started without working models (MODEL_CHECK=warn, the desktop app) and new projects wait
+  const trpc = useTRPC();
+  const modelProblem = useQuery({ ...trpc.admin.models.get.queryOptions(), enabled: isAdmin, refetchInterval: 30_000 }).data?.problem;
   const alerts: HeaderAlert[] = [];
+  if (isAdmin && modelProblem) {
+    alerts.push({
+      id: "models-not-ready",
+      glyph: "!",
+      short: t`Models`,
+      label: t`Choose models · Set up`,
+      detail: t`The models in use do not answer, so new projects wait. Open Settings → System → Models to choose working ones.`,
+      tone: "err",
+      href: "/settings/system#models",
+    });
+  }
   if (stale) {
     alerts.push({
       id: "stale",

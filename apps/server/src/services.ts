@@ -11,6 +11,8 @@ import { createModelSettings, type ModelSettings } from "./ai/models.js";
 import { dbVerdictStore } from "./ai/word-timestamps.js";
 import { createProviderSettings, type ProviderSettings } from "./ai/providers.js";
 import { createModelCatalog, type ModelCatalog } from "./ai/catalog.js";
+import { createModelHealth, type ModelHealth } from "./ai/model-health.js";
+import { createLocalHost, type LocalHost } from "./ai/local-host.js";
 import { createModelLifecycle, type ModelLifecycleChecker } from "./ai/retirement.js";
 import { createAsr, type Asr } from "./ai/asr.js";
 import { createLlmTracer, type LlmTracer } from "./ai/trace.js";
@@ -68,6 +70,10 @@ export interface Services {
   gate: ProviderGate;
   /** what the configured providers offer, and downloads onto Ollama / Speaches (ai/catalog.ts) */
   catalog: ModelCatalog;
+  /** why the models in force do not answer, with MODEL_CHECK=warn (ai/model-health.ts) */
+  modelHealth: ModelHealth;
+  /** model servers the desktop app installs on request (ai/local-host.ts) */
+  localHost: LocalHost;
   /** when the models in use retire, from the providers' listings (ai/retirement.ts); shown to admins */
   modelLifecycle: ModelLifecycleChecker;
   /** LLM call capture (LLM_TRACE) */
@@ -331,10 +337,17 @@ export async function createServices(env: NodeJS.ProcessEnv = process.env): Prom
   // the provider limits now hold across every process (ai/gate.ts); each in-flight call holds a connection, so on its own pool
   gate.attach(database.extraPool(gate.poolSize()));
 
+  const modelHealth = createModelHealth(() => ai.check(models.get()), log.child({ module: "models" }));
   await step(`ai model check (${models.get().language}, ${models.get().transcription})`, async () => {
     const eff = models.get();
     // verify's messages also serve Settings → Models, which cannot be opened while boot is failing: say what works from here
     await ai.check(eff).catch((err: Error) => {
+      if (config.MODEL_CHECK === "warn") {
+        // the desktop app: start anyway, admins choose models in Settings → Models and new projects wait
+        log.warn({ module: "models", reason: err.message }, "the models in force do not answer; choose them under Settings → Models");
+        modelHealth.fail(err.message);
+        return;
+      }
       throw new Error(
         `${err.message}\nSet these in .env (or the container's environment) and restart: Settings → Models opens only once Reelsaw is running. Both models must work at boot, and the transcription model is checked with a real test call, so a placeholder key is not enough. No keys? Use the fully local preset at the top of .env.example (Ollama for AI_MODEL, Speaches for TRANSCRIPTION_MODEL).`,
         { cause: err },
@@ -347,7 +360,7 @@ export async function createServices(env: NodeJS.ProcessEnv = process.env): Prom
     ] as const) {
       if (envId === effId) continue;
       await ai
-        .verify(kind, envId)
+        .verify(kind, envId, { download: false }) // not what runs: never pull it onto a Speaches server
         .catch((err) =>
           log.warn(
             { module: "models", envVar, model: envId, reason: (err as Error).message },
@@ -465,6 +478,17 @@ export async function createServices(env: NodeJS.ProcessEnv = process.env): Prom
     gate,
     catalog,
     modelLifecycle,
+    modelHealth,
+    localHost: createLocalHost({
+      env,
+      send: env["REELSAW_CLI"] === "1" ? undefined : process.send?.bind(process),
+      onMessage: (l) => process.on("message", l),
+      providers,
+      catalog,
+      models,
+      health: modelHealth,
+      log: log.child({ module: "local-host" }),
+    }),
     llmTrace,
     asr,
     media,
@@ -523,6 +547,7 @@ export async function shutdownServices(s: Services, opts: { afterQueueStop?: () 
   s.updates.stop();
   s.settings.stop();
   s.models.stop();
+  s.modelHealth.stop();
   s.providers.stop();
   await s.queue.stop().catch((err) => s.log.error({ err }, "queue shutdown failed"));
   // the jobs are done (or out of grace): now the heartbeat row and the disk leases it vouched for may go, before the database closes

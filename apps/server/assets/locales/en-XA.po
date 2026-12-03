@@ -2578,6 +2578,11 @@ msgstr ""
 msgid "REELSAW_API_KEY is not set. Create a key in Settings → API keys and MCP of {origin} and pass it in the environment of this command."
 msgstr ""
 
+#. js-lingui-explicit-id
+#: src/projects/service.ts
+msgid "project.models_not_ready"
+msgstr ""
+
 #: src/cli.ts
 msgid "refining {id}: {steps}; clips re-render afterwards"
 msgstr ""

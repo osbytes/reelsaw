@@ -6,5 +6,5 @@
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
   "privatePackages": { "version": true, "tag": false },
-  "ignore": ["@reelsaw/web", "@reelsaw/shared"]
+  "ignore": ["@reelsaw/web", "@reelsaw/shared", "@reelsaw/desktop"]
 }

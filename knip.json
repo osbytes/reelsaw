@@ -47,6 +47,19 @@
         "tailwindcss"
       ]
     },
+    "apps/desktop": {
+      "entry": [
+        "src/main.ts",
+        "src/preload.cts",
+        "scripts/*.mjs",
+        "static/*.js"
+      ],
+      "project": [
+        "src/**/*.{ts,cts}",
+        "scripts/*.mjs",
+        "static/*.js"
+      ]
+    },
     "packages/shared": {
       "entry": [
         "src/index.ts",

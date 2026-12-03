@@ -15,7 +15,7 @@ one shared helper, else a lint rule or test, else a written rule here or in `doc
 dialog) and the mobile viewport (`h-dvh`, never `h-screen`) are [docs/UI.md](docs/UI.md).
 
 Layout: `apps/server` (Hono, tRPC, Drizzle, pg-boss workers), `apps/web` (Vite, React, Tailwind,
-Radix), `packages/shared` (zod schemas, shared geometry/caption helpers; rebuild with
+Radix), `apps/desktop` (Electron spike: private Postgres + the server bundle, no Docker; its README), `packages/shared` (zod schemas, shared geometry/caption helpers; rebuild with
 `pnpm --filter @reelsaw/shared build` after changing it).
 `website/` is reelsaw.com (Next.js, own lockfile, outside the pnpm workspace; see `website/README.md`).
 

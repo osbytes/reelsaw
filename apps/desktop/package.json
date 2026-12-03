@@ -1,0 +1,29 @@
+{
+  "name": "@reelsaw/desktop",
+  "version": "0.0.0",
+  "private": true,
+  "productName": "Reelsaw",
+  "license": "AGPL-3.0-only",
+  "description": "Reelsaw as a desktop app: Electron runs a private Postgres and the Reelsaw server, no Docker needed",
+  "type": "module",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/copy-static.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "prestart": "pnpm --filter @reelsaw/shared build && pnpm --filter @reelsaw/server build && pnpm --filter @reelsaw/server bundle && pnpm --filter @reelsaw/web build && pnpm run build",
+    "start": "electron .",
+    "dev": "pnpm run build && electron ."
+  },
+  "optionalDependencies": {
+    "@embedded-postgres/darwin-arm64": "17.12.0-beta.19",
+    "@embedded-postgres/darwin-x64": "17.12.0-beta.19",
+    "@embedded-postgres/linux-arm64": "17.12.0-beta.19",
+    "@embedded-postgres/linux-x64": "17.12.0-beta.19",
+    "@embedded-postgres/windows-x64": "17.12.0-beta.19"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "electron": "45.6.1",
+    "typescript": "5.9.3"
+  }
+}
