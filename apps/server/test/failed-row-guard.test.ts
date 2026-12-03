@@ -17,6 +17,7 @@ const OTHER_TABLES: Record<string, string> = {
   "pipeline/steps.ts": "a stage step row (stage_steps)",
   "webhooks/deliver.ts": "a webhook delivery",
   "dev/scenarios.ts": "a scenario spec; the insert sets failureCause from it",
+  "ai/local-host.ts": "a local model server's setup state, held in memory",
 };
 
 /** Single lines that are not a row write either: `file: trimmed line` → what it is. */
