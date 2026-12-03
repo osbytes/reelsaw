@@ -23,7 +23,11 @@ await build({
   format: "esm",
   platform: "node",
   target: "node24",
-  minify: true,
+  // Whitespace and syntax are minified; identifiers are not. V8 names a frame after the function's declared
+  // identifier (keepNames only sets `.name`), so with mangling a stack trace or a CPU profile reads `n`, and
+  // only a symbolicated event gets the name back. Unmangled, a frame reads `renderClip` straight from the process.
+  minifyWhitespace: true,
+  minifySyntax: true,
   keepNames: true,
   sourcemap: "external",
   legalComments: "none",
