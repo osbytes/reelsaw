@@ -1,5 +1,14 @@
 import { requestRender } from "./lifecycle.js";
-import { NO_TEASER_ANSWER, TEASER_PROMPT_VERSION, clipWords, decideTeaser, teaserAnswersSchema, teaserEvent, teaserSample, type TeaserClip } from "./teaser.js";
+import {
+  TEASER_PROMPT_VERSION,
+  clipWords,
+  decideTeaser,
+  teaserAnswers,
+  teaserAnswersSchema,
+  teaserEvent,
+  unsavedTeaserAnswers,
+  type TeaserClip,
+} from "./teaser.js";
 /**
  * Clips the user carved out of the transcript.
  *
@@ -312,12 +321,15 @@ export async function prepareClip(ctx: StageContext, clipId: string, mode: "exac
       startSec: pick.startSec,
       endSec: pick.endSec,
     };
-    const answers = await ctx.step(
-      "teaser",
-      { input: tc, model: modelId, promptVersion: TEASER_PROMPT_VERSION, params: { samples: 1 } },
-      async (sig) => [(await teaserSample({ ...o, signal: sig, timeoutMs: undefined }, tc, 1)) ?? NO_TEASER_ANSWER],
-      { schema: teaserAnswersSchema, timeoutMs: unitMs, model: modelId, clipId },
-    );
+    const answers = await ctx
+      .step(
+        "teaser",
+        { input: tc, model: modelId, promptVersion: TEASER_PROMPT_VERSION, params: { samples: 1 } },
+        (sig) => teaserAnswers({ ...o, signal: sig, timeoutMs: undefined }, tc, 1),
+        { schema: teaserAnswersSchema, timeoutMs: unitMs, model: modelId, clipId },
+      )
+      // a failed call is not saved, so a retry asks again
+      .catch(unsavedTeaserAnswers);
     cold = decideTeaser(answers, tc, mode === "ai" ? coldOpen : "suggest");
   }
 

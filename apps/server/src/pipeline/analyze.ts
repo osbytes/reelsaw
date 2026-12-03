@@ -36,14 +36,13 @@ import {
 } from "./select.js";
 import { isAbortError } from "./steps.js";
 import {
-  NO_TEASER_ANSWER,
   TEASER_PROMPT_VERSION,
   clipWords,
   decideTeaser,
+  teaserAnswers,
   teaserAnswersSchema,
   teaserEvent,
-  teaserSample,
-  type TeaserAnswer,
+  unsavedTeaserAnswers,
   type TeaserClip,
 } from "./teaser.js";
 import { isSelfHostedModel } from "../ai/self-hosted.js";
@@ -904,18 +903,18 @@ export async function analyze(ctx: StageContext) {
         startSec: x.c.startSec,
         endSec: x.c.endSec,
       };
-      return ctx
-        .step(
-          `teaser:${i}`,
-          { input: tc, model: judgeModelId, promptVersion: TEASER_PROMPT_VERSION, params: { samples } },
-          async (sig) => {
-            const out: TeaserAnswer[] = [];
-            for (let k = 0; k < samples; k++) out.push((await teaserSample({ ...judge, signal: sig, timeoutMs: undefined }, tc, samples)) ?? NO_TEASER_ANSWER);
-            return out;
-          },
-          { schema: teaserAnswersSchema, timeoutMs: scoreUnitMs * samples, model: judgeModelId, signal },
-        )
-        .then((answers) => [x.id, decideTeaser(answers, tc, coldOpen)] as const);
+      return (
+        ctx
+          .step(
+            `teaser:${i}`,
+            { input: tc, model: judgeModelId, promptVersion: TEASER_PROMPT_VERSION, params: { samples } },
+            (sig) => teaserAnswers({ ...judge, signal: sig, timeoutMs: undefined }, tc, samples),
+            { schema: teaserAnswersSchema, timeoutMs: scoreUnitMs * samples, model: judgeModelId, signal },
+          )
+          // a failed call is not saved, so a retry asks again; this run goes on without a suggestion from it
+          .catch(unsavedTeaserAnswers)
+          .then((answers) => [x.id, decideTeaser(answers, tc, coldOpen)] as const)
+      );
     });
     for (const [id, d] of decided) teasers.set(id, d);
     log.debug(

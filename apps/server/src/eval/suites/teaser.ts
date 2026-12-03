@@ -6,7 +6,7 @@
  */
 import fs from "node:fs/promises";
 import path from "node:path";
-import { locateQuote, type TeaserReason, type TimedWord } from "@reelsaw/shared";
+import { locateQuote, spanIou, type TeaserReason, type TimedWord } from "@reelsaw/shared";
 import { decideTeaser, teaserSample, TEASER_PROMPT_VERSION, type TeaserClip } from "../../pipeline/teaser.js";
 import type { LlmOpts } from "../../pipeline/select.js";
 import { isUnavailable, type CaseResult, type Suite } from "../framework.js";
@@ -23,12 +23,6 @@ interface LabelledCase {
 /** Even word timings for a text fixture: 0.35 s a word, so a 4-14 word quote is a 1.4-4.9 s span. */
 const timed = (text: string): TimedWord[] =>
   text.split(/\s+/).map((t, i) => ({ text: t, start: Number((i * 0.35).toFixed(2)), end: Number((i * 0.35 + 0.3).toFixed(2)) }));
-
-const iou = (a: { startSec: number; endSec: number }, b: { startSec: number; endSec: number }) => {
-  const inter = Math.max(0, Math.min(a.endSec, b.endSec) - Math.max(a.startSec, b.startSec));
-  const union = Math.max(a.endSec, b.endSec) - Math.min(a.startSec, b.startSec);
-  return union > 0 ? inter / union : 0;
-};
 
 export const teaserSuite: Suite = {
   name: "teaser",
@@ -63,7 +57,7 @@ export const teaserSuite: Suite = {
         const d = decideTeaser(answers, tc, "auto");
         const predicted = d.teaser !== null;
         const want = c.label.quote ? locateQuote(c.label.quote, words) : null;
-        const overlap = d.teaser && want ? Number(iou(d.teaser, want).toFixed(2)) : null;
+        const overlap = d.teaser && want ? Number(spanIou(d.teaser, want).toFixed(2)) : null;
         const harmful = !c.label.use && predicted && (c.label.reason === "punchline" || c.label.reason === "needs_setup");
         out.push({
           id: c.id,

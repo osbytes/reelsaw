@@ -31,7 +31,7 @@ export type TeaserJoin = z.infer<typeof teaserJoinSchema>;
 export const TEASER_JOIN_LABEL: Record<TeaserJoin, string> = { cut: "Cut", flash: "Flash", dip: "Dip to black" };
 
 export const COLD_OPEN_MODES = ["off", "suggest", "auto"] as const;
-export const coldOpenModeSchema = z.enum(COLD_OPEN_MODES).describe("Cold open: suggest (default), auto (applied) or off");
+export const coldOpenModeSchema = z.enum(COLD_OPEN_MODES).describe("Cold open: suggest, auto (applied) or off");
 export type ColdOpenMode = z.infer<typeof coldOpenModeSchema>;
 
 /** Why the picker suggested a teaser. */
@@ -155,7 +155,8 @@ export function locateQuote(quote: string, words: readonly TimedWord[]): { start
   return null;
 }
 
-const iou = (a: { startSec: number; endSec: number }, b: { startSec: number; endSec: number }) => {
+/** How much two spans overlap: intersection over union, 0-1. */
+export const spanIou = (a: { startSec: number; endSec: number }, b: { startSec: number; endSec: number }) => {
   const inter = Math.max(0, Math.min(a.endSec, b.endSec) - Math.max(a.startSec, b.startSec));
   const union = Math.max(a.endSec, b.endSec) - Math.min(a.startSec, b.startSec);
   return union > 0 ? inter / union : 0;
@@ -189,7 +190,7 @@ export function voteTeaser(
   if (!n) return { span: null, reason: "no_peak", agreement: 0 };
   const yes = samples.filter((s): s is TeaserSample & { span: { startSec: number; endSec: number } } => s.use && s.span !== null);
   if (yes.length * 2 > n) {
-    const groups = yes.map((a) => yes.filter((b) => iou(a.span, b.span) >= TEASER.agreeIou));
+    const groups = yes.map((a) => yes.filter((b) => spanIou(a.span, b.span) >= TEASER.agreeIou));
     const group = groups.reduce((best, g) => (g.length > best.length ? g : best), [] as typeof yes);
     if (group.length * 2 > n) {
       const span = { startSec: median(group.map((s) => s.span.startSec)), endSec: median(group.map((s) => s.span.endSec)) };

@@ -83,6 +83,7 @@ const projectDefaultsInput = z
     refineDisfluency: projectDefaultsShape.refineDisfluency.describe("Remove fillers and repetitions"),
     disfluencyLlm: projectDefaultsShape.disfluencyLlm.describe("Use the language model for filler removal"),
     refineScenes: projectDefaultsShape.refineScenes.describe("Scan the video for on-screen text and scene cuts"),
+    coldOpen: projectDefaultsShape.coldOpen.describe("Cold open"),
     layerTemplateId: projectDefaultsShape.layerTemplateId.describe("Layer template new clips start with (from list_layer_templates)"),
   })
   .partial();
@@ -341,12 +342,12 @@ export const TOOLS = {
         ),
       teaser: z
         .union([
-          z.object({ startSec: z.number().min(0).describe("source seconds"), endSec: z.number().min(0).describe("source seconds") }),
+          z.object({ startSec: z.number().min(0).describe("source s"), endSec: z.number().min(0).describe("source s") }),
           z.literal("suggested"),
           z.null(),
         ])
         .optional()
-        .describe('Cold open: 1-6 s of the clip played first, snapped to words; "suggested" = teaserSuggestion; null = none'),
+        .describe('Cold open, 1-6 s played first; "suggested" = teaserSuggestion; null = none'),
       rerender: z
         .boolean()
         .default(true)

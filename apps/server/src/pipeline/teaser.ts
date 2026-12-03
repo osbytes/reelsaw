@@ -106,6 +106,35 @@ export async function teaserSample(o: LlmOpts, c: TeaserClip, samples: number): 
 }
 
 /**
+ * Thrown from inside a teaser step when a sample's call failed, so the step is not saved and a retry asks the model
+ * again; the caller goes on with `answers`, the failed samples counted as `NO_TEASER_ANSWER` (`unsavedTeaserAnswers`).
+ */
+export class TeaserCallFailed extends Error {
+  constructor(readonly answers: TeaserAnswer[]) {
+    super("a cold open suggestion call failed");
+  }
+}
+
+/** Every sample's answer for a teaser step; throws `TeaserCallFailed` when any call failed (see above). */
+export async function teaserAnswers(o: LlmOpts, c: TeaserClip, samples: number): Promise<TeaserAnswer[]> {
+  const out: TeaserAnswer[] = [];
+  let failed = false;
+  for (let k = 0; k < samples; k++) {
+    const a = await teaserSample(o, c, samples);
+    if (!a) failed = true;
+    out.push(a ?? NO_TEASER_ANSWER);
+  }
+  if (failed) throw new TeaserCallFailed(out);
+  return out;
+}
+
+/** The `.catch` of a teaser step: the answers of a step whose call failed (not saved), any other error rethrown. */
+export function unsavedTeaserAnswers(err: unknown): TeaserAnswer[] {
+  if (err instanceof TeaserCallFailed) return err.answers;
+  throw err;
+}
+
+/**
  * The suggestion from the samples' answers, and the teaser to apply (only in `auto`). Each "use" answer's quote is
  * located in the clip's words; the vote needs a majority on overlapping spans; the result must pass the picker's rules
  * in `planTeaser`, or nothing is suggested.

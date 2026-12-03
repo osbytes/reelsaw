@@ -201,7 +201,7 @@ export const styleSchema = z.object({
   bumperTransitionSec: z.number().min(MIN_TRANSITION_SEC).max(MAX_FADE_SEC).describe("Intro/outro transition seconds; ignored for cut").default(0.5),
   /** How the cold open joins the clip (docs/specs/cold-open.md); only used when the clip has one. */
   teaserJoin: teaserJoinSchema.default("flash"),
-  teaserJoinSec: z.number().min(0.1).max(0.6).describe("Cold open join seconds").default(0.2),
+  teaserJoinSec: z.number().min(0.1).max(0.6).describe("Join seconds").default(0.2),
 });
 export type Style = z.infer<typeof styleSchema>;
 /** Partial style without the defaults (`.partial()` would fill every unset field with its default). */

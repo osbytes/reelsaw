@@ -337,7 +337,8 @@ const TEASER_REASON_NAME: Record<TeaserReason, string> = labelsOf({
   needs_setup: msg`the best moment needs its setup`,
   no_peak: msg`no single moment stands out`,
 });
-// the server's messages for the same codes (apps/server/src/clips/service.ts#teaserUnfit), shown before saving
+// the server's messages for the same codes, shown before saving
+// dup-of: apps/server/src/clips/service.ts#teaserUnfit
 const TEASER_UNFIT: Record<TeaserUnfit, string> = labelsOf({
   order: msg`The cold open must end after it starts`,
   outside: msg`The cold open must be inside the clip`,
@@ -975,8 +976,8 @@ export function ClipEditor(props: Props) {
   const short = !compact && size.h < 720;
   const rangeRef = useRef(range);
   rangeRef.current = range;
-  /** while the cold open preview plays: where it ends (source seconds), then the clip plays from its start */
-  const teaserPlayRef = useRef<number | null>(null);
+  /** while the cold open preview plays: its span (source seconds); at its end the clip plays from its start */
+  const teaserPlayRef = useRef<{ startSec: number; endSec: number } | null>(null);
   const [teaserPlaying, setTeaserPlaying] = useState(false);
   const [joinFlash, setJoinFlash] = useState(false);
   const joinSecRef = useRef(0.2);
@@ -1031,12 +1032,15 @@ export function ClipEditor(props: Props) {
       if (coarse) setCurrent(v.currentTime);
       const [a, b] = rangeRef.current;
       const tz = teaserPlayRef.current;
-      if (tz !== null && !v.paused && v.currentTime >= tz) {
+      if (tz !== null && !v.paused && v.currentTime >= tz.endSec) {
         teaserPlayRef.current = null;
         setTeaserPlaying(false);
         v.currentTime = a;
-        setJoinFlash(true);
-        setTimeout(() => setJoinFlash(false), joinSecRef.current * 1000);
+        // a cut join has nothing to show
+        if (joinSecRef.current > 0) {
+          setJoinFlash(true);
+          setTimeout(() => setJoinFlash(false), joinSecRef.current * 1000);
+        }
         return;
       }
       if (!v.paused && v.currentTime >= b) {
@@ -1051,6 +1055,15 @@ export function ClipEditor(props: Props) {
       setTeaserPlaying(false);
     };
     const onWaiting = () => setBuffering(true);
+    const onSeeking = () => {
+      setBuffering(true);
+      // a seek away from the cold open ends its preview: playback goes on from there, with no jump to the start
+      const tz = teaserPlayRef.current;
+      if (tz && (v.currentTime < tz.startSec - 0.05 || v.currentTime > tz.endSec)) {
+        teaserPlayRef.current = null;
+        setTeaserPlaying(false);
+      }
+    };
     const onReady = () => setBuffering(false);
     const onMeta = () => {
       const t = Number(readHash().get("t"));
@@ -1062,7 +1075,7 @@ export function ClipEditor(props: Props) {
       ["play", onPlay],
       ["pause", onPause],
       ["waiting", onWaiting],
-      ["seeking", onWaiting],
+      ["seeking", onSeeking],
       ["canplay", onReady],
       ["seeked", onReady],
       ["loadedmetadata", onMeta],
@@ -2065,8 +2078,8 @@ export function ClipEditor(props: Props) {
   const playTeaser = (span: { startSec: number; endSec: number }) => {
     const v = videoRef.current;
     if (!v) return;
+    teaserPlayRef.current = { startSec: span.startSec, endSec: span.endSec };
     seek(span.startSec);
-    teaserPlayRef.current = span.endSec;
     setTeaserPlaying(true);
     v.play().catch((err) => reportClientError("error", err));
   };

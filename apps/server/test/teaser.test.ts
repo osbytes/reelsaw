@@ -5,7 +5,15 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { TEASER, locateQuote, planTeaser, teaserPieces, voteTeaser, type TeaserSample } from "@reelsaw/shared";
-import { buildTeaserPrompt, decideTeaser, type TeaserAnswer } from "../src/pipeline/teaser.js";
+import {
+  NO_TEASER_ANSWER,
+  TeaserCallFailed,
+  buildTeaserPrompt,
+  decideTeaser,
+  teaserAnswers,
+  unsavedTeaserAnswers,
+  type TeaserAnswer,
+} from "../src/pipeline/teaser.js";
 
 /** one word every 0.4 s from `from`, 0.3 s long */
 const wordsOf = (text: string, from = 100) =>
@@ -120,5 +128,19 @@ describe("teaserPieces", () => {
       { start: 11.5, end: 14 },
     ]);
     assert.deepEqual(teaserPieces({ startSec: 10, endSec: 14 }, [{ start: 9, end: 10.05 }]), [{ start: 10.05, end: 14 }]);
+  });
+});
+
+describe("teaserAnswers", () => {
+  it("throws the answers it has when a call failed, so the step is not saved, and unsavedTeaserAnswers hands them on", async () => {
+    // no model: every call fails, and each failed sample counts as a no
+    const o = { model: { doGenerate: () => Promise.reject(new Error("down")) } as never, telemetry: false };
+    const err = await teaserAnswers(o, { title: "t", hook: "h", words, startSec: 100, endSec: 130 }, 2).then(
+      () => null,
+      (e: unknown) => e,
+    );
+    assert.ok(err instanceof TeaserCallFailed);
+    assert.deepEqual(unsavedTeaserAnswers(err), [NO_TEASER_ANSWER, NO_TEASER_ANSWER]);
+    assert.throws(() => unsavedTeaserAnswers(new Error("other")), /other/);
   });
 });

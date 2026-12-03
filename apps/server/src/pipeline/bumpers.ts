@@ -387,7 +387,8 @@ export function bumperConcat(o: {
   if (hasTeaser && o.teaserVideo && o.teaserAudio) {
     const st = (p.teaserSec - p.teaserJoinSec / 2).toFixed(3);
     const out = tJoined ? { v: [`fade=t=out:st=${st}:d=${tHalf}${tColor}`], a: [`afade=t=out:st=${st}:d=${tHalf}`] } : { v: [], a: [] };
-    parts.push(exact(o.teaserVideo, o.teaserAudio, p.teaserSec, "tz", out.v, out.a));
+    // its own tag: the caller's labels (often [tzv] / [tza]) are never reused as this slot's outputs
+    parts.push(exact(o.teaserVideo, o.teaserAudio, p.teaserSec, "tzj", out.v, out.a));
   }
   if (hasIntro) {
     const out = dipOut(dip, p.introSec);
@@ -438,7 +439,7 @@ export function bumperConcat(o: {
   }
   if (hasTeaser) {
     // the cold open plays first, joined by its own transition (above), never by the intro's crossfade
-    parts.push(`[tzv][tza]${v}${a}concat=n=2:v=1:a=1[tjv][tja]`);
+    parts.push(`[tzjv][tzja]${v}${a}concat=n=2:v=1:a=1[tjv][tja]`);
     v = "[tjv]";
     a = "[tja]";
   }

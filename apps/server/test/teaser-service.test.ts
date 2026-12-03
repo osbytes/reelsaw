@@ -70,4 +70,12 @@ describe("cold open edits", { skip: notReady ?? false }, () => {
     await updateClip(h.svc, null, { id: clipId, startSec: 0, endSec: 25, rerender: false });
     assert.equal((await row()).teaser_suggestion, null);
   });
+
+  it("removing the cold open in the same edit as new bounds is not reported as dropped", async () => {
+    await updateClip(h.svc, null, { id: clipId, startSec: 0, endSec: 60, teaser: { startSec: 40, endSec: 42 }, rerender: false });
+    const before = await h.eventCount(projectId, "clip.teaser_removed");
+    await updateClip(h.svc, null, { id: clipId, startSec: 0, endSec: 35, teaser: null, rerender: false });
+    assert.equal((await row()).teaser, null);
+    assert.equal(await h.eventCount(projectId, "clip.teaser_removed"), before);
+  });
 });

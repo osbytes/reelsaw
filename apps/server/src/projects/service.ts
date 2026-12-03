@@ -774,8 +774,8 @@ function settingsWrite(base: SQL, write: Record<string, unknown>): SQL {
   return sql`(${without}) || ${JSON.stringify(write)}::jsonb`;
 }
 
-/** Settings that only change which clips are picked: they apply on the next re-analyze. */
-const SELECTION_KEYS = new Set<string>(["maxClips", "minClipSeconds", "maxClipSeconds", "focus", "instructions"]);
+/** Settings that only change which clips are picked (and the cold open each pick is suggested): they apply on the next re-analyze. */
+const SELECTION_KEYS = new Set<string>(["maxClips", "minClipSeconds", "maxClipSeconds", "focus", "instructions", "coldOpen"]);
 /** Settings burned into the video: they apply on each clip's next render. */
 const RENDER_KEYS = new Set<string>([...Object.keys(styleSchema.shape), "reframe", "reframeAdjust", "pauses", "sourceText"]);
 /** Refine-stage toggles: they apply the next time refine runs (projects.refine / retry). */

@@ -252,7 +252,7 @@ export async function updateClip(svc: Services, actor: Actor, input: UpdateClipI
         const f = fit(input.teaser);
         if (!f.ok) throw new AppError("BAD_REQUEST", teaserUnfit[f.reason]());
         nextTeaser = { startSec: f.startSec, endSec: f.endSec, source: "person" };
-      } else if (c.teaser && !fit(c.teaser).ok) {
+      } else if (input.teaser === undefined && c.teaser && !fit(c.teaser).ok) {
         teaserRemoved = c.teaser;
         nextTeaser = null;
       }
