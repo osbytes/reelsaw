@@ -229,11 +229,11 @@ export const COMPETITORS: Competitor[] = [
     site: "https://vizard.ai",
     pricingUrl: "https://vizard.ai/pricing",
     checked: CHECKED,
-    metaTitle: t(msg`Open-source Vizard AI alternative, no credits, no watermark`),
+    metaTitle: t(msg`Free Vizard AI alternative, open source with no credits`),
     metaDescription: t(
-      msg`Reelsaw vs Vizard AI: Vizard's free plan is 60 credits a month at 720p, Creator $29/mo. Reelsaw is self-hosted open source, no credits, no watermark.`,
+      msg`Looking for a free Vizard alternative? Vizard's free plan is 60 credits a month at 720p, Creator $29/mo. Reelsaw is open source: self-host with no credits and no watermark.`,
     ),
-    h1: t(msg`Vizard AI alternative without the credit meter`),
+    h1: t(msg`Free Vizard AI alternative without the credit meter`),
     intro: [
       t(
         msg`Vizard is a hosted AI clipper with a free tier, scheduled posting and 4K export on paid plans. Reelsaw is the self-hosted route: the same transcribe, pick, reframe, caption pipeline, but as software you own and run.`,
@@ -311,6 +311,12 @@ export const COMPETITORS: Competitor[] = [
         q: t(msg`Does Vizard's free plan have a watermark?`),
         a: t(
           msg`The pricing page lists watermark removal as a feature of Creator and Business, not Free, which implies the free plan carries one. It also caps free exports at 720p and 10 minutes, with 3-day storage, as of ${{ checked: CHECKED }}.`,
+        ),
+      },
+      {
+        q: t(msg`Is there a free alternative to Vizard?`),
+        a: t(
+          msg`Yes. Reelsaw is open source under the AGPL-3.0: on your own machine it has no credits, no 720p cap, no storage expiry and no watermark. Hosted at app.reelsaw.com it also starts free (first video up to 60 minutes, then 20 minutes a month, with a watermark), and Starter is $12 a month without one.`,
         ),
       },
       {
@@ -452,11 +458,11 @@ export const COMPETITORS: Competitor[] = [
     site: "https://2short.ai",
     pricingUrl: "https://2short.ai/pricing",
     checked: CHECKED,
-    metaTitle: t(msg`Open-source 2short.ai alternative with no monthly hours`),
+    metaTitle: t(msg`Free 2short.ai alternative: 2short pricing vs Reelsaw`),
     metaDescription: t(
-      msg`Reelsaw vs 2short.ai: 2short meters hours of analysis a month (free 30 min, paid from $9.90); Reelsaw is self-hosted open source, no cap, no watermark.`,
+      msg`2short.ai pricing: 30 free minutes of analysis a month, then $9.90 to $49.90. Reelsaw is a free, open-source alternative: self-host with no cap and no watermark.`,
     ),
-    h1: t(msg`2short.ai alternative with no hours-per-month meter`),
+    h1: t(msg`Free 2short.ai alternative with no hours-per-month meter`),
     intro: [
       t(
         msg`2short.ai is one of the cheaper hosted clippers: it meters the minutes of video it analyses and charges by the hour bucket. Reelsaw removes the meter by running on your hardware, so the comparison is mostly about convenience versus control.`,
@@ -515,6 +521,18 @@ export const COMPETITORS: Competitor[] = [
         q: t(msg`Is 2short.ai free?`),
         a: t(
           msg`It has a free Starter plan with 30 minutes of AI analysis a month (the page also mentions 15 minutes in one place) as of ${{ checked: CHECKED }}. Paid plans start at $9.90 a month.`,
+        ),
+      },
+      {
+        q: t(msg`Is there a free 2short.ai alternative?`),
+        a: t(
+          msg`Yes. Reelsaw is open source under the AGPL-3.0: install it on your own machine and it has no hours meter, no plan and no watermark. Its hosted service at app.reelsaw.com also starts free (first video up to 60 minutes, then 20 minutes a month, with a watermark).`,
+        ),
+      },
+      {
+        q: t(msg`2short.ai vs Reelsaw: what is the difference?`),
+        a: t(
+          msg`2short.ai is hosted only and meters hours of analysis a month. Reelsaw runs the same kind of pipeline (transcribe, pick moments, reframe to 9:16, caption) on your own hardware with local or any cloud models, comes with an MCP server, a CLI and multi-user accounts, and is also available hosted, free to start or $12 a month without a watermark.`,
         ),
       },
       {
@@ -620,7 +638,7 @@ export const COMPETITORS: Competitor[] = [
     site: "https://www.openshorts.app",
     pricingUrl: "https://www.openshorts.app/#/pricing",
     checked: CHECKED,
-    metaTitle: t(msg`Reelsaw vs OpenShorts: fully local, any AI provider`),
+    metaTitle: t(msg`OpenShorts alternative that runs fully local`),
     metaDescription: t(
       msg`Both are open-source AI clippers with MCP. Reelsaw runs fully local with no API keys or any provider; OpenShorts needs Gemini for layouts and silent videos.`,
     ),

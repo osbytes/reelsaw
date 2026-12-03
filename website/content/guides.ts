@@ -7,11 +7,11 @@ export const GUIDES: Guide[] = [
   {
     slug: "free-ai-clip-generator-no-watermark",
     visual: { kind: "clips" },
-    metaTitle: t(msg`Free AI clip generator with no watermark (self-hosted)`),
+    metaTitle: t(msg`Free AI clip generator, no watermark: 8 tools compared`),
     metaDescription: t(
-      msg`Most free AI clippers watermark clips until you pay. Self-hosted Reelsaw is open source, so clips are free and never watermarked. How the tools compare.`,
+      msg`Which free AI clip makers watermark your clips? Opus Clip, Vizard, 2short.ai, Klap and more compared, and a free open-source clipper that never adds one.`,
     ),
-    h1: t(msg`A free AI clip generator with no watermark, and why that is rare`),
+    h1: t(msg`Free AI clip generator with no watermark: which clippers are really free`),
     intro: [
       t(
         msg`Every hosted clipping service pays for GPUs, storage and bandwidth on your behalf, so its free tier has to push you toward a plan. The watermark is how: it makes the free clips unusable in public while still showing you the product works.`,
@@ -104,6 +104,18 @@ export const GUIDES: Guide[] = [
         q: t(msg`Do any hosted free plans skip the watermark?`),
         a: t(
           msg`Among the tools checked on ${{ checked: CHECKED }}, only 2short.ai makes a general 'no watermarks' claim, without tying it to a plan. Opus Clip, quso.ai, OpenShorts Cloud and hosted Reelsaw watermark their free tiers; Submagic's trial is watermarked and Klap's trial clips cannot be downloaded; Vizard lists watermark removal as a paid Creator feature ($29/mo, or $14.50/mo billed yearly).`,
+        ),
+      },
+      {
+        q: t(msg`Is Reelsaw really free?`),
+        a: t(
+          msg`Self-hosted, yes: the software is AGPL-3.0, with no plan, no minute meter and no watermark. You pay only for the machine and, if you choose cloud models instead of local ones, those vendors' per-minute prices with no markup. The hosted service at app.reelsaw.com is priced separately: its Free plan watermarks, paid plans from $12 a month do not.`,
+        ),
+      },
+      {
+        q: t(msg`What are the limits of the free self-hosted clipper?`),
+        a: t(
+          msg`Only your hardware: Docker, about 10 GB of disk and 8 GB of RAM, more for a local language model. A fully local run on a CPU is slower than a vendor's GPU; cloud models speed it up. No plan or meter limits how many videos or minutes you clip.`,
         ),
       },
       {

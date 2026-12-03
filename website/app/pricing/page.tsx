@@ -7,6 +7,10 @@ import { Breadcrumbs } from "@/components/seo";
 import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { SITE, appLink } from "@/lib/site";
+import { GUIDE_NAV } from "@/content/links";
+
+/** The free, no-watermark guide: what self-hosting saves against each hosted clipper's free tier */
+const FREE_GUIDE = GUIDE_NAV.find((l) => l.href === "/free-ai-clip-generator-no-watermark") ?? GUIDE_NAV[0];
 
 const title = t(msg`Pricing: start free hosted, or self-host for $0`);
 const description = t(
@@ -110,6 +114,9 @@ export default function PricingPage() {
             </a>
             <a href={SITE.deployDocs} target="_blank" rel="noreferrer" className="btn-ghost h-[42px]">
               {t(msg`Deploying and hosting`)}
+            </a>
+            <a href={FREE_GUIDE.href} className="btn-ghost h-[42px]">
+              {FREE_GUIDE.label}
             </a>
           </div>
         </section>
