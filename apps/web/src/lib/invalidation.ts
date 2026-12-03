@@ -44,6 +44,7 @@ export const INVALIDATION: Record<ProjectEventType, Rule> = {
   "source.partial": ["project", "list"],
   "project.extended": ["project", "list"],
   "clips.expired": ["project", "list"],
+  "retention.notice": ["project"],
   "project.deleted": ["project", "list"],
   "project.restored": ["project", "list"],
   "clip.restored": ["project", "list"],

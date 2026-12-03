@@ -4,6 +4,7 @@ import path from "node:path";
 import { schema, type Db, type Project } from "../db/index.js";
 import type { Services } from "../services.js";
 import type { EndCause, FailureCause, PipelineStage, ProjectStatus } from "@reelsaw/shared";
+import { formatDay } from "@reelsaw/shared";
 import type { Logger } from "../log.js";
 import type { DiskLease, LeaseIds } from "../resources.js";
 import type { UnitOfWork } from "../uow.js";
@@ -79,15 +80,19 @@ export class StageTimeoutError extends Error {
 }
 
 /**
- * The stored source was removed by retention (SOURCE_RETENTION_DAYS). Retrying the job cannot bring it
- * back, so workers fail the clip or step at once and point at the project's Retry, which fetches it again.
+ * The stored source was removed by retention (SOURCE_RETENTION_DAYS, retention.ts). Retrying the job cannot bring it
+ * back, so workers fail the clip or step at once and say what can: the project's Retry fetches a link again; an
+ * uploaded video's copy went with it, so it has to be uploaded again as a new project.
  */
 export class SourceExpiredError extends NonRetryableError {
-  constructor(days: number) {
-    // platform, not input: the project's Retry fetches it again (retryFailures does that for a clip of such a project)
+  constructor(p: { sourceType: string; sourceExpiredAt: Date }) {
+    const day = formatDay(p.sourceExpiredAt, { utc: true });
+    // platform, not input: the project's Retry fetches a link again (retryFailures does that for a clip of such a project)
     super(
-      `The source video was removed after ${days} days of inactivity (SOURCE_RETENTION_DAYS). Use Retry on the project to fetch it again, then re-render.`,
-      "platform",
+      p.sourceType === "upload"
+        ? `The uploaded video was removed on ${day} under this instance's retention policy, so nothing can be rendered from it again. Finished clips stay downloadable while they are kept; to make new clips, upload the video again as a new project.`
+        : `The source video was removed on ${day} under this instance's retention policy. Use Retry on the project to fetch it again, then re-render.`,
+      p.sourceType === "upload" ? "input" : "platform",
     );
   }
 }
@@ -258,7 +263,7 @@ export class StageContext {
    * ingest's download and given back once the bytes are on disk; the local store hardlinks and writes nothing.
    */
   private async ensureSource(project: Project): Promise<string> {
-    if (project.sourceExpiredAt) throw new SourceExpiredError(this.svc.settings.get().SOURCE_RETENTION_DAYS);
+    if (project.sourceExpiredAt) throw new SourceExpiredError({ sourceType: project.sourceType, sourceExpiredAt: project.sourceExpiredAt });
     if (!project.sourceKey) throw new Error("Project has no source; ingest must run first");
     const local = path.join(await this.dir(), path.posix.basename(project.sourceKey));
     if (this.svc.storage.driver === "s3" && !(await exists(local))) {

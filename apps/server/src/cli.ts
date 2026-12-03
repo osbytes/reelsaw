@@ -62,7 +62,7 @@ import { t } from "./i18n.js";
  *   set-password <email> [--must-change]    set an account's password from a prompt (or two stdin lines);
  *                                           `--must-change` requires a new one at next sign-in. Do not put
  *                                           the secret on the command line
- *   retention                               run the retention sweep now (SOURCE_RETENTION_DAYS / CLIP_RETENTION_DAYS)
+ *   retention [--dry-run]                   run the retention sweep now (notices, sources, clips, idle projects); --dry-run lists what it would do
  *   deleted [email]                         restorable deletes as one list with their purge date. No email: projects
  *                                           across the install. With email: that account (the Deleted page / list_deleted)
  *   restore <projectId>                     undo a project delete (same as projects.restore and the restore_project tool)
@@ -73,7 +73,7 @@ import { t } from "./i18n.js";
  *   captions <clipId> [--format srt|vtt] [--words]   print a clip's rendered captions as an SRT or VTT file (same as clips.captions and get_clip_captions)
  *   transcript-file <projectId> [--format srt|vtt] [--words]   print a project's transcript as an SRT or VTT file (same as projects.transcriptFile and get_project_transcript_file)
  *   import-transcript <projectId> <file.srt|file.vtt> [--language xx]   use a subtitle file as the transcript instead of transcribing (same as projects.importTranscript and import_transcript)
- *   update-project <projectId> [--title t] [--set key=value]… [--clear key]…
+ *   update-project <projectId> [--title t] [--set key=value]… [--clear key]… [--keep|--no-keep]
  *                                           rename a project or change its settings without re-running anything
  *                                           (same as projects.update and update_project); values are JSON or text
  *   source-text <projectId> <hide|keep|always>
@@ -315,7 +315,7 @@ import { LIMIT_KEYS, limitsFor, limitUsage, queuePriorityFor, resourceCeilingFor
 import { testModel } from "./ai/model-test.js";
 import { describeModelInUse } from "./ai/retirement.js";
 import { RUNTIME_KEYS, settingsPatchSchema, SettingsError } from "./instance-settings.js";
-import { sweepRetention } from "./retention.js";
+import { projectRetention, sweepRetention } from "./retention.js";
 import { sweepScratch, purgeBumperAssets, readSweepState, reclaimScratch } from "./storage/sweep.js";
 import { storageReport } from "./storage/usage.js";
 import { schema } from "./db/index.js";
@@ -767,15 +767,26 @@ ${usage}`);
     const r = await approveUser(svc, null, u.id);
     console.log(r.changed ? t(msg`approved ${{ email: u.email }}`) : t(msg`${{ email: u.email }} was already approved`));
   },
-  /** Run the retention sweep now (SOURCE_RETENTION_DAYS / CLIP_RETENTION_DAYS). */
+  /** Run the retention sweep now (retention.ts), or `--dry-run`: what it would notify, remove and free, changing nothing. */
   async retention(svc) {
-    const r = await sweepRetention(svc);
+    const dryRun = args.includes("--dry-run");
+    const r = await sweepRetention(svc, { dryRun });
     const s = svc.settings.get();
+    const size = formatBytes(r.bytes);
     console.log(
-      t(
-        msg`removed ${{ sources: r.sources }} stored sources and ${{ clips: r.clips }} rendered clips (SOURCE_RETENTION_DAYS=${{ sourceDays: s.SOURCE_RETENTION_DAYS }}, CLIP_RETENTION_DAYS=${{ clipDays: s.CLIP_RETENTION_DAYS }})`,
-      ),
+      dryRun
+        ? t(
+            msg`would notify ${{ notices: r.notices }} projects, remove ${{ sources: r.sources }} stored sources and ${{ clips: r.clips }} rendered clips, and move ${{ projects: r.projects }} projects to Deleted, freeing ${{ size }}`,
+          )
+        : t(
+            msg`notified ${{ notices: r.notices }} projects, removed ${{ sources: r.sources }} stored sources and ${{ clips: r.clips }} rendered clips, moved ${{ projects: r.projects }} projects to Deleted, freeing ${{ size }}`,
+          ),
     );
+    console.log(
+      `  SOURCE_RETENTION_DAYS=${s.SOURCE_RETENTION_DAYS} CLIP_RETENTION_DAYS=${s.CLIP_RETENTION_DAYS} PROJECT_RETENTION_DAYS=${s.PROJECT_RETENTION_DAYS} RETENTION_NOTICE_DAYS=${s.RETENTION_NOTICE_DAYS} DELETED_RETENTION_DAYS=${s.DELETED_RETENTION_DAYS}${svc.entitlements ? t(msg` (plans may set their own: ee/billing/plans.ts)`) : ""}`,
+    );
+    if (dryRun && r.items.length)
+      table(r.items.map((i) => ({ what: i.kind, project: i.projectId, clip: i.clipId ?? "", size: i.bytes ? formatBytes(i.bytes) : "" })));
   },
   /** Restorable deletes. No email: every project's across the install. With email: that account (same as Deleted / list_deleted). */
   async deleted(svc) {
@@ -900,10 +911,11 @@ ${usage}`);
   },
   /** Title and settings without re-running anything. Same function as projects.update and the update_project tool. */
   async "update-project"(svc) {
-    const usage = "usage: reelsaw update-project <projectId> [--title t] [--set key=value]… [--clear key]…";
+    const usage = "usage: reelsaw update-project <projectId> [--title t] [--set key=value]… [--clear key]… [--keep|--no-keep]";
     if (!pos[0]) throw new Error(usage);
     const { settings, clear } = settingsFlags(usage);
-    const r = await updateProject(svc, null, pos[0], { title: flag("title"), settings, clear });
+    const keep = args.includes("--keep") ? true : args.includes("--no-keep") ? false : undefined;
+    const r = await updateProject(svc, null, pos[0], { title: flag("title"), settings, clear, keep });
     console.log(r.changed.length ? t(msg`changed ${{ fields: r.changed.join(", ") }}`) + (r.hint ? `. ${r.hint}` : "") : t(msg`nothing changed`));
   },
   /** Hide or keep source text: `reelsaw source-text <projectId> <hide|keep|always>`. Same function as projects.setSourceText and the set_project_source_text tool. */
@@ -2346,6 +2358,13 @@ ${usage}`);
     if (p.status === "failed" && p.sourceType === "url" && uploadAvoids(p.error))
       console.log(t(msg`  the link's video could not be downloaded: upload the file instead (New project → Upload)`));
     if (p.deletedAt) console.log(t(msg`  DELETED ${{ at: p.deletedAt.toISOString() }} (reelsaw restore ${{ id: p.id }})`));
+    // the same dates as get_project's retention (retention.ts)
+    const kept = await projectRetention(svc, p.id);
+    if (kept?.keep) console.log(t(msg`  retention: kept (update-project --no-keep lets the policy apply)`));
+    else if (kept && (kept.sourceExpiresAt || kept.clipsExpireAt || kept.projectExpiresAt || p.sourceExpiredAt))
+      console.log(
+        `  retention: source=${p.sourceExpiredAt ? `removed ${p.sourceExpiredAt.toISOString()}` : (kept.sourceExpiresAt ?? "kept")} clips=${kept.clipsExpireAt ?? "kept"} project=${kept.projectExpiresAt ?? "kept"}${kept.noticeAt ? ` noticed=${kept.noticeAt}` : ""}`,
+      );
     const ev = await svc.database.pool.query<{ total: string; progress: string }>(
       `select count(*) as total, count(*) filter (where type = 'stage.progress') as progress from events where project_id = $1`,
       [id],

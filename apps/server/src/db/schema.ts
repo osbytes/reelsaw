@@ -526,6 +526,14 @@ export const projects = pgTable(
     sourceBytes: bigint("source_bytes", { mode: "number" }),
     /** when retention deleted the stored source (row kept; Retry re-fetches) */
     sourceExpiredAt: timestamp("source_expired_at", { withTimezone: true }),
+    /** the owner pinned it (Keep): the retention sweep leaves its source, its clips and the project itself alone (retention.ts) */
+    retentionKeep: boolean("retention_keep").notNull().default(false),
+    /**
+     * When the retention sweep last told the owner something of this project is about to go (`retention.notice`). With
+     * RETENTION_NOTICE_DAYS on, nothing goes sooner than that many days after a notice that covered it (retention.ts `dueSql`).
+     * Written without touching updated_at, which is the clock the policy counts from.
+     */
+    retentionNoticeAt: timestamp("retention_notice_at", { withTimezone: true }),
     stage: text("stage"),
     stageProgress: real("stage_progress"),
     /** checkpointed stages: units done, total, seconds left (remaining x rolling median unit time) and that median in ms; null when the stage is not made of steps */
@@ -576,6 +584,8 @@ export const projects = pgTable(
     index("projects_upload_id_idx").on(sql`(${t.sourceMeta}->>'uploadId')`).where(sql`${t.sourceMeta}->>'uploadId' is not null`),
     // source retention (every reconciler tick when enabled)
     index("projects_source_retention_idx").on(t.updatedAt).where(sql`${t.sourceKey} is not null and ${t.sourceExpiredAt} is null`),
+    // project retention and its notices (PROJECT_RETENTION_DAYS, RETENTION_NOTICE_DAYS): live projects nobody pinned
+    index("projects_idle_retention_idx").on(t.updatedAt).where(sql`${t.deletedAt} is null and not ${t.retentionKeep}`),
     // palette search (`search`) and the Projects list's `q`: ILIKE '%q%' on the title
     index("projects_title_trgm_idx").using("gin", t.title.op("gin_trgm_ops")),
     // the Projects list sorted by title or by length (projects-list.ts P_SORT: the same expressions)

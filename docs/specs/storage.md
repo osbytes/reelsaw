@@ -160,7 +160,7 @@ What not to do:
 - Do not trust a size match as equal content.
 
 ## Phase 1 decision
-- The upload object is kept after ingest (only `deleteProject` removes it): it is the restore copy for an expired upload source; free on local (same inode), a second copy on S3, accepted.
+- The upload object is kept after ingest: it is the restore copy for a source lost from the store or scratch; free on local (same inode), a second copy on S3, accepted. `deleteProject` and source retention remove it: an expired upload source is gone for good (Retry refuses with `project.retry_upload_gone`, the project offers a new upload), or retention would free nothing for uploads.
 
 ## Open questions
 - Is the hosted instance expected to see the same video from several users often? That decides

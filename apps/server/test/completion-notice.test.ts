@@ -176,6 +176,7 @@ describe("event handlers", () => {
       eventHandlerQueues(eventHandlerMap).map((q) => q.name),
       [
         "event.project.done.readyEmail",
+        "event.retention.notice.retentionEmail",
         "event.clip.done.autoPost",
         "event.user.signed_up.approvalRequestEmail",
         "event.user.approved.approvedEmail",

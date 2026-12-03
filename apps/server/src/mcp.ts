@@ -244,8 +244,8 @@ export function createMcpServer(
       }),
   );
 
-  server.registerTool("update_project", TOOLS.update_project, ({ id, title, settings, clear, metadata }) =>
-    run(() => api.projects.update({ id, title, settings, clear, metadata })),
+  server.registerTool("update_project", TOOLS.update_project, ({ id, title, settings, clear, metadata, keep }) =>
+    run(() => api.projects.update({ id, title, settings, clear, metadata, keep })),
   );
 
   server.registerTool("wait_for_project", TOOLS.wait_for_project, ({ id, timeoutSeconds }, mcpCtx) =>

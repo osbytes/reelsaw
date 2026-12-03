@@ -62,7 +62,7 @@ export const RUNTIME_SETTINGS = {
   SIGNUP_MODE: def(
     "access",
     z.enum(["open", "approval", "closed"]),
-    "Who may sign up: open (anyone, right for a public instance with email confirmation), approval (new accounts wait for an admin; a private box) or closed (nobody). The first account is always the admin. Sign-up rules (below) hold, block or allow particular addresses, emails, domains and abuse flags in front of this, so an open instance can still send the suspicious ones to approval.",
+    "Who may sign up: open (anyone), approval (new accounts wait for an admin) or closed (nobody). The first account is the admin. Sign-up rules hold, block or allow particular addresses, domains and abuse flags in front of this.",
   ),
   REQUIRE_EMAIL_VERIFICATION: def(
     "access",
@@ -139,7 +139,7 @@ export const RUNTIME_SETTINGS = {
   CAPTION_FONT: def(
     "captions",
     fontFamilySchema,
-    "The font captions and hooks use unless a project or clip picks another, and the watermark's font. A family from list_fonts: one installed in the image or uploaded under Settings → System → Captions. A family the renderer cannot find falls back to DejaVu Sans.",
+    "The font of captions, hooks and the watermark unless a project or clip picks another: a family from list_fonts. An unknown family falls back to DejaVu Sans.",
   ),
 
   TRANSCRIPT_CORRECTION: def(
@@ -160,7 +160,7 @@ export const RUNTIME_SETTINGS = {
   LLM_CALL_TIMEOUT_SECONDS: def(
     "pipeline",
     z.number().int().min(0).max(86_400),
-    "Longest one model call may take (all its HTTP attempts together) before its step is stopped and retried. 0 = auto: 120 s for a hosted model, 600 s for a self-hosted one, and for a self-hosted transcription at least twice the chunk's audio length. Time spent waiting for a provider slot does not count. A slow CPU-only model may need more.",
+    "Longest one model call may take (all HTTP attempts) before its step is stopped and retried. 0 = auto: 120 s hosted, 600 s self-hosted, and at least twice the chunk's audio for self-hosted transcription.",
   ),
   STAGE_IDLE_TIMEOUT_MINUTES: def(
     "pipeline",
@@ -173,13 +173,15 @@ export const RUNTIME_SETTINGS = {
     "Scan the video for on-screen text (burned-in captions, watermarks, slides) during refine. On by default; off closes the ceiling (projects opt out via refineScenes). Shot cuts are always detected.",
   ),
 
-  SOURCE_RETENTION_DAYS: def("retention", int0, days("Delete stored source videos this many days after upload; the project stays and Retry re-fetches.")),
-  CLIP_RETENTION_DAYS: def("retention", int0, days("Delete rendered clip files this many days after rendering; the clip stays and can be re-rendered.")),
+  SOURCE_RETENTION_DAYS: def("retention", int0, days("Delete the source (and upload) of finished projects idle this long; Retry re-fetches a link.")),
+  CLIP_RETENTION_DAYS: def("retention", int0, days("Delete rendered clip files idle this long; a re-render restores one.")),
+  PROJECT_RETENTION_DAYS: def("retention", int0, days("Move finished projects idle this long to Deleted. Keep exempts a project from all three.")),
+  RETENTION_NOTICE_DAYS: def("retention", z.number().int().min(0).max(90), "Warn owners this long before retention removes anything. 0 = no warning."),
   DELETED_RETENTION_DAYS: def("retention", int0, days("Deleted projects and replaced clips stay restorable this long, then rows and files go.")),
   SCRATCH_CACHE_HOURS: def(
     "retention",
     int0,
-    "With an S3 store, drop a worker's local copies of the sources and rendered clips of finished projects after this many idle hours; a job pulls them back from the bucket when it needs them, and a worker short of disk drops the least recently used ones first. 0 = keep them on the worker. The local store needs nothing: scratch and store are the same file.",
+    "With an S3 store, drop a worker's local copies of finished projects' files after this many idle hours; a job pulls them back when needed. 0 = keep them.",
   ),
   EVENT_RETENTION_DAYS: def("retention", int0, days("Prune project events older than this; each project keeps its run skeleton.")),
   LLM_USAGE_RETENTION_DAYS: def("retention", int0, days("Prune model and transcription usage rows older than this.")),
@@ -203,7 +205,7 @@ export const RUNTIME_SETTINGS = {
   EVENT_PROJECT_DONE_READY_EMAIL_DELAY_MINUTES: def(
     "operations",
     z.number().int().min(1).max(180),
-    "Minutes to wait after the first project in a batch finishes before emailing that the clips are ready, so several projects land in one note. Sent only when an email driver is set and the account has not come back since those projects finished. A project that finishes while a note is already waiting joins that note.",
+    "Minutes to wait after the first project in a batch finishes before emailing that clips are ready, so several projects land in one note. Sent only if the account has not come back since.",
   ),
   UPDATE_CHECK: def(
     "operations",

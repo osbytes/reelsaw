@@ -296,6 +296,11 @@ msgstr ""
 msgid "{0, plural, one {# rendered clip with paste-ready metadata} other {# rendered clips with paste-ready metadata}}"
 msgstr ""
 
+#. placeholder {0}: Number(p["clips"])
+#: src/lib/activity.ts
+msgid "{0, plural, one {# rendered clip} other {# rendered clips}}"
+msgstr ""
+
 #. placeholder {0}: a.usedByTemplates
 #. placeholder {0}: r.usedByTemplates
 #: src/components/AssetFinder.tsx
@@ -799,6 +804,10 @@ msgid "{days, plural, one {for # day} other {for # days}}"
 msgstr ""
 
 #: src/lib/activity.ts
+msgid "{days, plural, one {Moved to Deleted by the retention policy after {idle} days without changes (restorable for # day)} other {Moved to Deleted by the retention policy after {idle} days without changes (restorable for # days)}}"
+msgstr ""
+
+#: src/lib/activity.ts
 msgid "{days, plural, one {Project deleted (restorable for # day)} other {Project deleted (restorable for # days)}}"
 msgstr ""
 
@@ -1131,6 +1140,10 @@ msgstr ""
 
 #: src/pages/Projects.tsx
 msgid "{n, plural, one {# project} other {# projects}}"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "{n, plural, one {# rendered clip file removed under the retention policy (re-render brings it back)} other {# rendered clip files removed under the retention policy (re-render brings them back)}}"
 msgstr ""
 
 #: src/pages/AdminUsers.tsx
@@ -1974,6 +1987,10 @@ msgstr ""
 msgid "A newer version is ready. Refreshing now would discard unsaved edits."
 msgstr ""
 
+#: src/components/EmailSection.tsx
+msgid "A note a few days before the retention policy removes a project's source video, rendered clips or the project itself."
+msgstr ""
+
 #: src/pages/Deleted.tsx
 msgid "A project or clip still names this item"
 msgstr ""
@@ -2578,6 +2595,10 @@ msgstr ""
 msgid "Any cause"
 msgstr ""
 
+#: src/components/RetentionNote.tsx
+msgid "Any change starts the count again. Choose Keep in the project menu to keep everything."
+msgstr ""
+
 #: src/pages/AdminUsers.tsx
 msgid "Any flag"
 msgstr ""
@@ -2915,6 +2936,10 @@ msgstr ""
 
 #: src/components/ProcessingTimes.tsx
 msgid "Basis"
+msgstr ""
+
+#: src/components/EmailSection.tsx
+msgid "Before files are removed"
 msgstr ""
 
 #: src/components/TemplateEditor.tsx
@@ -3878,6 +3903,10 @@ msgstr ""
 msgid "Couldn’t change burned-in text"
 msgstr ""
 
+#: src/pages/Project.tsx
+msgid "Couldn’t change Keep"
+msgstr ""
+
 #: src/components/BatchBar.tsx
 #: src/components/ClipCard.tsx
 msgid "Couldn’t copy"
@@ -4208,6 +4237,10 @@ msgstr ""
 
 #: src/components/InstanceSettings.tsx
 msgid "days"
+msgstr ""
+
+#: src/components/InstanceSettings.tsx
+msgid "days ahead"
 msgstr ""
 
 #: src/components/ClipEditor.tsx
@@ -5303,6 +5336,10 @@ msgstr ""
 msgid "Fewest first"
 msgstr ""
 
+#: src/components/RetentionNote.tsx
+msgid "Files removed {day}"
+msgstr ""
+
 #: src/components/TranscriptPanel.tsx
 msgid "filler"
 msgstr ""
@@ -5379,8 +5416,17 @@ msgstr ""
 msgid "Finding moments"
 msgstr ""
 
+#: src/components/InstanceSettings.tsx
+msgid "Finished projects unchanged for {days} days move to Deleted on the next sweep, and are purged when their restore window ends."
+msgstr ""
+
 #: src/lib/layerTiming.ts
 msgid "First {end} s"
+msgstr ""
+
+#. placeholder {0}: formatDay(r.clipsExpireAt)
+#: src/components/RetentionNote.tsx
+msgid "First rendered clip file removed on {0}"
 msgstr ""
 
 #. placeholder {0}: p.firstVideoFreeMinutes
@@ -5900,6 +5946,10 @@ msgid "Idle"
 msgstr ""
 
 #: src/components/InstanceSettings.tsx
+msgid "idle days"
+msgstr ""
+
+#: src/components/InstanceSettings.tsx
 msgid "idle hours"
 msgstr ""
 
@@ -6264,6 +6314,14 @@ msgid "Keep editing"
 msgstr ""
 
 #: src/components/InstanceSettings.tsx
+msgid "Keep finished projects"
+msgstr ""
+
+#: src/components/RetentionNote.tsx
+msgid "Keep is on: the retention policy never removes this project, its source or its clips."
+msgstr ""
+
+#: src/components/InstanceSettings.tsx
 msgid "Keep project events"
 msgstr ""
 
@@ -6295,6 +6353,10 @@ msgstr ""
 msgid "Keep these settings for every new project"
 msgstr ""
 
+#: src/pages/Project.tsx
+msgid "Keep this project"
+msgstr ""
+
 #: src/components/InstanceSettings.tsx
 msgid "Keep usage rows"
 msgstr ""
@@ -6315,7 +6377,12 @@ msgstr ""
 msgid "Keep worker copies of stored files"
 msgstr ""
 
+#: src/pages/Project.tsx
+msgid "Keeping this project…"
+msgstr ""
+
 #: src/components/ClipEditor.tsx
+#: src/components/RetentionNote.tsx
 msgid "Kept"
 msgstr ""
 
@@ -6335,6 +6402,10 @@ msgstr ""
 
 #: src/pages/Deleted.tsx
 msgid "kept until you delete it forever"
+msgstr ""
+
+#: src/pages/Project.tsx
+msgid "Kept: nothing of this project is removed"
 msgstr ""
 
 #: src/components/ApiKeys.tsx
@@ -6658,6 +6729,10 @@ msgstr ""
 
 #: src/components/TranscriptPanel.tsx
 msgid "Let the AI find the best standalone clip inside this selection"
+msgstr ""
+
+#: src/pages/Project.tsx
+msgid "Letting the retention policy apply…"
 msgstr ""
 
 #: src/components/ClipEditor.tsx
@@ -7220,6 +7295,10 @@ msgstr ""
 msgid "Move the playhead inside the clip to split"
 msgstr ""
 
+#: src/components/RetentionNote.tsx
+msgid "Moves to Deleted {day}"
+msgstr ""
+
 #: src/pages/NewProject.tsx
 msgid "MP4, MOV, MKV or WebM · up to {maxUploadText} MB"
 msgstr ""
@@ -7376,6 +7455,10 @@ msgstr ""
 
 #: src/components/TemplateEditor.tsx
 msgid "Never longer than, seconds"
+msgstr ""
+
+#: src/pages/Project.tsx
+msgid "Never remove its source, clips or the project"
 msgstr ""
 
 #: src/components/TemplateEditor.tsx
@@ -7796,6 +7879,10 @@ msgstr ""
 msgid "No transcript around this clip."
 msgstr ""
 
+#: src/components/InstanceSettings.tsx
+msgid "no warning"
+msgstr ""
+
 #: src/ee/billing/BillingSection.tsx
 msgid "No watermark"
 msgstr ""
@@ -8063,6 +8150,10 @@ msgstr ""
 msgid "Off while its project is in the trash; revoking keeps it off after a restore"
 msgstr ""
 
+#: src/pages/Project.tsx
+msgid "Old files are removed as the retention policy says"
+msgstr ""
+
 #: src/components/Webhooks.tsx
 msgid "Old secret signs until {rotationEnds}"
 msgstr ""
@@ -8324,6 +8415,10 @@ msgstr ""
 
 #: src/pages/Settings.tsx
 msgid "Overview"
+msgstr ""
+
+#: src/components/InstanceSettings.tsx
+msgid "Owners get less warning before retention removes their files."
 msgstr ""
 
 #: src/components/TranscriptPanel.tsx
@@ -8868,6 +8963,11 @@ msgstr ""
 
 #: src/components/InstanceSettings.tsx
 msgid "Project links can reach private networks from this server."
+msgstr ""
+
+#. placeholder {0}: formatDay(r.projectExpiresAt)
+#: src/components/RetentionNote.tsx
+msgid "Project moves to Deleted on {0}"
 msgstr ""
 
 #: src/pages/Project.tsx
@@ -9416,6 +9516,14 @@ msgstr ""
 
 #: src/pages/Project.tsx
 msgid "Removed on {day} to free space. Fetch it again, then re-render the clips you need."
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "Removed on {day} under the retention policy unless you choose Keep: {what}"
+msgstr ""
+
+#: src/pages/Project.tsx
+msgid "Removed on {day} under the retention policy. Finished clips stay while they are kept; upload the video again as a new project to make more."
 msgstr ""
 
 #: src/components/SignupRules.tsx
@@ -11060,6 +11168,10 @@ msgstr ""
 msgid "Source removed · fetch again"
 msgstr ""
 
+#: src/pages/Project.tsx
+msgid "Source removed · upload again"
+msgstr ""
+
 #. placeholder {0}: r.rerendered
 #: src/components/ClipEditor.tsx
 msgid "Source text kept · re-rendering {0, plural, one {# clip} other {# clips}}"
@@ -11071,6 +11183,11 @@ msgstr ""
 
 #: src/components/ReportDialog.tsx
 msgid "Source video"
+msgstr ""
+
+#. placeholder {0}: formatDay(r.sourceExpiresAt)
+#: src/components/RetentionNote.tsx
+msgid "Source video removed on {0}"
 msgstr ""
 
 #: src/components/InstanceSettings.tsx
@@ -11253,6 +11370,10 @@ msgstr ""
 
 #: src/lib/deletedToast.tsx
 msgid "Still using {size} until you delete it forever."
+msgstr ""
+
+#: src/pages/Project.tsx
+msgid "Stop keeping this project"
 msgstr ""
 
 #: src/components/TranscriptPanel.tsx
@@ -11681,6 +11802,10 @@ msgstr ""
 msgid "The project is {status} right now. Import a transcript when it is done or failed, or right after you create it."
 msgstr ""
 
+#: src/lib/activity.ts
+msgid "the project moves to Deleted"
+msgstr ""
+
 #: src/components/ClipEditor.tsx
 msgid "The project transcript with this clip's words selected (new tab)"
 msgstr ""
@@ -11701,6 +11826,10 @@ msgstr ""
 
 #: src/components/CommandPaletteDialog.tsx
 msgid "The rendered mp4"
+msgstr ""
+
+#: src/pages/Project.tsx
+msgid "The retention policy applies to this project again"
 msgstr ""
 
 #: src/components/ModelsSection.tsx
@@ -11736,8 +11865,16 @@ msgstr ""
 msgid "The source itself failed: retrying the same video fails the same way. Dismiss it, or the owner changes the link or settings."
 msgstr ""
 
+#: src/lib/activity.ts
+msgid "the source video"
+msgstr ""
+
 #: src/pages/ClipEditor.tsx
 msgid "The source video or transcript isn’t ready yet. <0>Back to the project</0>"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "The source video was removed under the retention policy"
 msgstr ""
 
 #: src/components/ModelPicker.tsx
@@ -12752,6 +12889,10 @@ msgstr ""
 
 #: src/components/QueueSection.tsx
 msgid "Waiting, nothing running"
+msgstr ""
+
+#: src/components/InstanceSettings.tsx
+msgid "Warn owners before removing"
 msgstr ""
 
 #: src/pages/Settings.tsx

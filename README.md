@@ -448,11 +448,17 @@ them), so a single-user box stays as it is:
   names the plan that takes it off and its price, and Download on a watermarked clip asks first.
 - **Usage** (Users → Usage): projects, minutes of source, clips rendered, model calls and tokens
   (every model call writes a `llm_usage` row attributed to the project's owner), stored bytes.
-- **Retention**: `SOURCE_RETENTION_DAYS` / `CLIP_RETENTION_DAYS` delete stored files from finished
-  projects (the store object and the local copy); rows and history stay. A clip re-renders from its
-  source; once the source is removed, "fetch again" (Retry on the project) downloads it first.
-  `reelsaw retention` runs a sweep by hand. With an S3 store, `SCRATCH_CACHE_HOURS` (24) is how long
-  a worker keeps its local copies of stored files once a project is finished and idle; the bucket
+- **Retention** (all off by default): `SOURCE_RETENTION_DAYS` / `CLIP_RETENTION_DAYS` delete stored
+  files from finished projects idle that long (the store object and the local copy); rows and history
+  stay. `PROJECT_RETENTION_DAYS` moves idle finished projects to Deleted, where they can be restored
+  until `DELETED_RETENTION_DAYS` purges them. A clip re-renders from its source; once a link's source
+  is removed, Retry on the project downloads it again, and an upload's source goes with its upload,
+  so the project offers to upload the video again. `RETENTION_NOTICE_DAYS` emails the owner that many
+  days before anything goes (Settings → Account turns the note off) and nothing is removed before.
+  **Keep** on a project (or `update_project keep`) exempts it; the project header, `get_project` and
+  `reelsaw status` show when each part goes. A hosted plan can set its own days. `reelsaw retention
+  --dry-run` lists what a sweep would do; `reelsaw retention` runs one now. With an S3 store,
+  `SCRATCH_CACHE_HOURS` (24) is how long a worker keeps its local copies of stored files once a project is finished and idle; the bucket
   copy stays and comes back when a job needs it.
 - **History pruning**: `EVENT_RETENTION_DAYS` (90), `LLM_USAGE_RETENTION_DAYS` (180) and
   `ADMIN_EVENT_RETENTION_DAYS` (365) delete old rows in batches once a day (0 keeps everything);
@@ -614,10 +620,10 @@ schema say what it returns, whether it runs in the background and which neighbou
 | Tool | What it does |
 | --- | --- |
 | `list_projects` | Your projects, most recently updated first (the Projects page). |
-| `get_project` | One of your projects: status, settings, effective intro/outro, transcript summary, and every clip (id, title, hook, bounds, score, status, download links); replacedClips lists deleted or replaced clips for restore_clip; partial (non-null): only the video's start was processed (extend_project clips more). |
+| `get_project` | One of your projects: status, settings, effective intro/outro, transcript summary, and every clip (id, title, hook, bounds, score, status, download links); replacedClips lists deleted or replaced clips for restore_clip; partial (non-null): only the video's start was processed (extend_project clips more); retention: when old files go (null = kept). |
 | `check_source` | Before create_project: would this video be accepted now? |
 | `create_project` | Start clipping a video from a URL (anything yt-dlp fetches) or a file you uploaded: POST /api/upload with the file as the body, header x-filename and your API key as Authorization: Bearer, then pass the uploadId it returns. |
-| `update_project` | Rename a project and/or change its saved settings (focus, instructions, clip length, maxClips, caption style, framing, pauses, refineEntities, refineDisfluency, disfluencyLlm, refineScenes); only the fields you pass change. |
+| `update_project` | Rename a project, keep it from retention and/or change its saved settings (focus, instructions, clip length, maxClips, caption style, framing, pauses, refineEntities, refineDisfluency, disfluencyLlm, refineScenes); only the fields you pass change. |
 | `wait_for_project` | Block until the project is done or failed, or timeoutSeconds pass. |
 | `get_transcript` | The project's transcript as timed lines "[m:ss] text", optionally only a time range. |
 | `get_clip_captions` | The captions of a clip's last render as an SRT or WebVTT file: the same lines and times as the video (intro included), even when the style has captions off. |
@@ -748,7 +754,7 @@ Run as `docker compose exec app reelsaw <command>` (from source: `pnpm --filter 
 | `reelsaw approve <email>` | approve a waiting account (when email is off or the admin is locked out) |
 | `reelsaw make-admin <email>` | promote an account to admin (approves it first if needed) |
 | `reelsaw set-password <email> [--must-change]` | set an account's password from a prompt (or two stdin lines); `--must-change` requires a new one at next sign-in. Do not put the secret on the command line |
-| `reelsaw retention` | run the retention sweep now (SOURCE_RETENTION_DAYS / CLIP_RETENTION_DAYS) |
+| `reelsaw retention [--dry-run]` | run the retention sweep now (notices, sources, clips, idle projects); --dry-run lists what it would do |
 | `reelsaw deleted [email]` | restorable deletes as one list with their purge date. No email: projects across the install. With email: that account (the Deleted page / list_deleted) |
 | `reelsaw restore <projectId>` | undo a project delete (same as projects.restore and the restore_project tool) |
 | `reelsaw restore-clip <clipId>` | bring back a deleted clip or one a re-analyze replaced |
@@ -758,7 +764,7 @@ Run as `docker compose exec app reelsaw <command>` (from source: `pnpm --filter 
 | `reelsaw captions <clipId> [--format srt\|vtt] [--words]` | print a clip's rendered captions as an SRT or VTT file (same as clips.captions and get_clip_captions) |
 | `reelsaw transcript-file <projectId> [--format srt\|vtt] [--words]` | print a project's transcript as an SRT or VTT file (same as projects.transcriptFile and get_project_transcript_file) |
 | `reelsaw import-transcript <projectId> <file.srt\|file.vtt> [--language xx]` | use a subtitle file as the transcript instead of transcribing (same as projects.importTranscript and import_transcript) |
-| `reelsaw update-project <projectId> [--title t] [--set key=value]… [--clear key]…` | rename a project or change its settings without re-running anything (same as projects.update and update_project); values are JSON or text |
+| `reelsaw update-project <projectId> [--title t] [--set key=value]… [--clear key]… [--keep\|--no-keep]` | rename a project or change its settings without re-running anything (same as projects.update and update_project); values are JSON or text |
 | `reelsaw source-text <projectId> <hide\|keep\|always>` | hide or keep text burned into the source and re-render finished clips (same as projects.setSourceText and set_project_source_text) |
 | `reelsaw update-style <projectId> [--set key=value]… [--keep-overrides] [--no-rerender]` | change the caption/hook style and fades (fadeIn, fadeOut, bumperTransition, bumperTransitionSec) of the whole project, clearing per-clip overrides and re-rendering (same as projects.updateStyle and update_project_style); values are JSON or text |
 | `reelsaw check-source <url> [--range start-end[:clip]]… [--user <email\|id>] \| --minutes <n> [--range …]… [--user <email\|id>]` | would a project from this link (or a file this long) be accepted for the account now: its length, the minutes left, and the refusal with its upgrade offer (same as projects.checkSource and check_source) |

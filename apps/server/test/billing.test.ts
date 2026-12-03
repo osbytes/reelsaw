@@ -240,6 +240,7 @@ describe("plans", () => {
         projects: p.projects,
         watermark: p.watermark,
         first: p.firstVideoFreeMinutes,
+        retention: p.retentionDays,
       })),
       PLANS.map((p) => ({
         name: p.name,
@@ -249,6 +250,11 @@ describe("plans", () => {
         projects: p.limits.MAX_PROJECTS_PER_USER ?? 0,
         watermark: p.watermark !== false,
         first: p.firstVideoFreeMinutes,
+        retention: {
+          source: p.retention.SOURCE_RETENTION_DAYS ?? 0,
+          clips: p.retention.CLIP_RETENTION_DAYS ?? 0,
+          project: p.retention.PROJECT_RETENTION_DAYS ?? 0,
+        },
       })),
     );
   });

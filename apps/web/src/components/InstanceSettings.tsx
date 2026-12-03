@@ -49,6 +49,12 @@ const RISK: Partial<Record<Key, (to: unknown, from: unknown) => string | null>> 
   ALLOW_PRIVATE_WEBHOOK_URLS: (to) => (to === true ? t`Webhooks can reach private networks from this server.` : null),
   SOURCE_RETENTION_DAYS: shorter(msg`Source videos`),
   CLIP_RETENTION_DAYS: shorter(msg`Rendered clips`),
+  PROJECT_RETENTION_DAYS: (to, from) => {
+    if (!(Number(to) > 0 && (Number(from) === 0 || Number(to) < Number(from)))) return null;
+    const days = Number(to);
+    return t`Finished projects unchanged for ${days} days move to Deleted on the next sweep, and are purged when their restore window ends.`;
+  },
+  RETENTION_NOTICE_DAYS: (to, from) => (Number(to) < Number(from) ? t`Owners get less warning before retention removes their files.` : null),
   DELETED_RETENTION_DAYS: shorter(msg`Deleted items`),
   EVENT_RETENTION_DAYS: shorter(msg`Project events`),
   LLM_USAGE_RETENTION_DAYS: shorter(msg`Usage rows`),
@@ -113,6 +119,8 @@ export const LIMIT_FIELDS: Field[] = [
 export const RETENTION_FIELDS: Field[] = [
   { key: "SOURCE_RETENTION_DAYS", label: msg`Keep source videos`, kind: "int", unit: msg`days`, zero: msg`forever` },
   { key: "CLIP_RETENTION_DAYS", label: msg`Keep rendered clips`, kind: "int", unit: msg`days`, zero: msg`forever` },
+  { key: "PROJECT_RETENTION_DAYS", label: msg`Keep finished projects`, kind: "int", unit: msg`idle days`, zero: msg`forever` },
+  { key: "RETENTION_NOTICE_DAYS", label: msg`Warn owners before removing`, kind: "int", max: 90, unit: msg`days ahead`, zero: msg`no warning` },
   { key: "DELETED_RETENTION_DAYS", label: msg`Keep deleted items restorable`, kind: "int", unit: msg`days`, zero: msg`forever` },
   { key: "SCRATCH_CACHE_HOURS", label: msg`Keep worker copies of stored files`, kind: "int", unit: msg`idle hours`, zero: msg`forever` },
   { key: "EVENT_RETENTION_DAYS", label: msg`Keep project events`, kind: "int", unit: msg`days`, zero: msg`forever` },
