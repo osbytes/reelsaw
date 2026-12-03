@@ -9,6 +9,8 @@ allowBuilds:
   lefthook: true
   # pulled in by posthog-js; its postinstall only prints a funding notice
   core-js: false
+  # ships prebuilt binaries for every supported platform and Node ABI; its install script only compiles when one is missing
+  '@sentry/node-cpu-profiler': false
 minimumReleaseAgeExclude:
   - '@ai-sdk/gateway@4.0.113'
   - '@ai-sdk/google@4.0.95'

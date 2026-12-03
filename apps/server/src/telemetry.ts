@@ -10,9 +10,14 @@
  * billing transitions (ee/billing) and abuse flags (abuse.ts). The browser gets the public keys from
  * `system.status` and its own init (apps/web/src/lib/telemetry.ts).
  *
+ * With SENTRY_PROFILE_SESSION_SAMPLE_RATE, a sampled process also sends continuous CPU profiles (@sentry/profiling-node,
+ * `manual` lifecycle: the profiler runs from boot to shutdown). Not the `trace` lifecycle: that starts a profile with a
+ * Sentry span, and Sentry's tracer is off here (OpenTelemetry owns spans), so it would never record.
+ *
  * Identity: the user id is the distinct id, with role and plan as person properties; no email or name goes to
  * either service. Prompts, transcripts and media never leave through here; event properties are ids, counts and names.
  */
+import { createRequire } from "node:module";
 import * as Sentry from "@sentry/node";
 import { PostHog } from "posthog-node";
 import type { Config } from "./config.js";
@@ -87,6 +92,20 @@ export function sentryUnit(unit: string): string {
   );
 }
 
+/**
+ * The profiler integration, loaded only when profiling is on: it is a native module, so a process that does not profile
+ * never loads it, and a platform without a prebuilt binary logs a warning and runs without profiles instead of failing boot.
+ */
+function loadProfiling(log: Logger): typeof import("@sentry/profiling-node").nodeProfilingIntegration | null {
+  try {
+    const { nodeProfilingIntegration } = createRequire(import.meta.url)("@sentry/profiling-node") as typeof import("@sentry/profiling-node");
+    return nodeProfilingIntegration;
+  } catch (err) {
+    log.warn({ err }, "the Sentry profiler could not load on this platform; running without profiles");
+    return null;
+  }
+}
+
 const sentryMetricSink: MetricSink = {
   count: (name, value, unit, attributes) => Sentry.metrics.count(name, value, { unit: sentryUnit(unit), attributes }),
   distribution: (name, value, unit, attributes) => Sentry.metrics.distribution(name, value, { unit: sentryUnit(unit), attributes }),
@@ -99,6 +118,7 @@ export function createTelemetry(
     | "SENTRY_DSN"
     | "SENTRY_ENVIRONMENT"
     | "SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE"
+    | "SENTRY_PROFILE_SESSION_SAMPLE_RATE"
     | "POSTHOG_KEY"
     | "POSTHOG_HOST"
     | "POSTHOG_PROXY"
@@ -114,6 +134,7 @@ export function createTelemetry(
   // runtime gauges and the application metrics go through the DSN. Tracing stays on the OTLP exporter.
   const sentryMetrics = sentry && otel.sentryMetrics;
   if (otel.sentryMetrics && !sentry) log.warn("Sentry OTLP does not accept metrics, and SENTRY_DSN is unset, so metrics are not exported");
+  const profiling = sentry && config.SENTRY_PROFILE_SESSION_SAMPLE_RATE > 0 ? loadProfiling(log) : null;
   if (sentry) {
     Sentry.init({
       dsn: config.SENTRY_DSN,
@@ -124,13 +145,17 @@ export function createTelemetry(
       enableOpenTelemetrySetup: false,
       dataCollection: SENTRY_DATA_COLLECTION,
       beforeSend: scrubSentryEvent,
+      ...(profiling ? { profileSessionSampleRate: config.SENTRY_PROFILE_SESSION_SAMPLE_RATE, profileLifecycle: "manual" as const } : {}),
       integrations: (defaults) => [
         ...defaults,
+        ...(profiling ? [profiling()] : []),
         // Logs go out as OTLP (log.ts), not through pinoIntegration, so a line is not sent twice.
         ...(otel.enabled ? [Sentry.openTelemetryIntegration()] : []),
         ...(sentryMetrics ? [Sentry.nodeRuntimeMetricsIntegration({ collectionIntervalMs: metricIntervalMs() })] : []),
       ],
     });
+    // a no-op in a process the session sample rate left out
+    if (profiling) Sentry.profiler.startProfiler();
   }
   // metrics.ts records to the OTLP meter and, here, to Sentry; gauges are pushed on the collector's interval
   let gaugeTimer: NodeJS.Timeout | null = null;
@@ -153,7 +178,7 @@ export function createTelemetry(
   );
   const posthog = config.POSTHOG_KEY ? new PostHog(config.POSTHOG_KEY, { host: config.POSTHOG_HOST, flushAt: 20, flushInterval: 10_000 }) : null;
   if (posthog) posthog.on("error", (err: unknown) => log.warn({ err }, "posthog send failed"));
-  if (sentry || posthog) log.info({ sentry, posthog: !!posthog, environment, release, sentryMetrics }, "telemetry on");
+  if (sentry || posthog) log.info({ sentry, posthog: !!posthog, environment, release, sentryMetrics, profiling: !!profiling }, "telemetry on");
   return {
     enabled: { sentry, posthog: !!posthog },
     public: {
@@ -186,6 +211,7 @@ export function createTelemetry(
       setErrorSink(null);
       if (gaugeTimer) clearInterval(gaugeTimer);
       await posthog?.shutdown().catch(() => {});
+      if (profiling) Sentry.profiler.stopProfiler();
       if (sentry) await Sentry.close(2000).catch(() => {});
     },
   };

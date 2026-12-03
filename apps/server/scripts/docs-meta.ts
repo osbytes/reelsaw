@@ -442,6 +442,10 @@ export const DOCS: Record<string, [GroupId, string]> = {
     "observability",
     "Share (0–1) of browser errors that send a Sentry session replay of the moments before the error. Replays mask all text and inputs and block all media; nothing is recorded for sessions without an error. 0 (default) loads no replay code.",
   ],
+  SENTRY_PROFILE_SESSION_SAMPLE_RATE: [
+    "observability",
+    'Share (0–1) of server processes that send continuous CPU profiles to Sentry (Profiles, "Find Slow Code"), drawn once per process at boot. A sampled process profiles for its whole life: function names, files and timings, never arguments or data. Only used with SENTRY_DSN. 0 (default) loads no profiler. The profiler is a native module with builds for Linux (glibc and musl, x64 and arm64), macOS and Windows; where it cannot load, boot logs a warning and goes on without it.',
+  ],
   POSTHOG_KEY: [
     "observability",
     "PostHog project key (public). Set, the server sends sign-ups, approvals, project created/done/failed/cancelled, clip done/failed, requested jobs, quota refusals and the warnings that head them off, downloads and exports, MCP tool calls, billing and abuse-flag events (with the surface: web, api, mcp, cli), and the web app sends page views and a few product events; properties are ids, counts and names, and people are identified by user id, role and plan only (no email or name). Unset, nothing is sent.",

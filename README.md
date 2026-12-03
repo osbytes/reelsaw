@@ -990,7 +990,8 @@ render errors and unhandled rejections, but not the 4xx refusals it already show
 worker heartbeat (`heartbeat-<WORKER_ID or role>`), the reconciler and the daily billing reconcile
 check in as Sentry cron monitors, so a stopped worker or a loop that no longer runs raises an alert.
 `SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE` (default 0) keeps a fully masked replay of the moments before
-a browser error. `POSTHOG_KEY` (and `POSTHOG_HOST`, EU cloud or self-hosted) turns on PostHog: the
+a browser error. `SENTRY_PROFILE_SESSION_SAMPLE_RATE` (default 0) has that share of server
+processes send continuous CPU profiles (function names and timings only), for Sentry's Profiles view. `POSTHOG_KEY` (and `POSTHOG_HOST`, EU cloud or self-hosted) turns on PostHog: the
 server sends sign-ups, approvals, email verification, project created / done / failed / cancelled,
 clip done / failed, jobs a person asked for, quota refusals, clip downloads and exports, MCP tool
 calls (tool, outcome, client name), and billing and abuse-flag events, each with the surface it came
