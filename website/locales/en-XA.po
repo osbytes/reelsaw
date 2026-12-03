@@ -423,7 +423,7 @@ msgid "2short.ai"
 msgstr ""
 
 #: content/competitors.ts
-msgid "2short.ai alternative with no hours-per-month meter"
+msgid "2short.ai is hosted only and meters hours of analysis a month. Reelsaw runs the same kind of pipeline (transcribe, pick moments, reframe to 9:16, caption) on your own hardware with local or any cloud models, comes with an MCP server, a CLI and multi-user accounts, and is also available hosted, free to start or $12 a month without a watermark."
 msgstr ""
 
 #: content/competitors.ts
@@ -436,6 +436,14 @@ msgstr ""
 
 #: content/competitors.ts
 msgid "2short.ai pricing, checked {checked}"
+msgstr ""
+
+#: content/competitors.ts
+msgid "2short.ai pricing: 30 free minutes of analysis a month, then $9.90 to $49.90. Reelsaw is a free, open-source alternative: self-host with no cap and no watermark."
+msgstr ""
+
+#: content/competitors.ts
+msgid "2short.ai vs Reelsaw: what is the difference?"
 msgstr ""
 
 #: content/competitors.ts
@@ -576,10 +584,6 @@ msgstr ""
 
 #: content/use-cases.ts
 msgid "A creator or brand funds a campaign with a budget and a rate per 1,000 views, plus rules: which sources, which platforms, what the clip must show or link."
-msgstr ""
-
-#: content/guides.ts
-msgid "A free AI clip generator with no watermark, and why that is rare"
 msgstr ""
 
 #: content/competitors.ts
@@ -2031,8 +2035,20 @@ msgstr ""
 msgid "Free"
 msgstr ""
 
+#: content/competitors.ts
+msgid "Free 2short.ai alternative with no hours-per-month meter"
+msgstr ""
+
+#: content/competitors.ts
+msgid "Free 2short.ai alternative: 2short pricing vs Reelsaw"
+msgstr ""
+
 #: content/guides.ts
-msgid "Free AI clip generator with no watermark (self-hosted)"
+msgid "Free AI clip generator with no watermark: which clippers are really free"
+msgstr ""
+
+#: content/guides.ts
+msgid "Free AI clip generator, no watermark: 8 tools compared"
 msgstr ""
 
 #: content/links.ts
@@ -2062,6 +2078,14 @@ msgstr ""
 
 #: content/guides.ts
 msgid "Free tiers with watermarks, 720p or expiring exports; paid from about $10 to $29 a month"
+msgstr ""
+
+#: content/competitors.ts
+msgid "Free Vizard AI alternative without the credit meter"
+msgstr ""
+
+#: content/competitors.ts
+msgid "Free Vizard AI alternative, open source with no credits"
 msgstr ""
 
 #: content/competitors.ts
@@ -2492,8 +2516,16 @@ msgstr ""
 msgid "Is Reelsaw in Zapier's app directory?"
 msgstr ""
 
+#: content/guides.ts
+msgid "Is Reelsaw really free?"
+msgstr ""
+
 #: content/competitors.ts
 msgid "Is Reelsaw really unlimited?"
+msgstr ""
+
+#: content/competitors.ts
+msgid "Is there a free 2short.ai alternative?"
 msgstr ""
 
 #: content/guides.ts
@@ -2502,6 +2534,10 @@ msgstr ""
 
 #: content/competitors.ts
 msgid "Is there a free alternative to Opus Clip?"
+msgstr ""
+
+#: content/competitors.ts
+msgid "Is there a free alternative to Vizard?"
 msgstr ""
 
 #: content/competitors.ts
@@ -2822,6 +2858,10 @@ msgid "long-form to short-form"
 msgstr ""
 
 #: content/competitors.ts
+msgid "Looking for a free Vizard alternative? Vizard's free plan is 60 credits a month at 720p, Creator $29/mo. Reelsaw is open source: self-host with no credits and no watermark."
+msgstr ""
+
+#: content/competitors.ts
 msgid "Magic Clips: 5, 15 or 37 long videos a month by plan, up to 3 hours each"
 msgstr ""
 
@@ -2957,10 +2997,6 @@ msgstr ""
 
 #: content/use-cases.ts
 msgid "Most clips land between 20 and 60 seconds. Set the clip length per project or in your project defaults if you want longer cuts for YouTube or shorter ones for TikTok."
-msgstr ""
-
-#: content/guides.ts
-msgid "Most free AI clippers watermark clips until you pay. Self-hosted Reelsaw is open source, so clips are free and never watermarked. How the tools compare."
 msgstr ""
 
 #: app/page.tsx
@@ -3353,6 +3389,10 @@ msgstr ""
 msgid "Only with permission: your own streams, streams you edit for, or a clipping campaign whose terms allow it. The footage and the voice belong to the streamer."
 msgstr ""
 
+#: content/guides.ts
+msgid "Only your hardware: Docker, about 10 GB of disk and 8 GB of RAM, more for a local language model. A fully local run on a CPU is slower than a vendor's GPU; cloud models speed it up. No plan or meter limits how many videos or minutes you clip."
+msgstr ""
+
 #: app/layout.tsx
 msgid "open source"
 msgstr ""
@@ -3368,10 +3408,6 @@ msgstr ""
 
 #: lib/og.tsx
 msgid "Open source, AGPL-3.0"
-msgstr ""
-
-#: content/competitors.ts
-msgid "Open-source 2short.ai alternative with no monthly hours"
 msgstr ""
 
 #: lib/og.tsx
@@ -3406,12 +3442,12 @@ msgstr ""
 msgid "Open-source video clippers: what 'open source' actually gets you"
 msgstr ""
 
-#: content/competitors.ts
-msgid "Open-source Vizard AI alternative, no credits, no watermark"
-msgstr ""
-
 #: content/guides.ts
 msgid "OpenShorts"
+msgstr ""
+
+#: content/competitors.ts
+msgid "OpenShorts alternative that runs fully local"
 msgstr ""
 
 #: content/competitors.ts
@@ -4129,19 +4165,11 @@ msgid "Reelsaw vs <0/>"
 msgstr ""
 
 #: content/competitors.ts
-msgid "Reelsaw vs 2short.ai: 2short meters hours of analysis a month (free 30 min, paid from $9.90); Reelsaw is self-hosted open source, no cap, no watermark."
-msgstr ""
-
-#: content/competitors.ts
 msgid "Reelsaw vs Klap: Klap sells 100 to 1,000 clips a month from $14.50/mo billed yearly ($29 monthly); Reelsaw is open source you self-host, with no quota and no watermark."
 msgstr ""
 
 #: content/competitors.ts
 msgid "Reelsaw vs OpenShorts: fully local, and any model you want"
-msgstr ""
-
-#: content/competitors.ts
-msgid "Reelsaw vs OpenShorts: fully local, any AI provider"
 msgstr ""
 
 #: app/alternatives/page.tsx
@@ -4158,10 +4186,6 @@ msgstr ""
 
 #: content/competitors.ts
 msgid "Reelsaw vs Submagic: a captions-first editor priced per video (from $19/mo) against self-hosted open source that clips hour-long sources with no quota."
-msgstr ""
-
-#: content/competitors.ts
-msgid "Reelsaw vs Vizard AI: Vizard's free plan is 60 credits a month at 720p, Creator $29/mo. Reelsaw is self-hosted open source, no credits, no watermark."
 msgstr ""
 
 #: content/guides.ts
@@ -4388,6 +4412,10 @@ msgstr ""
 
 #: content/use-cases.ts
 msgid "Self-hosted, never. On the hosted Free plan, yes; paid plans from $12 a month do not."
+msgstr ""
+
+#: content/guides.ts
+msgid "Self-hosted, yes: the software is AGPL-3.0, with no plan, no minute meter and no watermark. You pay only for the machine and, if you choose cloud models instead of local ones, those vendors' per-minute prices with no markup. The hosted service at app.reelsaw.com is priced separately: its Free plan watermarks, paid plans from $12 a month do not."
 msgstr ""
 
 #: app/pricing/page.tsx
@@ -5097,10 +5125,6 @@ msgid "Vizard Agent: an AI assistant that edits clips from a prompt, inside the 
 msgstr ""
 
 #: content/competitors.ts
-msgid "Vizard AI alternative without the credit meter"
-msgstr ""
-
-#: content/competitors.ts
 msgid "Vizard is a hosted AI clipper with a free tier, scheduled posting and 4K export on paid plans. Reelsaw is the self-hosted route: the same transcribe, pick, reframe, caption pipeline, but as software you own and run."
 msgstr ""
 
@@ -5208,6 +5232,10 @@ msgstr ""
 
 #: content/use-cases.ts
 msgid "What an eight-hour stream costs"
+msgstr ""
+
+#: content/guides.ts
+msgid "What are the limits of the free self-hosted clipper?"
 msgstr ""
 
 #: content/use-cases.ts
@@ -5370,6 +5398,10 @@ msgstr ""
 
 #: content/guides.ts
 msgid "Where the video goes"
+msgstr ""
+
+#: content/guides.ts
+msgid "Which free AI clip makers watermark your clips? Opus Clip, Vizard, 2short.ai, Klap and more compared, and a free open-source clipper that never adds one."
 msgstr ""
 
 #: content/competitors.ts
@@ -5651,6 +5683,14 @@ msgstr ""
 
 #: content/guides.ts
 msgid "Yes. Reelsaw (AGPL-3.0, TypeScript) and OpenShorts (MIT, Python) are both open-source AI clippers you can self-host with Docker Compose. Reelsaw runs with no API key at all and lets you pick any provider per model; OpenShorts can pick moments locally but still needs Gemini for layout picking and silent videos. See the Opus Clip comparison for a feature-by-feature table."
+msgstr ""
+
+#: content/competitors.ts
+msgid "Yes. Reelsaw is open source under the AGPL-3.0: install it on your own machine and it has no hours meter, no plan and no watermark. Its hosted service at app.reelsaw.com also starts free (first video up to 60 minutes, then 20 minutes a month, with a watermark)."
+msgstr ""
+
+#: content/competitors.ts
+msgid "Yes. Reelsaw is open source under the AGPL-3.0: on your own machine it has no credits, no 720p cap, no storage expiry and no watermark. Hosted at app.reelsaw.com it also starts free (first video up to 60 minutes, then 20 minutes a month, with a watermark), and Starter is $12 a month without one."
 msgstr ""
 
 #: content/competitors.ts
