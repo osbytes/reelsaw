@@ -1,12 +1,15 @@
 /**
- * The note before the retention policy removes anything (retention.ts): one email per account per sweep, listing
- * every project the sweep stamped with the same removal day and what of each goes. A `retention.notice` handler
- * (event-handler-map.ts) keyed by the account and that day: the sweep emits one event per project in one pass, and
- * the waiting job absorbs the rest (coalesce), so the account gets one note. Read when it runs: a project kept,
- * deleted or touched meanwhile is left out, an account that turned the `retention` topic off gets nothing (the
- * project's activity still shows the notice, and the removal still waits the notice days).
+ * The note before the retention policy removes anything (retention.ts): at most one email per account and removal
+ * day (UTC), listing every project noticed for that day and what of each goes. A `retention.notice` handler
+ * (event-handler-map.ts) keyed by the account and the day: the sweep emits one event per project, every few minutes
+ * as projects enter their window, and they all name the same key, so a waiting job absorbs the rest (coalesce) and the
+ * mail's idempotency key (the same account and day) drops a later job's repeat. Read when it runs: a project kept,
+ * deleted, or changed since its notice (the notice no longer applies, retention-policy.ts `projectActivitySql`) is left out,
+ * and an account that turned the `retention` topic off gets nothing (the project's activity still shows the notice,
+ * and the removal still waits the notice days).
  */
 import { createHash } from "node:crypto";
+import { maxBy } from "lodash-es";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { msg, plural } from "@lingui/core/runtime-macro";
 import { formatDay } from "@reelsaw/shared";
@@ -14,6 +17,7 @@ import type { EventHandler } from "../event-handlers.js";
 import { schema } from "../db/index.js";
 import type { Services } from "../services.js";
 import { templates } from "../email.js";
+import { projectActivitySql } from "../retention-policy.js";
 import { inLocaleOf, t } from "../i18n.js";
 import { unsubscribeUrl, wantsEmail } from "./preferences.js";
 
@@ -30,7 +34,10 @@ function whatGoes(p: { source: boolean; clips: number; project: boolean }): stri
   return parts.join(", ");
 }
 
-async function deliverRetentionNotice(svc: Services, userId: string, expiresAt: string): Promise<void> {
+/** The removal day a notice names, as the key and the email group it: the UTC date of its `expiresAt`. */
+const removalDay = (expiresAt: string) => new Date(expiresAt).toISOString().slice(0, 10);
+
+async function deliverRetentionNotice(svc: Services, userId: string, day: string): Promise<void> {
   const log = svc.log.child({ module: "notify", userId });
   if (!svc.email.enabled) return;
   const db = svc.database.db;
@@ -53,34 +60,38 @@ async function deliverRetentionNotice(svc: Services, userId: string, expiresAt: 
         isNull(schema.projects.deletedAt),
         eq(schema.projects.retentionKeep, false),
         eq(schema.events.type, "retention.notice"),
-        sql`${schema.events.payload}->>'expiresAt' = ${expiresAt}`,
+        sql`left(${schema.events.payload}->>'expiresAt', 10) = ${day}`,
+        // the notice still applies: nothing of the project changed after it was stamped (a later edit restarted its
+        // clock); the same activity the sweep reads
+        sql`${schema.projects.retentionNoticeAt} >= ${projectActivitySql}`,
       ),
     )
     .orderBy(schema.projects.id, desc(schema.events.id));
   if (!rows.length) return;
+  const expiresAt = maxBy(rows, (r) => String(r.payload["expiresAt"]))?.payload["expiresAt"];
   const projects = rows.map((r) => ({
     id: r.id,
     title: r.title,
     goes: { source: r.payload["source"] === true, clips: Number(r.payload["clips"]) || 0, project: r.payload["project"] === true },
   }));
   const shown = projects.slice(0, SHOW);
-  const key = `retention-${createHash("sha256").update(`${userId}:${expiresAt}`).digest("hex").slice(0, 40)}`;
+  const key = `retention-${createHash("sha256").update(`${userId}:${day}`).digest("hex").slice(0, 40)}`;
   await svc.email.send(
     {
       to: user.email,
       ...inLocaleOf(user, () =>
         templates.retentionNotice(svc.config.APP_URL, {
-          on: formatDay(expiresAt),
+          on: formatDay(typeof expiresAt === "string" ? expiresAt : day),
           projects: shown.map((p) => ({ id: p.id, title: p.title, what: whatGoes(p.goes) })),
           hidden: projects.length - shown.length,
           unsubscribeUrl: unsubscribeUrl(svc.config.APP_URL, svc.config.BETTER_AUTH_SECRET, userId, "retention"),
         }),
       ),
     },
-    // the same account and day is the same note: a retry after a send that went through is dropped by the provider
+    // the same account and day is the same note: a retry, or a later job for the day, is dropped by the provider
     { strict: true, idempotencyKey: key },
   );
-  log.info({ projects: projects.length, expiresAt }, "retention notice sent");
+  log.info({ projects: projects.length, day }, "retention notice sent");
 }
 
 /** `retention.notice` → one note per account and removal day (key `retention:<account>:<day>`). Nothing when email is off. */
@@ -88,12 +99,12 @@ export const retentionEmail: EventHandler<"retention.notice"> = {
   async key({ event, db, deps }) {
     if (!deps.email.enabled) return null;
     const [p] = await db.select({ userId: schema.projects.userId }).from(schema.projects).where(eq(schema.projects.id, event.payload.projectId));
-    return p ? `retention:${p.userId}:${event.payload.expiresAt}` : null;
+    return p ? `retention:${p.userId}:${removalDay(event.payload.expiresAt)}` : null;
   },
   // the sweep emits the account's notices one project at a time: give the batch a minute to land in one job
   delaySeconds: () => 60,
   coalesce: true,
   oneAtATime: true,
   queue: { expireInSeconds: 120 },
-  handle: ({ event, key, svc }) => deliverRetentionNotice(svc, key.split(":")[1] ?? "", event.payload.expiresAt),
+  handle: ({ event, key, svc }) => deliverRetentionNotice(svc, key.split(":")[1] ?? "", removalDay(event.payload.expiresAt)),
 };

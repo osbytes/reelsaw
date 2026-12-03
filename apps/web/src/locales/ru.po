@@ -968,6 +968,14 @@ msgid "{installed} installed"
 msgstr "установлено {installed}"
 
 #: src/components/InstanceSettings.tsx
+msgid "{items} of finished projects unchanged for {days} days are removed for good {notice} days after their owners are told."
+msgstr ""
+
+#: src/components/InstanceSettings.tsx
+msgid "{items} of finished projects unchanged for {days} days are removed for good on the next sweep, without telling their owners first."
+msgstr ""
+
+#: src/components/InstanceSettings.tsx
 msgid "{items} older than {days} days are removed for good on the next sweep."
 msgstr "{items} старше {days} дней будут безвозвратно удалены при следующей очистке."
 
@@ -5417,7 +5425,11 @@ msgid "Finding moments"
 msgstr "Поиск моментов"
 
 #: src/components/InstanceSettings.tsx
-msgid "Finished projects unchanged for {days} days move to Deleted on the next sweep, and are purged when their restore window ends."
+msgid "Finished projects unchanged for {days} days move to Deleted {notice} days after their owners are told, and are purged when their restore window ends."
+msgstr ""
+
+#: src/components/InstanceSettings.tsx
+msgid "Finished projects unchanged for {days} days move to Deleted on the next sweep, without telling their owners first, and are purged when their restore window ends."
 msgstr ""
 
 #: src/lib/layerTiming.ts
@@ -9581,8 +9593,12 @@ msgid "render sooner"
 msgstr "рендер раньше"
 
 #: src/components/InstanceSettings.tsx
-msgid "Rendered clips"
-msgstr "Отрендеренные клипы"
+msgid "Rendered clips unchanged for {days} days are removed for good {notice} days after their owners are told."
+msgstr ""
+
+#: src/components/InstanceSettings.tsx
+msgid "Rendered clips unchanged for {days} days are removed for good on the next sweep, without telling their owners first."
+msgstr ""
 
 #: src/components/ClipCard.tsx
 msgid "Rendered with the watermark; a re-render after an upgrade removes it"
@@ -9854,6 +9870,10 @@ msgstr "Возобновление…"
 #: src/pages/Settings.tsx
 msgid "Retention"
 msgstr "Хранение"
+
+#: src/components/InstanceSettings.tsx
+msgid "Retention removes files when they are due, without telling their owners first."
+msgstr ""
 
 #: src/components/ModelRetirement.tsx
 msgid "retired {date}"

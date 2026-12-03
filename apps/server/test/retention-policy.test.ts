@@ -6,7 +6,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { addDays, addHours } from "date-fns";
-import { expiresAt, needsNotice, noticeCovers, removableNow, retentionOn, retentionPolicyOf } from "../src/retention-policy.js";
+import { expiresAt, needsNotice, noticeCovers, projectActivity, removableNow, retentionOn, retentionPolicyOf } from "../src/retention-policy.js";
 
 const instance = { SOURCE_RETENTION_DAYS: 14, CLIP_RETENTION_DAYS: 30, PROJECT_RETENTION_DAYS: 0, RETENTION_NOTICE_DAYS: 3 };
 const t0 = new Date("2026-01-01T00:00:00Z");
@@ -20,6 +20,21 @@ describe("retention policy", () => {
     assert.deepEqual(retentionPolicyOf(instance, null).days, { SOURCE_RETENTION_DAYS: 14, CLIP_RETENTION_DAYS: 30, PROJECT_RETENTION_DAYS: 0 });
     assert.equal(retentionOn({ SOURCE_RETENTION_DAYS: 0, CLIP_RETENTION_DAYS: 0, PROJECT_RETENTION_DAYS: 0 }), false);
     assert.equal(retentionOn(p.days), true);
+  });
+
+  it("a project's activity is its last change or the last edit of a live clip, whichever is later", () => {
+    assert.equal(projectActivity(t0, []).getTime(), t0.getTime());
+    const edited = addDays(t0, 5);
+    assert.equal(
+      projectActivity(t0, [
+        { editedAt: edited, deletedAt: null },
+        { editedAt: null, deletedAt: null },
+      ]).getTime(),
+      edited.getTime(),
+    );
+    // a deleted clip's edit does not count; an edit older than the project's own change does not move it back
+    assert.equal(projectActivity(t0, [{ editedAt: edited, deletedAt: addDays(t0, 6) }]).getTime(), t0.getTime());
+    assert.equal(projectActivity(edited, [{ editedAt: t0, deletedAt: null }]).getTime(), edited.getTime());
   });
 
   it("0 days keeps forever", () => {

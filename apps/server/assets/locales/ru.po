@@ -1143,6 +1143,10 @@ msgid "at purge"
 msgstr ""
 
 #: src/cli.ts
+msgid "at purge"
+msgstr ""
+
+#: src/cli.ts
 msgid "background sweep: has not run yet (hourly from the reconciler)"
 msgstr "фоновая зачистка: ещё не запускалась (ежечасно из reconciler)"
 

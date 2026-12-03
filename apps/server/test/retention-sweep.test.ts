@@ -1,15 +1,19 @@
 /**
  * The retention sweep (retention.ts) against Postgres: the dry run changes nothing, each step removes what is due and
  * records it, Keep exempts a project, a second sweep finds nothing, and with notice on nothing goes before the
- * notice days. The instance's numbers stay 0; the test's account gets its days as a plan would
+ * notice days. A clip edit counts as project activity, the notice email is one per account and removal day and leaves
+ * out a project edited since its notice, an upload shared by projects whose sources all expired is released, work that
+ * needs a source that cannot come back is refused before it is billed, and the dry run counts each byte once. The instance's numbers stay 0; the test's account gets its days as a plan would
  * (`entitlements.retentionGroups`), so the sweep never touches other rows of the dev database.
  * Postgres only.  node --import tsx --test test/retention-sweep.test.ts
  */
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { addDays } from "date-fns";
+import { addDays, addHours } from "date-fns";
 import { lifecycleHarness } from "./lifecycle-harness.js";
 import { projectRetention, sweepRetention } from "../src/retention.js";
+import { retentionEmail } from "../src/notify/retention.js";
+import { extendProject, retryProject } from "../src/projects/service.js";
 import type { RetentionDays } from "../src/retention-policy.js";
 import type { Services } from "../src/services.js";
 
@@ -35,16 +39,23 @@ describe("retention sweep", { skip: notReady ?? false }, () => {
     } as Services;
   });
 
-  async function project(o: { idleDays: number; source?: boolean; keep?: boolean; clipIdleDays?: number }) {
+  async function project(o: { idleDays: number; source?: boolean; keep?: boolean; clipIdleDays?: number; clipEditedDays?: number; uploadId?: string }) {
     const id = await h.makeProject(userId, "done");
     await h.pool.query(
-      `update projects set updated_at = now() - make_interval(days => $2::int), source_key = $3, source_bytes = $4, retention_keep = $5 where id = $1`,
-      [id, o.idleDays, o.source ? `projects/${id}/source.mp4` : null, o.source ? 1000 : null, !!o.keep],
+      `update projects set updated_at = now() - make_interval(days => $2::int), source_key = $3, source_bytes = $4, retention_keep = $5,
+         source_type = case when $6::text is null then source_type else 'upload' end,
+         source_meta = case when $6::text is null then source_meta else jsonb_build_object('uploadId', $6::text) end
+       where id = $1`,
+      [id, o.idleDays, o.source ? `projects/${id}/source.mp4` : null, o.source ? 1000 : null, !!o.keep, o.uploadId ?? null],
     );
     let clipId = "";
     if (o.clipIdleDays !== undefined) {
       clipId = await h.makeClip(id, 0, "done", { outputKey: `projects/${id}/clips/c.mp4` });
-      await h.pool.query(`update clips set updated_at = now() - make_interval(days => $2::int), output_bytes = 500 where id = $1`, [clipId, o.clipIdleDays]);
+      await h.pool.query(
+        `update clips set updated_at = now() - make_interval(days => $2::int), output_bytes = 500,
+           edited_at = case when $3::int is null then null else now() - make_interval(days => $3::int) end where id = $1`,
+        [clipId, o.clipIdleDays, o.clipEditedDays ?? null],
+      );
     }
     return { id, clipId };
   }
@@ -122,6 +133,135 @@ describe("retention sweep", { skip: notReady ?? false }, () => {
       await sweepRetention(svc, { now: addDays(new Date(), 3.1) });
       assert.ok((await row(p.id)).source_expired_at);
       assert.equal(await h.eventCount(p.id, "retention.notice"), 1);
+    } finally {
+      runtime.RETENTION_NOTICE_DAYS = 0;
+    }
+  });
+
+  it("counts a clip edit that rendered nothing as the project's activity, in the sweep and in the dates it shows", async () => {
+    plan = { SOURCE_RETENTION_DAYS: 14, CLIP_RETENTION_DAYS: 0, PROJECT_RETENTION_DAYS: 60 };
+    // the project row is 90 days old, but a clip's title was edited 2 days ago
+    const edited = await project({ idleDays: 90, source: true, clipIdleDays: 90, clipEditedDays: 2 });
+    const idle = await project({ idleDays: 90, source: true, clipIdleDays: 90 });
+    await sweepRetention(svc);
+    const re = await row(edited.id);
+    assert.equal(re.source_expired_at, null);
+    assert.equal(re.deleted_at, null);
+    const ri = await row(idle.id);
+    assert.ok(ri.source_expired_at);
+    assert.ok(ri.deleted_at);
+    // get_project's dates count from the edit too
+    const shown = await projectRetention(svc, edited.id);
+    const editedAt = (await h.pool.query(`select edited_at from clips where id = $1`, [edited.clipId])).rows[0].edited_at as Date;
+    assert.equal(shown?.sourceExpiresAt, addDays(editedAt, 14).toISOString());
+    assert.equal(shown?.projectExpiresAt, addDays(editedAt, 60).toISOString());
+    // a deleted clip's edit no longer counts
+    await h.pool.query(`update clips set deleted_at = now() where id = $1`, [edited.clipId]);
+    await sweepRetention(svc);
+    assert.ok((await row(edited.id)).source_expired_at);
+  });
+
+  it("dry run counts each byte once, and reports what moving projects to Deleted frees at the purge apart", async () => {
+    plan = { SOURCE_RETENTION_DAYS: 14, CLIP_RETENTION_DAYS: 30, PROJECT_RETENTION_DAYS: 60 };
+    const p = await project({ idleDays: 70, source: true, clipIdleDays: 70 });
+    // a deleted clip's file stays until the purge: the project step's bytes
+    const gone = await h.makeClip(p.id, 1, "done", { outputKey: `projects/${p.id}/clips/d.mp4` });
+    await h.pool.query(`update clips set deleted_at = now() - interval '70 days', updated_at = now() - interval '70 days', output_bytes = 300 where id = $1`, [
+      gone,
+    ]);
+    const dry = await sweepRetention(svc, { dryRun: true });
+    const of = (kind: string) => dry.items.filter((i) => i.kind === kind && i.projectId === p.id);
+    assert.equal(of("source")[0]?.bytes, 1000);
+    assert.equal(of("clip")[0]?.bytes, 500);
+    assert.equal(of("project")[0]?.bytes, 300); // not the source's 1000 and the clip's 500 again
+    assert.ok(dry.bytes >= 1500);
+    assert.ok(dry.purgeBytes >= 300);
+    const real = await sweepRetention(svc);
+    const done = real.items.filter((i) => i.projectId === p.id);
+    assert.deepEqual(
+      done.map((i) => [i.kind, i.bytes]),
+      [
+        ["source", 1000],
+        ["clip", 500],
+        ["project", 300],
+      ],
+    );
+  });
+
+  it("releases an upload shared by projects once each one's source has expired", async () => {
+    plan = { SOURCE_RETENTION_DAYS: 14, CLIP_RETENTION_DAYS: 0, PROJECT_RETENTION_DAYS: 0 };
+    const uploadId = `u-${userId}-${Date.now()}`;
+    await h.pool.query(`insert into uploads (id, user_id, filename, storage_key, size_bytes) values ($1, $2, 'v.mp4', $3, 1000)`, [
+      uploadId,
+      userId,
+      `uploads/${uploadId}.mp4`,
+    ]);
+    const a = await project({ idleDays: 20, source: true, uploadId });
+    const b = await project({ idleDays: 20, source: true, uploadId });
+    await sweepRetention(svc);
+    assert.ok((await row(a.id)).source_expired_at);
+    assert.ok((await row(b.id)).source_expired_at);
+    assert.equal((await h.pool.query(`select 1 from uploads where id = $1`, [uploadId])).rows.length, 0);
+    assert.ok(h.deletedKeys.includes(`uploads/${uploadId}.mp4`));
+
+    // with the upload gone, clipping more or retrying is refused before any minute is counted
+    const before = (await h.pool.query(`select count(*)::int as n from source_usage where project_id = $1`, [a.id])).rows[0].n;
+    await assert.rejects(
+      extendProject(svc, { id: userId, admin: false }, a.id, { ranges: [{ startSec: 0, endSec: 30, mode: "find" }] }),
+      /removed under the retention policy/,
+    );
+    await assert.rejects(
+      svc.tx((u) => retryProject(svc, u, a.id)),
+      /removed under the retention policy/,
+    );
+    assert.equal((await h.pool.query(`select count(*)::int as n from source_usage where project_id = $1`, [a.id])).rows[0].n, before);
+  });
+
+  it("emails at most once per account and removal day, leaving out a project edited since its notice", async () => {
+    plan = { SOURCE_RETENTION_DAYS: 14, CLIP_RETENTION_DAYS: 0, PROJECT_RETENTION_DAYS: 0 };
+    runtime.RETENTION_NOTICE_DAYS = 3;
+    try {
+      await h.pool.query(`update "user" set approved_at = now() where id = $1`, [userId]);
+      const morning = new Date();
+      morning.setUTCHours(1, 0, 0, 0);
+      const p1 = await project({ idleDays: 20, source: true });
+      await sweepRetention(svc, { now: morning });
+      const p2 = await project({ idleDays: 20, source: true, clipIdleDays: 20 });
+      // the next sweep a few hours later notices the second project: the same removal day, the same key
+      await sweepRetention(svc, { now: addHours(morning, 5) });
+      const events = (
+        await h.pool.query(`select project_id, payload from events where type = 'retention.notice' and project_id = any($1) order by id`, [[p1.id, p2.id]])
+      ).rows as Array<{ project_id: string; payload: { projectId: string; expiresAt: string; source: boolean; clips: number; project: boolean } }>;
+      assert.equal(events.length, 2);
+      const [e1, e2] = events;
+      assert.ok(e1 && e2);
+      assert.notEqual(e1.payload.expiresAt, e2.payload.expiresAt);
+      const deps = { ...svc, email: { enabled: true } } as unknown as Parameters<typeof retentionEmail.key>[0]["deps"];
+      const [k1, k2] = await Promise.all(
+        events.map((e) => retentionEmail.key({ event: { payload: e.payload } as never, db: h.svc.database.db as never, deps })),
+      );
+      assert.equal(k1, k2);
+      assert.equal(k1, `retention:${userId}:${addDays(morning, 3).toISOString().slice(0, 10)}`);
+
+      // the second project's clip is edited after its notice: the email leaves it out
+      await h.pool.query(`update clips set edited_at = $2 where id = $1`, [p2.clipId, addHours(morning, 7)]);
+      const sent: Array<{ text: string; key?: string }> = [];
+      const mailSvc = {
+        ...svc,
+        config: { ...h.svc.config, APP_URL: "https://app.example.test/", BETTER_AUTH_SECRET: "test-secret-at-least-sixteen" },
+        email: {
+          enabled: true,
+          send: async (m: { text: string }, o?: { idempotencyKey?: string }) => void sent.push({ text: m.text, key: o?.idempotencyKey }),
+        },
+      } as unknown as Services;
+      assert.ok(k1);
+      await retentionEmail.handle({ event: { payload: e2.payload } as never, key: k1, svc: mailSvc } as never);
+      const [mail, ...more] = sent;
+      assert.ok(mail);
+      assert.equal(more.length, 0);
+      assert.match(mail.text, new RegExp(p1.id));
+      assert.doesNotMatch(mail.text, new RegExp(p2.id));
+      assert.match(mail.key ?? "", /^retention-[0-9a-f]{40}$/);
     } finally {
       runtime.RETENTION_NOTICE_DAYS = 0;
     }

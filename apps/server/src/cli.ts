@@ -773,20 +773,29 @@ ${usage}`);
     const r = await sweepRetention(svc, { dryRun });
     const s = svc.settings.get();
     const size = formatBytes(r.bytes);
+    const later = formatBytes(r.purgeBytes);
     console.log(
       dryRun
         ? t(
-            msg`would notify ${{ notices: r.notices }} projects, remove ${{ sources: r.sources }} stored sources and ${{ clips: r.clips }} rendered clips, and move ${{ projects: r.projects }} projects to Deleted, freeing ${{ size }}`,
+            msg`would notify ${{ notices: r.notices }} projects, remove ${{ sources: r.sources }} stored sources and ${{ clips: r.clips }} rendered clips, freeing ${{ size }} now, and move ${{ projects: r.projects }} projects to Deleted, freeing ${{ later }} more when they are purged`,
           )
         : t(
-            msg`notified ${{ notices: r.notices }} projects, removed ${{ sources: r.sources }} stored sources and ${{ clips: r.clips }} rendered clips, moved ${{ projects: r.projects }} projects to Deleted, freeing ${{ size }}`,
+            msg`notified ${{ notices: r.notices }} projects, removed ${{ sources: r.sources }} stored sources and ${{ clips: r.clips }} rendered clips, freeing ${{ size }} now, and moved ${{ projects: r.projects }} projects to Deleted, freeing ${{ later }} more when they are purged`,
           ),
     );
     console.log(
       `  SOURCE_RETENTION_DAYS=${s.SOURCE_RETENTION_DAYS} CLIP_RETENTION_DAYS=${s.CLIP_RETENTION_DAYS} PROJECT_RETENTION_DAYS=${s.PROJECT_RETENTION_DAYS} RETENTION_NOTICE_DAYS=${s.RETENTION_NOTICE_DAYS} DELETED_RETENTION_DAYS=${s.DELETED_RETENTION_DAYS}${svc.entitlements ? t(msg` (plans may set their own: ee/billing/plans.ts)`) : ""}`,
     );
     if (dryRun && r.items.length)
-      table(r.items.map((i) => ({ what: i.kind, project: i.projectId, clip: i.clipId ?? "", size: i.bytes ? formatBytes(i.bytes) : "" })));
+      table(
+        r.items.map((i) => ({
+          what: i.kind,
+          project: i.projectId,
+          clip: i.clipId ?? "",
+          size: i.bytes ? formatBytes(i.bytes) : "",
+          freed: i.kind === "project" ? t(msg`at purge`) : i.kind === "notice" ? "" : t(msg`now`),
+        })),
+      );
   },
   /** Restorable deletes. No email: every project's across the install. With email: that account (same as Deleted / list_deleted). */
   async deleted(svc) {

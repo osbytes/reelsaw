@@ -72,6 +72,15 @@ export async function requestRender(
   return row!.gen;
 }
 
+/**
+ * Mark a user's change that writes no project column (a transcript fix or cut, a clip deleted or restored) as project
+ * activity, so the retention clock (retention-policy.ts `projectActivity`) starts again. Clip edits need no call: their
+ * `edited_at` counts. An atomic update, so it may follow clip locks (lock order: transcript → clip → project).
+ */
+export async function touchProject(u: UnitOfWork, projectId: string): Promise<void> {
+  await u.db.update(schema.projects).set({ updatedAt: new Date() }).where(eq(schema.projects.id, projectId));
+}
+
 export interface PrepareOptions {
   /** "exact" keeps the bounds, "ai" searches inside them; defaults to the clip's origin */
   mode?: "exact" | "ai";

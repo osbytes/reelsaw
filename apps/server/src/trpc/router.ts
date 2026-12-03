@@ -125,7 +125,7 @@ import {
 import { splitDeleted, archiveDeletedFlags, takeArchivedFlag, changedColumns } from "../transcript-limits.js";
 import type { Services } from "../services.js";
 import type { UnitOfWork } from "../uow.js";
-import { lockProjectClips, requestRender } from "../pipeline/lifecycle.js";
+import { lockProjectClips, requestRender, touchProject } from "../pipeline/lifecycle.js";
 import { listClips } from "../pipeline/analyze.js";
 import { retentionOf, retentionPolicyFor } from "../retention.js";
 import { BUMPER_IMAGE_SEC } from "../pipeline/bumpers.js";
@@ -386,7 +386,9 @@ async function withTranscript<T>(
     const p = await ownedProject(u.db, userId, projectId);
     const [t] = await u.db.select().from(schema.transcripts).where(eq(schema.transcripts.projectId, p.id)).for("update");
     if (!t) throw new AppError("NOT_FOUND", msg({ id: "transcript.missing", message: "No transcript" }));
-    return fn(u, p, t);
+    const out = await fn(u, p, t);
+    await touchProject(u, p.id); // a fix or cut is activity (retention); last, after any clip lock its re-renders took
+    return out;
   });
 }
 

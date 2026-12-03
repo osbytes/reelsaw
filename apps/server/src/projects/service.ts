@@ -78,7 +78,16 @@ import { removeScratchClip } from "../storage/sweep.js";
 import { keepReason, listClips } from "../pipeline/analyze.js";
 import { coverageOf, projectNeededSpans } from "../pipeline/transcribe.js";
 import { rangeProblemsText, rangesRefused } from "./ranges.js";
-import { finalizeProjectIfDone, lockProjectClips, requestPrepare, requestRender, stageSeqOf, startRun, supersedeStages } from "../pipeline/lifecycle.js";
+import {
+  finalizeProjectIfDone,
+  lockProjectClips,
+  requestPrepare,
+  requestRender,
+  stageSeqOf,
+  startRun,
+  supersedeStages,
+  touchProject,
+} from "../pipeline/lifecycle.js";
 import { needsPrepare } from "../pipeline/manual.js";
 import { enqueueRefine, REFINE_QUEUE } from "../pipeline/refine.js";
 import { resolveProjectSettings, userDefaults } from "../pipeline/settings.js";
@@ -165,6 +174,8 @@ export async function retryProject(
       id: schema.projects.id,
       sourceKey: schema.projects.sourceKey,
       sourceExpiredAt: schema.projects.sourceExpiredAt,
+      sourceType: schema.projects.sourceType,
+      sourceMeta: schema.projects.sourceMeta,
       stage: schema.projects.stage,
       status: schema.projects.status,
       sourceLimitSec: schema.projects.sourceLimitSec,
@@ -174,6 +185,8 @@ export async function retryProject(
     .from(schema.projects)
     .where(and(eq(schema.projects.id, projectId), isNull(schema.projects.deletedAt)));
   if (!p || (opts.onlyIfFailed && p.status !== "failed")) return null;
+  // a Retry that would only fail at ingest: say why now, on every path (the owner's, bulk, Failed work, a clip's retry)
+  await assertSourceRecoverable(u, p);
   const [transcript] = await u.db
     .select({ projectId: schema.transcripts.projectId, refine: schema.transcripts.refine, covered: schema.transcripts.covered })
     .from(schema.transcripts)
@@ -472,6 +485,7 @@ export async function deleteClip(svc: Services, actor: Actor, clipId: string) {
     const p = await findProject(u.db, actor, c.projectId, { deleted: false });
     const changed = await markClipDeleted(svc, u, c);
     if (changed) await finalizeProjectIfDone(svc, u, c.projectId);
+    if (changed) await touchProject(u, c.projectId); // an edited clip's date leaves the project's activity with it
     if (changed && byOwner(actor, p)) await recordDecisions(svc, u, p, () => clipDecisions(u.db, p.id, "clip.delete", [c]));
     const stored = clipStored(c);
     return {
@@ -517,6 +531,7 @@ export async function deleteClips(svc: Services, actor: Actor, projectId: string
       } else skipped++;
     }
     if (deleted) await finalizeProjectIfDone(svc, u, projectId);
+    if (deleted) await touchProject(u, projectId); // an edited clip's date leaves the project's activity with it
     if (byOwner(actor, p)) await recordDecisions(svc, u, p, () => clipDecisions(u.db, p.id, "clip.delete", gone));
     return { ok: true as const, deleted, skipped, stoppedRenders, restorable: restorableFor(svc), storedBytes };
   });
@@ -547,6 +562,7 @@ export async function restoreClip(svc: Services, actor: Actor, clipId: string) {
       .where(and(eq(schema.clips.projectId, c.projectId), isNull(schema.clips.deletedAt)));
     const index = taken ? next : c.index;
     await u.db.update(schema.clips).set({ deletedAt: null, index, updatedAt: new Date() }).where(eq(schema.clips.id, clipId));
+    await touchProject(u, c.projectId);
     await u.emit("clip.restored", { projectId: c.projectId, clipId, index, title: c.title });
     if (byOwner(actor, p)) await recordDecisions(svc, u, p, () => clipDecisions(u.db, p.id, "clip.restore", [c], { side: "after" }));
     return { ok: true, changed: true, clipId, status: c.status, needsRerender: c.status !== "done" };
@@ -715,6 +731,25 @@ async function sourceRecoverable(
   const uploadId = p.sourceMeta?.["uploadId"];
   if (typeof uploadId !== "string") return false;
   return !!(await u.db.query.uploads.findFirst({ where: eq(schema.uploads.id, uploadId), columns: { id: true } }));
+}
+
+/**
+ * Refuse, before anything is billed or queued, work that would need the source when it cannot come back (retention
+ * removed an upload and its kept copy): Retry (the owner's, the admin's and Failed work's), and clipping more of it.
+ */
+async function assertSourceRecoverable(
+  u: UnitOfWork,
+  p: Pick<typeof schema.projects.$inferSelect, "sourceKey" | "sourceExpiredAt" | "sourceType" | "sourceMeta">,
+): Promise<void> {
+  if (await sourceRecoverable(u, p)) return;
+  throw new AppError(
+    "CONFLICT",
+    msg({
+      id: "project.retry_upload_gone",
+      message:
+        "The uploaded video was removed under the retention policy, so this project cannot run again. Its finished clips stay while they are kept; to make new ones, upload the video again as a new project.",
+    }),
+  );
 }
 
 export async function rerunProject(svc: Services, actor: Actor, projectId: string, patch?: ProjectSettingsPatch) {
@@ -1604,6 +1639,7 @@ export async function extendProject(
       .where(and(eq(schema.projects.id, owner.id), isNull(schema.projects.deletedAt)))
       .for("no key update");
     if (!p) throw new AppError("NOT_FOUND", msg({ id: "project.missing", message: "Project not found" }));
+    await assertSourceRecoverable(u, p); // before any minute is counted
     if (p.sourceLimitSec === null || p.durationSec === null) {
       const [chosen] = await u.db
         .select({ id: schema.projectRanges.id })
@@ -1696,6 +1732,7 @@ async function addRanges(svc: Services, actor: Actor, projectId: string, input: 
       .where(and(eq(schema.projects.id, owner.id), isNull(schema.projects.deletedAt)))
       .for("no key update");
     if (!p) throw new AppError("NOT_FOUND", msg({ id: "project.missing", message: "Project not found" }));
+    await assertSourceRecoverable(u, p); // before any minute is counted
     if (p.durationSec === null)
       throw new AppError(
         "CONFLICT",
@@ -1764,16 +1801,7 @@ async function addRanges(svc: Services, actor: Actor, projectId: string, input: 
 export async function retryOwnedProject(svc: Services, actor: Actor, projectId: string) {
   return svc.tx(async (u) => {
     const p = await findProject(u.db, actor, projectId, { deleted: false });
-    // a Retry that would only fail at ingest: say why now (retention removed the upload and its kept copy)
-    if (!(await sourceRecoverable(u, p)))
-      throw new AppError(
-        "CONFLICT",
-        msg({
-          id: "project.retry_upload_gone",
-          message:
-            "The uploaded video was removed under the retention policy, so this project cannot run again. Its finished clips stay while they are kept; to make new ones, upload the video again as a new project.",
-        }),
-      );
+    // retryProject refuses a source that cannot come back (retention removed the upload and its kept copy)
     const r = await retryProject(svc, u, p.id);
     if (!r)
       throw new AppError(

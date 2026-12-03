@@ -1,14 +1,17 @@
 /**
- * The retention policy as numbers and dates, with no database: which days apply to an account, and when one item
- * (a project's source, a rendered clip, the project itself) goes. The sweep (retention.ts) asks the same question in
- * SQL (`dueSql` / `noticeSql` there); the formulas below are the definition both follow, and the tests hold them equal.
+ * The retention policy as numbers and dates, with no database access: which days apply to an account, and when one
+ * item (a project's source, a rendered clip, the project itself) goes. The sweep (retention.ts) asks the same question
+ * in SQL (`dueSql` / `noticeSql` there, and `projectActivitySql` here, beside its formula); the formulas below are the
+ * definition both follow, and the tests hold them equal.
  *
  * Precedence (README, "Settings and precedence"): the environment, then the admin's runtime override (instance
  * settings), then what the account's plan sets (ee/billing/plans.ts `retention`, hosted only; a key the plan leaves
  * out falls through). 0 = keep forever. A project the owner marked Keep is exempt from all three.
  *
- * Every number counts from the item's last change (`updated_at` of the project or the clip): opening a project does
- * not move it, editing, re-rendering, retrying or restoring does.
+ * Every number counts from the item's last change: a clip's `updated_at`, and a project's activity
+ * (`projectActivity`): the later of its `updated_at` and the last edit (`edited_at`) of one of its live clips, so a
+ * title, caption or layer edit that renders nothing still counts. Opening a project does not move it; editing,
+ * re-rendering, a transcript fix, retrying or restoring does.
  *
  * Notice (RETENTION_NOTICE_DAYS = N > 0): an item enters its notice window N days before it is due; the sweep then
  * stamps the project (`retention_notice_at`) and tells the owner. An item goes only when it is due AND a notice that
@@ -16,6 +19,7 @@
  * was down for a while never removes anything without N days' warning.
  */
 import { addDays, max as maxDate, subDays } from "date-fns";
+import { sql } from "drizzle-orm";
 
 const RETENTION_KEYS = ["SOURCE_RETENTION_DAYS", "CLIP_RETENTION_DAYS", "PROJECT_RETENTION_DAYS"] as const;
 export type RetentionKey = (typeof RETENTION_KEYS)[number];
@@ -55,6 +59,22 @@ export function retentionPolicyOf(instance: InstanceRetention, plan: Partial<Ret
     noticeDays: Math.max(0, instance.RETENTION_NOTICE_DAYS),
   };
 }
+
+/**
+ * When the project last changed, for its source and project numbers: the later of the project's own `updated_at` and
+ * the newest `edited_at` of its live clips (`clips.updated_at` is not used: rendering and retention itself write it).
+ * The SQL twin is `projectActivitySql` below.
+ */
+export function projectActivity(updatedAt: Date, clips: ReadonlyArray<{ editedAt: Date | null; deletedAt: Date | null }>): Date {
+  return maxDate([updatedAt, ...clips.flatMap((c) => (c.editedAt && !c.deletedAt ? [c.editedAt] : []))]);
+}
+
+/**
+ * `projectActivity` in SQL, for a statement that reads `projects` under that name (the sweep, the notice email).
+ * `clips.updated_at` is not used: renders and the clip step of the sweep write it.
+ */
+export const projectActivitySql = sql`greatest(projects.updated_at,
+  (select max(ce.edited_at) from clips ce where ce.project_id = projects.id and ce.deleted_at is null))`;
 
 /** Does any of the three numbers remove anything? */
 export const retentionOn = (days: RetentionDays) => RETENTION_KEYS.some((k) => days[k] > 0);

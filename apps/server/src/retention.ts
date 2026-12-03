@@ -20,8 +20,11 @@
  * runs one at a time across the fleet, `reelsaw retention` can run beside it) cannot both act: only the update that
  * gets the row back emits and deletes. Batched by keyset with a time budget per step, so a backlog continues next tick.
  * A project marked Keep (`retention_keep`) is skipped by every step. `dryRun` reads the same statements and changes nothing.
+ *
+ * The source and project numbers count from the project's activity (`projectActivitySql`: its `updated_at` or the last
+ * edit of one of its live clips, whichever is later); a clip's number counts from the clip's own `updated_at`.
  */
-import { eq, inArray, notInArray, sql, type SQL } from "drizzle-orm";
+import { eq, sql, type SQL } from "drizzle-orm";
 import { addDays } from "date-fns";
 import { schema, type Db } from "./db/index.js";
 import type { Services } from "./services.js";
@@ -31,7 +34,7 @@ import { dropWindows } from "./pipeline/windows.js";
 import { lockProjectClips } from "./pipeline/lifecycle.js";
 import { deleteProject } from "./projects/service.js";
 import { deadlineIn, keysetLoop } from "./lib/batch.js";
-import { expiresAt, retentionOn, retentionPolicyOf, type RetentionPolicy } from "./retention-policy.js";
+import { expiresAt, projectActivity, projectActivitySql, retentionOn, retentionPolicyOf, type RetentionPolicy } from "./retention-policy.js";
 
 export const RETENTION_BATCH = 200;
 export const RETENTION_BUDGET_MS = 30_000; // per step and tick; the backlog continues next tick (activity/id order is stable)
@@ -73,19 +76,26 @@ async function policyGroups(svc: Pick<Services, "settings" | "entitlements" | "d
   ];
 }
 
+/** The accounts as one array parameter: a plan can hold more accounts than Postgres takes bind parameters (65535). */
 function scopeSql(scope: Scope): SQL {
   switch (scope.kind) {
     case "all":
       return sql`true`;
     case "in":
-      return inArray(schema.projects.userId, scope.ids);
+      return sql`projects.user_id = any(${sql.param(scope.ids)}::text[])`;
     case "notIn":
-      return notInArray(schema.projects.userId, scope.ids);
+      return sql`not (projects.user_id = any(${sql.param(scope.ids)}::text[]))`;
   }
 }
 
 const at = (d: Date) => sql`${d.toISOString()}::timestamptz`;
 const daysSql = (n: number) => sql`make_interval(days => ${n}::int)`;
+
+/**
+ * activity ≤ now − days can only hold where updated_at ≤ now − days (`projectActivitySql` is never earlier): the index
+ * narrows, the activity test decides
+ */
+const projectsIdle = (days: number, now: Date) => sql`projects.updated_at <= ${at(now)} - ${daysSql(days)}`;
 
 /**
  * May it go now: due (`activity` + days ≤ now) and, with notice on, a covering notice at least the notice days old.
@@ -123,9 +133,11 @@ interface RetentionReport {
   sources: number;
   clips: number;
   projects: number;
-  /** stored bytes those removals free (a project moved to Deleted frees its bytes at the purge) */
+  /** stored bytes the removed sources and clips free now */
   bytes: number;
-  /** what was (or would be) done, the first REPORT_ITEMS */
+  /** stored bytes the projects moved to Deleted still hold, freed when the purge removes them (not counted in `bytes`) */
+  purgeBytes: number;
+  /** what was (or would be) done, the first REPORT_ITEMS; a project's `bytes` are freed at its purge */
   items: Array<{ kind: "notice" | "source" | "clip" | "project"; projectId: string; clipId?: string; bytes: number }>;
 }
 
@@ -134,9 +146,15 @@ export async function sweepRetention(svc: Services, opts: { dryRun?: boolean; no
   const now = opts.now ?? new Date();
   const dryRun = !!opts.dryRun;
   const log = svc.log.child({ module: "retention" });
-  const report: RetentionReport = { dryRun, notices: 0, sources: 0, clips: 0, projects: 0, bytes: 0, items: [] };
+  const report: RetentionReport = { dryRun, notices: 0, sources: 0, clips: 0, projects: 0, bytes: 0, purgeBytes: 0, items: [] };
+  // bytes the source and clip steps freed (or, dry, would free) per project: the project step does not count them again
+  const freedNow = new Map<string, number>();
   const note = (item: RetentionReport["items"][number]) => {
-    report.bytes += item.bytes;
+    if (item.kind === "project") report.purgeBytes += item.bytes;
+    else {
+      report.bytes += item.bytes;
+      if (item.bytes) freedNow.set(item.projectId, (freedNow.get(item.projectId) ?? 0) + item.bytes);
+    }
     if (report.items.length < REPORT_ITEMS) report.items.push(item);
   };
   for (const group of await policyGroups(svc)) {
@@ -144,10 +162,13 @@ export async function sweepRetention(svc: Services, opts: { dryRun?: boolean; no
     if (group.policy.noticeDays > 0) await sendNotices(svc, group, now, dryRun, report, note);
     await expireSources(svc, group, now, dryRun, report, note, log);
     await expireClips(svc, group, now, dryRun, report, note, log);
-    await expireProjects(svc, group, now, dryRun, report, note);
+    await expireProjects(svc, group, now, dryRun, report, note, freedNow);
   }
   if (!dryRun && (report.notices || report.sources || report.clips || report.projects))
-    log.info({ notices: report.notices, sources: report.sources, clips: report.clips, projects: report.projects, bytes: report.bytes }, "retention sweep");
+    log.info(
+      { notices: report.notices, sources: report.sources, clips: report.clips, projects: report.projects, bytes: report.bytes, purgeBytes: report.purgeBytes },
+      "retention sweep",
+    );
   return report;
 }
 
@@ -158,11 +179,11 @@ async function sendNotices(svc: Services, group: PolicyGroup, now: Date, dryRun:
   const S = days.SOURCE_RETENTION_DAYS;
   const C = days.CLIP_RETENTION_DAYS;
   const P = days.PROJECT_RETENTION_DAYS;
-  const pUpd = sql`projects.updated_at`;
+  const pAct = projectActivitySql;
   const cUpd = sql`clips.updated_at`;
-  const wanted = sql`(${S > 0 ? sql`(${finishedSql} and ${sourceSql} and ${noticeSql(pUpd, S, N, now)})` : sql`false`}
+  const wanted = sql`(${S > 0 ? sql`(${finishedSql} and ${sourceSql} and ${projectsIdle(S - N, now)} and ${noticeSql(pAct, S, N, now)})` : sql`false`}
     or ${C > 0 ? sql`exists (select 1 from clips where clips.project_id = projects.id and ${clipSql} and ${noticeSql(cUpd, C, N, now)})` : sql`false`}
-    or ${P > 0 ? sql`(${finishedSql} and ${noticeSql(pUpd, P, N, now)})` : sql`false`})`;
+    or ${P > 0 ? sql`(${finishedSql} and ${projectsIdle(P - N, now)} and ${noticeSql(pAct, P, N, now)})` : sql`false`})`;
   await keysetLoop<{ id: string }, string>({
     size: RETENTION_BATCH,
     deadline: deadlineIn(RETENTION_BUDGET_MS),
@@ -191,9 +212,9 @@ async function sendNotices(svc: Services, group: PolicyGroup, now: Date, dryRun:
           const [what] = (
             await u.db.execute<{ source: boolean; clips: number; project: boolean }>(sql`
               select
-                ${S > 0 ? sql`(${finishedSql} and ${sourceSql} and ${windowSql(pUpd, S, N, now)})` : sql`false`} as source,
+                ${S > 0 ? sql`(${finishedSql} and ${sourceSql} and ${windowSql(pAct, S, N, now)})` : sql`false`} as source,
                 ${C > 0 ? sql`(select count(*) from clips where clips.project_id = projects.id and ${clipSql} and ${windowSql(cUpd, C, N, now)})::int` : sql`0`} as clips,
-                ${P > 0 ? sql`(${finishedSql} and ${windowSql(pUpd, P, N, now)})` : sql`false`} as project
+                ${P > 0 ? sql`(${finishedSql} and ${windowSql(pAct, P, N, now)})` : sql`false`} as project
               from projects where projects.id = ${r.id}`)
           ).rows;
           await u.emit("retention.notice", {
@@ -214,13 +235,13 @@ async function sendNotices(svc: Services, group: PolicyGroup, now: Date, dryRun:
 async function expireSources(svc: Services, group: PolicyGroup, now: Date, dryRun: boolean, report: RetentionReport, note: Note, log: Services["log"]) {
   const days = group.policy.days.SOURCE_RETENTION_DAYS;
   if (days <= 0) return;
-  const due = sql`${liveSql(group.scope)} and ${finishedSql} and ${sourceSql} and ${dueSql(sql`projects.updated_at`, days, group.policy.noticeDays, now)}`;
+  const due = sql`${liveSql(group.scope)} and ${finishedSql} and ${sourceSql} and ${projectsIdle(days, now)} and ${dueSql(projectActivitySql, days, group.policy.noticeDays, now)}`;
   type Row = { id: string; sourceKey: string; bytes: number | null; at: string };
   await keysetLoop<Row, Cur>({
     size: RETENTION_BATCH,
     deadline: deadlineIn(RETENTION_BUDGET_MS),
     start: null,
-    // keyset over (updated_at, id); the timestamp travels as text (microseconds)
+    // keyset over (updated_at, id), a stable order the index serves; the timestamp travels as text (microseconds)
     fetch: async (cur, size) =>
       (
         await svc.database.db.execute<Row>(sql`
@@ -319,10 +340,18 @@ async function expireClips(svc: Services, group: PolicyGroup, now: Date, dryRun:
   });
 }
 
-async function expireProjects(svc: Services, group: PolicyGroup, now: Date, dryRun: boolean, report: RetentionReport, note: Note) {
+async function expireProjects(
+  svc: Services,
+  group: PolicyGroup,
+  now: Date,
+  dryRun: boolean,
+  report: RetentionReport,
+  note: Note,
+  freedNow: ReadonlyMap<string, number>,
+) {
   const days = group.policy.days.PROJECT_RETENTION_DAYS;
   if (days <= 0) return;
-  const due = sql`${liveSql(group.scope)} and ${finishedSql} and ${dueSql(sql`projects.updated_at`, days, group.policy.noticeDays, now)}`;
+  const due = sql`${liveSql(group.scope)} and ${finishedSql} and ${projectsIdle(days, now)} and ${dueSql(projectActivitySql, days, group.policy.noticeDays, now)}`;
   type Row = { id: string; bytes: number | null; at: string };
   await keysetLoop<Row, Cur>({
     size: RETENTION_BATCH,
@@ -339,9 +368,11 @@ async function expireProjects(svc: Services, group: PolicyGroup, now: Date, dryR
     cursorOf: (r) => ({ at: r.at, id: r.id }),
     handle: async (rows) => {
       for (const r of rows) {
+        // what it still holds once this sweep's source and clip removals are done (a dry run changed no row, so subtract them)
+        const bytes = Math.max(0, Number(r.bytes ?? 0) - (dryRun ? (freedNow.get(r.id) ?? 0) : 0));
         if (dryRun) {
           report.projects++;
-          note({ kind: "project", projectId: r.id, bytes: Number(r.bytes ?? 0) });
+          note({ kind: "project", projectId: r.id, bytes });
           continue;
         }
         const done = await svc.tx(async (u) => {
@@ -353,7 +384,7 @@ async function expireProjects(svc: Services, group: PolicyGroup, now: Date, dryR
         });
         if (done) {
           report.projects++;
-          note({ kind: "project", projectId: r.id, bytes: Number(r.bytes ?? 0) });
+          note({ kind: "project", projectId: r.id, bytes });
         }
       }
     },
@@ -387,7 +418,7 @@ type RetentionProject = Pick<
   typeof schema.projects.$inferSelect,
   "userId" | "status" | "updatedAt" | "retentionKeep" | "retentionNoticeAt" | "sourceKey" | "sourceExpiredAt" | "deletedAt"
 >;
-type RetentionClip = Pick<typeof schema.clips.$inferSelect, "updatedAt" | "outputKey" | "status" | "deletedAt">;
+type RetentionClip = Pick<typeof schema.clips.$inferSelect, "updatedAt" | "editedAt" | "outputKey" | "status" | "deletedAt">;
 
 /** The same answers as the sweep, from the rows the caller already read (retention-policy.ts `expiresAt`). */
 export function retentionOf(policy: RetentionPolicy, deletedDays: number, p: RetentionProject, clips: RetentionClip[], now = new Date()): ProjectRetention {
@@ -395,6 +426,7 @@ export function retentionOf(policy: RetentionPolicy, deletedDays: number, p: Ret
   const finished = p.status === "done" || p.status === "failed";
   const live = !p.deletedAt && !p.retentionKeep;
   const when = (activity: Date, d: number) => expiresAt(activity, d, N, p.retentionNoticeAt, now)?.toISOString() ?? null;
+  const activity = projectActivity(p.updatedAt, clips);
   const clipTimes = clips
     .filter((c) => c.outputKey && c.status === "done" && !c.deletedAt)
     .map((c) => when(c.updatedAt, days.CLIP_RETENTION_DAYS))
@@ -410,9 +442,9 @@ export function retentionOf(policy: RetentionPolicy, deletedDays: number, p: Ret
       deletedDays: deletedDays,
       source: policy.source,
     },
-    sourceExpiresAt: live && finished && p.sourceKey && !p.sourceExpiredAt ? when(p.updatedAt, days.SOURCE_RETENTION_DAYS) : null,
+    sourceExpiresAt: live && finished && p.sourceKey && !p.sourceExpiredAt ? when(activity, days.SOURCE_RETENTION_DAYS) : null,
     clipsExpireAt: live ? (clipTimes[0] ?? null) : null,
-    projectExpiresAt: live && finished ? when(p.updatedAt, days.PROJECT_RETENTION_DAYS) : null,
+    projectExpiresAt: live && finished ? when(activity, days.PROJECT_RETENTION_DAYS) : null,
     noticeAt: p.retentionNoticeAt?.toISOString() ?? null,
   };
 }
@@ -429,7 +461,13 @@ export async function projectRetention(svc: Pick<Services, "settings" | "entitle
   const p = await db.query.projects.findFirst({ where: eq(schema.projects.id, projectId) });
   if (!p) return null;
   const clips = await db
-    .select({ updatedAt: schema.clips.updatedAt, outputKey: schema.clips.outputKey, status: schema.clips.status, deletedAt: schema.clips.deletedAt })
+    .select({
+      updatedAt: schema.clips.updatedAt,
+      editedAt: schema.clips.editedAt,
+      outputKey: schema.clips.outputKey,
+      status: schema.clips.status,
+      deletedAt: schema.clips.deletedAt,
+    })
     .from(schema.clips)
     .where(eq(schema.clips.projectId, projectId));
   return retentionOf(await retentionPolicyFor(svc, db, p.userId), svc.settings.get().DELETED_RETENTION_DAYS, p, clips);

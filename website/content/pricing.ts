@@ -16,8 +16,12 @@ export type PricingPlan = {
   watermark: boolean;
   /** the first video is free up to this many minutes (0 = no allowance) */
   firstVideoFreeMinutes: number;
-  /** days a project's source, rendered clips and the project itself are kept after its last change (plans.ts `retention`; 0 = until deleted) */
-  retentionDays: { source: number; clips: number; project: number };
+  /**
+   * Days a project's source, rendered clips and the project itself are kept after its last change, where the plan sets
+   * its own number (plans.ts `retention`; 0 = until deleted). A key left out follows the hosted instance's setting, so
+   * `{}` promises nothing per plan and nothing about retention is shown for it.
+   */
+  retention: { source?: number; clips?: number; project?: number };
   blurb: string;
   bullets: string[];
 };
@@ -32,7 +36,7 @@ export const PRICING: PricingPlan[] = [
     projects: 10,
     watermark: true,
     firstVideoFreeMinutes: 60,
-    retentionDays: { source: 0, clips: 0, project: 0 },
+    retention: {},
     blurb: t(msg`Try the whole pipeline on your own video.`),
     bullets: [
       t(msg`Your first video free, up to 60 minutes; a longer one gets its first 60 clipped, and the rest when you upgrade`),
@@ -53,7 +57,7 @@ export const PRICING: PricingPlan[] = [
     projects: 50,
     watermark: false,
     firstVideoFreeMinutes: 0,
-    retentionDays: { source: 0, clips: 0, project: 0 },
+    retention: {},
     blurb: t(msg`For getting started, without a watermark.`),
     bullets: [
       t(msg`100 minutes of source video a month`),
@@ -75,7 +79,7 @@ export const PRICING: PricingPlan[] = [
     projects: 200,
     watermark: false,
     firstVideoFreeMinutes: 0,
-    retentionDays: { source: 0, clips: 0, project: 0 },
+    retention: {},
     blurb: t(msg`A show a week, clipped and posted.`),
     bullets: [
       t(msg`300 minutes of source video a month`),
@@ -97,7 +101,7 @@ export const PRICING: PricingPlan[] = [
     projects: 0,
     watermark: false,
     firstVideoFreeMinutes: 0,
-    retentionDays: { source: 0, clips: 0, project: 0 },
+    retention: {},
     blurb: t(msg`Daily publishing and a back catalogue.`),
     bullets: [
       t(msg`750 minutes of source video a month`),

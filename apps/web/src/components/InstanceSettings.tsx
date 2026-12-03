@@ -27,19 +27,44 @@ export type Field =
   | { key: Key; label: FieldText; kind: "int"; min?: number; max?: number; unit?: FieldText; zero?: FieldText }
   | { key: Key; label: FieldText; kind: "url" | "text" | "secret"; placeholder?: FieldText };
 
-/** A retention setting's risky direction: keeping less, which the next sweep acts on. 0 is forever. */
-const shorter = (what: MessageDescriptor) => (to: unknown, from: unknown) => {
-  if (!(Number(to) > 0 && (Number(from) === 0 || Number(to) < Number(from)))) return null;
-  const items = i18n._(what);
-  const days = Number(to);
-  return t`${items} older than ${days} days are removed for good on the next sweep.`;
-};
+/** The value a setting has once the change is saved (the change's own value, else the one in force). */
+type After = (key: Key) => unknown;
+type Risk = (to: unknown, from: unknown, after: After) => string | null;
+
+/** Keeping less: a positive number below the current one, or one where there was none (0 is forever). */
+const lowered = (to: unknown, from: unknown) => Number(to) > 0 && (Number(from) === 0 || Number(to) < Number(from));
+
+/** A history setting's risky direction: keeping less, which the next sweep acts on. */
+const shorter =
+  (what: MessageDescriptor): Risk =>
+  (to, from) => {
+    if (!lowered(to, from)) return null;
+    const items = i18n._(what);
+    const days = Number(to);
+    return t`${items} older than ${days} days are removed for good on the next sweep.`;
+  };
+
+/**
+ * A project retention number's risky direction. With RETENTION_NOTICE_DAYS on, nothing goes on the next sweep: the
+ * owner is told first, and it goes that many days later (retention-policy.ts).
+ */
+const shorterFiles =
+  (what: MessageDescriptor): Risk =>
+  (to, from, after) => {
+    if (!lowered(to, from)) return null;
+    const items = i18n._(what);
+    const days = Number(to);
+    const notice = Number(after("RETENTION_NOTICE_DAYS")) || 0;
+    return notice > 0
+      ? t`${items} of finished projects unchanged for ${days} days are removed for good ${notice} days after their owners are told.`
+      : t`${items} of finished projects unchanged for ${days} days are removed for good on the next sweep, without telling their owners first.`;
+  };
 
 /**
  * What a change does when it is one to ask about (PRINCIPLES: "Confirm risky changes"), or null. Only
  * the risky direction asks: tightening sign-ups or keeping data longer just saves.
  */
-const RISK: Partial<Record<Key, (to: unknown, from: unknown) => string | null>> = {
+const RISK: Partial<Record<Key, Risk>> = {
   SIGNUP_MODE: (to) =>
     to === "open" ? t`Anyone can create an account and use this instance without approval.` : to === "closed" ? t`Nobody new can sign up.` : null,
   REQUIRE_EMAIL_VERIFICATION: (to) => (to === false ? t`New accounts no longer have to verify their email.` : null),
@@ -47,14 +72,29 @@ const RISK: Partial<Record<Key, (to: unknown, from: unknown) => string | null>> 
   CAPTCHA_PROVIDER: (to) => (to === "" ? t`Sign-ups no longer need a captcha.` : null),
   ALLOW_PRIVATE_SOURCE_URLS: (to) => (to === true ? t`Project links can reach private networks from this server.` : null),
   ALLOW_PRIVATE_WEBHOOK_URLS: (to) => (to === true ? t`Webhooks can reach private networks from this server.` : null),
-  SOURCE_RETENTION_DAYS: shorter(msg`Source videos`),
-  CLIP_RETENTION_DAYS: shorter(msg`Rendered clips`),
-  PROJECT_RETENTION_DAYS: (to, from) => {
-    if (!(Number(to) > 0 && (Number(from) === 0 || Number(to) < Number(from)))) return null;
+  SOURCE_RETENTION_DAYS: shorterFiles(msg`Source videos`),
+  CLIP_RETENTION_DAYS: (to, from, after) => {
+    if (!lowered(to, from)) return null;
     const days = Number(to);
-    return t`Finished projects unchanged for ${days} days move to Deleted on the next sweep, and are purged when their restore window ends.`;
+    const notice = Number(after("RETENTION_NOTICE_DAYS")) || 0;
+    return notice > 0
+      ? t`Rendered clips unchanged for ${days} days are removed for good ${notice} days after their owners are told.`
+      : t`Rendered clips unchanged for ${days} days are removed for good on the next sweep, without telling their owners first.`;
   },
-  RETENTION_NOTICE_DAYS: (to, from) => (Number(to) < Number(from) ? t`Owners get less warning before retention removes their files.` : null),
+  PROJECT_RETENTION_DAYS: (to, from, after) => {
+    if (!lowered(to, from)) return null;
+    const days = Number(to);
+    const notice = Number(after("RETENTION_NOTICE_DAYS")) || 0;
+    return notice > 0
+      ? t`Finished projects unchanged for ${days} days move to Deleted ${notice} days after their owners are told, and are purged when their restore window ends.`
+      : t`Finished projects unchanged for ${days} days move to Deleted on the next sweep, without telling their owners first, and are purged when their restore window ends.`;
+  },
+  RETENTION_NOTICE_DAYS: (to, from) =>
+    Number(to) >= Number(from)
+      ? null
+      : Number(to) > 0
+        ? t`Owners get less warning before retention removes their files.`
+        : t`Retention removes files when they are due, without telling their owners first.`,
   DELETED_RETENTION_DAYS: shorter(msg`Deleted items`),
   EVENT_RETENTION_DAYS: shorter(msg`Project events`),
   LLM_USAGE_RETENTION_DAYS: shorter(msg`Usage rows`),
@@ -340,8 +380,12 @@ function riskyEffects(s: State | undefined, patch: Patch): string[] {
   if (!s) return [];
   const values = s.values as Record<string, unknown>;
   const env = s.env as Record<string, unknown>;
+  const after: After = (key) => {
+    const v = (patch as Record<string, unknown>)[key];
+    return v === undefined ? values[key] : v === null ? env[key] : v;
+  };
   return Object.entries(patch).flatMap(([key, v]) => {
-    const r = RISK[key as Key]?.(v === null ? env[key] : v, values[key]);
+    const r = RISK[key as Key]?.(v === null ? env[key] : v, values[key], after);
     return r ? [r] : [];
   });
 }

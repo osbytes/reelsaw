@@ -450,14 +450,14 @@ them), so a single-user box stays as it is:
   (every model call writes a `llm_usage` row attributed to the project's owner), stored bytes.
 - **Retention** (all off by default): `SOURCE_RETENTION_DAYS` / `CLIP_RETENTION_DAYS` delete stored
   files from finished projects idle that long (the store object and the local copy); rows and history
-  stay. `PROJECT_RETENTION_DAYS` moves idle finished projects to Deleted, where they can be restored
+  stay. Idle counts from the last change to the project, an edit of one of its clips or a transcript fix. `PROJECT_RETENTION_DAYS` moves idle finished projects to Deleted, where they can be restored
   until `DELETED_RETENTION_DAYS` purges them. A clip re-renders from its source; once a link's source
   is removed, Retry on the project downloads it again, and an upload's source goes with its upload,
   so the project offers to upload the video again. `RETENTION_NOTICE_DAYS` emails the owner that many
-  days before anything goes (Settings → Account turns the note off) and nothing is removed before.
+  days before anything goes (one email per removal day) (Settings → Account turns the note off) and nothing is removed before.
   **Keep** on a project (or `update_project keep`) exempts it; the project header, `get_project` and
   `reelsaw status` show when each part goes. A hosted plan can set its own days. `reelsaw retention
-  --dry-run` lists what a sweep would do; `reelsaw retention` runs one now. With an S3 store,
+  --dry-run` lists what a sweep would do and the bytes it frees now and at the purge; `reelsaw retention` runs one now. With an S3 store,
   `SCRATCH_CACHE_HOURS` (24) is how long a worker keeps its local copies of stored files once a project is finished and idle; the bucket
   copy stays and comes back when a job needs it.
 - **History pruning**: `EVENT_RETENTION_DAYS` (90), `LLM_USAGE_RETENTION_DAYS` (180) and

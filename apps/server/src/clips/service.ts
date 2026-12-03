@@ -25,7 +25,7 @@ import {
 import { schema, type Db } from "../db/index.js";
 import type { Services } from "../services.js";
 import type { UnitOfWork } from "../uow.js";
-import { RenderManyMissing, requestPrepare, requestRender, requestRenders } from "../pipeline/lifecycle.js";
+import { RenderManyMissing, requestPrepare, requestRender, requestRenders, touchProject } from "../pipeline/lifecycle.js";
 import { needsPrepare } from "../pipeline/manual.js";
 import { coverageOf, projectNeededSpans } from "../pipeline/transcribe.js";
 import { cleanLayers } from "../library/layers.js";
@@ -406,6 +406,7 @@ export async function setClipBumpers(svc: Services, actor: Actor, input: ClipBum
     let rerendered = 0;
     if (input.rerender)
       for (const c of clips) if ((c.status === "done" || c.status === "failed") && (await requestRender(svc, u, p.id, c.id)) !== null) rerendered++;
+    await touchProject(u, p.id); // the project's activity (retention): a bumper choice does not mark the clips edited
     return { ok: true as const, updated: ids.length, rerendered };
   });
 }
