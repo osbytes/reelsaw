@@ -5,8 +5,9 @@
  *
  * Staged, oldest stage first, each step reversible until the last:
  * 1. notice (RETENTION_NOTICE_DAYS > 0): an item entering its window stamps the project (`retention_notice_at`) and
- *    emits `retention.notice` (activity; one email per account, notify/retention.ts). Nothing goes sooner than the
- *    notice days after that.
+ *    emits `retention.notice` (activity). When the owner gets email, the stamp also marks the notice as still to be
+ *    mailed (`retention_mail_pending`): nothing of the project goes while it is set, and the email (notify/retention.ts)
+ *    clears it and moves the stamp to when it was sent. Nothing goes sooner than the notice days after the stamp.
  * 2. files: the source video (SOURCE_RETENTION_DAYS: store object, local copy, full-quality windows, and an upload's
  *    kept copy) and rendered clips (CLIP_RETENTION_DAYS: file and thumbnail). Rows stay with a mark the UI reads
  *    (`source_expired_at`; a clip with no `output_key`) and an event (`source.expired`, `clips.expired`), so the
@@ -34,6 +35,7 @@ import { dropWindows } from "./pipeline/windows.js";
 import { lockProjectClips } from "./pipeline/lifecycle.js";
 import { deleteProject } from "./projects/service.js";
 import { deadlineIn, keysetLoop } from "./lib/batch.js";
+import { retentionMailWanted } from "./notify/retention.js";
 import { expiresAt, projectActivity, projectActivitySql, retentionOn, retentionPolicyOf, type RetentionPolicy } from "./retention-policy.js";
 
 export const RETENTION_BATCH = 200;
@@ -48,6 +50,10 @@ interface PolicyGroup {
   policy: RetentionPolicy;
   scope: Scope;
 }
+/** a group as the steps read it: whether this instance sends mail (a notice waiting for its email holds removal) */
+type SweepGroup = PolicyGroup & { mailOn: boolean };
+/** a notice whose email has not gone out is retried by stamping it again after this long (the send failed for good) */
+const MAIL_REDRIVE = sql`interval '1 day'`;
 
 /**
  * The policies in force, each with the accounts it covers: one for the whole instance, or on a hosted instance one per
@@ -101,23 +107,52 @@ const projectsIdle = (days: number, now: Date) => sql`projects.updated_at <= ${a
  * May it go now: due (`activity` + days ≤ now) and, with notice on, a covering notice at least the notice days old.
  * The SQL of `removableNow` (retention-policy.ts); every statement below reads `projects` under that name.
  */
-function dueSql(activity: SQL, days: number, noticeDays: number, now: Date): SQL {
+function dueSql(activity: SQL, days: number, noticeDays: number, now: Date, mailOn: boolean): SQL {
   const due = sql`${activity} <= ${at(now)} - ${daysSql(days)}`;
   if (noticeDays <= 0) return due;
-  return sql`(${due} and projects.retention_notice_at is not null
-    and projects.retention_notice_at >= ${activity} + ${daysSql(days - noticeDays)}
-    and projects.retention_notice_at <= ${at(now)} - ${daysSql(noticeDays)})`;
+  return sql`(${due} and ${coveredSql(activity, days, noticeDays)}
+    and projects.retention_notice_at <= ${at(now)} - ${daysSql(noticeDays)}
+    ${mailOn ? sql`and not projects.retention_mail_pending` : sql``})`;
+}
+
+/** The project's notice covers the item: stamped inside its window (`noticeCovers`, retention-policy.ts). */
+function coveredSql(activity: SQL, days: number, noticeDays: number): SQL {
+  return sql`coalesce(projects.retention_notice_at >= ${activity} + ${daysSql(days - noticeDays)}, false)`;
 }
 
 /** Inside its notice window with no notice covering it yet: the SQL of `needsNotice` (retention-policy.ts). */
 function noticeSql(activity: SQL, days: number, noticeDays: number, now: Date): SQL {
-  return sql`(${activity} <= ${at(now)} - ${daysSql(days - noticeDays)}
-    and not coalesce(projects.retention_notice_at >= ${activity} + ${daysSql(days - noticeDays)}, false))`;
+  return sql`(${activity} <= ${at(now)} - ${daysSql(days - noticeDays)} and not ${coveredSql(activity, days, noticeDays)})`;
 }
 
-/** Inside its notice window (covered or not): what a notice stamped now covers. */
-function windowSql(activity: SQL, days: number, noticeDays: number, now: Date): SQL {
-  return sql`${activity} <= ${at(now)} - ${daysSql(days - noticeDays)}`;
+/** What a project's notice covers and is still due under its activity now, per item. */
+export type NoticedItems = {
+  source: boolean;
+  clips: number;
+  project: boolean;
+};
+
+/**
+ * Per project, the items its notice (`retention_notice_at`) covers under their current clocks: the source and the
+ * project by the project's activity, each clip by its own. What the sweep reports when it stamps, and what the email
+ * lists: an item edited since the notice is no longer covered and drops out, while the rest of the project's notice
+ * still applies.
+ */
+export async function noticedItems(db: Db, policy: RetentionPolicy, projectIds: readonly string[]): Promise<Map<string, NoticedItems>> {
+  const out = new Map<string, NoticedItems>();
+  const { days, noticeDays: N } = policy;
+  if (!projectIds.length || N <= 0) return out;
+  const S = days.SOURCE_RETENTION_DAYS;
+  const C = days.CLIP_RETENTION_DAYS;
+  const P = days.PROJECT_RETENTION_DAYS;
+  const rows = await db.execute<NoticedItems & { id: string }>(sql`
+    select projects.id,
+      ${S > 0 ? sql`(${finishedSql} and ${sourceSql} and ${coveredSql(projectActivitySql, S, N)})` : sql`false`} as source,
+      ${C > 0 ? sql`(select count(*) from clips where clips.project_id = projects.id and ${clipSql} and ${coveredSql(sql`clips.updated_at`, C, N)})::int` : sql`0`} as clips,
+      ${P > 0 ? sql`(${finishedSql} and ${coveredSql(projectActivitySql, P, N)})` : sql`false`} as project
+    from projects where projects.id = any(${sql.param([...projectIds])}::text[])`);
+  for (const r of rows.rows) out.set(r.id, { source: !!r.source, clips: Number(r.clips ?? 0), project: !!r.project });
+  return out;
 }
 
 /** live, not pinned, in the policy's accounts */
@@ -157,7 +192,8 @@ export async function sweepRetention(svc: Services, opts: { dryRun?: boolean; no
     }
     if (report.items.length < REPORT_ITEMS) report.items.push(item);
   };
-  for (const group of await policyGroups(svc)) {
+  for (const g of await policyGroups(svc)) {
+    const group: SweepGroup = { ...g, mailOn: svc.email.enabled };
     if (!retentionOn(group.policy.days)) continue;
     if (group.policy.noticeDays > 0) await sendNotices(svc, group, now, dryRun, report, note);
     await expireSources(svc, group, now, dryRun, report, note, log);
@@ -174,7 +210,7 @@ export async function sweepRetention(svc: Services, opts: { dryRun?: boolean; no
 
 type Note = (item: RetentionReport["items"][number]) => void;
 
-async function sendNotices(svc: Services, group: PolicyGroup, now: Date, dryRun: boolean, report: RetentionReport, note: Note) {
+async function sendNotices(svc: Services, group: SweepGroup, now: Date, dryRun: boolean, report: RetentionReport, note: Note) {
   const { days, noticeDays: N } = group.policy;
   const S = days.SOURCE_RETENTION_DAYS;
   const C = days.CLIP_RETENTION_DAYS;
@@ -183,15 +219,23 @@ async function sendNotices(svc: Services, group: PolicyGroup, now: Date, dryRun:
   const cUpd = sql`clips.updated_at`;
   const wanted = sql`(${S > 0 ? sql`(${finishedSql} and ${sourceSql} and ${projectsIdle(S - N, now)} and ${noticeSql(pAct, S, N, now)})` : sql`false`}
     or ${C > 0 ? sql`exists (select 1 from clips where clips.project_id = projects.id and ${clipSql} and ${noticeSql(cUpd, C, N, now)})` : sql`false`}
-    or ${P > 0 ? sql`(${finishedSql} and ${projectsIdle(P - N, now)} and ${noticeSql(pAct, P, N, now)})` : sql`false`})`;
-  await keysetLoop<{ id: string }, string>({
+    or ${P > 0 ? sql`(${finishedSql} and ${projectsIdle(P - N, now)} and ${noticeSql(pAct, P, N, now)})` : sql`false`}
+    or ${group.mailOn ? sql`(projects.retention_mail_pending and projects.retention_notice_at <= ${at(now)} - ${MAIL_REDRIVE})` : sql`false`})`;
+  // does the owner get the email (asked once per account and sweep): then the notice waits for it before anything goes
+  const mails = new Map<string, Promise<boolean>>();
+  const mailsTo = (userId: string) => {
+    let m = mails.get(userId);
+    if (!m) mails.set(userId, (m = group.mailOn ? retentionMailWanted(svc.database.db, userId) : Promise.resolve(false)));
+    return m;
+  };
+  await keysetLoop<{ id: string; userId: string }, string>({
     size: RETENTION_BATCH,
     deadline: deadlineIn(RETENTION_BUDGET_MS),
     start: null,
     fetch: async (cur, size) =>
       (
-        await svc.database.db.execute<{ id: string }>(sql`
-          select projects.id from projects where ${liveSql(group.scope)} and ${wanted} ${cur ? sql`and projects.id > ${cur}` : sql``}
+        await svc.database.db.execute<{ id: string; userId: string }>(sql`
+          select projects.id, projects.user_id as "userId" from projects where ${liveSql(group.scope)} and ${wanted} ${cur ? sql`and projects.id > ${cur}` : sql``}
           order by projects.id limit ${size}`)
       ).rows,
     cursorOf: (r) => r.id,
@@ -202,21 +246,15 @@ async function sendNotices(svc: Services, group: PolicyGroup, now: Date, dryRun:
           note({ kind: "notice", projectId: r.id, bytes: 0 });
           continue;
         }
+        const mail = await mailsTo(r.userId);
         await svc.tx(async (u) => {
           // stamped only while it still wants a notice: a sweep beside this one, a Keep or an edit since the read wins
           const stamped = await u.db.execute<{ id: string }>(sql`
-            update projects set retention_notice_at = ${at(now)}
+            update projects set retention_notice_at = ${at(now)}, retention_mail_pending = ${mail}
             where projects.id = ${r.id} and ${liveSql(group.scope)} and ${wanted} returning projects.id`);
           if (!stamped.rows.length) return;
-          // everything inside its window is covered by this stamp, and goes notice-days from now
-          const [what] = (
-            await u.db.execute<{ source: boolean; clips: number; project: boolean }>(sql`
-              select
-                ${S > 0 ? sql`(${finishedSql} and ${sourceSql} and ${windowSql(pAct, S, N, now)})` : sql`false`} as source,
-                ${C > 0 ? sql`(select count(*) from clips where clips.project_id = projects.id and ${clipSql} and ${windowSql(cUpd, C, N, now)})::int` : sql`0`} as clips,
-                ${P > 0 ? sql`(${finishedSql} and ${windowSql(pAct, P, N, now)})` : sql`false`} as project
-              from projects where projects.id = ${r.id}`)
-          ).rows;
+          // everything inside its window is covered by this stamp, and goes notice-days from now (from the email's send)
+          const what = (await noticedItems(u.db, group.policy, [r.id])).get(r.id);
           await u.emit("retention.notice", {
             projectId: r.id,
             expiresAt: addDays(now, N).toISOString(),
@@ -232,10 +270,10 @@ async function sendNotices(svc: Services, group: PolicyGroup, now: Date, dryRun:
   });
 }
 
-async function expireSources(svc: Services, group: PolicyGroup, now: Date, dryRun: boolean, report: RetentionReport, note: Note, log: Services["log"]) {
+async function expireSources(svc: Services, group: SweepGroup, now: Date, dryRun: boolean, report: RetentionReport, note: Note, log: Services["log"]) {
   const days = group.policy.days.SOURCE_RETENTION_DAYS;
   if (days <= 0) return;
-  const due = sql`${liveSql(group.scope)} and ${finishedSql} and ${sourceSql} and ${projectsIdle(days, now)} and ${dueSql(projectActivitySql, days, group.policy.noticeDays, now)}`;
+  const due = sql`${liveSql(group.scope)} and ${finishedSql} and ${sourceSql} and ${projectsIdle(days, now)} and ${dueSql(projectActivitySql, days, group.policy.noticeDays, now, group.mailOn)}`;
   type Row = { id: string; sourceKey: string; bytes: number | null; at: string };
   await keysetLoop<Row, Cur>({
     size: RETENTION_BATCH,
@@ -281,10 +319,10 @@ async function expireSources(svc: Services, group: PolicyGroup, now: Date, dryRu
   });
 }
 
-async function expireClips(svc: Services, group: PolicyGroup, now: Date, dryRun: boolean, report: RetentionReport, note: Note, log: Services["log"]) {
+async function expireClips(svc: Services, group: SweepGroup, now: Date, dryRun: boolean, report: RetentionReport, note: Note, log: Services["log"]) {
   const days = group.policy.days.CLIP_RETENTION_DAYS;
   if (days <= 0) return;
-  const due = sql`${liveSql(group.scope)} and ${clipSql} and ${dueSql(sql`clips.updated_at`, days, group.policy.noticeDays, now)}`;
+  const due = sql`${liveSql(group.scope)} and ${clipSql} and ${dueSql(sql`clips.updated_at`, days, group.policy.noticeDays, now, group.mailOn)}`;
   type Row = { id: string; projectId: string; outputKey: string; thumbnailKey: string | null; bytes: number | null; at: string };
   await keysetLoop<Row, Cur>({
     size: RETENTION_BATCH,
@@ -342,7 +380,7 @@ async function expireClips(svc: Services, group: PolicyGroup, now: Date, dryRun:
 
 async function expireProjects(
   svc: Services,
-  group: PolicyGroup,
+  group: SweepGroup,
   now: Date,
   dryRun: boolean,
   report: RetentionReport,
@@ -351,7 +389,7 @@ async function expireProjects(
 ) {
   const days = group.policy.days.PROJECT_RETENTION_DAYS;
   if (days <= 0) return;
-  const due = sql`${liveSql(group.scope)} and ${finishedSql} and ${projectsIdle(days, now)} and ${dueSql(projectActivitySql, days, group.policy.noticeDays, now)}`;
+  const due = sql`${liveSql(group.scope)} and ${finishedSql} and ${projectsIdle(days, now)} and ${dueSql(projectActivitySql, days, group.policy.noticeDays, now, group.mailOn)}`;
   type Row = { id: string; bytes: number | null; at: string };
   await keysetLoop<Row, Cur>({
     size: RETENTION_BATCH,
@@ -416,7 +454,7 @@ interface ProjectRetention {
 
 type RetentionProject = Pick<
   typeof schema.projects.$inferSelect,
-  "userId" | "status" | "updatedAt" | "retentionKeep" | "retentionNoticeAt" | "sourceKey" | "sourceExpiredAt" | "deletedAt"
+  "userId" | "status" | "updatedAt" | "retentionKeep" | "retentionNoticeAt" | "retentionMailPending" | "sourceKey" | "sourceExpiredAt" | "deletedAt"
 >;
 type RetentionClip = Pick<typeof schema.clips.$inferSelect, "updatedAt" | "editedAt" | "outputKey" | "status" | "deletedAt">;
 
@@ -425,7 +463,9 @@ export function retentionOf(policy: RetentionPolicy, deletedDays: number, p: Ret
   const { days, noticeDays: N } = policy;
   const finished = p.status === "done" || p.status === "failed";
   const live = !p.deletedAt && !p.retentionKeep;
-  const when = (activity: Date, d: number) => expiresAt(activity, d, N, p.retentionNoticeAt, now)?.toISOString() ?? null;
+  // a notice still waiting for its email has not started the notice days: they count from the email's send
+  const noticeAt = p.retentionMailPending ? null : p.retentionNoticeAt;
+  const when = (activity: Date, d: number) => expiresAt(activity, d, N, noticeAt, now)?.toISOString() ?? null;
   const activity = projectActivity(p.updatedAt, clips);
   const clipTimes = clips
     .filter((c) => c.outputKey && c.status === "done" && !c.deletedAt)

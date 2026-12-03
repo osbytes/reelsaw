@@ -390,7 +390,7 @@ export const DOCS: Record<string, [GroupId, string]> = {
   ],
   RETENTION_NOTICE_DAYS: [
     "limits",
-    "With any of the three retention numbers above on: tell the owner this many days ahead (a `retention.notice` event in the project's activity, and at most one email per account and removal day when an email driver is set and the account keeps the `retention` email topic on), and remove nothing sooner than this many days after that notice, so lowering a number never deletes without warning. 0 = no notice: remove when due.",
+    "With any of the three retention numbers above on: tell the owner this many days ahead (a `retention.notice` event in the project's activity, and an email when an email driver is set and the account keeps the `retention` email topic on: each notice in exactly one email, the notices of about an hour in one), and remove nothing sooner than this many days after the email that covered it (after the notice when no email goes to the account), so lowering a number never deletes without warning. 0 = no notice: remove when due.",
   ],
   EVENT_RETENTION_DAYS: ["limits", "Prune project events after N days (each project keeps its created / run.started / done rows). 0 = keep."],
   LLM_USAGE_RETENTION_DAYS: ["limits", "Prune model-call usage rows after N days. 0 = keep."],

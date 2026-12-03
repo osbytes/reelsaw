@@ -1,8 +1,8 @@
 /**
  * The retention sweep (retention.ts) against Postgres: the dry run changes nothing, each step removes what is due and
  * records it, Keep exempts a project, a second sweep finds nothing, and with notice on nothing goes before the
- * notice days. A clip edit counts as project activity, the notice email is one per account and removal day and leaves
- * out a project edited since its notice, an upload shared by projects whose sources all expired is released, work that
+ * notice days. A clip edit counts as project activity; each notice is in exactly one email, nothing goes until the notice
+ * days after that email, and the email lists a project while any item it was noticed for is still due; an upload shared by projects whose sources all expired is released, work that
  * needs a source that cannot come back is refused before it is billed, and the dry run counts each byte once. The instance's numbers stay 0; the test's account gets its days as a plan would
  * (`entitlements.retentionGroups`), so the sweep never touches other rows of the dev database.
  * Postgres only.  node --import tsx --test test/retention-sweep.test.ts
@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { addDays, addHours } from "date-fns";
 import { lifecycleHarness } from "./lifecycle-harness.js";
 import { projectRetention, sweepRetention } from "../src/retention.js";
-import { retentionEmail } from "../src/notify/retention.js";
+import { deliverRetentionNotice, retentionEmail } from "../src/notify/retention.js";
 import { extendProject, retryProject } from "../src/projects/service.js";
 import type { RetentionDays } from "../src/retention-policy.js";
 import type { Services } from "../src/services.js";
@@ -217,51 +217,104 @@ describe("retention sweep", { skip: notReady ?? false }, () => {
     assert.equal((await h.pool.query(`select count(*)::int as n from source_usage where project_id = $1`, [a.id])).rows[0].n, before);
   });
 
-  it("emails at most once per account and removal day, leaving out a project edited since its notice", async () => {
+  /** the sweep and the email with mail on: every email captured, the test's account approved to get it */
+  function mailing() {
+    const sent: Array<{ text: string; key?: string }> = [];
+    const m = {
+      ...svc,
+      config: { ...h.svc.config, APP_URL: "https://app.example.test/", BETTER_AUTH_SECRET: "s".repeat(32) },
+      email: {
+        enabled: true,
+        send: async (mail: { text: string }, o?: { idempotencyKey?: string }) => void sent.push({ text: mail.text, key: o?.idempotencyKey }),
+      },
+    } as unknown as Services;
+    return { m, sent };
+  }
+  const pendingOf = async (id: string) =>
+    (await h.pool.query(`select retention_mail_pending as pending, retention_notice_at as at from projects where id = $1`, [id])).rows[0] as {
+      pending: boolean;
+      at: Date;
+    };
+
+  it("puts each notice in exactly one email, and removes nothing until the notice days after that email", async () => {
     plan = { SOURCE_RETENTION_DAYS: 14, CLIP_RETENTION_DAYS: 0, PROJECT_RETENTION_DAYS: 0 };
     runtime.RETENTION_NOTICE_DAYS = 3;
+    await h.pool.query(`update "user" set approved_at = now() where id = $1`, [userId]);
+    const { m, sent } = mailing();
     try {
-      await h.pool.query(`update "user" set approved_at = now() where id = $1`, [userId]);
-      const morning = new Date();
-      morning.setUTCHours(1, 0, 0, 0);
+      const t0 = new Date();
       const p1 = await project({ idleDays: 20, source: true });
-      await sweepRetention(svc, { now: morning });
-      const p2 = await project({ idleDays: 20, source: true, clipIdleDays: 20 });
-      // the next sweep a few hours later notices the second project: the same removal day, the same key
-      await sweepRetention(svc, { now: addHours(morning, 5) });
-      const events = (
-        await h.pool.query(`select project_id, payload from events where type = 'retention.notice' and project_id = any($1) order by id`, [[p1.id, p2.id]])
-      ).rows as Array<{ project_id: string; payload: { projectId: string; expiresAt: string; source: boolean; clips: number; project: boolean } }>;
-      assert.equal(events.length, 2);
-      const [e1, e2] = events;
-      assert.ok(e1 && e2);
-      assert.notEqual(e1.payload.expiresAt, e2.payload.expiresAt);
-      const deps = { ...svc, email: { enabled: true } } as unknown as Parameters<typeof retentionEmail.key>[0]["deps"];
-      const [k1, k2] = await Promise.all(
-        events.map((e) => retentionEmail.key({ event: { payload: e.payload } as never, db: h.svc.database.db as never, deps })),
-      );
-      assert.equal(k1, k2);
-      assert.equal(k1, `retention:${userId}:${addDays(morning, 3).toISOString().slice(0, 10)}`);
+      await sweepRetention(m, { now: t0 });
+      assert.equal((await pendingOf(p1.id)).pending, true);
+      const [ev] = (await h.pool.query(`select payload from events where type = 'retention.notice' and project_id = $1`, [p1.id])).rows;
+      const deps = { ...m, email: { enabled: true } } as unknown as Parameters<typeof retentionEmail.key>[0]["deps"];
+      assert.equal(await retentionEmail.key({ event: { payload: ev.payload } as never, db: h.svc.database.db as never, deps }), `retention:${userId}`);
 
-      // the second project's clip is edited after its notice: the email leaves it out
-      await h.pool.query(`update clips set edited_at = $2 where id = $1`, [p2.clipId, addHours(morning, 7)]);
-      const sent: Array<{ text: string; key?: string }> = [];
-      const mailSvc = {
-        ...svc,
-        config: { ...h.svc.config, APP_URL: "https://app.example.test/", BETTER_AUTH_SECRET: "test-secret-at-least-sixteen" },
-        email: {
-          enabled: true,
-          send: async (m: { text: string }, o?: { idempotencyKey?: string }) => void sent.push({ text: m.text, key: o?.idempotencyKey }),
-        },
-      } as unknown as Services;
-      assert.ok(k1);
-      await retentionEmail.handle({ event: { payload: e2.payload } as never, key: k1, svc: mailSvc } as never);
-      const [mail, ...more] = sent;
-      assert.ok(mail);
-      assert.equal(more.length, 0);
-      assert.match(mail.text, new RegExp(p1.id));
-      assert.doesNotMatch(mail.text, new RegExp(p2.id));
-      assert.match(mail.key ?? "", /^retention-[0-9a-f]{40}$/);
+      // the email an hour later lists it; its days count from the send
+      await deliverRetentionNotice(m, userId, addHours(t0, 1));
+      assert.equal(sent.length, 1);
+      assert.match(sent[0]?.text ?? "", new RegExp(p1.id));
+      const after1 = await pendingOf(p1.id);
+      assert.equal(after1.pending, false);
+      assert.equal(after1.at.getTime(), addHours(t0, 1).getTime());
+      await deliverRetentionNotice(m, userId, addHours(t0, 1.5)); // nothing pending: nothing sent
+      assert.equal(sent.length, 1);
+
+      // a project noticed after that email went out waits for an email of its own: past the notice days nothing of it
+      // goes (p1, mailed, does), and a day without its email stamps it again, which queues another try
+      const p2 = await project({ idleDays: 20, source: true });
+      await sweepRetention(m, { now: addHours(t0, 2) });
+      assert.equal((await pendingOf(p2.id)).pending, true);
+      await sweepRetention(m, { now: addHours(t0, 3 * 24 + 2) });
+      assert.ok((await row(p1.id)).source_expired_at);
+      assert.equal((await row(p2.id)).source_expired_at, null);
+      assert.equal(await h.eventCount(p2.id, "retention.notice"), 2);
+      assert.equal((await pendingOf(p2.id)).pending, true);
+
+      // its email lists it alone, once
+      await deliverRetentionNotice(m, userId, addHours(t0, 3 * 24 + 3));
+      assert.equal(sent.length, 2);
+      assert.match(sent[1]?.text ?? "", new RegExp(p2.id));
+      assert.doesNotMatch(sent[1]?.text ?? "", new RegExp(p1.id));
+      assert.notEqual(sent[0]?.key, sent[1]?.key);
+      await sweepRetention(m, { now: addHours(t0, 6 * 24 + 2) });
+      assert.equal((await row(p2.id)).source_expired_at, null);
+      await sweepRetention(m, { now: addHours(t0, 6 * 24 + 4) });
+      assert.ok((await row(p2.id)).source_expired_at);
+      assert.equal(await h.eventCount(p1.id, "retention.notice"), 1);
+    } finally {
+      runtime.RETENTION_NOTICE_DAYS = 0;
+    }
+  });
+
+  it("keeps a project in the email while any item it was noticed for is still due, and drops it when none is", async () => {
+    plan = { SOURCE_RETENTION_DAYS: 0, CLIP_RETENTION_DAYS: 14, PROJECT_RETENTION_DAYS: 0 };
+    runtime.RETENTION_NOTICE_DAYS = 3;
+    await h.pool.query(`update "user" set approved_at = now() where id = $1`, [userId]);
+    const { m, sent } = mailing();
+    try {
+      const t0 = new Date();
+      const a = await project({ idleDays: 20, clipIdleDays: 20 });
+      const other = await h.makeClip(a.id, 1, "done", { outputKey: `projects/${a.id}/clips/o.mp4` });
+      await h.pool.query(`update clips set updated_at = now() - interval '20 days' where id = $1`, [other]);
+      const b = await project({ idleDays: 20, clipIdleDays: 20 });
+      await sweepRetention(m, { now: t0 });
+      assert.equal((await pendingOf(a.id)).pending, true);
+      assert.equal((await pendingOf(b.id)).pending, true);
+      // within the email's delay: one clip of a re-rendered (its clock and the project's restart), b's only clip too
+      await h.pool.query(`update clips set updated_at = $2 where id = $1`, [a.clipId, addHours(t0, 0.5)]);
+      await h.pool.query(`update projects set updated_at = $2 where id = $1`, [a.id, addHours(t0, 0.5)]);
+      await h.pool.query(`update clips set updated_at = $2 where id = $1`, [b.clipId, addHours(t0, 0.5)]);
+      await deliverRetentionNotice(m, userId, addHours(t0, 1));
+      const mail = sent.at(-1)?.text ?? "";
+      assert.match(mail, new RegExp(a.id)); // its other clip's notice still applies
+      assert.match(mail, /1 rendered clip/);
+      assert.doesNotMatch(mail, new RegExp(b.id)); // nothing it was noticed for is due any more
+      assert.equal((await pendingOf(b.id)).pending, false);
+      // a's untouched clip goes three days after the email, the re-rendered one stays
+      await sweepRetention(m, { now: addHours(t0, 3 * 24 + 2) });
+      assert.equal(await clipKey(other), null);
+      assert.ok(await clipKey(a.clipId));
     } finally {
       runtime.RETENTION_NOTICE_DAYS = 0;
     }

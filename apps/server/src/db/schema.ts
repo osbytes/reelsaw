@@ -534,6 +534,12 @@ export const projects = pgTable(
      * Written without touching updated_at, which is the clock the policy counts from.
      */
     retentionNoticeAt: timestamp("retention_notice_at", { withTimezone: true }),
+    /**
+     * The notice stamped in `retention_notice_at` still has to reach the owner by email (notify/retention.ts). While it
+     * is set nothing of the project goes; the email clears it and moves the stamp to when it was sent, so removal waits
+     * the notice days after the email. Never set for an owner who gets no email (the stamp is the notice then).
+     */
+    retentionMailPending: boolean("retention_mail_pending").notNull().default(false),
     stage: text("stage"),
     stageProgress: real("stage_progress"),
     /** checkpointed stages: units done, total, seconds left (remaining x rolling median unit time) and that median in ms; null when the stage is not made of steps */
@@ -586,6 +592,8 @@ export const projects = pgTable(
     index("projects_source_retention_idx").on(t.updatedAt).where(sql`${t.sourceKey} is not null and ${t.sourceExpiredAt} is null`),
     // project retention and its notices (PROJECT_RETENTION_DAYS, RETENTION_NOTICE_DAYS): live projects nobody pinned
     index("projects_idle_retention_idx").on(t.updatedAt).where(sql`${t.deletedAt} is null and not ${t.retentionKeep}`),
+    // an account's notices waiting for their email (notify/retention.ts)
+    index("projects_retention_mail_idx").on(t.userId).where(sql`${t.retentionMailPending}`),
     // palette search (`search`) and the Projects list's `q`: ILIKE '%q%' on the title
     index("projects_title_trgm_idx").using("gin", t.title.op("gin_trgm_ops")),
     // the Projects list sorted by title or by length (projects-list.ts P_SORT: the same expressions)

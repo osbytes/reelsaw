@@ -16,7 +16,8 @@
  * Notice (RETENTION_NOTICE_DAYS = N > 0): an item enters its notice window N days before it is due; the sweep then
  * stamps the project (`retention_notice_at`) and tells the owner. An item goes only when it is due AND a notice that
  * covered it (stamped inside its window) is at least N days old, so a lowered number, a plan change or a sweep that
- * was down for a while never removes anything without N days' warning.
+ * was down for a while never removes anything without N days' warning. When the owner gets email, the notice also
+ * waits for it (`retention_mail_pending`): the email moves the stamp to its send, so the N days count from the email.
  */
 import { addDays, max as maxDate, subDays } from "date-fns";
 import { sql } from "drizzle-orm";
