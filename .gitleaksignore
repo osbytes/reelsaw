@@ -3,3 +3,5 @@
 # Made-up test credentials committed in the Zapier app's tests (2805484); the tests no longer carry secret-shaped values.
 28054844949a03198243ad01e8fae7b3e29cb4a1:integrations/zapier/test/helpers.js:generic-api-key:6
 28054844949a03198243ad01e8fae7b3e29cb4a1:integrations/zapier/test/triggers.test.js:generic-api-key:28
+# False positive: the linkedin-client-id rule reads the type name in `export const linkedin: SocialProvider` as a client id.
+da84007d98bb12c1a97be0284879f1e0fc5d580e:apps/server/src/social/providers/linkedin.ts:linkedin-client-id:94
