@@ -1382,12 +1382,14 @@ ${usage}`);
         if (!userId) throw new Error(t(msg`no such clip`));
         const privacy = SOCIAL_PRIVACY.find((p) => p === (flag("privacy") ?? "public"));
         if (!privacy) throw new Error(t(msg`--privacy must be one of ${{ values: SOCIAL_PRIVACY.join(", ") }}`));
-        const at = flag("at");
+        const atFlag = flag("at");
+        const at = atFlag ? new Date(atFlag) : null;
+        if (at && !Number.isFinite(at.getTime())) throw new Error(t(msg`--at must be a date and time, like 2026-12-24T09:00Z`));
         const r = await postClip(svc, userId, {
           clipId,
           accountIds,
           privacy,
-          ...(at ? { at: new Date(at) } : {}),
+          ...(at ? { at } : {}),
           ...(flag("title") ? { title: flag("title") } : {}),
           ...(flag("description") ? { description: flag("description") } : {}),
         });

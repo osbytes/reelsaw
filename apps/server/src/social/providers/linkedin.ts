@@ -99,6 +99,8 @@ export const linkedin: SocialProvider = {
   refreshWindowSec: 7 * 86_400,
   // LinkedIn's member limit for posts through the API is 150 a day
   dailyPostLimit: 150,
+  // the post is createOnce'd
+  mayHavePosted: (c) => cpTrue(c, "creating") || cpString(c, "postUrn") !== undefined,
   authorizeUrl(env, { state }) {
     const q = new URLSearchParams({
       response_type: "code",

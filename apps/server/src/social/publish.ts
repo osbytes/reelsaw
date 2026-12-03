@@ -5,7 +5,8 @@
  * when the post was cancelled or retried meanwhile. What comes back decides the row: published (clip.posted), still
  * processing (look again soon), a rate limit (wait it out), a failure worth retrying (backoff), or a failure for good
  * (clip.post_failed). An answer that leaves it unknown whether the platform has the post fails as uncertain and is never
- * posted again on its own.
+ * posted again on its own. A refusal drops the checkpoint with it: the session, container or publish id the platform
+ * refused would refuse every retry, so a retry starts over.
  */
 import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { SOCIAL_PLATFORM_FACTS } from "@reelsaw/shared";
@@ -14,8 +15,8 @@ import type { SocialPostRow } from "../db/schema.js";
 import { SOCIAL_QUEUE } from "../queue/boss.js";
 import type { Services } from "../services.js";
 import { AccountUnusable, accessTokenFor, markReconnect, providerEnv, refreshDueAccounts, tokenBox } from "./accounts.js";
-import { dailyLimitWaitSec, MAX_ATTEMPTS, MAX_WAIT_MS, nextDelaySec } from "./posts.js";
-import { ProviderError } from "./providers/http.js";
+import { dailyLimitWaitSec, MAX_ATTEMPTS, MAX_WAIT_MS, nextDelaySec, privacyFor } from "./posts.js";
+import { parseCheckpoint, ProviderError } from "./providers/http.js";
 import { providerFor } from "./providers/index.js";
 import type { Checkpoint, VideoSource } from "./providers/types.js";
 import { composePost } from "./text.js";
@@ -44,13 +45,15 @@ interface PublishOptions {
 type Outcome =
   | { kind: "published"; postId: string; url: string | null; renderGen: number }
   | { kind: "wait"; seconds: number; reason: string; countsAttempt: boolean; checkpoint?: Checkpoint }
-  | { kind: "failed"; error: string; uncertain: boolean }
+  /** `dropCheckpoint`: the platform refused what the checkpoint names, so a retry must not resume from it */
+  | { kind: "failed"; error: string; uncertain: boolean; dropCheckpoint?: boolean }
   | { kind: "cancelled"; reason: string };
 
 /**
  * One attempt. Returns the row as it was left, or null when the job had nothing to do (stale seq, not due, gone).
+ * The worker runs it per job; tests call it with a mocked fetch and video.
  */
-async function publishOnce(svc: Services, job: PublishJob, opts: PublishOptions = {}): Promise<SocialPostRow | null> {
+export async function publishOnce(svc: Services, job: PublishJob, opts: PublishOptions = {}): Promise<SocialPostRow | null> {
   const now = opts.now?.() ?? new Date();
   const db = svc.database.db;
   const P = schema.socialPosts;
@@ -96,7 +99,8 @@ async function publishOnce(svc: Services, job: PublishJob, opts: PublishOptions 
 
 async function attempt(svc: Services, post: SocialPostRow, now: Date, opts: PublishOptions, log: Services["log"]): Promise<Outcome> {
   const db = svc.database.db;
-  const waited = now.getTime() - (post.scheduledAt ?? post.createdAt).getTime();
+  // since this run began (asked for, its scheduled time, or a retry), so a retried post gets the whole wait again
+  const waited = now.getTime() - post.runStartedAt.getTime();
   const [row] = await db
     .select({ clip: schema.clips, projectDeleted: schema.projects.deletedAt })
     .from(schema.clips)
@@ -113,6 +117,8 @@ async function attempt(svc: Services, post: SocialPostRow, now: Date, opts: Publ
   }
   const provider = providerFor(post.platform);
   const label = SOCIAL_PLATFORM_FACTS[post.platform].label;
+  // postClip and retryPost refuse these; a row that says otherwise is never posted with a wider audience than it asks
+  if (!privacyFor(post.platform, post.privacy)) return { kind: "failed", error: `${label} cannot post as ${post.privacy}.`, uncertain: false };
   if (provider.dailyPostLimit !== null) {
     const recent = await db
       .select({ at: schema.socialPosts.publishedAt })
@@ -147,7 +153,18 @@ async function attempt(svc: Services, post: SocialPostRow, now: Date, opts: Publ
     hashtags: post.hashtags ?? clip.hashtags,
   });
   const box = tokenBox(svc.config);
-  const checkpoint = post.checkpointSealed ? parseCheckpoint(box.decrypt(post.checkpointSealed)) : null;
+  let checkpoint = post.checkpointSealed ? parseCheckpoint(box.decrypt(post.checkpointSealed)) : null;
+  // the progress saved belongs to the render it uploaded; the clip has been re-rendered since
+  if (checkpoint && post.renderGen !== null && post.renderGen !== clip.renderGen) {
+    if (provider.mayHavePosted(checkpoint))
+      return {
+        kind: "failed",
+        error: `The clip was re-rendered while ${label} may already have taken the earlier version; check the account, then retry to post the new one.`,
+        uncertain: true,
+      };
+    log.info({ uploadedGen: post.renderGen, renderGen: clip.renderGen }, "social post starts over with the new render");
+    checkpoint = null;
+  }
   const controller = new AbortController();
   const save = async (c: Checkpoint) => {
     const [ok] = await db
@@ -194,19 +211,10 @@ async function attempt(svc: Services, post: SocialPostRow, now: Date, opts: Publ
           : { kind: "wait", seconds: delay, reason: "retry", countsAttempt: true };
       }
       case "rejected":
-        return { kind: "failed", error: err.message, uncertain: false };
+        return { kind: "failed", error: err.message, uncertain: false, dropCheckpoint: true };
       case "uncertain":
         return { kind: "failed", error: err.message, uncertain: true };
     }
-  }
-}
-
-function parseCheckpoint(s: string): Checkpoint | null {
-  try {
-    const v: unknown = JSON.parse(s);
-    return v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v)) : null;
-  } catch {
-    return null;
   }
 }
 
@@ -270,7 +278,14 @@ async function record(svc: Services, post: SocialPostRow, o: Outcome, now: Date,
       case "failed": {
         const [r] = await u.db
           .update(P)
-          .set({ status: "failed", error: o.error, uncertain: o.uncertain, nextAttemptAt: null, updatedAt: now })
+          .set({
+            status: "failed",
+            error: o.error,
+            uncertain: o.uncertain,
+            nextAttemptAt: null,
+            ...(o.dropCheckpoint ? { checkpointSealed: null, renderGen: null } : {}),
+            updatedAt: now,
+          })
           .where(mine)
           .returning();
         if (r) await u.emit("clip.post_failed", { ...refOf(r), error: o.error, ...(o.uncertain ? { uncertain: true } : {}) });

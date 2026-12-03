@@ -56,6 +56,8 @@ export const facebook: SocialProvider = {
   refreshWindowSec: 0,
   // Meta's own limits answer with rate-limit codes (4, 32, 613), handled as such
   dailyPostLimit: null,
+  // finish with video_state PUBLISHED makes the Reel
+  mayHavePosted: (c) => cpTrue(c, "finishSent"),
   authorizeUrl(env, { state }) {
     const q = new URLSearchParams({
       client_id: env.config.FACEBOOK_APP_ID ?? "",

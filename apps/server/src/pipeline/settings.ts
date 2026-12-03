@@ -59,5 +59,7 @@ export async function resolveProjectSettings(
     delete merged[k];
     delete merged[k === "introAssetId" ? "introSec" : "outroSec"];
   }
+  // a new project's clips are all new: auto-post (from the caller or the defaults) covers them from now
+  if (merged.autoPost) merged.autoPost = { ...merged.autoPost, since: new Date().toISOString() };
   return projectSettingsSchema.parse(merged);
 }

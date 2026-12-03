@@ -13,6 +13,8 @@ export const socialPlatformSchema = z.enum(SOCIAL_PLATFORMS);
 /**
  * Who sees a post. Each platform maps these to its own words and offers the ones it can honour (`privacy` below):
  * YouTube public/unlisted/private, TikTok everyone/friends/only me, LinkedIn anyone/connections; the rest post publicly.
+ * A post is never made more visible than asked: a privacy the platform lacks is refused (an auto-post records the
+ * account as skipped, with the reason).
  */
 export const SOCIAL_PRIVACY = ["public", "unlisted", "private"] as const;
 export type SocialPrivacy = (typeof SOCIAL_PRIVACY)[number];
@@ -29,7 +31,7 @@ export interface SocialPlatformFacts {
   label: string;
   /** what a post is called there */
   kind: string;
-  /** the privacy values the platform can honour; the first is what an auto-post uses when asked for one it lacks */
+  /** the privacy values the platform can honour; a post asking for another is refused, never widened */
   privacy: readonly SocialPrivacy[];
   /** a separate title field, and its limit in characters (YouTube) */
   titleMax: number | null;
@@ -67,15 +69,28 @@ export const postClipInputSchema = socialPostTextSchema.extend({
 export type PostClipInput = z.infer<typeof postClipInputSchema>;
 
 /**
- * A project's "post new clips automatically" choice (projects.settings.autoPost): every clip that finishes rendering
- * for the first time is posted to these accounts with its own title, caption and hashtags. null or unset = off.
+ * A project's "post new clips automatically" choice (projects.settings.autoPost): every clip created after it was
+ * turned on is posted to these accounts once its first render is done, with its own title, caption and hashtags.
+ * Clips that existed before, and re-renders, are not posted. An account whose platform lacks the privacy (Instagram,
+ * Facebook, X and Threads only post publicly) is skipped, and the clip's posts say why. null or unset = off.
  */
 export const autoPostSettingSchema = z
   .object({
     accountIds: z.array(z.string().min(1).max(100)).min(1).max(10).describe("post_clip account ids"),
-    privacy: z.enum(SOCIAL_PRIVACY).default("private").describe("Where the platform has it"),
+    privacy: z.enum(SOCIAL_PRIVACY).default("private").describe("Where the platform has it; else skipped"),
+    /** set by the server when auto-post is turned on (stampAutoPost): clips created before it are not posted */
+    since: z.string().optional().describe("Server-set"),
   })
   .nullable()
   .optional()
   .describe("Post each new clip once rendered; null = off");
 export type AutoPostSetting = z.infer<typeof autoPostSettingSchema>;
+
+/**
+ * The auto-post setting to store (pure): `since` is the server's, never the caller's. Turning auto-post on stamps
+ * `now`; changing its accounts or privacy while it is on keeps the time it was turned on.
+ */
+export function stampAutoPost(before: AutoPostSetting, next: AutoPostSetting, now: Date): AutoPostSetting {
+  if (!next) return next;
+  return { ...next, since: before?.since ?? now.toISOString() };
+}

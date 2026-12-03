@@ -144,6 +144,10 @@ msgid "--add-sound needs --from (and --to; a sound effect defaults to its own le
 msgstr "--add-sound требует --from (и --to; у звукового эффекта по умолчанию берётся его собственная длина)"
 
 #: src/cli.ts
+msgid "--at must be a date and time, like 2026-12-24T09:00Z"
+msgstr ""
+
+#: src/cli.ts
 msgid "--at needs seconds"
 msgstr "--at требует секунды"
 
@@ -3183,6 +3187,11 @@ msgstr "Этого вступления нет в вашей библиотек�
 #: src/clips/service.ts
 msgid "library.bumper_not_found"
 msgstr "Этого вступления или финала нет в вашей библиотеке"
+
+#. js-lingui-explicit-id
+#: src/social/posts.ts
+msgid "social.schedule_invalid"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/library/providers/freesound.ts

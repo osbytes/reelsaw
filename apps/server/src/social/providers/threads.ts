@@ -7,30 +7,12 @@
  * Idempotency: as Instagram, the container is saved first and its status says whether it was already published.
  */
 import { z } from "zod";
-import { cpString, expectJson, expiresAt, ProviderError, request } from "./http.js";
-import { containerState, metaError } from "./meta.js";
-import type { ProviderEnv, PublishInput, SocialProvider, TokenSet } from "./types.js";
+import { cpString, cpTrue, expectJson, ProviderError, request } from "./http.js";
+import { containerState, longLived, longTokenSchema, metaError, permalink } from "./meta.js";
+import type { SocialProvider } from "./types.js";
 
 const GRAPH = "https://graph.threads.net/v1.0";
 const SCOPES = ["threads_basic", "threads_content_publish"] as const;
-
-const longTokenSchema = z.looseObject({ access_token: z.string(), expires_in: z.number().optional() });
-const longLived = (env: ProviderEnv, t: z.infer<typeof longTokenSchema>): TokenSet => ({
-  accessToken: t.access_token,
-  refreshToken: null,
-  expiresAt: expiresAt(env.now(), t.expires_in),
-  scopes: null,
-});
-
-async function permalink(input: PublishInput, id: string): Promise<string | null> {
-  const res = await request(input.env, `${GRAPH}/${id}?fields=permalink`, { headers: { authorization: `Bearer ${input.accessToken}` } }, "Threads link");
-  if (!res.ok) {
-    await res.body?.cancel();
-    return null;
-  }
-  const p = z.looseObject({ permalink: z.string().optional() }).safeParse(await res.json());
-  return p.success ? (p.data.permalink ?? null) : null;
-}
 
 export const threads: SocialProvider = {
   platform: "threads",
@@ -40,6 +22,8 @@ export const threads: SocialProvider = {
   refreshWindowSec: 10 * 86_400,
   // Threads allows 250 API posts per profile per 24 h
   dailyPostLimit: 250,
+  // threads_publish makes the post
+  mayHavePosted: (c) => cpTrue(c, "publishing") || cpString(c, "postId") !== undefined,
   authorizeUrl(env, { state }) {
     const q = new URLSearchParams({
       client_id: env.config.THREADS_APP_ID ?? "",
@@ -109,7 +93,7 @@ export const threads: SocialProvider = {
     const auth = { authorization: `Bearer ${input.accessToken}` };
     const userId = input.account.externalId;
     const posted = cpString(input.checkpoint, "postId");
-    if (posted) return { status: "published", postId: posted, url: await permalink(input, posted) };
+    if (posted) return { status: "published", postId: posted, url: await permalink(input, GRAPH, posted, "Threads") };
     let container = cpString(input.checkpoint, "container");
     if (!container) {
       const c = await expectJson(
@@ -148,6 +132,9 @@ export const threads: SocialProvider = {
       case "ready":
         break;
     }
+    // publishing a FINISHED container again is safe (it publishes once); starting over with a new one is not
+    input.checkpoint = { ...input.checkpoint, publishing: true };
+    await input.save(input.checkpoint);
     const pub = await expectJson(
       env,
       await request(env, `${GRAPH}/${userId}/threads_publish`, { headers: auth, form: { creation_id: container }, signal }, "Threads publish"),
@@ -156,6 +143,6 @@ export const threads: SocialProvider = {
       metaError(env, "Threads publish"),
     );
     await input.save({ ...input.checkpoint, postId: pub.id });
-    return { status: "published", postId: pub.id, url: await permalink(input, pub.id) };
+    return { status: "published", postId: pub.id, url: await permalink(input, GRAPH, pub.id, "Threads") };
   },
 };

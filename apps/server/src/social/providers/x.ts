@@ -89,6 +89,8 @@ export const x: SocialProvider = {
   refreshWindowSec: 300,
   // depends on the app's tier; 429 with x-rate-limit-reset says when
   dailyPostLimit: null,
+  // the post is createOnce'd
+  mayHavePosted: (c) => cpTrue(c, "creating") || cpString(c, "postId") !== undefined,
   authorizeUrl(env, { state, codeChallenge }) {
     const q = new URLSearchParams({
       response_type: "code",

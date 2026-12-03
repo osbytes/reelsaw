@@ -1,11 +1,11 @@
 /**
  * What Instagram, Facebook and Threads share (docs/SOCIAL.md): Meta's Graph-style errors, its resumable upload host
- * (rupload.facebook.com), and the container status that makes publishing idempotent: a container is published at
- * most once, and its status says whether it already was.
+ * (rupload.facebook.com), the container status that makes publishing idempotent (a container is published at most
+ * once, and its status says whether it already was), and Instagram's and Threads' 60-day tokens and post links.
  */
 import { z } from "zod";
-import { classify, ProviderError, request } from "./http.js";
-import type { ProviderEnv, PublishInput } from "./types.js";
+import { classify, expiresAt, ProviderError, request } from "./http.js";
+import type { ProviderEnv, PublishInput, TokenSet } from "./types.js";
 
 /** The Graph API version Instagram and Facebook calls are written against; Meta keeps each for about two years. */
 export const GRAPH_VERSION = "v23.0";
@@ -33,6 +33,27 @@ export function metaError(env: Pick<ProviderEnv, "now">, what: string) {
     if (code === 1 || code === 2) return new ProviderError("transient", text);
     return res.status >= 500 ? new ProviderError("transient", text) : new ProviderError("rejected", text);
   };
+}
+
+export const longTokenSchema = z.looseObject({ access_token: z.string(), expires_in: z.number().optional() });
+
+/** A 60-day token (Instagram, Threads): it is refreshed with itself, so there is no refresh token. */
+export const longLived = (env: Pick<ProviderEnv, "now">, t: z.infer<typeof longTokenSchema>): TokenSet => ({
+  accessToken: t.access_token,
+  refreshToken: null,
+  expiresAt: expiresAt(env.now(), t.expires_in),
+  scopes: null,
+});
+
+/** A published post's link from `graph` (Instagram's or Threads' API base); null when it does not say. */
+export async function permalink(input: PublishInput, graph: string, id: string, label: string): Promise<string | null> {
+  const res = await request(input.env, `${graph}/${id}?fields=permalink`, { headers: { authorization: `Bearer ${input.accessToken}` } }, `${label} link`);
+  if (!res.ok) {
+    await res.body?.cancel();
+    return null;
+  }
+  const p = z.looseObject({ permalink: z.string().optional() }).safeParse(await res.json());
+  return p.success ? (p.data.permalink ?? null) : null;
 }
 
 /** One POST of the whole file to a rupload URL (Instagram containers, Facebook Reels): offset 0, the size, the bytes. */

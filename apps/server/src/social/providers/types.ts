@@ -118,4 +118,10 @@ export interface SocialProvider {
   /** posts per account per 24 h the platform allows through its API; null = it says so itself (429, quota errors) */
   dailyPostLimit: number | null;
   publish(input: PublishInput): Promise<PublishOutcome>;
+  /**
+   * The checkpoint reached a step after which the platform may hold the post (the last chunk sent, the publish call
+   * begun): starting over from here could post it twice, so a retry or a newer render asks about it instead. Before
+   * that step nothing is public, and a fresh upload is safe.
+   */
+  mayHavePosted(checkpoint: Checkpoint): boolean;
 }

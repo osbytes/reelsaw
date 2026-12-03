@@ -158,6 +158,8 @@ export const youtube: SocialProvider = {
   scopes: SCOPES,
   pkce: true,
   refreshWindowSec: 300,
+  // the last chunk creates the video
+  mayHavePosted: (c) => cpTrue(c, "finalSent"),
   // no published per-day count: the project's API quota decides (quotaExceeded is handled as a rate limit)
   dailyPostLimit: null,
   authorizeUrl(env, { state, codeChallenge }) {

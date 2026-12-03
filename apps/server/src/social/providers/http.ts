@@ -181,6 +181,16 @@ export async function createOnce<T>(
   }
 }
 
+/** A checkpoint as stored (JSON an attempt wrote); null when it is not an object. */
+export function parseCheckpoint(s: string): Record<string, unknown> | null {
+  try {
+    const v: unknown = JSON.parse(s);
+    return v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v)) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Checkpoint fields of a type, or undefined (checkpoints are JSON a previous attempt wrote). */
 type Cp = Record<string, unknown> | null;
 export const cpString = (c: Cp, key: string): string | undefined => {

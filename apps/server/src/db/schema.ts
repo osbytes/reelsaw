@@ -1321,6 +1321,11 @@ export const socialPosts = pgTable(
     privacy: text("privacy").$type<SocialPrivacy>().notNull(),
     /** when the owner asked for it to go out; null = as soon as possible */
     scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
+    /**
+     * when this run of the post began: its scheduled time, or when it was asked for or retried. Waiting on a render, a
+     * limit or the platform's processing is measured from here (MAX_WAIT_MS), so a retry gets the whole wait again.
+     */
+    runStartedAt: timestamp("run_started_at", { withTimezone: true }).defaultNow().notNull(),
     attempt: integer("attempt").notNull().default(0),
     /** when the next attempt is due (backoff, a rate limit, the platform still processing) */
     nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }),

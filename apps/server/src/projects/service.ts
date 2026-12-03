@@ -18,6 +18,7 @@ import {
   bumperSecondsSchema,
   formatBytes,
   projectSettingsSchema,
+  stampAutoPost,
   withSpokenLanguage,
   styleOverrideSchema,
   styleSchema,
@@ -587,6 +588,7 @@ export { keepReason };
  */
 function settingsPatchWrite(current: ProjectSettings, patch: ProjectSettingsPatch | undefined): SQL {
   const given = withSpokenLanguage(patch ?? {});
+  if (given.autoPost) given.autoPost = stampAutoPost(current.autoPost, given.autoPost, new Date());
   const merged = projectSettingsSchema.parse({ ...current, ...given });
   const write = Object.fromEntries(Object.keys(given).map((k) => [k, merged[k as keyof ProjectSettings]]));
   return sql`${schema.projects.settings} || ${JSON.stringify(write)}::jsonb`;
@@ -808,6 +810,8 @@ export async function updateProject(
         "BAD_REQUEST",
         msg({ id: "project.bumpers_elsewhere", message: msg`${{ keys: bumperKeys.join(", ") }}: set the intro/outro with set_project_bumpers` }),
       );
+    // auto-post covers clips created from when it is turned on (the server's time, never the caller's)
+    if (patch.autoPost) patch.autoPost = stampAutoPost(p.settings.autoPost, patch.autoPost, new Date());
     // the template new clips get must be one of the owner's live templates (null = none)
     if (typeof patch.layerTemplateId === "string") await getLayerTemplate(u.db, p.userId, patch.layerTemplateId);
     const clear = [...new Set(input.clear ?? [])].filter((k) => !(k in patch));

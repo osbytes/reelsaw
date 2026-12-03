@@ -521,7 +521,7 @@ export const TOOLS = {
   post_clip: {
     title: "Post clip to social accounts",
     description:
-      "Post rendered clips to the user's connected YouTube, TikTok, Instagram, Facebook, X, LinkedIn or Threads accounts, now or at a time; manage those accounts. Returns per action: accounts → { platforms, accounts }; connect → a sign-in URL for the user's browser; post → { posts, message } (uploads run in the background); posts → status, url, error; disconnect / cancel / retry → { message }. A failed post marked uncertain may already be live: check first. Auto-post: update_project settings.autoPost.",
+      "Post rendered clips to the user's connected YouTube, TikTok, Instagram, Facebook, X, LinkedIn or Threads accounts, now or at a time; manage those accounts. Returns: accounts → { platforms, accounts }; connect → a sign-in URL for the user; post → { posts, message }; posts → status, url, error; disconnect / cancel / retry → { message }. An uncertain failed post may be live: check first. Auto-post: update_project settings.autoPost.",
     inputSchema: {
       action: z.enum(["accounts", "connect", "disconnect", "post", "posts", "cancel", "retry"]).default("post").describe("What to do (default post)"),
       clipId: z.string().optional().describe("post: the clip; posts: only this clip's"),

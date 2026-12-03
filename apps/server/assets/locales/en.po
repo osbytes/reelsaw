@@ -144,6 +144,10 @@ msgid "--add-sound needs --from (and --to; a sound effect defaults to its own le
 msgstr "--add-sound needs --from (and --to; a sound effect defaults to its own length)"
 
 #: src/cli.ts
+msgid "--at must be a date and time, like 2026-12-24T09:00Z"
+msgstr "--at must be a date and time, like 2026-12-24T09:00Z"
+
+#: src/cli.ts
 msgid "--at needs seconds"
 msgstr "--at needs seconds"
 
@@ -3183,6 +3187,11 @@ msgstr "That intro is not in your library"
 #: src/clips/service.ts
 msgid "library.bumper_not_found"
 msgstr "That intro or outro is not in your library"
+
+#. js-lingui-explicit-id
+#: src/social/posts.ts
+msgid "social.schedule_invalid"
+msgstr "That is not a date and time. Give one like 2026-12-24T09:00Z."
 
 #. js-lingui-explicit-id
 #: src/library/providers/freesound.ts

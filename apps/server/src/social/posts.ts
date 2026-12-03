@@ -5,7 +5,7 @@
  * `reelsaw social` call this.
  */
 import { randomBytes } from "node:crypto";
-import { and, desc, eq, inArray, lt, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { msg, plural } from "@lingui/core/runtime-macro";
 import { SOCIAL_PLATFORM_FACTS, type PostClipInput, type SocialPlatform, type SocialPostStatus, type SocialPrivacy } from "@reelsaw/shared";
 import { schema } from "../db/index.js";
@@ -14,7 +14,10 @@ import { AppError, t } from "../i18n.js";
 import { SOCIAL_QUEUE } from "../queue/boss.js";
 import type { Services } from "../services.js";
 import type { UnitOfWork } from "../uow.js";
+import { tokenBox } from "./accounts.js";
+import { parseCheckpoint } from "./providers/http.js";
 import { providerFor } from "./providers/index.js";
+import type { Checkpoint } from "./providers/types.js";
 
 const newPostId = () => `spo_${randomBytes(9).toString("base64url")}`;
 export const POST_LIST_MAX = 100;
@@ -45,11 +48,22 @@ export function dailyLimitWaitSec(publishedAt: readonly Date[], limit: number | 
   return oldest ? Math.max(60, Math.ceil((oldest.getTime() + day - now.getTime()) / 1000)) : null;
 }
 
-/** The privacy a post uses on a platform: the one asked for, or for an auto-post the platform's first when it lacks it. */
-export function privacyFor(platform: SocialPlatform, asked: SocialPrivacy, origin: SocialPostOrigin): SocialPrivacy | null {
-  const offered = SOCIAL_PLATFORM_FACTS[platform].privacy;
-  if (offered.includes(asked)) return asked;
-  return origin === "auto" ? (offered[0] ?? null) : null;
+/**
+ * The privacy a post uses on a platform: the one asked for, or null when the platform cannot honour it. Never a wider
+ * one: a post asked to be private is not posted publicly on a platform that only posts publicly (a manual post is
+ * refused, an auto-post records a failed post with the reason).
+ */
+export function privacyFor(platform: SocialPlatform, asked: SocialPrivacy): SocialPrivacy | null {
+  return SOCIAL_PLATFORM_FACTS[platform].privacy.includes(asked) ? asked : null;
+}
+
+/** Why a platform cannot take a post with this privacy, in the words the post's error and the refusal share. */
+function privacyRefusal(platform: SocialPlatform, privacy: SocialPrivacy) {
+  const label = SOCIAL_PLATFORM_FACTS[platform].label;
+  return msg({
+    id: "social.privacy_unsupported",
+    message: msg`${{ label }} posts cannot be ${{ privacy }}; it offers ${{ offered: SOCIAL_PLATFORM_FACTS[platform].privacy.join(", ") }}.`,
+  });
 }
 
 interface PostView {
@@ -122,16 +136,22 @@ interface PostRequest extends Omit<PostClipInput, "privacy"> {
 
 /**
  * Post one clip to the accounts asked for, now or at `at`. Each account must be this owner's, connected and offered
- * here, and take the privacy asked for. An auto-post skips a clip already auto-posted to an account (a re-render).
+ * here, and take the privacy asked for. An auto-post skips a clip already auto-posted to an account (a re-render), and
+ * to an account whose platform lacks the privacy asked for it records a failed post saying so instead of posting.
  */
 export async function postClip(svc: Services, userId: string, input: PostRequest, now = new Date()): Promise<{ posts: PostView[]; message: string }> {
   const origin = input.origin ?? "user";
   const at = input.at ?? null;
+  // every surface hands a Date: one from an unreadable string must not pass the checks below and post right away
+  if (at && !Number.isFinite(at.getTime()))
+    throw new AppError("BAD_REQUEST", msg({ id: "social.schedule_invalid", message: "That is not a date and time. Give one like 2026-12-24T09:00Z." }));
   if (at && at.getTime() > now.getTime() + MAX_SCHEDULE_DAYS * 86_400_000)
     throw new AppError("BAD_REQUEST", msg({ id: "social.schedule_too_far", message: "Schedule posts at most a year ahead." }));
   if (at && at.getTime() < now.getTime() - 5 * 60_000)
     throw new AppError("BAD_REQUEST", msg({ id: "social.schedule_past", message: "That time has passed. Pick a time ahead, or post now." }));
+  const skipped: SocialPostRow[] = [];
   const created = await svc.tx(async (u) => {
+    skipped.length = 0;
     const [row] = await u.db
       .select({ clip: schema.clips, project: { id: schema.projects.id, deletedAt: schema.projects.deletedAt } })
       .from(schema.clips)
@@ -157,15 +177,35 @@ export async function postClip(svc: Services, userId: string, input: PostRequest
           "CONFLICT",
           msg({ id: "social.account_reconnect", message: msg`Reconnect the ${{ label }} account ${{ name: a.name }} first (Settings → Connected accounts).` }),
         );
-      const privacy = privacyFor(a.platform, input.privacy, origin);
-      if (!privacy)
-        throw new AppError(
-          "BAD_REQUEST",
-          msg({
-            id: "social.privacy_unsupported",
-            message: msg`${{ label }} posts cannot be ${{ privacy: input.privacy }}; it offers ${{ offered: SOCIAL_PLATFORM_FACTS[a.platform].privacy.join(", ") }}.`,
-          }),
-        );
+      const privacy = privacyFor(a.platform, input.privacy);
+      if (!privacy) {
+        if (origin !== "auto") throw new AppError("BAD_REQUEST", privacyRefusal(a.platform, input.privacy));
+        // an auto-post never widens who sees the clip: the account is skipped, and the post row says why (once per clip)
+        const error = t(privacyRefusal(a.platform, input.privacy));
+        const [p] = await u.db
+          .insert(schema.socialPosts)
+          .values({
+            id: newPostId(),
+            userId,
+            projectId: clip.projectId,
+            clipId: clip.id,
+            accountId: a.id,
+            platform: a.platform,
+            accountName: accountName(a),
+            origin,
+            status: "failed",
+            privacy: input.privacy,
+            error,
+            runStartedAt: now,
+          })
+          .onConflictDoNothing({ target: [schema.socialPosts.clipId, schema.socialPosts.accountId], where: sql`${schema.socialPosts.origin} = 'auto'` })
+          .returning();
+        if (p) {
+          await u.emit("clip.post_failed", { ...ref(p), error });
+          skipped.push(p);
+        }
+        continue;
+      }
       const duration = clip.endSec - clip.startSec;
       const max = SOCIAL_PLATFORM_FACTS[a.platform].maxDurationSec;
       // YouTube takes longer videos too (as regular videos rather than Shorts); the rest refuse them
@@ -185,7 +225,7 @@ export async function postClip(svc: Services, userId: string, input: PostRequest
         clipId: clip.id,
         accountId: a.id,
         platform: a.platform,
-        accountName: a.handle ? `${a.name} (@${a.handle.replace(/^@/, "")})` : a.name,
+        accountName: accountName(a),
         origin,
         status: scheduled ? ("scheduled" as const) : ("queued" as const),
         title: input.title ?? null,
@@ -193,6 +233,7 @@ export async function postClip(svc: Services, userId: string, input: PostRequest
         hashtags: input.hashtags ?? null,
         privacy,
         scheduledAt: scheduled,
+        runStartedAt: scheduled ?? now,
         nextAttemptAt: scheduled ?? now,
       };
       const [p] =
@@ -210,10 +251,10 @@ export async function postClip(svc: Services, userId: string, input: PostRequest
     }
     return out;
   });
-  if (created.length)
-    svc.log
-      .child({ module: "social" })
-      .info({ userId, clipId: input.clipId, posts: created.map((p) => p.id), origin, at: at?.toISOString() }, "social posts queued");
+  const log = svc.log.child({ module: "social" });
+  if (created.length) log.info({ userId, clipId: input.clipId, posts: created.map((p) => p.id), origin, at: at?.toISOString() }, "social posts queued");
+  if (skipped.length)
+    log.warn({ userId, clipId: input.clipId, posts: skipped.map((p) => p.id), privacy: input.privacy }, "auto-post skipped accounts without that privacy");
   const n = created.length;
   return {
     posts: created.map(postView),
@@ -222,6 +263,8 @@ export async function postClip(svc: Services, userId: string, input: PostRequest
       : t(msg({ id: "social.queued", message: plural({ n }, { one: "Posting to # account now.", other: "Posting to # accounts now." }) })),
   };
 }
+
+const accountName = (a: { name: string; handle: string | null }) => (a.handle ? `${a.name} (@${a.handle.replace(/^@/, "")})` : a.name);
 
 async function ownPostForUpdate(u: Pick<UnitOfWork, "db">, userId: string, postId: string) {
   const [p] = await u.db
@@ -255,8 +298,20 @@ export async function cancelPost(svc: Services, userId: string, postId: string) 
 }
 
 /**
- * Try a failed or cancelled post again, from where it got to. One that failed as uncertain (the platform may have it)
- * starts over with a new upload: retrying it is the owner saying it is not there.
+ * Whether a retry keeps the post's checkpoint (pure): only one from which the platform may already hold the post (its
+ * last chunk sent, its publish call begun), so the retry asks the platform about it instead of posting a second copy.
+ * Anything earlier is dropped and the retry starts over with a new upload: a container, session or publish id the
+ * platform refused, or let expire, would refuse it again on every retry. A post that failed as uncertain starts over
+ * too: retrying it is the owner saying it is not there. An unreadable checkpoint (its key is gone) cannot be resumed.
+ */
+export function keepsCheckpoint(platform: SocialPlatform, checkpoint: Checkpoint | null, uncertain: boolean): boolean {
+  if (uncertain || !checkpoint) return false;
+  return providerFor(platform).mayHavePosted(checkpoint);
+}
+
+/**
+ * Try a failed or cancelled post again: from where it got to when the platform may already have it, otherwise anew
+ * (keepsCheckpoint). The wait limits start again from now.
  */
 export async function retryPost(svc: Services, userId: string, postId: string, now = new Date()) {
   const row = await svc.tx(async (u) => {
@@ -265,6 +320,17 @@ export async function retryPost(svc: Services, userId: string, postId: string, n
       throw new AppError("CONFLICT", msg({ id: "social.retry_not_failed", message: "Only a failed or cancelled post can be tried again." }));
     if (!p.accountId)
       throw new AppError("CONFLICT", msg({ id: "social.retry_no_account", message: "Its account was disconnected. Connect it again and post the clip anew." }));
+    // an auto-post recorded as failed because the platform lacks its privacy: retrying would not change that
+    if (!privacyFor(p.platform, p.privacy)) throw new AppError("BAD_REQUEST", privacyRefusal(p.platform, p.privacy));
+    let checkpoint: Checkpoint | null = null;
+    if (p.checkpointSealed)
+      try {
+        checkpoint = parseCheckpoint(tokenBox(svc.config).decrypt(p.checkpointSealed));
+      } catch {
+        // sealed under a key that is gone: nothing can resume from it, so the retry starts over (keepsCheckpoint)
+        checkpoint = null;
+      }
+    const keep = keepsCheckpoint(p.platform, checkpoint, p.uncertain);
     const [r] = await u.db
       .update(schema.socialPosts)
       .set({
@@ -275,7 +341,8 @@ export async function retryPost(svc: Services, userId: string, postId: string, n
         uncertain: false,
         nextAttemptAt: now,
         scheduledAt: null,
-        ...(p.uncertain ? { checkpointSealed: null } : {}),
+        runStartedAt: now,
+        ...(keep ? {} : { checkpointSealed: null, renderGen: null }),
         updatedAt: now,
       })
       .where(eq(schema.socialPosts.id, p.id))
@@ -297,7 +364,13 @@ interface ListPostsInput {
   limit?: number | undefined;
 }
 
-/** A page of the account's posts, newest first, keyed on (created_at, id). */
+/**
+ * A list cursor's time: created_at to the microsecond, as Postgres keeps it. A JavaScript Date holds milliseconds, so a
+ * cursor written from one falls between posts created in one transaction (same created_at) and skips the rest of them.
+ */
+const CURSOR_AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/;
+
+/** A page of the account's posts, newest first, keyed on (created_at, id); the cursor carries created_at to the microsecond. */
 export async function listPosts(svc: Pick<Services, "database">, userId: string, input: ListPostsInput = {}) {
   const p = schema.socialPosts;
   const limit = Math.min(input.limit ?? 50, POST_LIST_MAX);
@@ -309,12 +382,11 @@ export async function listPosts(svc: Pick<Services, "database">, userId: string,
   let page = where;
   if (input.cursor) {
     const [at, id] = input.cursor.split("|");
-    const d = at ? new Date(at) : null;
-    if (d && id && Number.isFinite(d.getTime())) page = and(where, or(lt(p.createdAt, d), and(eq(p.createdAt, d), lt(p.id, id))));
+    if (at && id && CURSOR_AT.test(at)) page = and(where, sql`(${p.createdAt}, ${p.id}) < (${at}::timestamptz, ${id})`);
   }
   const [rows, [{ total } = { total: 0 }]] = await Promise.all([
     svc.database.db
-      .select()
+      .select({ post: p, at: sql<string>`to_char(${p.createdAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')` })
       .from(p)
       .where(page)
       .orderBy(desc(p.createdAt), desc(p.id))
@@ -323,7 +395,7 @@ export async function listPosts(svc: Pick<Services, "database">, userId: string,
   ]);
   const items = rows.slice(0, limit);
   const last = items.at(-1);
-  return { items: items.map(postView), nextCursor: rows.length > limit && last ? `${last.createdAt.toISOString()}|${last.id}` : null, total: Number(total) };
+  return { items: items.map((r) => postView(r.post)), nextCursor: rows.length > limit && last ? `${last.at}|${last.post.id}` : null, total: Number(total) };
 }
 
 /** Posts of these clips (a project page, get_clip): bounded per clip by what a person posts. */

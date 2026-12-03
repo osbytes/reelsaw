@@ -133,20 +133,33 @@ to users.
   two workers never upload the same post.
 - **Retries** use the row's own schedule (1 min, 5 min, 15 min, 1 h, 3 h, 6 h, then failed). Rate limits,
   daily limits, a clip still rendering and a platform still processing the video wait without using an
-  attempt. A sweep every 5 minutes requeues posts whose worker died.
+  attempt, for up to 3 days from the start of the run (when the post was asked for, its scheduled time, or a
+  retry). A sweep every 5 minutes requeues posts whose worker died.
 - **Idempotency.** Each provider saves a checkpoint before every step that cannot be repeated (the upload
   session, the container or publish id, the chunks sent). A retry resumes from it: YouTube asks the upload
   session how much it has, Meta and TikTok check the container or publish status. The one step that makes a
   post public is recorded as begun before the request goes out; if its answer is lost, the post fails as
   **uncertain** and is never sent again on Reelsaw's own. Check the account, then retry it by hand
   (`retry` clears the checkpoint) or leave it.
+- **What a retry resumes.** A refusal from the platform (a container in ERROR or EXPIRED, a TikTok publish that
+  FAILED, a LinkedIn video whose processing failed, a YouTube video it rejected) drops the checkpoint, so `retry`
+  starts over with a new upload. Any other failure keeps it only when the platform may already hold the post (the
+  last chunk was sent, the publish call began): the retry then asks the platform about that upload instead of
+  sending a second one. Anything earlier starts over. A TikTok upload whose last chunk may have arrived is never
+  started again: Reelsaw asks the publish status first, and a refused resend of that chunk fails as uncertain.
+- **Re-renders.** The checkpoint names the render it uploaded. If the clip was re-rendered before the post went out,
+  the post starts over with the new render, unless the platform may already hold the old one: then it fails as
+  uncertain, for the owner to check and retry.
 - **Text.** The post uses the clip's title, caption and hashtags unless overridden, shaped per platform
   (YouTube title 100 chars, X's weighted 280, LinkedIn's escaped markup, one tag on Threads).
-- **Privacy** is public, unlisted or private where the platform has the choice. A manual post with a privacy
-  the platform lacks is refused; an auto-post falls back to the platform's first option.
-- **Auto-post.** `settings.autoPost = { accountIds, privacy }` on a project posts each clip once, the next time it
-  finishes rendering after the setting is on (one row per clip and account, enforced by a unique index). Later re-renders do not post
-  again. Accounts that were disconnected meanwhile are skipped.
+- **Privacy** is public, unlisted or private where the platform has the choice; Instagram, Facebook, X and Threads
+  only post publicly. A post is never made more visible than asked: a manual post with a privacy the platform lacks
+  is refused, and an auto-post records a failed post for that account saying why, without posting.
+- **Auto-post.** `settings.autoPost = { accountIds, privacy }` on a project posts every new clip: each clip created
+  after the setting was turned on (the server stamps `since`), once its first render is done. Clips that existed
+  before are not posted, even when a new style re-renders them, and a re-render of a posted clip is not posted again
+  (one row per clip and account, enforced by a unique index). `privacy` defaults to private, so accounts on
+  public-only platforms are skipped unless public is chosen. Accounts that were disconnected meanwhile are skipped.
 
 ## Tokens
 

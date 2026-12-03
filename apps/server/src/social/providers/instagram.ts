@@ -9,9 +9,9 @@
  * did, so a retry checks it before publishing.
  */
 import { z } from "zod";
-import { cpString, cpTrue, expectJson, expiresAt, ProviderError, request } from "./http.js";
-import { containerState, GRAPH_VERSION, metaError, ruploadAll } from "./meta.js";
-import type { ProviderEnv, PublishInput, SocialProvider, TokenSet } from "./types.js";
+import { cpString, cpTrue, expectJson, ProviderError, request } from "./http.js";
+import { containerState, GRAPH_VERSION, longLived, longTokenSchema, metaError, permalink, ruploadAll } from "./meta.js";
+import type { SocialProvider } from "./types.js";
 
 const AUTH_URL = "https://www.instagram.com/oauth/authorize";
 const GRAPH = `https://graph.instagram.com/${GRAPH_VERSION}`;
@@ -22,24 +22,6 @@ const shortTokenSchema = z.looseObject({
   access_token: z.string().optional(),
   data: z.array(z.looseObject({ access_token: z.string() })).optional(),
 });
-const longTokenSchema = z.looseObject({ access_token: z.string(), expires_in: z.number().optional() });
-
-const longLived = (env: ProviderEnv, t: z.infer<typeof longTokenSchema>): TokenSet => ({
-  accessToken: t.access_token,
-  refreshToken: null,
-  expiresAt: expiresAt(env.now(), t.expires_in),
-  scopes: null,
-});
-
-async function permalink(input: PublishInput, mediaId: string): Promise<string | null> {
-  const res = await request(input.env, `${GRAPH}/${mediaId}?fields=permalink`, { headers: { authorization: `Bearer ${input.accessToken}` } }, "Instagram link");
-  if (!res.ok) {
-    await res.body?.cancel();
-    return null;
-  }
-  const p = z.looseObject({ permalink: z.string().optional() }).safeParse(await res.json());
-  return p.success ? (p.data.permalink ?? null) : null;
-}
 
 export const instagram: SocialProvider = {
   platform: "instagram",
@@ -49,6 +31,8 @@ export const instagram: SocialProvider = {
   refreshWindowSec: 10 * 86_400,
   // Meta's content publishing limit per account per 24 h (content_publishing_limit); kept under it
   dailyPostLimit: 50,
+  // media_publish makes the Reel
+  mayHavePosted: (c) => cpTrue(c, "publishing") || cpString(c, "media") !== undefined,
   authorizeUrl(env, { state }) {
     const q = new URLSearchParams({
       client_id: env.config.INSTAGRAM_APP_ID ?? "",
@@ -154,7 +138,7 @@ export const instagram: SocialProvider = {
       await input.save(input.checkpoint);
     }
     const media = cpString(input.checkpoint, "media");
-    if (media) return { status: "published", postId: media, url: await permalink(input, media) };
+    if (media) return { status: "published", postId: media, url: await permalink(input, GRAPH, media, "Instagram") };
     const st = await expectJson(
       env,
       await request(env, `${GRAPH}/${container}?fields=status_code,status`, { headers: auth, signal }, "Instagram status"),
@@ -173,6 +157,9 @@ export const instagram: SocialProvider = {
       case "ready":
         break;
     }
+    // publishing a FINISHED container again is safe (it publishes once); starting over with a new one is not
+    input.checkpoint = { ...input.checkpoint, publishing: true };
+    await input.save(input.checkpoint);
     const pub = await expectJson(
       env,
       await request(env, `${GRAPH}/${igId}/media_publish`, { headers: auth, form: { creation_id: container }, signal }, "Instagram publish"),
@@ -181,6 +168,6 @@ export const instagram: SocialProvider = {
       metaError(env, "Instagram publish"),
     );
     await input.save({ ...input.checkpoint, media: pub.id });
-    return { status: "published", postId: pub.id, url: await permalink(input, pub.id) };
+    return { status: "published", postId: pub.id, url: await permalink(input, GRAPH, pub.id, "Instagram") };
   },
 };

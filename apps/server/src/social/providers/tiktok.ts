@@ -5,9 +5,11 @@
  *
  * Until the app passes TikTok's audit, every post is private (SELF_ONLY) and only to private accounts; the error says so.
  *
- * Idempotency: the publish id and upload URL are saved before the first chunk. An upload TikTok never received in full
- * cannot publish, so a retry with an expired upload URL starts a new publish; once every chunk is in, a retry only
- * polls the saved publish id.
+ * Idempotency: the publish id and upload URL are saved before the first chunk, and `finalSent` before the last one.
+ * An upload TikTok never received in full cannot publish, so a retry whose upload URL expired before the last chunk
+ * starts a new publish. Once the last chunk may have gone out, a retry asks the saved publish id's status first, sends
+ * the last chunk again only while TikTok has not finished, and stops as uncertain if TikTok refuses it then: the
+ * earlier send may have completed the upload, and a new publish would post twice.
  */
 import { z } from "zod";
 import { classify, cpNumber, cpString, cpTrue, expectJson, expiresAt, ProviderError, request } from "./http.js";
@@ -104,12 +106,22 @@ const statusSchema = z.looseObject({
   publicaly_available_post_id: z.array(z.union([z.number(), z.string()])).optional(),
 });
 
-/** PUT the chunks from `next`; false when the upload URL no longer takes them (expired: start a new publish). */
+/**
+ * PUT the chunks from `next`; false when the upload URL no longer takes them before the last chunk was ever sent
+ * (expired: a new publish is safe). A refusal of a last chunk an earlier attempt already sent is uncertain.
+ */
 async function putChunks(input: PublishInput, uploadUrl: string, chunkSize: number, count: number, next: number): Promise<boolean> {
   const { env, video, signal } = input;
   for (let i = next; i < count; i++) {
     const start = i * chunkSize;
-    const end = i === count - 1 ? video.size : start + chunkSize;
+    const last = i === count - 1;
+    const end = last ? video.size : start + chunkSize;
+    // the last chunk completes the upload, and TikTok then publishes on its own: from here a lost answer means "maybe posted"
+    const resent = last && cpTrue(input.checkpoint, "finalSent");
+    if (last && !resent) {
+      input.checkpoint = { ...input.checkpoint, finalSent: true };
+      await input.save(input.checkpoint);
+    }
     const res = await request(
       env,
       uploadUrl,
@@ -123,7 +135,19 @@ async function putChunks(input: PublishInput, uploadUrl: string, chunkSize: numb
       "TikTok upload",
     );
     const body = await res.text();
-    if (res.status === 403 || res.status === 404 || res.status === 410) return false;
+    if (res.status === 403 || res.status === 404 || res.status === 410) {
+      if (resent)
+        throw new ProviderError(
+          "uncertain",
+          "TikTok refused the last part of the upload, which an earlier attempt had already sent; check the account before posting again.",
+        );
+      if (last) {
+        // refused on its first send: TikTok never had the whole video
+        input.checkpoint = { ...input.checkpoint, finalSent: false };
+        await input.save(input.checkpoint);
+      }
+      return false;
+    }
     if (!res.ok) throw classify(res, body, "TikTok upload", env.now());
     await input.save({ ...input.checkpoint, nextChunk: i + 1 });
     input.checkpoint = { ...input.checkpoint, nextChunk: i + 1 };
@@ -162,6 +186,7 @@ export const tiktok: SocialProvider = {
   refreshWindowSec: 300,
   // TikTok caps Direct Post per creator per day (about 15); creator_info and spam_risk_too_many_posts say when
   dailyPostLimit: 15,
+  mayHavePosted: (c) => cpTrue(c, "finalSent") || cpTrue(c, "uploaded"),
   authorizeUrl(env, { state }) {
     const q = new URLSearchParams({
       client_key: env.config.TIKTOK_CLIENT_KEY ?? "",
@@ -210,6 +235,11 @@ export const tiktok: SocialProvider = {
     const { env, video, accessToken, signal } = input;
     const publishId = cpString(input.checkpoint, "publishId");
     if (publishId && cpTrue(input.checkpoint, "uploaded")) return status(input, publishId);
+    if (publishId && cpTrue(input.checkpoint, "finalSent")) {
+      // an earlier attempt sent the last chunk and lost the answer: TikTok may have the whole video, so ask it first
+      const s = await status(input, publishId);
+      if (s.status === "published") return s;
+    }
     const uploadUrl = cpString(input.checkpoint, "uploadUrl");
     const chunkSize = cpNumber(input.checkpoint, "chunkSize");
     const count = cpNumber(input.checkpoint, "count");

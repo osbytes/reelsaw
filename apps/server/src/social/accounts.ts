@@ -343,10 +343,18 @@ export async function disconnectAccount(svc: Services, userId: string, accountId
       });
     await u.db.delete(schema.socialAccounts).where(eq(schema.socialAccounts.id, a.id));
     const provider = providerFor(a.platform);
-    if (provider.revoke && provider.configured(svc.config)) {
-      const tokens = { accessToken: box.decrypt(a.accessTokenSealed), refreshToken: a.refreshTokenSealed ? box.decrypt(a.refreshTokenSealed) : null };
+    // revoking needs the tokens; ones sealed under a key that is gone cannot be opened, and the account goes anyway
+    let tokens: { accessToken: string; refreshToken: string | null } | null = null;
+    if (provider.revoke && provider.configured(svc.config))
+      try {
+        tokens = { accessToken: box.decrypt(a.accessTokenSealed), refreshToken: a.refreshTokenSealed ? box.decrypt(a.refreshTokenSealed) : null };
+      } catch (err) {
+        svc.log.child({ module: "social" }).warn({ err, accountId: a.id, platform: a.platform }, "social tokens unreadable; disconnecting without revoking");
+      }
+    if (tokens) {
+      const grant = tokens;
       u.afterCommit(() =>
-        provider.revoke?.(providerEnv(svc.config, a.platform), tokens).catch((err: unknown) =>
+        provider.revoke?.(providerEnv(svc.config, a.platform), grant).catch((err: unknown) =>
           // best effort: the tokens are deleted here either way; the grant also shows in the platform's own settings
           svc.log.child({ module: "social" }).warn({ err, accountId: a.id, platform: a.platform }, "social revoke failed"),
         ),

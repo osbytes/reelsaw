@@ -42,6 +42,7 @@ CREATE TABLE "social_posts" (
 	"hashtags" text[],
 	"privacy" text NOT NULL,
 	"scheduled_at" timestamp with time zone,
+	"run_started_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"attempt" integer DEFAULT 0 NOT NULL,
 	"next_attempt_at" timestamp with time zone,
 	"heartbeat_at" timestamp with time zone,
