@@ -3344,6 +3344,10 @@ msgstr "Выберите файлы для библиотеки"
 msgid "Choose intro or outro files"
 msgstr "Выберите файлы интро или аутро"
 
+#: src/components/HeaderAlerts.tsx
+msgid "Choose models · Set up"
+msgstr ""
+
 #: src/components/LogLevelSection.tsx
 msgid "Choose modules"
 msgstr "Выберите модули"
@@ -5993,6 +5997,10 @@ msgstr "Ленты Instagram и LinkedIn"
 #: src/components/ModelsSection.tsx
 msgid "installed"
 msgstr "установлен"
+
+#: src/components/ModelsSection.tsx
+msgid "installing"
+msgstr ""
 
 #: src/pages/AdminUsers.tsx
 msgid "instance"
@@ -10584,9 +10592,17 @@ msgstr "Задать точку начала по курсору (I)"
 msgid "Set the out point at the playhead (O)"
 msgstr "Задать точку конца по курсору (O)"
 
+#: src/components/ModelsSection.tsx
+msgid "Set up"
+msgstr ""
+
 #: src/lib/errors.ts
 msgid "Set YTDLP_PROXY or YTDLP_COOKIES_FILE on the server."
 msgstr "Задайте YTDLP_PROXY или YTDLP_COOKIES_FILE на сервере."
+
+#: src/components/ModelsSection.tsx
+msgid "Setting up…"
+msgstr ""
 
 #: src/lib/activity.ts
 msgid "settings"
@@ -11069,6 +11085,18 @@ msgstr "исходники, загрузки, рендеры и интро/ау�
 #: src/components/TemplateEditor.tsx
 msgid "Space"
 msgstr "Пробел"
+
+#: src/components/ModelsSection.tsx
+msgid "Speaches is installed and running."
+msgstr ""
+
+#: src/components/ModelsSection.tsx
+msgid "Speaches runs here and transcribes your videos. Nothing leaves this computer."
+msgstr ""
+
+#: src/components/ModelsSection.tsx
+msgid "Speaches with faster-whisper. A one-time download of about 1 GB; audio then stays on this computer."
+msgstr ""
 
 #: src/components/ClipEditor.tsx
 #: src/pages/NewProject.tsx
@@ -11617,6 +11645,10 @@ msgstr "Ссылка на «{oneTitle}» перестанет работать �
 msgid "the minutes left on your plan"
 msgstr "оставшиеся минуты вашего тарифа"
 
+#: src/components/HeaderAlerts.tsx
+msgid "The models in use do not answer, so new projects wait. Open Settings → System → Models to choose working ones."
+msgstr ""
+
 #: src/components/ProjectsBar.tsx
 msgid "The other {others} projects didn’t fail and are left as they are."
 msgstr "Остальные {others} проектов не завершились с ошибкой и останутся как есть."
@@ -11781,6 +11813,10 @@ msgstr "Тогда"
 
 #: src/pages/Project.tsx
 msgid "Then change settings and resume or re-run"
+msgstr ""
+
+#: src/components/ModelsSection.tsx
+msgid "These models do not answer yet, so new projects wait. Choose working ones below and Save."
 msgstr ""
 
 #: src/pages/NewProject.tsx
@@ -12137,6 +12173,10 @@ msgstr "Расшифровка обновлена"
 msgid "Transcription"
 msgstr "Расшифровка"
 
+#: src/components/ModelsSection.tsx
+msgid "Transcription on this computer"
+msgstr ""
+
 #: src/ee/billing/BillingSection.tsx
 msgid "Trial until {periodEnds}."
 msgstr "Пробный период до {periodEnds}."
@@ -12155,6 +12195,7 @@ msgstr "Попробовать регистрацию"
 
 #: src/App.tsx
 #: src/components/ErrorBoundary.tsx
+#: src/components/ModelsSection.tsx
 #: src/components/NotFound.tsx
 msgid "Try again"
 msgstr "Попробовать снова"
@@ -12538,6 +12579,10 @@ msgstr "Применить ко всем {clipCount} клипам…"
 #: src/components/ClipEditor.tsx
 msgid "Use for all clips"
 msgstr "Применить ко всем клипам"
+
+#: src/components/ModelsSection.tsx
+msgid "Use for transcription"
+msgstr ""
 
 #: src/components/RangeTimeline.tsx
 msgid "Use h:mm:ss or m:ss, like 1:15:00."

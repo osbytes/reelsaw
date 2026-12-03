@@ -46,9 +46,10 @@ export interface AiService {
    * and, for a self-hosted server, that it is reachable and has the model installed (Speaches pulls
    * missing models itself). A transcription model must also return word timestamps, which a short
    * test transcription decides (ai/word-timestamps.ts); `fresh` repeats that test instead of using
-   * the stored verdict. Throws a sentence that says what to do.
+   * the stored verdict. `download: false` reports a model Speaches lacks instead of pulling it: for a model that is not
+   * in force, which must not cost gigabytes and minutes of boot. Throws a sentence that says what to do.
    */
-  verify(kind: "language" | "transcription", id: string, opts?: { fresh?: boolean }): Promise<void>;
+  verify(kind: "language" | "transcription", id: string, opts?: { fresh?: boolean; download?: boolean }): Promise<void>;
   /** The stored word-timestamp verdict for a transcription model, if it was tested. */
   wordTimestampVerdict(id: string): Promise<WordTimestampVerdict | undefined>;
   /** The stored verdicts for many model ids in one read (the model picker's notes). */
@@ -294,7 +295,7 @@ export function createAi(
    * and can download on demand, so missing whisper models are pulled automatically; Ollama models must
    * be pulled by the operator, which the error says.
    */
-  async function checkSelfHosted(kind: "language" | "transcription", id: string) {
+  async function checkSelfHosted(kind: "language" | "transcription", id: string, download: boolean) {
     const provider = providerOf(id);
     const modelId = id.slice(provider.length + 1);
     if (provider !== "openai" && provider !== compat) return;
@@ -326,6 +327,7 @@ export function createAi(
 
     // Speaches: pull from its registry on demand
     const reg = await get(`/registry?task=automatic-speech-recognition`).catch(() => undefined);
+    if (reg?.ok && !download) throw new Error(`model "${modelId}" is not downloaded on ${shown}`);
     if (reg?.ok) {
       // Speaches answers the POST only once the files are in its cache and reports no progress meanwhile, so
       // boot (and the HTTP port) waits here for minutes on a first install; a heartbeat says the wait is this
@@ -433,10 +435,10 @@ export function createAi(
     return verdict;
   }
 
-  async function verify(kind: "language" | "transcription", id: string, opts: { fresh?: boolean } = {}) {
+  async function verify(kind: "language" | "transcription", id: string, opts: { fresh?: boolean; download?: boolean } = {}) {
     await resolve(kind, id);
     requireKeys(id);
-    await checkSelfHosted(kind, id);
+    await checkSelfHosted(kind, id, opts.download ?? true);
     if (kind === "transcription") await checkWordTimestamps(id, !!opts.fresh);
   }
 

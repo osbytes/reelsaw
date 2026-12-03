@@ -2710,6 +2710,11 @@ msgstr "Reelsaw перестал отправлять события на <0>{en
 msgid "REELSAW_API_KEY is not set. Create a key in Settings → API keys and MCP of {origin} and pass it in the environment of this command."
 msgstr "REELSAW_API_KEY не задан. Создайте ключ в разделе Настройки → API-ключи и MCP на {origin} и передайте его в окружении этой команды."
 
+#. js-lingui-explicit-id
+#: src/projects/service.ts
+msgid "project.models_not_ready"
+msgstr ""
+
 #: src/cli.ts
 msgid "refining {id}: {steps}; clips re-render afterwards"
 msgstr "уточнение {id}: {steps}; после этого клипы перерендериваются"

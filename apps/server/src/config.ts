@@ -33,6 +33,8 @@ export const envSchema = z.object({
   // json: one JSON object per line (default when stdout is not a terminal); pretty: human-readable
   LOG_FORMAT: z.enum(["auto", "json", "pretty"]).default("auto"),
   PORT: z.coerce.number().default(3000),
+  // the address the HTTP server binds; unset: every interface (what a container needs). The desktop app sets 127.0.0.1
+  HOST: z.string().optional(),
   APP_URL: z.string().default("http://localhost:3000"),
   // the Vite dev server's port, a second origin next to APP_URL (the server itself, which serves the built app, the
   // auth cookies, OAuth and email links): apps/web/vite.config.ts listens on it and browserOrigins() trusts it outside production
@@ -161,6 +163,8 @@ export const envSchema = z.object({
 
   AI_MODEL: z.string().default("openai:gpt-4o-mini"),
   TRANSCRIPTION_MODEL: z.string().default("openai:whisper-1"),
+  // strict: boot stops when the models in force do not answer; warn: it starts and admins choose them in Settings → Models (ai/model-health.ts)
+  MODEL_CHECK: z.enum(["strict", "warn"]).default("strict"),
   TRANSCRIBE_CHUNK_SECONDS: z.coerce.number().int().min(60).default(600),
   /** Model used to re-align cut boundaries on short windows (default: TRANSCRIPTION_MODEL). A bigger whisper here is cheap and pays off. */
   TRANSCRIPT_ALIGN_MODEL: z.string().optional(),

@@ -3344,6 +3344,10 @@ msgstr ""
 msgid "Choose intro or outro files"
 msgstr ""
 
+#: src/components/HeaderAlerts.tsx
+msgid "Choose models · Set up"
+msgstr ""
+
 #: src/components/LogLevelSection.tsx
 msgid "Choose modules"
 msgstr ""
@@ -5992,6 +5996,10 @@ msgstr ""
 
 #: src/components/ModelsSection.tsx
 msgid "installed"
+msgstr ""
+
+#: src/components/ModelsSection.tsx
+msgid "installing"
 msgstr ""
 
 #: src/pages/AdminUsers.tsx
@@ -10584,8 +10592,16 @@ msgstr ""
 msgid "Set the out point at the playhead (O)"
 msgstr ""
 
+#: src/components/ModelsSection.tsx
+msgid "Set up"
+msgstr ""
+
 #: src/lib/errors.ts
 msgid "Set YTDLP_PROXY or YTDLP_COOKIES_FILE on the server."
+msgstr ""
+
+#: src/components/ModelsSection.tsx
+msgid "Setting up…"
 msgstr ""
 
 #: src/lib/activity.ts
@@ -11068,6 +11084,18 @@ msgstr ""
 #: src/components/ClipEditor.tsx
 #: src/components/TemplateEditor.tsx
 msgid "Space"
+msgstr ""
+
+#: src/components/ModelsSection.tsx
+msgid "Speaches is installed and running."
+msgstr ""
+
+#: src/components/ModelsSection.tsx
+msgid "Speaches runs here and transcribes your videos. Nothing leaves this computer."
+msgstr ""
+
+#: src/components/ModelsSection.tsx
+msgid "Speaches with faster-whisper. A one-time download of about 1 GB; audio then stays on this computer."
 msgstr ""
 
 #: src/components/ClipEditor.tsx
@@ -11617,6 +11645,10 @@ msgstr ""
 msgid "the minutes left on your plan"
 msgstr ""
 
+#: src/components/HeaderAlerts.tsx
+msgid "The models in use do not answer, so new projects wait. Open Settings → System → Models to choose working ones."
+msgstr ""
+
 #: src/components/ProjectsBar.tsx
 msgid "The other {others} projects didn’t fail and are left as they are."
 msgstr ""
@@ -11781,6 +11813,10 @@ msgstr ""
 
 #: src/pages/Project.tsx
 msgid "Then change settings and resume or re-run"
+msgstr ""
+
+#: src/components/ModelsSection.tsx
+msgid "These models do not answer yet, so new projects wait. Choose working ones below and Save."
 msgstr ""
 
 #: src/pages/NewProject.tsx
@@ -12137,6 +12173,10 @@ msgstr ""
 msgid "Transcription"
 msgstr ""
 
+#: src/components/ModelsSection.tsx
+msgid "Transcription on this computer"
+msgstr ""
+
 #: src/ee/billing/BillingSection.tsx
 msgid "Trial until {periodEnds}."
 msgstr ""
@@ -12155,6 +12195,7 @@ msgstr ""
 
 #: src/App.tsx
 #: src/components/ErrorBoundary.tsx
+#: src/components/ModelsSection.tsx
 #: src/components/NotFound.tsx
 msgid "Try again"
 msgstr ""
@@ -12537,6 +12578,10 @@ msgstr ""
 
 #: src/components/ClipEditor.tsx
 msgid "Use for all clips"
+msgstr ""
+
+#: src/components/ModelsSection.tsx
+msgid "Use for transcription"
 msgstr ""
 
 #: src/components/RangeTimeline.tsx

@@ -5,12 +5,14 @@
 // Class and function names are kept, so an error reads `QuotaExceededError`, not `e`.
 import { build } from "esbuild";
 import { readFileSync, rmSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 const external = Object.keys(pkg.dependencies)
   .filter((d) => !d.startsWith("@reelsaw/"))
   .flatMap((d) => [d, `${d}/*`]);
-const outdir = new URL("../dist-bundle", import.meta.url).pathname;
+// fileURLToPath, not URL.pathname: on Windows the pathname is "/C:/..."
+const outdir = fileURLToPath(new URL("../dist-bundle", import.meta.url));
 rmSync(outdir, { recursive: true, force: true });
 
 await build({

@@ -14,6 +14,7 @@ import fs from "node:fs/promises";
 import { CommandError } from "../media.js";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import crypto from "node:crypto";
 import { spawn } from "node:child_process";
 import type { Config } from "../config.js";
@@ -163,7 +164,7 @@ export function makeCache(dir: string, readThrough = true) {
 /** Locate eval/: EVAL_DIR, or walk up from cwd and from this file looking for eval/fixtures. */
 export function findEvalRoot(): string {
   if (process.env["EVAL_DIR"]) return path.resolve(process.env["EVAL_DIR"]);
-  const starts = [process.cwd(), path.dirname(new URL(import.meta.url).pathname)];
+  const starts = [process.cwd(), path.dirname(fileURLToPath(import.meta.url))];
   for (const start of starts) {
     let d = start;
     for (let i = 0; i < 8; i++) {

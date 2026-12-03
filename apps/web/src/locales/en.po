@@ -3344,6 +3344,10 @@ msgstr "Choose files for your library"
 msgid "Choose intro or outro files"
 msgstr "Choose intro or outro files"
 
+#: src/components/HeaderAlerts.tsx
+msgid "Choose models · Set up"
+msgstr "Choose models · Set up"
+
 #: src/components/LogLevelSection.tsx
 msgid "Choose modules"
 msgstr "Choose modules"
@@ -5993,6 +5997,10 @@ msgstr "Instagram and LinkedIn feeds"
 #: src/components/ModelsSection.tsx
 msgid "installed"
 msgstr "installed"
+
+#: src/components/ModelsSection.tsx
+msgid "installing"
+msgstr "installing"
 
 #: src/pages/AdminUsers.tsx
 msgid "instance"
@@ -10584,9 +10592,17 @@ msgstr "Set the in point at the playhead (I)"
 msgid "Set the out point at the playhead (O)"
 msgstr "Set the out point at the playhead (O)"
 
+#: src/components/ModelsSection.tsx
+msgid "Set up"
+msgstr "Set up"
+
 #: src/lib/errors.ts
 msgid "Set YTDLP_PROXY or YTDLP_COOKIES_FILE on the server."
 msgstr "Set YTDLP_PROXY or YTDLP_COOKIES_FILE on the server."
+
+#: src/components/ModelsSection.tsx
+msgid "Setting up…"
+msgstr "Setting up…"
 
 #: src/lib/activity.ts
 msgid "settings"
@@ -11069,6 +11085,18 @@ msgstr "sources, uploads, renders and intros/outros kept now"
 #: src/components/TemplateEditor.tsx
 msgid "Space"
 msgstr "Space"
+
+#: src/components/ModelsSection.tsx
+msgid "Speaches is installed and running."
+msgstr "Speaches is installed and running."
+
+#: src/components/ModelsSection.tsx
+msgid "Speaches runs here and transcribes your videos. Nothing leaves this computer."
+msgstr "Speaches runs here and transcribes your videos. Nothing leaves this computer."
+
+#: src/components/ModelsSection.tsx
+msgid "Speaches with faster-whisper. A one-time download of about 1 GB; audio then stays on this computer."
+msgstr "Speaches with faster-whisper. A one-time download of about 1 GB; audio then stays on this computer."
 
 #: src/components/ClipEditor.tsx
 #: src/pages/NewProject.tsx
@@ -11617,6 +11645,10 @@ msgstr "The link to “{oneTitle}” stops working now, for queued scheduler pos
 msgid "the minutes left on your plan"
 msgstr "the minutes left on your plan"
 
+#: src/components/HeaderAlerts.tsx
+msgid "The models in use do not answer, so new projects wait. Open Settings → System → Models to choose working ones."
+msgstr "The models in use do not answer, so new projects wait. Open Settings → System → Models to choose working ones."
+
 #: src/components/ProjectsBar.tsx
 msgid "The other {others} projects didn’t fail and are left as they are."
 msgstr "The other {others} projects didn’t fail and are left as they are."
@@ -11782,6 +11814,10 @@ msgstr "Then"
 #: src/pages/Project.tsx
 msgid "Then change settings and resume or re-run"
 msgstr "Then change settings and resume or re-run"
+
+#: src/components/ModelsSection.tsx
+msgid "These models do not answer yet, so new projects wait. Choose working ones below and Save."
+msgstr "These models do not answer yet, so new projects wait. Choose working ones below and Save."
 
 #: src/pages/NewProject.tsx
 msgid "These ranges don’t fit your plan’s minutes; see the note under them"
@@ -12137,6 +12173,10 @@ msgstr "Transcript updated"
 msgid "Transcription"
 msgstr "Transcription"
 
+#: src/components/ModelsSection.tsx
+msgid "Transcription on this computer"
+msgstr "Transcription on this computer"
+
 #: src/ee/billing/BillingSection.tsx
 msgid "Trial until {periodEnds}."
 msgstr "Trial until {periodEnds}."
@@ -12155,6 +12195,7 @@ msgstr "Try a sign-up"
 
 #: src/App.tsx
 #: src/components/ErrorBoundary.tsx
+#: src/components/ModelsSection.tsx
 #: src/components/NotFound.tsx
 msgid "Try again"
 msgstr "Try again"
@@ -12538,6 +12579,10 @@ msgstr "Use for all {clipCount} clips…"
 #: src/components/ClipEditor.tsx
 msgid "Use for all clips"
 msgstr "Use for all clips"
+
+#: src/components/ModelsSection.tsx
+msgid "Use for transcription"
+msgstr "Use for transcription"
 
 #: src/components/RangeTimeline.tsx
 msgid "Use h:mm:ss or m:ss, like 1:15:00."

@@ -22,6 +22,7 @@ either; `pnpm docs:check` fails when this file is stale.
 | --- | --- | --- |
 | `NODE_ENV` | `development` | `production` enforces a 32+ character BETTER_AUTH_SECRET. The image sets it. |
 | `PORT` | `3000` | Port the HTTP server listens on. |
+| `HOST` | unset | Address the HTTP server binds. Unset: every interface, which a container needs. `127.0.0.1` keeps the app to this machine (the desktop app sets it). |
 | `APP_URL` | `http://localhost:3000` | Public URL people open in the browser; used for auth cookies, CORS, the OAuth issuer and links in emails. |
 | `DEV_WEB_PORT` | `5173` | Development only: the port of the Vite dev server (`pnpm dev`, docker-compose.dev.yml). Vite refuses to start when it is busy rather than moving to another port, and outside production the server trusts `http://localhost:<DEV_WEB_PORT>` for sign-in and CORS. Vite sends `/api` and `/media` to the server on `PORT`. |
 | `REELSAW_VERSION` | `dev` | Release version baked into the image at build time (`dev` from source). |
@@ -76,6 +77,7 @@ either; `pnpm docs:check` fails when this file is stale.
 | --- | --- | --- |
 | `AI_MODEL` | `openai:gpt-4o-mini` | Default language model as `provider:model` (`openai:gpt-4o-mini`, `anthropic:claude-sonnet-4-5`, `google:gemini-2.5-flash`, `groq:llama-3.3-70b-versatile`, `gateway:anthropic/claude-sonnet-4-5`, `opencode:<model>`, `opencode-go:<model>`, `compat:<model>`). Admins can override it at runtime under Settings -> System -> Models. |
 | `TRANSCRIPTION_MODEL` | `openai:whisper-1` | Default speech-to-text model as `provider:model`, e.g. `openai:whisper-1`, `deepgram:nova-3`, `assemblyai:best`, `groq:whisper-large-v3-turbo`, `gateway:openai/whisper-1`, a Speaches model through OPENAI_BASE_URL, or a compatible router's model (`openrouter:openai/whisper-large-v3-turbo`). It must return word timestamps; boot transcribes a 5-second test clip once to check, and refuses a model that does not (e.g. `openai:gpt-4o-transcribe`). |
+| `MODEL_CHECK` | `strict` | `strict`: boot stops when the language or transcription model does not answer. `warn`: Reelsaw starts anyway, admins see why and choose models under Settings -> System -> Models, new projects wait until they work, and the check repeats every 30 s. The desktop app sets `warn`. Values: `strict | warn`. |
 | `TRANSCRIPT_ALIGN_MODEL` | unset | Model that re-aligns cut boundaries on short windows. Unset: TRANSCRIPTION_MODEL. A bigger whisper here is cheap and pays off. |
 
 ### Provider keys

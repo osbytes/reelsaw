@@ -69,7 +69,9 @@ jobs:
           echo "$GITLEAKS_SHA256  gitleaks.tar.gz" | sha256sum -c -
           tar xzf gitleaks.tar.gz -C "$RUNNER_TEMP" gitleaks
           rm gitleaks.tar.gz
-      - run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner .'
+      # the history of what is checked out (a pull request's merge commit, a pushed branch), not every branch the
+      # full fetch brought along: another branch's leak fails that branch's own run, not every pull request's
+      - run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner --log-opts=HEAD .'
 
   image:
     # a failed or cancelled release has not pushed a new image: nothing to scan

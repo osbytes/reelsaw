@@ -68,7 +68,7 @@ async function main() {
     const app = createApp(svc);
     // requestTimeout 0: Node's default (300 s) cuts off a multi-GB upload on an ordinary connection;
     // headersTimeout and keep-alive still close idle sockets
-    server = serve({ fetch: app.fetch, port: config.PORT, serverOptions: { requestTimeout: 0 } }, (info) =>
+    server = serve({ fetch: app.fetch, port: config.PORT, ...(config.HOST ? { hostname: config.HOST } : {}), serverOptions: { requestTimeout: 0 } }, (info) =>
       log.info({ port: info.port, appUrl: config.APP_URL }, "http listening"),
     );
     // Node closes an idle keep-alive socket after 5 s, which is shorter than what clients (undici, browsers, proxies)
@@ -128,6 +128,10 @@ async function main() {
   };
   process.on("SIGTERM", () => void shutdown("SIGTERM"));
   process.on("SIGINT", () => void shutdown("SIGINT"));
+  // a parent that forked this process (the desktop app) asks over IPC: Windows has no SIGTERM to send
+  process.on("message", (msg) => {
+    if (msg === "reelsaw:shutdown") void shutdown("ipc");
+  });
 }
 
 main().catch((err) => {

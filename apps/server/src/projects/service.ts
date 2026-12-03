@@ -1132,6 +1132,12 @@ export async function createProject(
   const log = svc.log.child({ module: "projects", userId });
   if (!input.sourceUrl && !input.uploadId)
     throw new AppError("BAD_REQUEST", msg({ id: "project.source_required", message: "Give a sourceUrl (a link to the video) or an uploadId." }));
+  // MODEL_CHECK=warn started Reelsaw without working models: a project now would only fail at transcription
+  if (svc.modelHealth.problem())
+    throw new AppError(
+      "PRECONDITION_FAILED",
+      msg({ id: "project.models_not_ready", message: "Reelsaw's models are not set up yet: an admin chooses them under Settings → System → Models." }),
+    );
   const quotaReached = (err: unknown): never => {
     log.warn({ reason: err instanceof Error ? err.message : String(err) }, "project quota reached");
     throw err;

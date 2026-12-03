@@ -19,6 +19,7 @@ const OTHER_TABLES: Record<string, string> = {
   "social/publish.ts": "a social post (social_posts)",
   "social/posts.ts": "an auto-post recorded as skipped (social_posts)",
   "dev/scenarios.ts": "a scenario spec; the insert sets failureCause from it",
+  "ai/local-host.ts": "a local model server's setup state, held in memory",
 };
 
 /** Single lines that are not a row write either: `file: trimmed line` → what it is. */
