@@ -16,6 +16,8 @@ const OTHER_TABLES: Record<string, string> = {
   "pipeline/refine.ts": "a refine step's status in the transcript's refine map",
   "pipeline/steps.ts": "a stage step row (stage_steps)",
   "webhooks/deliver.ts": "a webhook delivery",
+  "social/publish.ts": "a social post (social_posts)",
+  "social/posts.ts": "an auto-post recorded as skipped (social_posts)",
   "dev/scenarios.ts": "a scenario spec; the insert sets failureCause from it",
 };
 

@@ -122,7 +122,7 @@ export const USE_CASES: UseCase[] = [
           t(msg`It does not clip footage with nobody talking (see the questions below).`),
           t(msg`It does not read Twitch chat or clip counts; the picks come from what was said.`),
           t(
-            msg`It does not post for you: the export zip carries paste-ready text, a YouTube Data API body and a TikTok post body per clip, and share links a scheduler can fetch.`,
+            msg`It posts for you only to accounts you connect, on a server with that platform's developer app set up; otherwise the export zip carries paste-ready text, a YouTube Data API body and a TikTok post body per clip, and share links a scheduler can fetch.`,
           ),
           t(msg`It does not record the game. Use OBS, a capture card or the console's own capture.`),
         ],
@@ -316,7 +316,7 @@ export const USE_CASES: UseCase[] = [
       {
         q: t(msg`Does it post to TikTok for me?`),
         a: t(
-          msg`No. The export zip has a TikTok post body, a YouTube Data API body and paste-ready text per clip, and share links a scheduler such as Buffer or Metricool can fetch.`,
+          msg`Yes, once you connect a TikTok account on a server with a TikTok developer app set up (TikTok keeps posts private until it audits that app). Otherwise the export zip has a TikTok post body, a YouTube Data API body and paste-ready text per clip, and share links a scheduler such as Buffer or Metricool can fetch.`,
         ),
       },
     ],
@@ -454,7 +454,7 @@ export const USE_CASES: UseCase[] = [
       },
       {
         q: t(msg`Can Reelsaw post the clips and submit them to the campaign?`),
-        a: t(msg`No. It makes and exports the clips with post text; posting and submitting stay with you, or with a scheduler or agent you set up.`),
+        a: t(msg`It can post them to accounts you connect, now or scheduled; submitting to the campaign stays with you, or with an agent you set up.`),
       },
     ],
     sources: [

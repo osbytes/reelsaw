@@ -35,6 +35,9 @@ import type {
   SourceRef,
   RangeMode,
   RangeOrigin,
+  SocialPlatform,
+  SocialPostStatus,
+  SocialPrivacy,
 } from "@reelsaw/shared";
 
 export const USER_ROLES = ["user", "admin"] as const;
@@ -1103,7 +1106,7 @@ export type ResourceLeaseRow = typeof resourceLeases.$inferSelect;
 
 export const MEDIA_LINK_KINDS = ["clip", "thumb", "srt", "vtt", "export"] as const;
 export type MediaLinkKind = (typeof MEDIA_LINK_KINDS)[number];
-export const MEDIA_LINK_SOURCES = ["ui", "mcp", "cli", "webhook"] as const;
+export const MEDIA_LINK_SOURCES = ["ui", "mcp", "cli", "webhook", "social"] as const;
 export type MediaLinkSource = (typeof MEDIA_LINK_SOURCES)[number];
 
 /**
@@ -1218,3 +1221,138 @@ export const webhookDeliveries = pgTable(
   ],
 );
 export type WebhookDeliveryRow = typeof webhookDeliveries.$inferSelect;
+
+// ---------- Social posting (social/, docs/SOCIAL.md) ----------
+
+/** Whether a connected account can post: `reconnect` once the platform refused its tokens (revoked, expired for good). */
+export const SOCIAL_ACCOUNT_STATUSES = ["active", "reconnect"] as const;
+export type SocialAccountStatus = (typeof SOCIAL_ACCOUNT_STATUSES)[number];
+
+/**
+ * A social account (a YouTube channel, a TikTok creator, a Facebook Page, …) a user connected over OAuth. Tokens are
+ * sealed with the "social-tokens" secret box (SOCIAL_TOKEN_SECRET, else BETTER_AUTH_SECRET); one row per account per
+ * user, so connecting again replaces the tokens. social/accounts.ts.
+ */
+export const socialAccounts = pgTable(
+  "social_accounts",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    platform: text("platform").$type<SocialPlatform>().notNull(),
+    /** the platform's id for the account (channel id, open_id, Page id, person id, …) */
+    externalId: text("external_id").notNull(),
+    name: text("name").notNull(),
+    handle: text("handle"),
+    /** the scopes the person granted (some platforms let them untick some) */
+    scopes: text("scopes").array().notNull(),
+    accessTokenSealed: text("access_token_sealed").notNull(),
+    refreshTokenSealed: text("refresh_token_sealed"),
+    /** when the access token stops working; null = the platform did not say (long-lived Page tokens) */
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    /** platform facts the provider needs again, never secrets (a handle for post URLs, a person URN) */
+    meta: jsonb("meta").$type<Record<string, string>>().notNull().default({}),
+    status: text("status").$type<SocialAccountStatus>().notNull().default("active"),
+    /** why it needs reconnecting, as the UI says it */
+    error: text("error"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [uniqueIndex("social_accounts_user_platform_ext_idx").on(t.userId, t.platform, t.externalId)],
+);
+export type SocialAccountRow = typeof socialAccounts.$inferSelect;
+
+/**
+ * One OAuth "connect" in flight: the state the platform hands back (stored as its sha256), the PKCE verifier (sealed)
+ * and who started it. Consumed by the callback, which also requires the same signed-in account; expires in 15 minutes.
+ */
+export const socialOauthStates = pgTable(
+  "social_oauth_states",
+  {
+    stateHash: text("state_hash").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    platform: text("platform").$type<SocialPlatform>().notNull(),
+    verifierSealed: text("verifier_sealed"),
+    /** an app path to land on afterwards (/settings#social, a clip) */
+    returnTo: text("return_to"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("social_oauth_states_expires_idx").on(t.expiresAt)],
+);
+
+export const SOCIAL_POST_ORIGINS = ["user", "auto"] as const;
+export type SocialPostOrigin = (typeof SOCIAL_POST_ORIGINS)[number];
+
+/**
+ * One clip posted (or to be posted) to one connected account: the words, when, and how it went. Posted by the
+ * `social.publish` job (social/publish.ts), which carries `seq` and exits when a cancel or retry moved it on.
+ * The provider's progress (an upload session, a publish id) is `checkpoint_sealed`, so a retry resumes the upload and
+ * never posts twice. Kept when the account is disconnected (account_id null, its name stays) as the record.
+ */
+export const socialPosts = pgTable(
+  "social_posts",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    clipId: text("clip_id")
+      .notNull()
+      .references(() => clips.id, { onDelete: "cascade" }),
+    accountId: text("account_id").references(() => socialAccounts.id, { onDelete: "set null" }),
+    platform: text("platform").$type<SocialPlatform>().notNull(),
+    /** the account's name when the post was made (kept after a disconnect) */
+    accountName: text("account_name").notNull(),
+    origin: text("origin").$type<SocialPostOrigin>().notNull().default("user"),
+    status: text("status").$type<SocialPostStatus>().notNull(),
+    /** version of the post's work: a cancel or retry bumps it; a job carrying an older one exits */
+    seq: integer("seq").notNull().default(0),
+    /** the owner's words; null = the clip's own (title, caption, hashtags) when the post goes out */
+    title: text("title"),
+    description: text("description"),
+    hashtags: text("hashtags").array(),
+    privacy: text("privacy").$type<SocialPrivacy>().notNull(),
+    /** when the owner asked for it to go out; null = as soon as possible */
+    scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
+    /**
+     * when this run of the post began: its scheduled time, or when it was asked for or retried. Waiting on a render, a
+     * limit or the platform's processing is measured from here (MAX_WAIT_MS), so a retry gets the whole wait again.
+     */
+    runStartedAt: timestamp("run_started_at", { withTimezone: true }).defaultNow().notNull(),
+    attempt: integer("attempt").notNull().default(0),
+    /** when the next attempt is due (backoff, a rate limit, the platform still processing) */
+    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }),
+    /** a running attempt writes this as it goes; the sweep requeues a `posting` row that went quiet */
+    heartbeatAt: timestamp("heartbeat_at", { withTimezone: true }),
+    /** the provider's progress as sealed JSON (upload session, publish id, …) */
+    checkpointSealed: text("checkpoint_sealed"),
+    /** clips.render_gen of the file uploaded */
+    renderGen: integer("render_gen"),
+    platformPostId: text("platform_post_id"),
+    url: text("url"),
+    error: text("error"),
+    /** the platform may have taken the post before the failure: not retried automatically */
+    uncertain: boolean("uncertain").notNull().default(false),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("social_posts_clip_idx").on(t.clipId, t.createdAt),
+    index("social_posts_user_idx").on(t.userId, t.createdAt, t.id),
+    // a platform's posts-per-day limit counts an account's posts in the last 24 h
+    index("social_posts_account_published_idx").on(t.accountId, t.publishedAt),
+    // the sweep for attempts whose job was lost
+    index("social_posts_due_idx").on(t.nextAttemptAt).where(sql`${t.status} in ('scheduled', 'queued', 'posting')`),
+    // auto-post posts a clip to an account once, however often it re-renders
+    uniqueIndex("social_posts_auto_idx").on(t.clipId, t.accountId).where(sql`${t.origin} = 'auto'`),
+  ],
+);
+export type SocialPostRow = typeof socialPosts.$inferSelect;

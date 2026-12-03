@@ -14,6 +14,7 @@ export const GROUPS = [
   ["local", "On-device models (face, text, voice, alignment)"],
   ["storage", "Storage"],
   ["limits", "Quotas, retention and history"],
+  ["social", "Social posting (docs/SOCIAL.md)"],
   ["billing", "Enterprise edition and billing (hosted)"],
   ["resources", "Resource governor and workers"],
   ["observability", "Logging, tracing and telemetry"],
@@ -514,6 +515,39 @@ export const DOCS: Record<string, [GroupId, string]> = {
   ],
   OTEL_METRIC_EXPORT_INTERVAL: ["compose", "Metric export interval in milliseconds."],
   OTEL_LOG_LEVEL: ["compose", "Diagnostic log level of the OpenTelemetry SDK itself."],
+  SOCIAL_REDIRECT_BASE_URL: [
+    "social",
+    "Base of the OAuth return address registered in each developer app: `<base>/api/social/callback/<platform>`. Unset: APP_URL. Set it when the platforms must call back on another host than people use (a tunnel while developing).",
+  ],
+  SOCIAL_TOKEN_SECRET: [
+    "social",
+    "Key (16+ characters) that seals connected accounts' tokens at rest (AES-256-GCM). Unset: BETTER_AUTH_SECRET. To rotate: move the old value to SOCIAL_TOKEN_SECRET_PREVIOUS, set a new one, restart, run `reelsaw social reseal`.",
+  ],
+  SOCIAL_TOKEN_SECRET_PREVIOUS: [
+    "social",
+    "Comma-separated earlier SOCIAL_TOKEN_SECRET values still accepted for reading tokens while they are sealed again. Empty once `reelsaw social reseal` reports none left.",
+  ],
+  SOCIAL_POST_CONCURRENCY: ["social", "Social posts uploaded at once per worker process (each streams a rendered clip to a platform)."],
+  YOUTUBE_CLIENT_ID: [
+    "social",
+    "Google OAuth client id (Web application) with the YouTube Data API v3 enabled. With its secret: YouTube Shorts posting is offered.",
+  ],
+  YOUTUBE_CLIENT_SECRET: ["social", "Google OAuth client secret for YOUTUBE_CLIENT_ID."],
+  TIKTOK_CLIENT_KEY: [
+    "social",
+    "TikTok for Developers client key with Login Kit and the Content Posting API (Direct Post). Unaudited apps can only post privately.",
+  ],
+  TIKTOK_CLIENT_SECRET: ["social", "TikTok client secret for TIKTOK_CLIENT_KEY."],
+  INSTAGRAM_APP_ID: ["social", "Meta app id with the Instagram API with Instagram Login (professional accounts only)."],
+  INSTAGRAM_APP_SECRET: ["social", "Instagram app secret for INSTAGRAM_APP_ID."],
+  FACEBOOK_APP_ID: ["social", "Meta app id with Facebook Login for Business: posts Reels to the Pages the person manages."],
+  FACEBOOK_APP_SECRET: ["social", "Facebook app secret for FACEBOOK_APP_ID."],
+  X_CLIENT_ID: ["social", "X developer app OAuth 2.0 client id (confidential client). Posting video needs a paid API tier."],
+  X_CLIENT_SECRET: ["social", "X OAuth 2.0 client secret for X_CLIENT_ID."],
+  LINKEDIN_CLIENT_ID: ["social", "LinkedIn app client id with the Share on LinkedIn and Sign In with LinkedIn using OpenID Connect products."],
+  LINKEDIN_CLIENT_SECRET: ["social", "LinkedIn client secret for LINKEDIN_CLIENT_ID."],
+  THREADS_APP_ID: ["social", "Meta app id with the Threads API. Threads fetches the video from a share link, so APP_URL must be reachable from the internet."],
+  THREADS_APP_SECRET: ["social", "Threads app secret for THREADS_APP_ID."],
 };
 
 /** variables read outside the zod schema (compose, otel.ts): name -> default shown in docs */

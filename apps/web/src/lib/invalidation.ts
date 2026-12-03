@@ -5,12 +5,13 @@
  *
  *   project    projects.get       the project, its clips, estimates and bumpers
  *   transcript transcripts.get    words, segments, flags, overlays
+ *   posts      social.clipPosts and social.posts (a clip's posts to social accounts)
  *   list       projects.list and projects.stats (the Projects page and its header counts), and the
  *              command palette's project rows (searchIndex, search), which show the same status and counts
  */
 import type { ProjectEventType } from "@reelsaw/shared";
 
-export type Scope = "project" | "transcript" | "list";
+export type Scope = "project" | "transcript" | "list" | "posts";
 type Payload = Record<string, unknown>;
 type Rule = Scope[] | ((p: Payload) => Scope[]);
 
@@ -51,6 +52,10 @@ export const INVALIDATION: Record<ProjectEventType, Rule> = {
   "transcript.imported": ["project", "list", "transcript"],
   "project.done": ["project", "list"],
   "project.failed": ["project", "list"],
+  "clip.post_scheduled": ["posts"],
+  "clip.posted": ["posts"],
+  "clip.post_failed": ["posts"],
+  "clip.post_cancelled": ["posts"],
 };
 
 export function scopesFor(e: { type: ProjectEventType; payload: Payload }): Scope[] {

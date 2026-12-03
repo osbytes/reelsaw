@@ -2060,6 +2060,10 @@ msgstr "Access removed"
 msgid "Account"
 msgstr "Account"
 
+#: src/components/SocialPosting.tsx
+msgid "Account connected"
+msgstr "Account connected"
+
 #: src/pages/AdminUsers.tsx
 msgid "Account deleted"
 msgstr "Account deleted"
@@ -2072,6 +2076,10 @@ msgstr "Account suspended"
 msgid "accounts"
 msgstr "accounts"
 
+#: src/components/SocialPosting.tsx
+msgid "Accounts"
+msgstr "Accounts"
+
 #: src/pages/AdminUsers.tsx
 msgid "Accounts grouped by abuse flag, shared addresses split by address, with all-time usage"
 msgstr "Accounts grouped by abuse flag, shared addresses split by address, with all-time usage"
@@ -2079,6 +2087,10 @@ msgstr "Accounts grouped by abuse flag, shared addresses split by address, with 
 #: src/pages/AdminUsers.tsx
 msgid "Accounts grouped by sign-up address, with all-time usage"
 msgstr "Accounts grouped by sign-up address, with all-time usage"
+
+#: src/components/SocialPosting.tsx
+msgid "Accounts Reelsaw can post your clips to. Post or schedule from a clip's menu, or have a project post every new clip."
+msgstr "Accounts Reelsaw can post your clips to. Post or schedule from a clip's menu, or have a project post every new clip."
 
 #: src/components/QueueSection.tsx
 msgid "Accounts with work waiting or running, most waiting first"
@@ -2491,6 +2503,10 @@ msgstr "Also forget what Reelsaw learned from it"
 #: src/components/SignupRules.tsx
 msgid "also matches {alsoMatches}"
 msgstr "also matches {alsoMatches}"
+
+#: src/components/SocialPosting.tsx
+msgid "Also post every new clip of this project to the ticked accounts."
+msgstr "Also post every new clip of this project to the ticked accounts."
 
 #: src/pages/NewProject.tsx
 msgid "Also pulled from the video title, description and tags."
@@ -3059,6 +3075,7 @@ msgstr "can administer"
 #: src/components/ReportDialog.tsx
 #: src/components/ShareLinks.tsx
 #: src/components/SignupRules.tsx
+#: src/components/SocialPosting.tsx
 #: src/components/TemplatePicker.tsx
 #: src/components/TranscriptPanel.tsx
 #: src/components/ui.tsx
@@ -3099,6 +3116,7 @@ msgstr "Cancel upload of {0}"
 msgid "Canceled: the plan stays until {cancelsOn}, then the account moves to Free."
 msgstr "Canceled: the plan stays until {cancelsOn}, then the account moves to Free."
 
+#: src/components/SocialPosting.tsx
 #: src/components/Webhooks.tsx
 msgid "Cancelled"
 msgstr "Cancelled"
@@ -3603,6 +3621,7 @@ msgstr "Clips without the watermark"
 #: src/components/BumperField.tsx
 #: src/components/ClipCard.tsx
 #: src/components/ModelPicker.tsx
+#: src/components/SocialPosting.tsx
 #: src/components/TranscriptFileModal.tsx
 #: src/components/TranscriptPanel.tsx
 #: src/components/Webhooks.tsx
@@ -3680,9 +3699,18 @@ msgstr "Confirm password"
 msgid "Confirm the link we sent to your email, then sign in."
 msgstr "Confirm the link we sent to your email, then sign in."
 
+#. placeholder {0}: p.label
+#: src/components/SocialPosting.tsx
+msgid "Connect {0}"
+msgstr "Connect {0}"
+
 #: src/components/ApiKeys.tsx
 msgid "Connect by signing in"
 msgstr "Connect by signing in"
+
+#: src/components/SocialPosting.tsx
+msgid "connected"
+msgstr "connected"
 
 #: src/components/ConnectedApps.tsx
 #: src/pages/Settings.tsx
@@ -4558,6 +4586,14 @@ msgstr "Disable snapping while dragging"
 msgid "Discard"
 msgstr "Discard"
 
+#: src/components/SocialPosting.tsx
+msgid "Disconnect"
+msgstr "Disconnect"
+
+#: src/components/SocialPosting.tsx
+msgid "Disconnect this account?"
+msgstr "Disconnect this account?"
+
 #: src/lib/activity.ts
 msgid "disfluencies"
 msgstr "disfluencies"
@@ -5196,6 +5232,7 @@ msgid "failed"
 msgstr "failed"
 
 #: src/components/FleetSummary.tsx
+#: src/components/SocialPosting.tsx
 #: src/components/ui.tsx
 #: src/components/Webhooks.tsx
 #: src/pages/Projects.tsx
@@ -5685,6 +5722,7 @@ msgid "Group"
 msgstr "Group"
 
 #: src/components/ClipEditor.tsx
+#: src/components/SocialPosting.tsx
 msgid "Hashtags"
 msgstr "Hashtags"
 
@@ -7303,6 +7341,10 @@ msgstr "Needs approval; they are not told why"
 msgid "needs re-render"
 msgstr "needs re-render"
 
+#: src/components/SocialPosting.tsx
+msgid "needs reconnecting"
+msgstr "needs reconnecting"
+
 #: src/components/ClipEditor.tsx
 #: src/components/TranscriptPanel.tsx
 msgid "Needs review"
@@ -7343,6 +7385,11 @@ msgstr "New accounts no longer have to verify their email."
 #: src/pages/Login.tsx
 msgid "New accounts wait for an admin to approve them before they can start projects."
 msgstr "New accounts wait for an admin to approve them before they can start projects."
+
+#. placeholder {0}: auto?.accountIds.length ?? 0
+#: src/components/SocialPosting.tsx
+msgid "New clips of this project are posted automatically ({0} accounts)."
+msgstr "New clips of this project are posted automatically ({0} accounts)."
 
 #: src/components/BumperField.tsx
 msgid "New name"
@@ -7529,6 +7576,10 @@ msgstr "No clips match"
 #: src/pages/Project.tsx
 msgid "No clips yet"
 msgstr "No clips yet"
+
+#: src/components/SocialPosting.tsx
+msgid "No connected accounts. Connect one in <0>Settings</0>."
+msgstr "No connected accounts. Connect one in <0>Settings</0>."
 
 #: src/components/BumperField.tsx
 #: src/components/CommandPaletteDialog.tsx
@@ -7862,6 +7913,10 @@ msgstr "Not for an admin."
 msgid "Not intro"
 msgstr "Not intro"
 
+#: src/components/SocialPosting.tsx
+msgid "not offered on this server any more"
+msgstr "not offered on this server any more"
+
 #: src/components/BumperField.tsx
 msgid "Not outro"
 msgstr "Not outro"
@@ -7870,6 +7925,10 @@ msgstr "Not outro"
 #: src/pages/Settings.tsx
 msgid "not set"
 msgstr "not set"
+
+#: src/lib/activity.ts
+msgid "Not sure the post to {where} went out, check the account: {why}"
+msgstr "Not sure the post to {where} went out, check the account: {why}"
 
 #: src/components/WorkersSection.tsx
 msgid "Not taking media jobs: disk is below the floor and nothing more can be evicted. Other workers take them; it resumes once free disk is back."
@@ -8100,6 +8159,7 @@ msgstr "open"
 
 #: src/components/CommandPaletteDialog.tsx
 #: src/components/InstanceSettings.tsx
+#: src/components/SocialPosting.tsx
 #: src/lib/uploads.tsx
 msgid "Open"
 msgstr "Open"
@@ -8385,6 +8445,10 @@ msgstr "Pick a model"
 msgid "Pick a provider"
 msgstr "Pick a provider"
 
+#: src/components/SocialPosting.tsx
+msgid "Pick a time in the future."
+msgstr "Pick a time in the future."
+
 #: src/components/ReportDialog.tsx
 msgid "Pick any that show the problem"
 msgstr "Pick any that show the problem"
@@ -8576,9 +8640,49 @@ msgstr "Plays before the clip."
 msgid "Portrait 4:5"
 msgstr "Portrait 4:5"
 
+#: src/components/SocialPosting.tsx
+msgid "Post"
+msgstr "Post"
+
+#: src/components/SocialPosting.tsx
+msgid "Post at"
+msgstr "Post at"
+
 #: src/components/ClipEditor.tsx
 msgid "Post caption"
 msgstr "Post caption"
+
+#: src/components/SocialPosting.tsx
+msgid "Post the rendered clip now or at a set time. Each account gets the text shortened to fit its platform."
+msgstr "Post the rendered clip now or at a set time. Each account gets the text shortened to fit its platform."
+
+#: src/lib/activity.ts
+msgid "Post to {where} cancelled"
+msgstr "Post to {where} cancelled"
+
+#: src/components/SocialPosting.tsx
+msgid "Post to social"
+msgstr "Post to social"
+
+#: src/components/ClipCard.tsx
+msgid "Post to social…"
+msgstr "Post to social…"
+
+#: src/lib/activity.ts
+msgid "Posted to {where}"
+msgstr "Posted to {where}"
+
+#: src/components/SocialPosting.tsx
+msgid "Posting"
+msgstr "Posting"
+
+#: src/lib/activity.ts
+msgid "Posting to {where}"
+msgstr "Posting to {where}"
+
+#: src/lib/activity.ts
+msgid "Posting to {where} failed: {why}"
+msgstr "Posting to {where} failed: {why}"
 
 #: src/components/QueueSection.tsx
 msgid "Prepare"
@@ -8663,6 +8767,10 @@ msgstr "Priority moves an account's next jobs ahead by that many jobs of backlog
 #: src/components/InstanceSettings.tsx
 msgid "Privacy policy link"
 msgstr "Privacy policy link"
+
+#: src/components/SocialPosting.tsx
+msgid "Private"
+msgstr "Private"
 
 #: src/pages/AdminUsers.tsx
 msgid "Pro, complimentary"
@@ -8816,9 +8924,17 @@ msgstr "Proportional"
 msgid "Pseudo-locale (en-XA)"
 msgstr "Pseudo-locale (en-XA)"
 
+#: src/components/SocialPosting.tsx
+msgid "Public"
+msgstr "Public"
+
 #: src/components/InstanceSettings.tsx
 msgid "public key"
 msgstr "public key"
+
+#: src/components/SocialPosting.tsx
+msgid "Published"
+msgstr "Published"
 
 #: src/components/QueueSection.tsx
 #: src/pages/Settings.tsx
@@ -8838,6 +8954,7 @@ msgid "Queue tables are not ready yet."
 msgstr "Queue tables are not ready yet."
 
 #: src/components/ClipCard.tsx
+#: src/components/SocialPosting.tsx
 #: src/components/ui.tsx
 msgid "Queued"
 msgstr "Queued"
@@ -9032,6 +9149,10 @@ msgstr "Recent projects"
 msgid "Recent projects: actual / expected per stage"
 msgstr "Recent projects: actual / expected per stage"
 
+#: src/components/SocialPosting.tsx
+msgid "Reconnect"
+msgstr "Reconnect"
+
 #: src/components/ClipEditor.tsx
 #: src/components/TemplateEditor.tsx
 #: src/components/Timeline.tsx
@@ -9064,6 +9185,10 @@ msgstr "Reelsaw {latest} is available"
 #: src/components/InstanceSettings.tsx
 msgid "Reelsaw catalog URL"
 msgstr "Reelsaw catalog URL"
+
+#: src/components/SocialPosting.tsx
+msgid "Reelsaw forgets “{confirmName}” and cancels its scheduled posts. Posts already published stay on the platform."
+msgstr "Reelsaw forgets “{confirmName}” and cancels its scheduled posts. Posts already published stay on the platform."
 
 #: src/components/Webhooks.tsx
 msgid "Reelsaw POSTs signed JSON to these URLs when clips are ready, so n8n, Zapier, Make or your own script can post them, without polling. Deliveries are retried for about a day; a URL that keeps failing is turned off and you get an email."
@@ -9636,6 +9761,7 @@ msgstr "retry"
 
 #: src/components/ClipEditor.tsx
 #: src/components/QueueSection.tsx
+#: src/components/SocialPosting.tsx
 #: src/pages/TemplateEditor.tsx
 msgid "Retry"
 msgstr "Retry"
@@ -10044,6 +10170,18 @@ msgstr "Scene change {0}"
 #: src/lib/activity.ts
 msgid "scene changes"
 msgstr "scene changes"
+
+#: src/components/SocialPosting.tsx
+msgid "Schedule"
+msgstr "Schedule"
+
+#: src/components/SocialPosting.tsx
+msgid "Scheduled"
+msgstr "Scheduled"
+
+#: src/lib/activity.ts
+msgid "Scheduled for {where} at {at}"
+msgstr "Scheduled for {where} at {at}"
 
 #: src/components/ClipEditor.tsx
 #: src/pages/NewProject.tsx
@@ -10532,6 +10670,10 @@ msgstr "Shortest clip (s)"
 msgid "Shortest first"
 msgstr "Shortest first"
 
+#: src/components/SocialPosting.tsx
+msgid "shorts podcast"
+msgstr "shorts podcast"
+
 #: src/components/TranscriptPanel.tsx
 msgid "Should read"
 msgstr "Should read"
@@ -10804,6 +10946,15 @@ msgstr "Snaps to words, scene changes and the playhead · hold Alt to drag freel
 #: src/components/ReportDialog.tsx
 msgid "So we can see what you saw"
 msgstr "So we can see what you saw"
+
+#: src/components/SocialPosting.tsx
+#: src/pages/Settings.tsx
+msgid "Social accounts"
+msgstr "Social accounts"
+
+#: src/components/ShareLinks.tsx
+msgid "social post"
+msgstr "social post"
 
 #: src/components/SignupRules.tsx
 msgid "someone@example.com"
@@ -11332,6 +11483,7 @@ msgid "text"
 msgstr "text"
 
 #: src/components/ClipEditor.tsx
+#: src/components/SocialPosting.tsx
 #: src/components/TemplateEditor.tsx
 #: src/components/Timeline.tsx
 msgid "Text"
@@ -11397,6 +11549,10 @@ msgstr "That time was clipped already."
 msgid "The 256 addresses around it, for a network that rotates addresses"
 msgstr "The 256 addresses around it, for a network that rotates addresses"
 
+#: src/components/SocialPosting.tsx
+msgid "The account could not be connected"
+msgstr "The account could not be connected"
+
 #: src/pages/Project.tsx
 msgid "The AI picks you haven’t touched are replaced. Clips you made or edited stay, and the transcript and refine results are kept."
 msgstr "The AI picks you haven’t touched are replaced. Clips you made or edited stay, and the transcript and refine results are kept."
@@ -11412,6 +11568,10 @@ msgstr "The caption and hashtags to post with this clip."
 #: src/components/TemplatePicker.tsx
 msgid "The changes show on the next render."
 msgstr "The changes show on the next render."
+
+#: src/components/SocialPosting.tsx
+msgid "The clip is still rendering: posts wait for it."
+msgstr "The clip is still rendering: posts wait for it."
 
 #: src/components/ClipEditor.tsx
 msgid "The crop now follows the person at {where}% (re-render to track them)"
@@ -11868,6 +12028,7 @@ msgid "Timing"
 msgstr "Timing"
 
 #: src/components/ClipEditor.tsx
+#: src/components/SocialPosting.tsx
 #: src/pages/NewProject.tsx
 #: src/pages/Projects.tsx
 msgid "Title"
@@ -12113,6 +12274,10 @@ msgstr "Unlimited projects"
 #: src/ee/billing/BillingSection.tsx
 msgid "Unlimited storage"
 msgstr "Unlimited storage"
+
+#: src/components/SocialPosting.tsx
+msgid "Unlisted"
+msgstr "Unlisted"
 
 #: src/components/ApiKeys.tsx
 msgid "unnamed"
@@ -12700,6 +12865,10 @@ msgstr "Which pane"
 #: src/components/TranscriptPanel.tsx
 msgid "Which version"
 msgstr "Which version"
+
+#: src/components/SocialPosting.tsx
+msgid "Who can see it"
+msgstr "Who can see it"
 
 #: src/pages/AdminUsers.tsx
 msgid "Who can use this instance"

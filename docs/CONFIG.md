@@ -207,6 +207,29 @@ either; `pnpm docs:check` fails when this file is stale.
 | `DECISION_RETENTION_DAYS` | `0` | Prune the decision log (users' accepts, rejects and edits, kept after their project is deleted so Reelsaw can learn from them) after N days. 0 = keep. Runtime setting: admins can change it under Settings → System without a restart. |
 | `STEP_RETENTION_DAYS` | `14` | Drop the saved checkpoints of a finished project (the finding-moments windows a Retry reuses) after N days without change. 0 = keep. Runtime setting: admins can change it under Settings → System without a restart. |
 
+### Social posting (docs/SOCIAL.md)
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `SOCIAL_REDIRECT_BASE_URL` | unset | Base of the OAuth return address registered in each developer app: `<base>/api/social/callback/<platform>`. Unset: APP_URL. Set it when the platforms must call back on another host than people use (a tunnel while developing). |
+| `SOCIAL_TOKEN_SECRET` | unset | Key (16+ characters) that seals connected accounts' tokens at rest (AES-256-GCM). Unset: BETTER_AUTH_SECRET. To rotate: move the old value to SOCIAL_TOKEN_SECRET_PREVIOUS, set a new one, restart, run `reelsaw social reseal`. |
+| `SOCIAL_TOKEN_SECRET_PREVIOUS` | unset | Comma-separated earlier SOCIAL_TOKEN_SECRET values still accepted for reading tokens while they are sealed again. Empty once `reelsaw social reseal` reports none left. |
+| `SOCIAL_POST_CONCURRENCY` | `2` | Social posts uploaded at once per worker process (each streams a rendered clip to a platform). |
+| `YOUTUBE_CLIENT_ID` | unset | Google OAuth client id (Web application) with the YouTube Data API v3 enabled. With its secret: YouTube Shorts posting is offered. |
+| `YOUTUBE_CLIENT_SECRET` | unset | Google OAuth client secret for YOUTUBE_CLIENT_ID. |
+| `TIKTOK_CLIENT_KEY` | unset | TikTok for Developers client key with Login Kit and the Content Posting API (Direct Post). Unaudited apps can only post privately. |
+| `TIKTOK_CLIENT_SECRET` | unset | TikTok client secret for TIKTOK_CLIENT_KEY. |
+| `INSTAGRAM_APP_ID` | unset | Meta app id with the Instagram API with Instagram Login (professional accounts only). |
+| `INSTAGRAM_APP_SECRET` | unset | Instagram app secret for INSTAGRAM_APP_ID. |
+| `FACEBOOK_APP_ID` | unset | Meta app id with Facebook Login for Business: posts Reels to the Pages the person manages. |
+| `FACEBOOK_APP_SECRET` | unset | Facebook app secret for FACEBOOK_APP_ID. |
+| `X_CLIENT_ID` | unset | X developer app OAuth 2.0 client id (confidential client). Posting video needs a paid API tier. |
+| `X_CLIENT_SECRET` | unset | X OAuth 2.0 client secret for X_CLIENT_ID. |
+| `LINKEDIN_CLIENT_ID` | unset | LinkedIn app client id with the Share on LinkedIn and Sign In with LinkedIn using OpenID Connect products. |
+| `LINKEDIN_CLIENT_SECRET` | unset | LinkedIn client secret for LINKEDIN_CLIENT_ID. |
+| `THREADS_APP_ID` | unset | Meta app id with the Threads API. Threads fetches the video from a share link, so APP_URL must be reachable from the internet. |
+| `THREADS_APP_SECRET` | unset | Threads app secret for THREADS_APP_ID. |
+
 ### Enterprise edition and billing (hosted)
 
 | Variable | Default | Description |

@@ -8,10 +8,13 @@ import { approvalRequestEmail, approvedEmail, webhookDisabledEmail } from "./not
 import { readyEmail } from "./notify/completion.js";
 import { retryRefusedWork } from "./ops/failures.js";
 import { finishPartialWork } from "./projects/after-upgrade.js";
+import { autoPost } from "./social/auto-post.js";
 
 export const eventHandlerMap = defineEventHandlers({
   // project events
   "project.done": { readyEmail },
+  // projects set to post new clips to social accounts (projects.settings.autoPost)
+  "clip.done": { autoPost },
   // events
   "user.signed_up": { approvalRequestEmail },
   "user.approved": { approvedEmail },

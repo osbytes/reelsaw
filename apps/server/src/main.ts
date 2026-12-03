@@ -5,6 +5,7 @@ import { createLogger } from "./log.js";
 import { createApp } from "./http.js";
 import { startWorkers } from "./queue/workers.js";
 import { startWebhookWorker } from "./webhooks/deliver.js";
+import { startSocialWorker } from "./social/publish.js";
 import { startReconciler, startStallWatch } from "./queue/reconcile.js";
 import { beat, startHeartbeat } from "./ops/workers.js";
 import { trackHttpServer, type HttpCloser } from "./http-shutdown.js";
@@ -60,6 +61,7 @@ async function main() {
   let stopHeartbeat: (() => Promise<void>) | undefined;
   let stopDiskGate: (() => void) | undefined;
   let stopWebhookSweep: (() => void) | undefined;
+  let stopSocialSweep: (() => void) | undefined;
   let httpCloser: HttpCloser | undefined;
 
   if (config.RUN_HTTP) {
@@ -91,6 +93,7 @@ async function main() {
     };
     if (svc.ee) await svc.ee.startWorkers();
     stopWebhookSweep = await startWebhookWorker(svc);
+    stopSocialSweep = await startSocialWorker(svc);
     stopReconciler = startReconciler(svc);
   } else {
     log.warn(
@@ -114,6 +117,7 @@ async function main() {
     stopReconciler?.();
     stopDiskGate?.();
     stopWebhookSweep?.();
+    stopSocialSweep?.();
     // stop accepting and end SSE streams now; a request still running gets 10 s, then the job drain below goes on
     if (httpCloser && !(await httpCloser.close(10_000)))
       log.warn({ timeoutSeconds: 10 }, "http connections still open after the close cap; continuing shutdown");

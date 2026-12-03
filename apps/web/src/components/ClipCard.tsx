@@ -22,6 +22,7 @@ import { summarizeError } from "../lib/errors";
 import { MODE_LABEL } from "./Timeline";
 import { ShareLinkDialog, useCopyShareLink } from "./ShareLinks";
 import { DownloadClipButton } from "./DownloadClipButton";
+import { PostClipDialog } from "./SocialPosting";
 
 export interface ClipView {
   id: string;
@@ -100,6 +101,7 @@ export function ClipCard({
   const { t, i18n } = useLingui();
   const [bdOpen, setBd] = useState(false);
   const [postOpen, setPost] = useState(false);
+  const [socialOpen, setSocialOpen] = useState(false);
   const [bumpersOpen, setBumpersOpen] = useState(false);
   const [templateOpen, setTemplateOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -319,6 +321,9 @@ export function ClipCard({
               <DropdownMenu.Item className="menu-item" onSelect={() => setPost(true)}>
                 <Trans>Caption &amp; hashtags…</Trans>
               </DropdownMenu.Item>
+              <DropdownMenu.Item className="menu-item" onSelect={() => setSocialOpen(true)}>
+                <Trans>Post to social…</Trans>
+              </DropdownMenu.Item>
               {onCopyLink && (
                 <DropdownMenu.Item className="menu-item" onSelect={onCopyLink}>
                   <Trans>Copy page link</Trans>
@@ -398,6 +403,14 @@ export function ClipCard({
           </button>
         </div>
       </Modal>
+      {socialOpen && (
+        <PostClipDialog
+          open={socialOpen}
+          onOpenChange={setSocialOpen}
+          projectId={projectId}
+          clip={{ id: clip.id, title: clip.title, caption: clip.caption, hashtags: clip.hashtags, done }}
+        />
+      )}
       {shareOpen && <ShareLinkDialog open={shareOpen} onOpenChange={setShareOpen} target={{ kind: "clip", clipId: clip.id }} what={t`this clip`} />}
       <ClipBumpersDialog
         open={bumpersOpen}

@@ -144,6 +144,10 @@ msgid "--add-sound needs --from (and --to; a sound effect defaults to its own le
 msgstr "--add-sound needs --from (and --to; a sound effect defaults to its own length)"
 
 #: src/cli.ts
+msgid "--at must be a date and time, like 2026-12-24T09:00Z"
+msgstr "--at must be a date and time, like 2026-12-24T09:00Z"
+
+#: src/cli.ts
 msgid "--at needs seconds"
 msgstr "--at needs seconds"
 
@@ -198,6 +202,10 @@ msgstr "--limit must be an integer 1-100"
 #: src/cli.ts
 msgid "--mode is exact or ai"
 msgstr "--mode is exact or ai"
+
+#: src/cli.ts
+msgid "--privacy must be one of {values}"
+msgstr "--privacy must be one of {values}"
 
 #: src/cli.ts
 msgid "--set needs a JSON array of layers: {issues}"
@@ -365,6 +373,13 @@ msgstr "(not used)"
 msgid "{action}: {changed} changed, {unchanged} unchanged, {skipped} skipped"
 msgstr "{action}: {changed} changed, {unchanged} unchanged, {skipped} skipped"
 
+#. js-lingui-explicit-id
+#. placeholder {0}: account.name
+#. placeholder {1}: account.name
+#: src/social/accounts.ts
+msgid "social.disconnected_cancelled"
+msgstr "{cancelled, plural, one {Disconnected {label} ({0}); # waiting post was cancelled.} other {Disconnected {label} ({1}); # waiting posts were cancelled.}}"
+
 #: src/mcp.ts
 msgid "{changed, plural, one {# fix} other {# fixes}} changed the transcript; {rerendered, plural, one {# clip} other {# clips}} re-rendering."
 msgstr "{changed, plural, one {# fix} other {# fixes}} changed the transcript; {rerendered, plural, one {# clip} other {# clips}} re-rendering."
@@ -479,6 +494,11 @@ msgid "email.ready.failed"
 msgstr "{failed, plural, one {# needs another try} other {# need another try}}"
 
 #. js-lingui-explicit-id
+#: src/mcp.ts
+msgid "mcp.post_clip.missing"
+msgstr "{field} is needed for action {action}."
+
+#. js-lingui-explicit-id
 #: src/library/service.ts
 msgid "library_fetch.not_a_file"
 msgstr "{file} is not a file"
@@ -545,9 +565,34 @@ msgid "library.file_unreadable"
 msgstr "{kind, select, image {This file could not be read as an image.} audio {This file could not be read as audio.} other {This file could not be read as a video.}}"
 
 #. js-lingui-explicit-id
+#: src/social/accounts.ts
+msgid "social.connect_declined"
+msgstr "{label} did not grant access ({why})."
+
+#. js-lingui-explicit-id
 #: src/ee/billing/service.ts
 msgid "billing.no_price"
 msgstr "{label} has no price"
+
+#. js-lingui-explicit-id
+#: src/social/posts.ts
+msgid "social.platform_gone"
+msgstr "{label} is no longer set up on this server."
+
+#. js-lingui-explicit-id
+#: src/social/accounts.ts
+msgid "social.platform_unavailable"
+msgstr "{label} is not set up on this server. The admin adds its developer app (docs/SOCIAL.md) to offer it."
+
+#. js-lingui-explicit-id
+#: src/social/posts.ts
+msgid "social.privacy_unsupported"
+msgstr "{label} posts cannot be {privacy}; it offers {offered}."
+
+#. js-lingui-explicit-id
+#: src/social/posts.ts
+msgid "social.clip_too_long"
+msgstr "{label} takes videos up to {max} s through its API; this clip is {duration} s. Shorten it first."
 
 #: src/cli.ts
 msgid "{layout} (follows the subject)"
@@ -608,9 +653,19 @@ msgstr "{n, plural, one {# webhook} other {# webhooks}}"
 msgid "{n, plural, one {Cleared # revoked or expired share link.} other {Cleared # revoked or expired share links.}}"
 msgstr "{n, plural, one {Cleared # revoked or expired share link.} other {Cleared # revoked or expired share links.}}"
 
+#. js-lingui-explicit-id
+#: src/social/posts.ts
+msgid "social.queued"
+msgstr "{n, plural, one {Posting to # account now.} other {Posting to # accounts now.}}"
+
 #: src/media-links/service.ts
 msgid "{n, plural, one {Revoked # share link; it stops working now.} other {Revoked # share links; they stop working now.}}"
 msgstr "{n, plural, one {Revoked # share link; it stops working now.} other {Revoked # share links; they stop working now.}}"
+
+#. js-lingui-explicit-id
+#: src/social/posts.ts
+msgid "social.scheduled"
+msgstr "{n, plural, one {Scheduled # post.} other {Scheduled # posts.}}"
 
 #. js-lingui-explicit-id
 #: src/library/templates.ts
@@ -823,6 +878,10 @@ msgstr "{total, plural, one {# account} other {# accounts}} in {sections, plural
 #: src/cli.ts
 msgid "{total, plural, one {# delivery} other {# deliveries}}"
 msgstr "{total, plural, one {# delivery} other {# deliveries}}"
+
+#: src/cli.ts
+msgid "{total, plural, one {# post} other {# posts}}"
+msgstr "{total, plural, one {# post} other {# posts}}"
 
 #: src/cli.ts
 msgid "{total, plural, one {# share link} other {# share links}}"
@@ -1052,6 +1111,10 @@ msgstr "Approve or decline: {url}"
 #: src/cli.ts
 msgid "approved {email}"
 msgstr "approved {email}"
+
+#: src/mcp.ts
+msgid "Ask the user to open this URL in the browser where they are signed in to Reelsaw (it works for 15 minutes), then call post_clip action accounts."
+msgstr "Ask the user to open this URL in the browser where they are signed in to Reelsaw (it works for 15 minutes), then call post_clip action accounts."
 
 #: src/cli.ts
 msgid "background sweep: has not run yet (hourly from the reconciler)"
@@ -1368,6 +1431,11 @@ msgstr "device present, no driver tools"
 msgid "list.dir_needs_sort"
 msgstr "dir needs sort: say which column to order by."
 
+#. js-lingui-explicit-id
+#: src/social/accounts.ts
+msgid "social.disconnected"
+msgstr "Disconnected {label} ({name})."
+
 #: src/cli.ts
 msgid "disk"
 msgstr "disk"
@@ -1619,6 +1687,11 @@ msgstr "It overlaps one of your cuts (“{heard}”). Delete that first."
 #: src/projects/service.ts
 msgid "project.restored_meanwhile"
 msgstr "It was restored meanwhile, so nothing was deleted."
+
+#. js-lingui-explicit-id
+#: src/social/posts.ts
+msgid "social.retry_no_account"
+msgstr "Its account was disconnected. Connect it again and post the clip anew."
 
 #. js-lingui-explicit-id
 #: src/projects/service.ts
@@ -1931,6 +2004,10 @@ msgstr "no pipeline job started in the last {minutes} min"
 msgid "billing.no_plan_named"
 msgstr "No plan named {plan}"
 
+#: src/mcp.ts
+msgid "No platform is set up on this server yet; the admin adds developer apps (docs/SOCIAL.md)."
+msgstr "No platform is set up on this server yet; the admin adds developer apps (docs/SOCIAL.md)."
+
 #: src/cli.ts
 msgid "no processes have checked in yet (the app and worker containers report every 15 s)"
 msgstr "no processes have checked in yet (the app and worker containers report every 15 s)"
@@ -1983,10 +2060,19 @@ msgstr "no subscription row (Free)"
 msgid "account.not_found"
 msgstr "No such account"
 
+#: src/cli.ts
+msgid "no such clip"
+msgstr "no such clip"
+
 #. js-lingui-explicit-id
 #: src/media-links/service.ts
 #: src/transcript-files.ts
 msgid "clip.no_such"
+msgstr "No such clip"
+
+#. js-lingui-explicit-id
+#: src/social/posts.ts
+msgid "social.no_such_clip"
 msgstr "No such clip"
 
 #. js-lingui-explicit-id
@@ -1998,6 +2084,16 @@ msgstr "No such clip"
 #: src/projects/service.ts
 msgid "clip.gone"
 msgstr "No such clip. Deleted items can be restored {restorable}; after that they are gone for good."
+
+#: src/cli.ts
+msgid "no such connected account"
+msgstr "no such connected account"
+
+#. js-lingui-explicit-id
+#: src/social/accounts.ts
+#: src/social/posts.ts
+msgid "social.no_such_account"
+msgstr "No such connected account"
 
 #: src/cli.ts
 msgid "no such delivery"
@@ -2012,6 +2108,15 @@ msgstr "No such delivery"
 #: src/library/templates.ts
 msgid "template.no_such_layer_template_removed"
 msgstr "No such layer template. A removed template can be restored for {restoreDays} days (restore_layer_template)."
+
+#: src/cli.ts
+msgid "no such post"
+msgstr "no such post"
+
+#. js-lingui-explicit-id
+#: src/social/posts.ts
+msgid "social.no_such_post"
+msgstr "No such post"
 
 #. js-lingui-explicit-id
 #: src/projects/service.ts
@@ -2188,6 +2293,10 @@ msgid "offer: {label}: {href}"
 msgstr "offer: {label}: {href}"
 
 #: src/cli.ts
+msgid "Offered here: {list}"
+msgstr "Offered here: {list}"
+
+#: src/cli.ts
 msgid "ok        {id} answered in {ms} ms"
 msgstr "ok        {id} answered in {ms} ms"
 
@@ -2212,6 +2321,11 @@ msgid "online"
 msgstr "online"
 
 #. js-lingui-explicit-id
+#: src/social/posts.ts
+msgid "social.retry_not_failed"
+msgstr "Only a failed or cancelled post can be tried again."
+
+#. js-lingui-explicit-id
 #: src/trpc/router.ts
 msgid "api_key.admin_only"
 msgstr "Only admins can create a key that administers the instance."
@@ -2231,6 +2345,10 @@ msgstr "open {url}"
 #: src/email.ts
 msgid "Open billing"
 msgstr "Open billing"
+
+#: src/cli.ts
+msgid "Open it in the browser where {email} is signed in to Reelsaw, before {at} UTC."
+msgstr "Open it in the browser where {email} is signed in to Reelsaw, before {at} UTC."
 
 #: src/email.ts
 msgid "Open project"
@@ -2382,6 +2500,15 @@ msgstr "Pixabay returned no file for that video."
 #: src/cli.ts
 msgid "platform"
 msgstr "platform"
+
+#. js-lingui-explicit-id
+#: src/social/posts.ts
+msgid "social.cancelled"
+msgstr "Post cancelled."
+
+#: src/mcp.ts
+msgid "Posting runs in the background; post_clip action posts with the clipId shows each post's status and link."
+msgstr "Posting runs in the background; post_clip action posts with the clipId shows each post's status and link."
 
 #: src/cli.ts
 msgid "previous attempt: {output}"
@@ -2541,6 +2668,11 @@ msgstr "reconciled: re-enqueued {n, plural, one {# job} other {# jobs}} (project
 #: src/cli.ts
 msgid "reconciled: re-enqueued {n, plural, one {# job} other {# jobs}} (project status {status})"
 msgstr "reconciled: re-enqueued {n, plural, one {# job} other {# jobs}} (project status {status})"
+
+#. js-lingui-explicit-id
+#: src/social/posts.ts
+msgid "social.account_reconnect"
+msgstr "Reconnect the {label} account {name} first (Settings → Connected accounts)."
 
 #: src/projects/service.ts
 msgid "Reelsaw clipped the first {processed} of {total, plural, one {# minute} other {# minutes}}."
@@ -2779,6 +2911,11 @@ msgstr "saved; no re-render requested (pass --rerender to apply now)"
 msgid "saved:"
 msgstr "saved:"
 
+#. js-lingui-explicit-id
+#: src/social/posts.ts
+msgid "social.schedule_too_far"
+msgstr "Schedule posts at most a year ahead."
+
 #: src/cli.ts
 msgid "scratch copies of stored files                       not evictable ({why})"
 msgstr "scratch copies of stored files                       not evictable ({why})"
@@ -2790,6 +2927,10 @@ msgstr "scratch copies of stored files (S3 has them)         {size} in {n, plura
 #: src/cli.ts
 msgid "scratch-only leftovers (sweep would remove)          {size} in {n, plural, one {# file} other {# files}}"
 msgstr "scratch-only leftovers (sweep would remove)          {size} in {n, plural, one {# file} other {# files}}"
+
+#: src/cli.ts
+msgid "Sealed {resealed} accounts again; {unreadable} could not be read and need reconnecting."
+msgstr "Sealed {resealed} accounts again; {unreadable} could not be read and need reconnecting."
 
 #: src/cli.ts
 msgid "See {url}"
@@ -2870,6 +3011,11 @@ msgstr "Sign in"
 #: src/trpc/context.ts
 msgid "auth.sign_in_required"
 msgstr "Sign in to continue (or send a valid API key)."
+
+#. js-lingui-explicit-id
+#: src/social/accounts.ts
+msgid "social.connect_wrong_account"
+msgstr "Sign in to Reelsaw in this browser as the account that started connecting, then connect again."
 
 #. js-lingui-explicit-id
 #: src/auth.ts
@@ -3043,6 +3189,11 @@ msgid "library.bumper_not_found"
 msgstr "That intro or outro is not in your library"
 
 #. js-lingui-explicit-id
+#: src/social/posts.ts
+msgid "social.schedule_invalid"
+msgstr "That is not a date and time. Give one like 2026-12-24T09:00Z."
+
+#. js-lingui-explicit-id
 #: src/library/providers/freesound.ts
 msgid "library_provider.freesound_id_number"
 msgstr "That is not a Freesound id (a number)."
@@ -3146,6 +3297,11 @@ msgstr "That project was deleted while it was being retried; restore_project bri
 #: src/library/providers/freesound.ts
 msgid "library_provider.sound_s_license_cc0_cc"
 msgstr "That sound's license (not CC0 or CC-BY) cannot be imported."
+
+#. js-lingui-explicit-id
+#: src/social/posts.ts
+msgid "social.schedule_past"
+msgstr "That time has passed. Pick a time ahead, or post now."
 
 #: src/email.ts
 msgid "That's {count} projects finished."
@@ -3368,6 +3524,11 @@ msgid "project.rerender_keeps_watermark"
 msgstr "This account's renders still carry the watermark, so a re-render would keep it."
 
 #. js-lingui-explicit-id
+#: src/social/posts.ts
+msgid "social.clip_failed"
+msgstr "This clip failed to render. Re-render it, then post it."
+
+#. js-lingui-explicit-id
 #: src/media-links/service.ts
 msgid "share_link.no_caption_file"
 msgstr "This clip has no caption file yet: it needs a render first."
@@ -3473,6 +3634,11 @@ msgid "share_link.invalid"
 msgstr "This link is invalid, expired or was turned off."
 
 #. js-lingui-explicit-id
+#: src/social/posts.ts
+msgid "social.already_published"
+msgstr "This post is already published; delete it on the platform."
+
+#. js-lingui-explicit-id
 #: src/projects/service.ts
 msgid "project.already_whole"
 msgstr "This project already covers the whole video."
@@ -3490,6 +3656,11 @@ msgstr "This project has no transcript yet. Export it once the project has been 
 #: src/cli.ts
 msgid "this server's IP (set YTDLP_PROXY)"
 msgstr "this server's IP (set YTDLP_PROXY)"
+
+#. js-lingui-explicit-id
+#: src/social/accounts.ts
+msgid "social.connect_expired"
+msgstr "This sign-in link expired or was already used. Connect again."
 
 #. js-lingui-explicit-id
 #: src/library/service.ts
@@ -3547,6 +3718,11 @@ msgstr "Those words are cut from the transcript; {rerendered, plural, one {# cli
 #: src/mcp.ts
 msgid "Those words are cut from the transcript; re-render the clips with rerender_clips to show it."
 msgstr "Those words are cut from the transcript; re-render the clips with rerender_clips to show it."
+
+#. js-lingui-explicit-id
+#: src/social/posts.ts
+msgid "social.retrying"
+msgstr "Trying the post again now."
 
 #: src/http.ts
 msgid "Turn emails on or off under Settings → Account in Reelsaw instead."

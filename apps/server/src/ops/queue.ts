@@ -6,7 +6,7 @@
  */
 import { inArray, sql } from "drizzle-orm";
 import { type RawTime, rawTimeIso, schema } from "../db/index.js";
-import { QUEUES, WEBHOOK_QUEUE } from "../queue/boss.js";
+import { QUEUES, SOCIAL_QUEUE, WEBHOOK_QUEUE } from "../queue/boss.js";
 import { queuePriorityOf, type QueuePrioritySource } from "../quota.js";
 import type { Services } from "../services.js";
 
@@ -26,6 +26,7 @@ const QUEUE_LABEL: Record<string, string> = {
   [QUEUES.render]: "render",
   [QUEUES.prepare]: "prepare",
   [WEBHOOK_QUEUE]: "webhooks",
+  [SOCIAL_QUEUE]: "social posts",
   "billing.reconcile": "billing sync",
 };
 

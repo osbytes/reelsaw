@@ -142,7 +142,7 @@ export const COMPETITORS: Competitor[] = [
     h1: t(msg`Klap alternative: unlimited clips on your own machine`),
     intro: [
       t(
-        msg`Klap prices by clips per month and bundles publishing to TikTok, Instagram and LinkedIn. Reelsaw is open-source software that turns long videos into vertical clips on hardware you control, and leaves publishing to you; a hosted plan meters source minutes, never clips.`,
+        msg`Klap prices by clips per month and bundles publishing to TikTok, Instagram and LinkedIn. Reelsaw is open-source software that turns long videos into vertical clips on hardware you control, and can post or schedule clips to the accounts you connect (on a server with each platform's developer app set up); a hosted plan meters source minutes, never clips.`,
       ),
       t(msg`Below is what Klap's pricing page showed when checked, what Reelsaw does for the same job, and when each is the better pick.`),
     ],

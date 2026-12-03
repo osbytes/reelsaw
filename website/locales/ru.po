@@ -1864,10 +1864,6 @@ msgid "Export a zip with each clip, a paste-ready LinkedIn or YouTube caption, a
 msgstr "Экспортируйте zip с каждым клипом, готовой подписью для LinkedIn или YouTube и публичными ссылками, которые может забрать планировщик."
 
 #: content/guides.ts
-msgid "Export with API bodies; no built-in posting"
-msgstr "Экспорт с телами API; встроенного постинга нет"
-
-#: content/guides.ts
 msgid "Export zip with platform-ready metadata"
 msgstr "Zip-экспорт с готовыми метаданными для платформ"
 
@@ -2517,6 +2513,10 @@ msgid "Issues and feature requests"
 msgstr "Проблемы и запросы функций"
 
 #: content/use-cases.ts
+msgid "It can post them to accounts you connect, now or scheduled; submitting to the campaign stays with you, or with an agent you set up."
+msgstr ""
+
+#: content/use-cases.ts
 msgid "It clips any recording it is given, and everything is an MCP tool and a signed webhook, so a script, n8n or Make flow or AI agent can start a project when a recording lands and post the clips when they finish. It does not connect to your Zoom account itself."
 msgstr "Он нарезает любую переданную запись, и всё доступно как MCP-инструмент и подписанный вебхук, так что скрипт, сценарий n8n или Make или ИИ-агент может запустить проект, когда появляется запись, и опубликовать клипы, когда они готовы. Сам к вашему аккаунту Zoom он не подключается."
 
@@ -2541,10 +2541,6 @@ msgid "It does not invent a heatmap: new or small videos, and most sites other t
 msgstr "Он не придумывает тепловую карту: у новых и небольших видео и у большинства сайтов, кроме YouTube (VOD с Twitch и Kick, загрузки), её нет. Запрос пиков там отклоняется с этой причиной; вместо этого выделите диапазоны или нарежьте всё видео."
 
 #: content/use-cases.ts
-msgid "It does not post for you: the export zip carries paste-ready text, a YouTube Data API body and a TikTok post body per clip, and share links a scheduler can fetch."
-msgstr "Он не постит за вас: zip-экспорт содержит готовый текст, тело YouTube Data API и тело поста TikTok на каждый клип, а также ссылки, которые может забрать планировщик."
-
-#: content/use-cases.ts
 msgid "It does not read chat, comments or clip counts. The heatmap is a suggestion source; the clip bounds come from the transcript."
 msgstr "Он не читает чат, комментарии или число клипов. Тепловая карта — источник подсказок; границы клипа берутся из транскрипта."
 
@@ -2563,6 +2559,10 @@ msgstr "Есть бесплатный Starter с 30 минутами ИИ-ана
 #: content/guides.ts
 msgid "It needs a video input. For audio-only shows, render a static or waveform video first; the fit layout places it over a blurred background with captions and a hook."
 msgstr "Нужен видеовход. Для аудиопрограмм сначала сделайте статичное видео или видео с волной; раскладка «вписать» поставит его на размытый фон с субтитрами и хуком."
+
+#: content/use-cases.ts
+msgid "It posts for you only to accounts you connect, on a server with that platform's developer app set up; otherwise the export zip carries paste-ready text, a YouTube Data API body and a TikTok post body per clip, and share links a scheduler can fetch."
+msgstr ""
 
 #: content/guides.ts
 msgid "It talks to Reelsaw only through the same MCP tools agents use, so it works with the hosted service (Free plan included) and with a Reelsaw you host yourself. The app is private on Zapier for now: this page says how to get it."
@@ -2660,8 +2660,8 @@ msgid "Klap alternative: unlimited clips on your own machine"
 msgstr "Альтернатива Klap: безлимит клипов на своей машине"
 
 #: content/competitors.ts
-msgid "Klap prices by clips per month and bundles publishing to TikTok, Instagram and LinkedIn. Reelsaw is open-source software that turns long videos into vertical clips on hardware you control, and leaves publishing to you; a hosted plan meters source minutes, never clips."
-msgstr "Klap тарифицирует по клипам в месяц и включает публикацию в TikTok, Instagram и LinkedIn. Reelsaw — open-source программа, превращающая длинные видео в вертикальные клипы на железе, которым управляете вы, и оставляет публикацию вам; облачный тариф считает минуты исходника и никогда — клипы."
+msgid "Klap prices by clips per month and bundles publishing to TikTok, Instagram and LinkedIn. Reelsaw is open-source software that turns long videos into vertical clips on hardware you control, and can post or schedule clips to the accounts you connect (on a server with each platform's developer app set up); a hosted plan meters source minutes, never clips."
+msgstr ""
 
 #: content/guides.ts
 msgid "Klap pricing"
@@ -3129,14 +3129,6 @@ msgstr "Нет, видео загружается вендору"
 msgid "No. Export all gives you every clip with a paste-ready caption, a YouTube Data API body and a TikTok Content Posting API body, so a script or agent can publish; Reelsaw itself does not hold social accounts."
 msgstr "Нет. «Экспортировать всё» даёт каждый клип с готовой подписью, телом YouTube Data API и телом TikTok Content Posting API, так что скрипт или агент может опубликовать; сам Reelsaw соцаккаунтов не хранит."
 
-#: content/reelsaw.ts
-msgid "No. Export zip with paste-ready text, a YouTube Data API body and a TikTok post body per clip, plus share links a scheduler (Buffer, Metricool) can fetch"
-msgstr "Нет. Zip-экспорт с готовым текстом, телом YouTube Data API и телом поста TikTok на каждый клип, плюс ссылки, которые может забрать планировщик (Buffer, Metricool)"
-
-#: content/use-cases.ts
-msgid "No. It makes and exports the clips with post text; posting and submitting stay with you, or with a scheduler or agent you set up."
-msgstr "Нет. Он делает и экспортирует клипы с текстом постов; публикация и отправка остаются за вами, либо за настроенным вами планировщиком или агентом."
-
 #: content/use-cases.ts
 msgid "No. It picks from what was said, scored by a language model on hook, value, flow and shareability. A moment chat spammed but nobody talked about will not rank; a story you told while nobody clipped it will."
 msgstr "Нет. Он отбирает по тому, что было сказано, оценивая языковой моделью по хуку, ценности, динамике и «шерабельности». Момент, который заспамили в чате, но о котором никто не говорил, не ранжируется; а история, которую вы рассказали, когда никто не клипил, — ранжируется."
@@ -3148,10 +3140,6 @@ msgstr "Нет. Перекрывающиеся диапазоны сливают
 #: content/use-cases.ts
 msgid "No. Reelsaw picks moments from the transcript, so it needs someone talking: your commentary, party or voice chat, or a streamer reacting. A capture with only game audio fails at transcription with a clear message instead of producing random clips. Turn on mic audio in your capture settings, or clip the stream VOD where you were talking."
 msgstr "Нет. Reelsaw выбирает моменты по транскрипту, поэтому нужен говорящий: ваши комментарии, пати или голосовой чат, или реакция стримера. Запись только с игровым звуком не пройдёт транскрипцию и выдаст понятное сообщение вместо случайных клипов. Включите микрофон в настройках захвата или нарежьте VOD стрима, где вы говорили."
-
-#: content/use-cases.ts
-msgid "No. The export zip has a TikTok post body, a YouTube Data API body and paste-ready text per clip, and share links a scheduler such as Buffer or Metricool can fetch."
-msgstr "Нет. В zip-экспорте есть тело поста TikTok, тело YouTube Data API и готовый текст на каждый клип, а также ссылки, которые может забрать планировщик вроде Buffer или Metricool."
 
 #: content/guides.ts
 msgid "No. The MCP server and webhooks are on every plan, the hosted Free plan included, and on every self-hosted install. Hosted plans are metered in minutes of source video, never per API call or per clip."
@@ -3704,6 +3692,10 @@ msgstr "Поллинг или вебхуки на некоторых тариф�
 #: components/pipeline-film.tsx
 msgid "Position in the animation"
 msgstr "Позиция в анимации"
+
+#: content/guides.ts
+msgid "Post or schedule to connected accounts (you register the developer apps), or export with API bodies"
+msgstr ""
 
 #: content/competitors.ts
 msgid "Posting to YouTube Shorts, TikTok and Instagram from Starter; more platforms, a scheduler and Scheduler API on Pro"
@@ -5548,6 +5540,10 @@ msgstr ""
 msgid "Yes, large caption-style library"
 msgstr "Да, большая библиотека стилей субтитров"
 
+#: content/use-cases.ts
+msgid "Yes, once you connect a TikTok account on a server with a TikTok developer app set up (TikTok keeps posts private until it audits that app). Otherwise the export zip has a TikTok post body, a YouTube Data API body and paste-ready text per clip, and share links a scheduler such as Buffer or Metricool can fetch."
+msgstr ""
+
 #: content/competitors.ts
 msgid "Yes, the core product, with animated styles"
 msgstr "Да, основной продукт, с анимированными стилями"
@@ -5567,6 +5563,10 @@ msgstr "Да, через Upload-Post: TikTok, Instagram, YouTube, Facebook, Link
 #: content/competitors.ts
 msgid "Yes, vidyo.ai was renamed quso.ai. Its pricing on {checked} ran from a 75-credit free plan (720p with a quso.ai watermark) to a $49-a-month Growth plan with 600 credits."
 msgstr "Да, vidyo.ai переименовали в quso.ai. Его цены на {checked} шли от бесплатного тарифа на 75 кредитов (720p с водяным знаком quso.ai) до тарифа Growth за $49 в месяц с 600 кредитами."
+
+#: content/reelsaw.ts
+msgid "Yes, where the server has the platforms' developer apps set up: post or schedule to YouTube Shorts, TikTok, Instagram, Facebook, X, LinkedIn and Threads, or have a project post every new clip. The export zip and share links still serve a scheduler (Buffer, Metricool)"
+msgstr ""
 
 #: content/guides.ts
 msgid "Yes, with the polling workflow (reelsaw-youtube-to-shorts.json): it creates the project and asks Reelsaw for its state in a loop until the clips are rendered. If Reelsaw and n8n are self-hosted on the same network, the admin can allow private webhook URLs instead."

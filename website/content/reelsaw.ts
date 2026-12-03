@@ -66,7 +66,7 @@ export const FEATURES: { key: FeatureKey; label: string; reelsaw: string }[] = [
     key: "publishing",
     label: t(msg`Direct social publishing`),
     reelsaw: t(
-      msg`No. Export zip with paste-ready text, a YouTube Data API body and a TikTok post body per clip, plus share links a scheduler (Buffer, Metricool) can fetch`,
+      msg`Yes, where the server has the platforms' developer apps set up: post or schedule to YouTube Shorts, TikTok, Instagram, Facebook, X, LinkedIn and Threads, or have a project post every new clip. The export zip and share links still serve a scheduler (Buffer, Metricool)`,
     ),
   },
   {

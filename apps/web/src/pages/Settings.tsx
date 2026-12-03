@@ -9,6 +9,7 @@ import { ScrollArea } from "../components/scroll-area";
 import { ApiKeysSection } from "../components/ApiKeys";
 import { ShareLinksSection } from "../components/ShareLinks";
 import { WebhooksSection } from "../components/Webhooks";
+import { SocialAccountsSection } from "../components/SocialPosting";
 import { AccountSection } from "../components/AccountSection";
 import { EmailSection } from "../components/EmailSection";
 import { LocaleSection } from "../components/LocaleSection";
@@ -46,7 +47,7 @@ const BillingSection = lazy(() => import("../ee/billing/BillingSection"));
 type Section = readonly [id: string, label: MessageDescriptor];
 
 /** Your account's sections, in page order (/settings; /settings/billing lands on #billing). */
-function accountSections(hasBilling: boolean, hasEmail: boolean): Section[] {
+function accountSections(hasBilling: boolean, hasEmail: boolean, hasSocial: boolean): Section[] {
   return [
     ["profile", msg`Profile`],
     ["language", msg`Language and region`],
@@ -57,6 +58,8 @@ function accountSections(hasBilling: boolean, hasEmail: boolean): Section[] {
     ["learning", msg`Learning`],
     ["api-keys", msg`API keys and MCP`],
     ["webhooks", msg`Webhooks`],
+    // only when this server offers a platform (or accounts are left from one it no longer does)
+    ...(hasSocial ? ([["social", msg`Social accounts`]] as const) : []),
     ["share-links", msg`Share links`],
     ["connected-apps", msg`Connected apps`],
   ];
@@ -88,13 +91,16 @@ const SYSTEM_SECTIONS: Section[] = [
 export function SettingsPage() {
   const { t } = useLingui();
   const me = useMe();
+  const trpc = useTRPC();
   const status = useSystemStatus();
   const loc = useLocation();
   const isAdmin = me.data?.role === "admin";
   const hasBilling = !!me.data?.ee?.billing;
   const system = loc.pathname.endsWith("/system") && isAdmin;
   const hasEmail = !!me.data?.emailEnabled;
-  const sections = system ? SYSTEM_SECTIONS : accountSections(hasBilling, hasEmail);
+  const social = useQuery(trpc.social.overview.queryOptions());
+  const hasSocial = !!social.data && (social.data.platforms.some((p) => p.available) || social.data.accounts.length > 0);
+  const sections = system ? SYSTEM_SECTIONS : accountSections(hasBilling, hasEmail, hasSocial);
   useDocumentTitle(pageTitle(system ? t`System` : t`Settings`));
   const ids = sections.map(([id]) => id);
   const active = useActiveSection(ids, loc.pathname === BILLING_PATH ? "billing" : undefined);
@@ -150,7 +156,9 @@ export function SettingsPage() {
 
         <div className="flex flex-col gap-4 md:grid md:grid-cols-[12rem_minmax(0,1fr)] md:gap-6">
           <SideNav sections={sections} active={active} users={system} />
-          <div className="flex min-w-0 flex-col gap-6">{system ? <SystemTab /> : <AccountTab hasBilling={hasBilling} hasEmail={hasEmail} />}</div>
+          <div className="flex min-w-0 flex-col gap-6">
+            {system ? <SystemTab /> : <AccountTab hasBilling={hasBilling} hasEmail={hasEmail} hasSocial={hasSocial} />}
+          </div>
         </div>
       </main>
     </ScrollArea>
@@ -303,11 +311,11 @@ function jumpTo(id: string, smooth = true) {
   window.dispatchEvent(new HashChangeEvent("hashchange"));
 }
 
-function AccountTab({ hasBilling, hasEmail }: { hasBilling: boolean; hasEmail: boolean }) {
+function AccountTab({ hasBilling, hasEmail, hasSocial }: { hasBilling: boolean; hasEmail: boolean; hasSocial: boolean }) {
   const loc = useLocation();
   // the billing anchor exists before its lazy chunk does (the fallback holds its place), so a landing can scroll at once
   useLandOnSection(
-    accountSections(hasBilling, hasEmail).map(([id]) => id),
+    accountSections(hasBilling, hasEmail, hasSocial).map(([id]) => id),
     true,
     loc.pathname === BILLING_PATH ? "billing" : undefined,
   );
@@ -340,6 +348,7 @@ function AccountTab({ hasBilling, hasEmail }: { hasBilling: boolean; hasEmail: b
         <ApiKeysSection mcpUrl={`${window.location.origin}/api/mcp`} />
       </div>
       <WebhooksSection />
+      <SocialAccountsSection />
       <div id="share-links" className="scroll-mt-4">
         <ShareLinksSection />
       </div>

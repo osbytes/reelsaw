@@ -160,7 +160,13 @@ const KIND_LABEL: Record<"clip" | "thumb" | "srt" | "vtt" | "export", MessageDes
   vtt: msg`Captions (VTT)`,
   export: msg`Zip`,
 };
-const SOURCE_LABEL: Record<"ui" | "mcp" | "cli" | "webhook", MessageDescriptor> = { ui: msg`you`, mcp: msg`MCP`, cli: msg`CLI`, webhook: msg`webhook` };
+const SOURCE_LABEL: Record<"ui" | "mcp" | "cli" | "webhook" | "social", MessageDescriptor> = {
+  ui: msg`you`,
+  mcp: msg`MCP`,
+  cli: msg`CLI`,
+  webhook: msg`webhook`,
+  social: msg`social post`,
+};
 const STATE = {
   active: { glyph: "●", word: msg`Active`, lower: msg`active`, cls: "text-ok" },
   expired: { glyph: "○", word: msg`Expired`, lower: msg`expired`, cls: "text-ink3" },

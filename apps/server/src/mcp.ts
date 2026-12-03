@@ -398,6 +398,17 @@ export function createMcpServer(
         videoUrl: abs(clip.videoUrl),
         thumbnailUrl: abs(clip.thumbnailUrl),
         editorUrl: abs(`/p/${p.id}/clips/${clip.id}`),
+        // where it was posted (post_clip), newest first
+        posts: (await api.social.clipPosts({ clipIds: [clip.id] })).map((x) => ({
+          id: x.id,
+          platform: x.platform,
+          account: x.account,
+          status: x.status,
+          scheduledAt: x.scheduledAt,
+          url: x.url,
+          error: x.error,
+          uncertain: x.uncertain,
+        })),
       };
     }),
   );
@@ -533,6 +544,63 @@ export function createMcpServer(
   );
 
   server.registerTool("clear_media_links", TOOLS.clear_media_links, () => run(() => api.mediaLinks.clear()));
+
+  server.registerTool("post_clip", TOOLS.post_clip, (input) =>
+    run(async () => {
+      const need = <T>(v: T | undefined, field: string): T => {
+        if (v === undefined)
+          throw new AppError("BAD_REQUEST", msg({ id: "mcp.post_clip.missing", message: msg`${{ field }} is needed for action ${{ action: input.action }}.` }));
+        return v;
+      };
+      switch (input.action) {
+        case "accounts": {
+          const o = await api.social.overview();
+          return {
+            platforms: o.platforms.map((p) => ({
+              platform: p.platform,
+              label: p.label,
+              available: p.available,
+              privacy: p.privacy,
+              maxDurationSec: p.maxDurationSec,
+            })),
+            accounts: o.accounts,
+            ...(o.platforms.some((p) => p.available)
+              ? {}
+              : { hint: tr(msg`No platform is set up on this server yet; the admin adds developer apps (docs/SOCIAL.md).`) }),
+          };
+        }
+        case "connect": {
+          const r = await api.social.connect({ platform: need(input.platform, "platform"), returnTo: "/settings#social" });
+          return {
+            ...r,
+            hint: tr(
+              msg`Ask the user to open this URL in the browser where they are signed in to Reelsaw (it works for 15 minutes), then call post_clip action accounts.`,
+            ),
+          };
+        }
+        case "disconnect":
+          return api.social.disconnect({ accountId: need(input.accountId, "accountId") });
+        case "post": {
+          const r = await api.social.post({
+            clipId: need(input.clipId, "clipId"),
+            accountIds: need(input.accountIds, "accountIds"),
+            privacy: input.privacy ?? "public",
+            ...(input.title !== undefined ? { title: input.title } : {}),
+            ...(input.description !== undefined ? { description: input.description } : {}),
+            ...(input.hashtags !== undefined ? { hashtags: input.hashtags } : {}),
+            ...(input.at ? { at: new Date(input.at) } : {}),
+          });
+          return { ...r, hint: tr(msg`Posting runs in the background; post_clip action posts with the clipId shows each post's status and link.`) };
+        }
+        case "posts":
+          return api.social.posts({ clipId: input.clipId, projectId: input.projectId, cursor: input.cursor, limit: 50 });
+        case "cancel":
+          return api.social.cancel({ postId: need(input.postId, "postId") });
+        case "retry":
+          return api.social.retry({ postId: need(input.postId, "postId") });
+      }
+    }),
+  );
 
   const endpointSummary = (e: Awaited<ReturnType<typeof api.webhooks.list>>[number]) => {
     const { url: _full, ...rest } = e;

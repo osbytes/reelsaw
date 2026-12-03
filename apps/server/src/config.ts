@@ -135,6 +135,30 @@ export const envSchema = z.object({
   /** Webhook deliveries in flight per process. */
   WEBHOOK_CONCURRENCY: z.coerce.number().int().min(1).max(64).default(8),
 
+  // posting clips to social accounts (social/, docs/SOCIAL.md): each platform is offered only when its developer app is set
+  /** Where platforms send people back after they allow access: <base>/api/social/callback/<platform>. Unset: APP_URL. */
+  SOCIAL_REDIRECT_BASE_URL: z.string().url().optional(),
+  /** Seals connected accounts' tokens at rest. Unset: derived from BETTER_AUTH_SECRET. */
+  SOCIAL_TOKEN_SECRET: z.string().min(16).optional(),
+  /** Comma-separated secrets that sealed tokens before a rotation; they still open them, and tokens are sealed again with the current one when next used. */
+  SOCIAL_TOKEN_SECRET_PREVIOUS: z.string().default(""),
+  /** Posts uploading at once per worker process. */
+  SOCIAL_POST_CONCURRENCY: z.coerce.number().int().min(1).max(32).default(2),
+  YOUTUBE_CLIENT_ID: z.string().optional(),
+  YOUTUBE_CLIENT_SECRET: z.string().optional(),
+  TIKTOK_CLIENT_KEY: z.string().optional(),
+  TIKTOK_CLIENT_SECRET: z.string().optional(),
+  INSTAGRAM_APP_ID: z.string().optional(),
+  INSTAGRAM_APP_SECRET: z.string().optional(),
+  FACEBOOK_APP_ID: z.string().optional(),
+  FACEBOOK_APP_SECRET: z.string().optional(),
+  X_CLIENT_ID: z.string().optional(),
+  X_CLIENT_SECRET: z.string().optional(),
+  LINKEDIN_CLIENT_ID: z.string().optional(),
+  LINKEDIN_CLIENT_SECRET: z.string().optional(),
+  THREADS_APP_ID: z.string().optional(),
+  THREADS_APP_SECRET: z.string().optional(),
+
   AI_MODEL: z.string().default("openai:gpt-4o-mini"),
   TRANSCRIPTION_MODEL: z.string().default("openai:whisper-1"),
   TRANSCRIBE_CHUNK_SECONDS: z.coerce.number().int().min(60).default(600),
@@ -407,6 +431,18 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (c.STORAGE_DRIVER === "s3" && !c.S3_BUCKET) throw new ConfigError("STORAGE_DRIVER=s3 requires S3_BUCKET");
   if (c.REELSAW_EE && (!c.STRIPE_SECRET_KEY || !c.STRIPE_WEBHOOK_SECRET))
     throw new ConfigError("REELSAW_EE=true requires STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET");
+  // a social platform's developer app is its id and its secret: half of one is a typo, not "off"
+  for (const [id, secret] of [
+    ["YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET"],
+    ["TIKTOK_CLIENT_KEY", "TIKTOK_CLIENT_SECRET"],
+    ["INSTAGRAM_APP_ID", "INSTAGRAM_APP_SECRET"],
+    ["FACEBOOK_APP_ID", "FACEBOOK_APP_SECRET"],
+    ["X_CLIENT_ID", "X_CLIENT_SECRET"],
+    ["LINKEDIN_CLIENT_ID", "LINKEDIN_CLIENT_SECRET"],
+    ["THREADS_APP_ID", "THREADS_APP_SECRET"],
+  ] as const)
+    if (!c[id] !== !c[secret])
+      throw new ConfigError(`${c[id] ? id : secret} is set without ${c[id] ? secret : id}; set both to offer that platform, or neither`);
   // the operator CLI (src/cli.ts) runs with both off on purpose
   if (!c.RUN_HTTP && !c.RUN_WORKERS && env["REELSAW_CLI"] !== "1") throw new ConfigError("RUN_HTTP and RUN_WORKERS are both false; nothing to run");
   if (c.NODE_ENV === "production" && c.BETTER_AUTH_SECRET.length < 32) throw new ConfigError("BETTER_AUTH_SECRET must be at least 32 characters in production");

@@ -11,6 +11,7 @@ import { TRPCError, tracked } from "@trpc/server";
 import { router, mergeRouters, protectedProcedure, publicProcedure, signedInProcedure, adminProcedure } from "./context.js";
 import { actsAsAdmin, type Requester } from "../auth.js";
 import { mediaLinksRouter, webhooksRouter } from "./integrations.js";
+import { socialRouter } from "./social.js";
 import {
   approveUser,
   banUser,
@@ -2095,7 +2096,7 @@ const layerTemplatesRouter = router({
 
 export const appRouter = mergeRouters(
   headRouter,
-  router({ library: libraryRouter, layerTemplates: layerTemplatesRouter, mediaLinks: mediaLinksRouter, webhooks: webhooksRouter }),
+  router({ library: libraryRouter, layerTemplates: layerTemplatesRouter, mediaLinks: mediaLinksRouter, webhooks: webhooksRouter, social: socialRouter }),
   restRouter,
 );
 export type AppRouter = typeof appRouter;
