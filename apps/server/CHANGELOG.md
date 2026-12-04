@@ -1,5 +1,11 @@
 # @reelsaw/server
 
+## 0.59.2
+
+### Patch Changes
+
+- [#455](https://github.com/osbytes/reelsaw/pull/455) [`06f7c20`](https://github.com/osbytes/reelsaw/commit/06f7c20731b5ef8ee5d787c4143739e25e34c4a8) Thanks [@dillonstreator](https://github.com/dillonstreator)! - The id that replaces `{session}` in a `YTDLP_PROXY` URL is 10 hex characters instead of 16, within the 6–10 a gateway such as Evomi accepts (`_session-{session}_lifetime-60` in the password). The config docs show the Evomi form next to DataImpulse.
+
 ## 0.59.1
 
 ### Patch Changes
