@@ -296,6 +296,11 @@ msgstr "{0, plural, one {# range} other {# ranges}}"
 msgid "{0, plural, one {# rendered clip with paste-ready metadata} other {# rendered clips with paste-ready metadata}}"
 msgstr "{0, plural, one {# rendered clip with paste-ready metadata} other {# rendered clips with paste-ready metadata}}"
 
+#. placeholder {0}: Number(p["clips"])
+#: src/lib/activity.ts
+msgid "{0, plural, one {# rendered clip} other {# rendered clips}}"
+msgstr "{0, plural, one {# rendered clip} other {# rendered clips}}"
+
 #. placeholder {0}: a.usedByTemplates
 #. placeholder {0}: r.usedByTemplates
 #: src/components/AssetFinder.tsx
@@ -799,6 +804,10 @@ msgid "{days, plural, one {for # day} other {for # days}}"
 msgstr "{days, plural, one {for # day} other {for # days}}"
 
 #: src/lib/activity.ts
+msgid "{days, plural, one {Moved to Deleted by the retention policy after {idle} days without changes (restorable for # day)} other {Moved to Deleted by the retention policy after {idle} days without changes (restorable for # days)}}"
+msgstr "{days, plural, one {Moved to Deleted by the retention policy after {idle} days without changes (restorable for # day)} other {Moved to Deleted by the retention policy after {idle} days without changes (restorable for # days)}}"
+
+#: src/lib/activity.ts
 msgid "{days, plural, one {Project deleted (restorable for # day)} other {Project deleted (restorable for # days)}}"
 msgstr "{days, plural, one {Project deleted (restorable for # day)} other {Project deleted (restorable for # days)}}"
 
@@ -957,6 +966,14 @@ msgstr "{id} answered in {secs} s: “{reply}”"
 #: src/components/ModelPicker.tsx
 msgid "{installed} installed"
 msgstr "{installed} installed"
+
+#: src/components/InstanceSettings.tsx
+msgid "{items} of finished projects unchanged for {days} days are removed for good {notice} days after their owners are told."
+msgstr "{items} of finished projects unchanged for {days} days are removed for good {notice} days after their owners are told."
+
+#: src/components/InstanceSettings.tsx
+msgid "{items} of finished projects unchanged for {days} days are removed for good on the next sweep, without telling their owners first."
+msgstr "{items} of finished projects unchanged for {days} days are removed for good on the next sweep, without telling their owners first."
 
 #: src/components/InstanceSettings.tsx
 msgid "{items} older than {days} days are removed for good on the next sweep."
@@ -1132,6 +1149,10 @@ msgstr "{n, plural, one {# more shared address not shown. Search or filter to na
 #: src/pages/Projects.tsx
 msgid "{n, plural, one {# project} other {# projects}}"
 msgstr "{n, plural, one {# project} other {# projects}}"
+
+#: src/lib/activity.ts
+msgid "{n, plural, one {# rendered clip file removed under the retention policy (re-render brings it back)} other {# rendered clip files removed under the retention policy (re-render brings them back)}}"
+msgstr "{n, plural, one {# rendered clip file removed under the retention policy (re-render brings it back)} other {# rendered clip files removed under the retention policy (re-render brings them back)}}"
 
 #: src/pages/AdminUsers.tsx
 msgid "{n, plural, one {# section} other {# sections}}"
@@ -1990,6 +2011,10 @@ msgstr "A model in use is being retired by its provider. Open Settings → Syste
 msgid "A newer version is ready. Refreshing now would discard unsaved edits."
 msgstr "A newer version is ready. Refreshing now would discard unsaved edits."
 
+#: src/components/EmailSection.tsx
+msgid "A note a few days before the retention policy removes a project's source video, rendered clips or the project itself."
+msgstr "A note a few days before the retention policy removes a project's source video, rendered clips or the project itself."
+
 #: src/pages/Deleted.tsx
 msgid "A project or clip still names this item"
 msgstr "A project or clip still names this item"
@@ -2606,6 +2631,10 @@ msgstr "Any"
 msgid "Any cause"
 msgstr "Any cause"
 
+#: src/components/RetentionNote.tsx
+msgid "Any change starts the count again. Choose Keep in the project menu to keep everything."
+msgstr "Any change starts the count again. Choose Keep in the project menu to keep everything."
+
 #: src/pages/AdminUsers.tsx
 msgid "Any flag"
 msgstr "Any flag"
@@ -2949,6 +2978,10 @@ msgstr "Base URL (leave empty for api.openai.com)"
 #: src/components/ProcessingTimes.tsx
 msgid "Basis"
 msgstr "Basis"
+
+#: src/components/EmailSection.tsx
+msgid "Before files are removed"
+msgstr "Before files are removed"
 
 #: src/components/TemplateEditor.tsx
 msgid "before the end"
@@ -3937,6 +3970,10 @@ msgstr "Couldn’t build the report ({status})"
 msgid "Couldn’t change burned-in text"
 msgstr "Couldn’t change burned-in text"
 
+#: src/pages/Project.tsx
+msgid "Couldn’t change Keep"
+msgstr "Couldn’t change Keep"
+
 #: src/components/BatchBar.tsx
 #: src/components/ClipCard.tsx
 msgid "Couldn’t copy"
@@ -4268,6 +4305,10 @@ msgstr "Date made"
 #: src/components/InstanceSettings.tsx
 msgid "days"
 msgstr "days"
+
+#: src/components/InstanceSettings.tsx
+msgid "days ahead"
+msgstr "days ahead"
 
 #: src/components/ClipEditor.tsx
 #: src/components/TemplateEditor.tsx
@@ -5366,6 +5407,10 @@ msgstr "Fetching title and thumbnail…"
 msgid "Fewest first"
 msgstr "Fewest first"
 
+#: src/components/RetentionNote.tsx
+msgid "Files removed {day}"
+msgstr "Files removed {day}"
+
 #: src/components/TranscriptPanel.tsx
 msgid "filler"
 msgstr "filler"
@@ -5442,9 +5487,22 @@ msgstr "Find ums, stutters and false starts. Off by default."
 msgid "Finding moments"
 msgstr "Finding moments"
 
+#: src/components/InstanceSettings.tsx
+msgid "Finished projects unchanged for {days} days move to Deleted {notice} days after their owners are told, and are purged when their restore window ends."
+msgstr "Finished projects unchanged for {days} days move to Deleted {notice} days after their owners are told, and are purged when their restore window ends."
+
+#: src/components/InstanceSettings.tsx
+msgid "Finished projects unchanged for {days} days move to Deleted on the next sweep, without telling their owners first, and are purged when their restore window ends."
+msgstr "Finished projects unchanged for {days} days move to Deleted on the next sweep, without telling their owners first, and are purged when their restore window ends."
+
 #: src/lib/layerTiming.ts
 msgid "First {end} s"
 msgstr "First {end} s"
+
+#. placeholder {0}: formatDay(r.clipsExpireAt)
+#: src/components/RetentionNote.tsx
+msgid "First rendered clip file removed on {0}"
+msgstr "First rendered clip file removed on {0}"
 
 #. placeholder {0}: p.firstVideoFreeMinutes
 #: src/ee/billing/BillingSection.tsx
@@ -5971,6 +6029,10 @@ msgid "Idle"
 msgstr "Idle"
 
 #: src/components/InstanceSettings.tsx
+msgid "idle days"
+msgstr "idle days"
+
+#: src/components/InstanceSettings.tsx
 msgid "idle hours"
 msgstr "idle hours"
 
@@ -6335,6 +6397,14 @@ msgid "Keep editing"
 msgstr "Keep editing"
 
 #: src/components/InstanceSettings.tsx
+msgid "Keep finished projects"
+msgstr "Keep finished projects"
+
+#: src/components/RetentionNote.tsx
+msgid "Keep is on: the retention policy never removes this project, its source or its clips."
+msgstr "Keep is on: the retention policy never removes this project, its source or its clips."
+
+#: src/components/InstanceSettings.tsx
 msgid "Keep project events"
 msgstr "Keep project events"
 
@@ -6366,6 +6436,10 @@ msgstr "Keep them and add the template’s layers"
 msgid "Keep these settings for every new project"
 msgstr "Keep these settings for every new project"
 
+#: src/pages/Project.tsx
+msgid "Keep this project"
+msgstr "Keep this project"
+
 #: src/components/InstanceSettings.tsx
 msgid "Keep usage rows"
 msgstr "Keep usage rows"
@@ -6386,7 +6460,12 @@ msgstr "Keep webhook delivery logs"
 msgid "Keep worker copies of stored files"
 msgstr "Keep worker copies of stored files"
 
+#: src/pages/Project.tsx
+msgid "Keeping this project…"
+msgstr "Keeping this project…"
+
 #: src/components/ClipEditor.tsx
+#: src/components/RetentionNote.tsx
 msgid "Kept"
 msgstr "Kept"
 
@@ -6407,6 +6486,10 @@ msgstr "kept now, and removed ones still restorable"
 #: src/pages/Deleted.tsx
 msgid "kept until you delete it forever"
 msgstr "kept until you delete it forever"
+
+#: src/pages/Project.tsx
+msgid "Kept: nothing of this project is removed"
+msgstr "Kept: nothing of this project is removed"
 
 #: src/components/ApiKeys.tsx
 msgid "Key"
@@ -6734,6 +6817,10 @@ msgstr "less than a minute left"
 #: src/components/TranscriptPanel.tsx
 msgid "Let the AI find the best standalone clip inside this selection"
 msgstr "Let the AI find the best standalone clip inside this selection"
+
+#: src/pages/Project.tsx
+msgid "Letting the retention policy apply…"
+msgstr "Letting the retention policy apply…"
 
 #: src/components/ClipEditor.tsx
 #: src/components/LogLevelSection.tsx
@@ -7295,6 +7382,10 @@ msgstr "Move playhead here"
 msgid "Move the playhead inside the clip to split"
 msgstr "Move the playhead inside the clip to split"
 
+#: src/components/RetentionNote.tsx
+msgid "Moves to Deleted {day}"
+msgstr "Moves to Deleted {day}"
+
 #: src/pages/NewProject.tsx
 msgid "MP4, MOV, MKV or WebM · up to {maxUploadText} MB"
 msgstr "MP4, MOV, MKV or WebM · up to {maxUploadText} MB"
@@ -7452,6 +7543,10 @@ msgstr "Never burn the watermark into this account's renders"
 #: src/components/TemplateEditor.tsx
 msgid "Never longer than, seconds"
 msgstr "Never longer than, seconds"
+
+#: src/pages/Project.tsx
+msgid "Never remove its source, clips or the project"
+msgstr "Never remove its source, clips or the project"
 
 #: src/components/TemplateEditor.tsx
 msgid "Never shorter than, seconds"
@@ -7887,6 +7982,10 @@ msgstr "No templates yet"
 msgid "No transcript around this clip."
 msgstr "No transcript around this clip."
 
+#: src/components/InstanceSettings.tsx
+msgid "no warning"
+msgstr "no warning"
+
 #: src/ee/billing/BillingSection.tsx
 msgid "No watermark"
 msgstr "No watermark"
@@ -8163,6 +8262,10 @@ msgstr "Off on this server (Settings → System → Pipeline)."
 msgid "Off while its project is in the trash; revoking keeps it off after a restore"
 msgstr "Off while its project is in the trash; revoking keeps it off after a restore"
 
+#: src/pages/Project.tsx
+msgid "Old files are removed as the retention policy says"
+msgstr "Old files are removed as the retention policy says"
+
 #: src/components/Webhooks.tsx
 msgid "Old secret signs until {rotationEnds}"
 msgstr "Old secret signs until {rotationEnds}"
@@ -8425,6 +8528,10 @@ msgstr "Override: {resOverrideText} / {resMemText} MB."
 #: src/pages/Settings.tsx
 msgid "Overview"
 msgstr "Overview"
+
+#: src/components/InstanceSettings.tsx
+msgid "Owners get less warning before retention removes their files."
+msgstr "Owners get less warning before retention removes their files."
 
 #: src/components/TranscriptPanel.tsx
 msgid "part of it stayed audible"
@@ -8980,6 +9087,11 @@ msgstr "Project finished (every clip, share links, zip)"
 msgid "Project links can reach private networks from this server."
 msgstr "Project links can reach private networks from this server."
 
+#. placeholder {0}: formatDay(r.projectExpiresAt)
+#: src/components/RetentionNote.tsx
+msgid "Project moves to Deleted on {0}"
+msgstr "Project moves to Deleted on {0}"
+
 #: src/pages/Project.tsx
 msgid "Project page"
 msgstr "Project page"
@@ -9528,6 +9640,14 @@ msgstr "Removed from the audio at a verified seam."
 msgid "Removed on {day} to free space. Fetch it again, then re-render the clips you need."
 msgstr "Removed on {day} to free space. Fetch it again, then re-render the clips you need."
 
+#: src/lib/activity.ts
+msgid "Removed on {day} under the retention policy unless you choose Keep: {what}"
+msgstr "Removed on {day} under the retention policy unless you choose Keep: {what}"
+
+#: src/pages/Project.tsx
+msgid "Removed on {day} under the retention policy. Finished clips stay while they are kept; upload the video again as a new project to make more."
+msgstr "Removed on {day} under the retention policy. Finished clips stay while they are kept; upload the video again as a new project to make more."
+
 #: src/components/SignupRules.tsx
 msgid "Removed: {rule}"
 msgstr "Removed: {rule}"
@@ -9583,8 +9703,12 @@ msgid "render sooner"
 msgstr "render sooner"
 
 #: src/components/InstanceSettings.tsx
-msgid "Rendered clips"
-msgstr "Rendered clips"
+msgid "Rendered clips unchanged for {days} days are removed for good {notice} days after their owners are told."
+msgstr "Rendered clips unchanged for {days} days are removed for good {notice} days after their owners are told."
+
+#: src/components/InstanceSettings.tsx
+msgid "Rendered clips unchanged for {days} days are removed for good on the next sweep, without telling their owners first."
+msgstr "Rendered clips unchanged for {days} days are removed for good on the next sweep, without telling their owners first."
 
 #: src/components/ClipCard.tsx
 msgid "Rendered with the watermark; a re-render after an upgrade removes it"
@@ -9856,6 +9980,10 @@ msgstr "Resuming…"
 #: src/pages/Settings.tsx
 msgid "Retention"
 msgstr "Retention"
+
+#: src/components/InstanceSettings.tsx
+msgid "Retention removes files when they are due, without telling their owners first."
+msgstr "Retention removes files when they are due, without telling their owners first."
 
 #: src/components/ModelRetirement.tsx
 msgid "retired {date}"
@@ -11174,6 +11302,10 @@ msgstr "Source on GitHub"
 msgid "Source removed · fetch again"
 msgstr "Source removed · fetch again"
 
+#: src/pages/Project.tsx
+msgid "Source removed · upload again"
+msgstr "Source removed · upload again"
+
 #. placeholder {0}: r.rerendered
 #: src/components/ClipEditor.tsx
 msgid "Source text kept · re-rendering {0, plural, one {# clip} other {# clips}}"
@@ -11186,6 +11318,11 @@ msgstr "Source unavailable"
 #: src/components/ReportDialog.tsx
 msgid "Source video"
 msgstr "Source video"
+
+#. placeholder {0}: formatDay(r.sourceExpiresAt)
+#: src/components/RetentionNote.tsx
+msgid "Source video removed on {0}"
+msgstr "Source video removed on {0}"
 
 #: src/components/InstanceSettings.tsx
 msgid "Source videos"
@@ -11368,6 +11505,10 @@ msgstr "Still being sent"
 #: src/lib/deletedToast.tsx
 msgid "Still using {size} until you delete it forever."
 msgstr "Still using {size} until you delete it forever."
+
+#: src/pages/Project.tsx
+msgid "Stop keeping this project"
+msgstr "Stop keeping this project"
 
 #: src/components/TranscriptPanel.tsx
 msgid "Stop playing in context (P) · Space pauses"
@@ -11843,6 +11984,10 @@ msgstr "The plan gives {resPlanCores} / {resPlanMem} MB."
 msgid "The project is {status} right now. Import a transcript when it is done or failed, or right after you create it."
 msgstr "The project is {status} right now. Import a transcript when it is done or failed, or right after you create it."
 
+#: src/lib/activity.ts
+msgid "the project moves to Deleted"
+msgstr "the project moves to Deleted"
+
 #: src/components/ClipEditor.tsx
 msgid "The project transcript with this clip's words selected (new tab)"
 msgstr "The project transcript with this clip's words selected (new tab)"
@@ -11868,6 +12013,10 @@ msgstr "The rendered mp4"
 #: src/components/ClipEditor.tsx
 msgid "the result first"
 msgstr "the result first"
+
+#: src/pages/Project.tsx
+msgid "The retention policy applies to this project again"
+msgstr "The retention policy applies to this project again"
 
 #: src/components/ModelsSection.tsx
 msgid "The saved {k} model is ignored and the .env one runs: {why}"
@@ -11902,9 +12051,17 @@ msgstr "The sign-up is refused"
 msgid "The source itself failed: retrying the same video fails the same way. Dismiss it, or the owner changes the link or settings."
 msgstr "The source itself failed: retrying the same video fails the same way. Dismiss it, or the owner changes the link or settings."
 
+#: src/lib/activity.ts
+msgid "the source video"
+msgstr "the source video"
+
 #: src/pages/ClipEditor.tsx
 msgid "The source video or transcript isn’t ready yet. <0>Back to the project</0>"
 msgstr "The source video or transcript isn’t ready yet. <0>Back to the project</0>"
+
+#: src/lib/activity.ts
+msgid "The source video was removed under the retention policy"
+msgstr "The source video was removed under the retention policy"
 
 #: src/components/ModelPicker.tsx
 msgid "The stored key cannot be read any more (the server secret changed): enter it again."
@@ -12924,6 +13081,10 @@ msgstr "Waiting for your call in the project transcript."
 #: src/components/QueueSection.tsx
 msgid "Waiting, nothing running"
 msgstr "Waiting, nothing running"
+
+#: src/components/InstanceSettings.tsx
+msgid "Warn owners before removing"
+msgstr "Warn owners before removing"
 
 #: src/pages/Settings.tsx
 msgid "Watchdog, the ready email, update checks and what the health endpoint tells anonymous callers."

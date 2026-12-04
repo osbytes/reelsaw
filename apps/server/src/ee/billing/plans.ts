@@ -6,6 +6,7 @@
  */
 import { FREE_PLAN } from "@reelsaw/shared";
 import type { Limits, ResourceCeiling } from "../../quota.js";
+import type { RetentionDays } from "../../retention-policy.js";
 
 export type Interval = "month" | "year";
 
@@ -21,6 +22,12 @@ export interface Plan {
   limits: Partial<Limits>;
   /** the account's first video does not count against the monthly minutes when it is at most this long (0 = no allowance) */
   firstVideoFreeMinutes: number;
+  /**
+   * How long the account's projects keep their source, rendered clips and themselves after their last change
+   * (retention-policy.ts; 0 = until deleted). A key the plan leaves out falls through to the instance setting, so `{}`
+   * follows SOURCE_RETENTION_DAYS / CLIP_RETENTION_DAYS / PROJECT_RETENTION_DAYS. A project the owner marked Keep is exempt.
+   */
+  retention: Partial<RetentionDays>;
   /**
    * Points added to every job's fair-share priority (pg-boss: higher first; one point = one job of backlog); 0 = none.
    * Every paid plan ranks ahead of Free, higher plans further. An admin's per-user override replaces it (quota.ts `queuePriorityFor`).
@@ -53,6 +60,7 @@ export const PLANS: Plan[] = [
     lookupKeys: null,
     limits: { MAX_SOURCE_MINUTES_PER_MONTH: 20, MAX_STORAGE_MB: 2048, MAX_PROJECTS_PER_USER: 10, MAX_LIVE_JOBS_PER_USER: 2, MAX_MANUAL_CLIPS_PER_USER: 1 },
     firstVideoFreeMinutes: 60,
+    retention: {},
     queuePriority: 0,
     watermark: null,
     sourceHeight: 240,
@@ -67,6 +75,7 @@ export const PLANS: Plan[] = [
     lookupKeys: { month: "starter_monthly", year: "starter_yearly" },
     limits: { MAX_SOURCE_MINUTES_PER_MONTH: 100, MAX_STORAGE_MB: 10240, MAX_PROJECTS_PER_USER: 50, MAX_LIVE_JOBS_PER_USER: 4, MAX_MANUAL_CLIPS_PER_USER: 0 },
     firstVideoFreeMinutes: 0,
+    retention: {},
     queuePriority: 2,
     watermark: false,
     sourceHeight: null,
@@ -81,6 +90,7 @@ export const PLANS: Plan[] = [
     lookupKeys: { month: "creator_monthly", year: "creator_yearly" },
     limits: { MAX_SOURCE_MINUTES_PER_MONTH: 300, MAX_STORAGE_MB: 30720, MAX_PROJECTS_PER_USER: 200, MAX_LIVE_JOBS_PER_USER: 6, MAX_MANUAL_CLIPS_PER_USER: 0 },
     firstVideoFreeMinutes: 0,
+    retention: {},
     queuePriority: 3,
     watermark: false,
     sourceHeight: null,
@@ -95,6 +105,7 @@ export const PLANS: Plan[] = [
     lookupKeys: { month: "pro_monthly", year: "pro_yearly" },
     limits: { MAX_SOURCE_MINUTES_PER_MONTH: 750, MAX_STORAGE_MB: 102400, MAX_PROJECTS_PER_USER: 0, MAX_LIVE_JOBS_PER_USER: 12, MAX_MANUAL_CLIPS_PER_USER: 0 },
     firstVideoFreeMinutes: 0,
+    retention: {},
     queuePriority: 5,
     watermark: false,
     sourceHeight: null,
@@ -128,6 +139,8 @@ export const publicPlan = (p: Plan) => ({
   limits: p.limits,
   watermark: p.watermark !== false,
   firstVideoFreeMinutes: p.firstVideoFreeMinutes,
+  /** days kept after the last change; a key left out follows the instance */
+  retention: p.retention,
   sourceHeight: p.sourceHeight,
   /** how far ahead of Free the plan's jobs start (one point = one job of backlog; 0 = none) */
   queuePriority: p.queuePriority,

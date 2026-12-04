@@ -262,9 +262,15 @@ export const envSchema = z.object({
   WATERMARK_TEXT: z.string().trim().max(60).default("reelsaw.com"),
   /** PNG composited above the watermark text (the logo); an unreadable file leaves the text alone */
   WATERMARK_LOGO_PATH: z.string().default(bundledAssetPath("watermark.png")),
-  // retention (0 = keep forever): stored sources / rendered clips older than this are deleted; rows stay, "Retry" re-fetches
+  // retention (0 = keep forever; retention.ts): stored sources / rendered clips of finished projects unchanged this long are
+  // deleted (rows stay, "Retry" re-fetches a link's source); a finished project unchanged PROJECT_RETENTION_DAYS goes to
+  // Deleted (then DELETED_RETENTION_DAYS). A hosted plan may set its own days (ee/billing/plans.ts `retention`).
   SOURCE_RETENTION_DAYS: z.coerce.number().int().min(0).default(0),
   CLIP_RETENTION_DAYS: z.coerce.number().int().min(0).default(0),
+  PROJECT_RETENTION_DAYS: z.coerce.number().int().min(0).default(0),
+  // with retention on: the owner is told (project event, and mail when the `retention` topic is on) at least this many
+  // days before anything goes, and nothing goes sooner than that after the notice (0 = no notice, delete when due)
+  RETENTION_NOTICE_DAYS: z.coerce.number().int().min(0).max(90).default(0),
   DELETED_RETENTION_DAYS: z.coerce.number().int().min(0).default(7), // deleted projects / replaced clips stay restorable this long, then rows and files go (0 = keep forever)
   /**
    * With an S3 store, the local copies of sources and rendered clips under DATA_DIR/projects are a cache of the

@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { and, eq, ne, sql } from "drizzle-orm";
+import { and, eq, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { schema } from "../db/index.js";
 import type { Services } from "../services.js";
@@ -9,17 +9,20 @@ import { chunk } from "lodash-es";
 import { deadlineIn, keysetLoop, mapLimit } from "../lib/batch.js";
 
 /**
- * Drop an upload (row now, object after commit) once no project still needs it as its input.
- * Any other project that references the upload keeps it, stored source or not (Retry restores an
- * expired source from it). Called when a project is deleted (ingest keeps
- * the upload so an expired source can be restored by Retry). Safe to call when the upload is already gone.
+ * Drop an upload (row now, object after commit) once no project still needs it as its input. Another project that
+ * references the upload keeps it while it is live (Retry or Re-run may ingest from it), or while it is deleted but
+ * has no stored source of its own (a restore would need it). A project whose source retention removed does not keep
+ * it: retention releases the upload with the source, so two projects of one upload are not each waiting for the other.
+ * Called when a project is purged, when retention removes an upload's source, and when a transcript import consumes
+ * its file. Safe to call when the upload is already gone.
  */
 export async function releaseUpload(svc: Services, u: UnitOfWork, projectId: string, uploadId: unknown) {
   if (typeof uploadId !== "string" || !uploadId) return;
+  const p = schema.projects;
   const [stillNeeded] = await u.db
-    .select({ id: schema.projects.id })
-    .from(schema.projects)
-    .where(and(ne(schema.projects.id, projectId), sql`${schema.projects.sourceMeta}->>'uploadId' = ${uploadId}`))
+    .select({ id: p.id })
+    .from(p)
+    .where(and(ne(p.id, projectId), sql`${p.sourceMeta}->>'uploadId' = ${uploadId}`, isNull(p.sourceExpiredAt), or(isNull(p.deletedAt), isNull(p.sourceKey))))
     .limit(1);
   if (stillNeeded) return;
   const [row] = await u.db.delete(schema.uploads).where(eq(schema.uploads.id, uploadId)).returning({ storageKey: schema.uploads.storageKey });

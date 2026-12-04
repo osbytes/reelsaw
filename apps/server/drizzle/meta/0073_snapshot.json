@@ -1,5 +1,5 @@
 {
-  "id": "b1649e7d-c506-4cea-86b8-aba899d519ce",
+  "id": "a8db287e-588d-4f95-addb-7c138a0c29ad",
   "prevId": "9752a46b-7599-450b-bec7-f33e93890b4d",
   "version": "7",
   "dialect": "postgresql",
@@ -1193,18 +1193,6 @@
         },
         "captions": {
           "name": "captions",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "teaser": {
-          "name": "teaser",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "teaser_suggestion": {
-          "name": "teaser_suggestion",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
@@ -2447,6 +2435,26 @@
           "primaryKey": false,
           "notNull": false
         },
+        "retention_keep": {
+          "name": "retention_keep",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "retention_notice_at": {
+          "name": "retention_notice_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "retention_mail_pending": {
+          "name": "retention_mail_pending",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "stage": {
           "name": "stage",
           "type": "text",
@@ -2671,6 +2679,38 @@
           ],
           "isUnique": false,
           "where": "\"projects\".\"source_key\" is not null and \"projects\".\"source_expired_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "projects_idle_retention_idx": {
+          "name": "projects_idle_retention_idx",
+          "columns": [
+            {
+              "expression": "updated_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"projects\".\"deleted_at\" is null and not \"projects\".\"retention_keep\"",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "projects_retention_mail_idx": {
+          "name": "projects_retention_mail_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"projects\".\"retention_mail_pending\"",
           "concurrently": false,
           "method": "btree",
           "with": {}

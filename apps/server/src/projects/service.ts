@@ -78,7 +78,16 @@ import { removeScratchClip } from "../storage/sweep.js";
 import { keepReason, listClips } from "../pipeline/analyze.js";
 import { coverageOf, projectNeededSpans } from "../pipeline/transcribe.js";
 import { rangeProblemsText, rangesRefused } from "./ranges.js";
-import { finalizeProjectIfDone, lockProjectClips, requestPrepare, requestRender, stageSeqOf, startRun, supersedeStages } from "../pipeline/lifecycle.js";
+import {
+  finalizeProjectIfDone,
+  lockProjectClips,
+  requestPrepare,
+  requestRender,
+  stageSeqOf,
+  startRun,
+  supersedeStages,
+  touchProject,
+} from "../pipeline/lifecycle.js";
 import { needsPrepare } from "../pipeline/manual.js";
 import { enqueueRefine, REFINE_QUEUE } from "../pipeline/refine.js";
 import { resolveProjectSettings, userDefaults } from "../pipeline/settings.js";
@@ -165,6 +174,8 @@ export async function retryProject(
       id: schema.projects.id,
       sourceKey: schema.projects.sourceKey,
       sourceExpiredAt: schema.projects.sourceExpiredAt,
+      sourceType: schema.projects.sourceType,
+      sourceMeta: schema.projects.sourceMeta,
       stage: schema.projects.stage,
       status: schema.projects.status,
       sourceLimitSec: schema.projects.sourceLimitSec,
@@ -174,6 +185,8 @@ export async function retryProject(
     .from(schema.projects)
     .where(and(eq(schema.projects.id, projectId), isNull(schema.projects.deletedAt)));
   if (!p || (opts.onlyIfFailed && p.status !== "failed")) return null;
+  // a Retry that would only fail at ingest: say why now, on every path (the owner's, bulk, Failed work, a clip's retry)
+  await assertSourceRecoverable(u, p);
   const [transcript] = await u.db
     .select({ projectId: schema.transcripts.projectId, refine: schema.transcripts.refine, covered: schema.transcripts.covered })
     .from(schema.transcripts)
@@ -268,7 +281,12 @@ async function lockedProject(u: UnitOfWork, projectId: string) {
  * Soft-delete a project in the caller's unit of work: stop its work (stopWork), mark it deleted, emit
  * `project.deleted`. Files stay until the purge. Returns false if it was already deleted.
  */
-export async function deleteProject(svc: Services, u: UnitOfWork, projectId: string, opts: { forgetDecisions?: boolean } = {}): Promise<boolean> {
+export async function deleteProject(
+  svc: Services,
+  u: UnitOfWork,
+  projectId: string,
+  opts: { forgetDecisions?: boolean; retention?: { idleDays: number } } = {},
+): Promise<boolean> {
   await lockProjectClips(u, projectId); // clips before the project row, like a render completion
   const before = await lockedProject(u, projectId);
   if (!before) return false;
@@ -277,7 +295,12 @@ export async function deleteProject(svc: Services, u: UnitOfWork, projectId: str
     .update(schema.projects)
     .set({ deletedAt: new Date(), forgetDecisionsOnPurge: !!opts.forgetDecisions, updatedAt: new Date() })
     .where(eq(schema.projects.id, projectId));
-  await u.emit("project.deleted", { projectId: projectId, days: days(svc), stopped });
+  await u.emit("project.deleted", {
+    projectId: projectId,
+    days: days(svc),
+    stopped,
+    ...(opts.retention ? { reason: "retention" as const, idleDays: opts.retention.idleDays } : {}),
+  });
   return true;
 }
 
@@ -336,6 +359,7 @@ export async function restoreProject(svc: Services, actor: Actor, projectId: str
     if (!p.deletedAt) return { ok: true, changed: false, status: p.status };
     if (actor) await checkRestoreQuota(u.db, svc.settings.get(), p.userId, { lock: true, ent: svc.entitlements });
     else await takeTxLock(u.db, txLock.quota(p.userId));
+    // updated_at moves, so a project the retention sweep deleted starts its idle time over when it comes back
     await u.db
       .update(schema.projects)
       .set({ deletedAt: null, forgetDecisionsOnPurge: false, updatedAt: new Date() })
@@ -461,6 +485,7 @@ export async function deleteClip(svc: Services, actor: Actor, clipId: string) {
     const p = await findProject(u.db, actor, c.projectId, { deleted: false });
     const changed = await markClipDeleted(svc, u, c);
     if (changed) await finalizeProjectIfDone(svc, u, c.projectId);
+    if (changed) await touchProject(u, c.projectId); // an edited clip's date leaves the project's activity with it
     if (changed && byOwner(actor, p)) await recordDecisions(svc, u, p, () => clipDecisions(u.db, p.id, "clip.delete", [c]));
     const stored = clipStored(c);
     return {
@@ -506,6 +531,7 @@ export async function deleteClips(svc: Services, actor: Actor, projectId: string
       } else skipped++;
     }
     if (deleted) await finalizeProjectIfDone(svc, u, projectId);
+    if (deleted) await touchProject(u, projectId); // an edited clip's date leaves the project's activity with it
     if (byOwner(actor, p)) await recordDecisions(svc, u, p, () => clipDecisions(u.db, p.id, "clip.delete", gone));
     return { ok: true as const, deleted, skipped, stoppedRenders, restorable: restorableFor(svc), storedBytes };
   });
@@ -536,6 +562,7 @@ export async function restoreClip(svc: Services, actor: Actor, clipId: string) {
       .where(and(eq(schema.clips.projectId, c.projectId), isNull(schema.clips.deletedAt)));
     const index = taken ? next : c.index;
     await u.db.update(schema.clips).set({ deletedAt: null, index, updatedAt: new Date() }).where(eq(schema.clips.id, clipId));
+    await touchProject(u, c.projectId);
     await u.emit("clip.restored", { projectId: c.projectId, clipId, index, title: c.title });
     if (byOwner(actor, p)) await recordDecisions(svc, u, p, () => clipDecisions(u.db, p.id, "clip.restore", [c], { side: "after" }));
     return { ok: true, changed: true, clipId, status: c.status, needsRerender: c.status !== "done" };
@@ -692,24 +719,52 @@ export async function reanalyzeProject(svc: Services, actor: Actor, projectId: s
  * gone and the link or the upload can bring it back; refused, with nothing changed, when neither can. The video's
  * minutes are not counted again: ingest keeps what the video was admitted for.
  */
+/**
+ * Can the source come back if it is needed: it is stored, or a link can be fetched again, or the upload it came from is
+ * still kept. False only for an upload whose copy is gone too (retention removes both): Retry and Re-run refuse it.
+ */
+async function sourceRecoverable(
+  u: UnitOfWork,
+  p: Pick<typeof schema.projects.$inferSelect, "sourceKey" | "sourceExpiredAt" | "sourceType" | "sourceMeta">,
+): Promise<boolean> {
+  if ((p.sourceKey && !p.sourceExpiredAt) || p.sourceType !== "upload") return true;
+  const uploadId = p.sourceMeta?.["uploadId"];
+  if (typeof uploadId !== "string") return false;
+  return !!(await u.db.query.uploads.findFirst({ where: eq(schema.uploads.id, uploadId), columns: { id: true } }));
+}
+
+/**
+ * Refuse, before anything is billed or queued, work that would need the source when it cannot come back (retention
+ * removed an upload and its kept copy): Retry (the owner's, the admin's and Failed work's), and clipping more of it.
+ */
+async function assertSourceRecoverable(
+  u: UnitOfWork,
+  p: Pick<typeof schema.projects.$inferSelect, "sourceKey" | "sourceExpiredAt" | "sourceType" | "sourceMeta">,
+): Promise<void> {
+  if (await sourceRecoverable(u, p)) return;
+  throw new AppError(
+    "CONFLICT",
+    msg({
+      id: "project.retry_upload_gone",
+      message:
+        "The uploaded video was removed under the retention policy, so this project cannot run again. Its finished clips stay while they are kept; to make new ones, upload the video again as a new project.",
+    }),
+  );
+}
+
 export async function rerunProject(svc: Services, actor: Actor, projectId: string, patch?: ProjectSettingsPatch) {
   return svc.tx(async (u) => {
     await takeTxLock(u.db, txLock.retry(projectId)); // the same lock as Retry and Stop: one of them at a time
     const found = await findProject(u.db, actor, projectId, { deleted: false });
     const stored = !!found.sourceKey && !found.sourceExpiredAt;
-    if (!stored && found.sourceType === "upload") {
-      const uploadId = found.sourceMeta?.["uploadId"];
-      const upload =
-        typeof uploadId === "string" ? await u.db.query.uploads.findFirst({ where: eq(schema.uploads.id, uploadId), columns: { id: true } }) : undefined;
-      if (!upload)
-        throw new AppError(
-          "CONFLICT",
-          msg({
-            id: "project.rerun_source_gone",
-            message: "The uploaded video is no longer stored, so this project cannot start over. Upload the video again as a new project.",
-          }),
-        );
-    }
+    if (!(await sourceRecoverable(u, found)))
+      throw new AppError(
+        "CONFLICT",
+        msg({
+          id: "project.rerun_source_gone",
+          message: "The uploaded video is no longer stored, so this project cannot start over. Upload the video again as a new project.",
+        }),
+      );
     // transcript, then clips, then the project row (lock order)
     await u.db.select({ id: schema.transcripts.projectId }).from(schema.transcripts).where(eq(schema.transcripts.projectId, found.id)).for("update");
     await lockProjectClips(u, found.id);
@@ -799,6 +854,8 @@ export async function updateProject(
     clear?: ClearableSetting[] | undefined;
     /** replaces the whole map (no merge); {} clears it */
     metadata?: Record<string, string> | undefined;
+    /** Keep: the retention sweep leaves the project, its source and its clips alone (retention.ts); false lets the policy apply again */
+    keep?: boolean | undefined;
   },
 ) {
   return svc.tx(async (u) => {
@@ -832,6 +889,8 @@ export async function updateProject(
     if (titleChanged) changed.unshift("title");
     const metadataChanged = input.metadata !== undefined && JSON.stringify(input.metadata) !== JSON.stringify(p.metadata);
     if (metadataChanged) changed.push("metadata");
+    const keepChanged = input.keep !== undefined && input.keep !== p.retentionKeep;
+    if (keepChanged) changed.push("keep");
     const needsRerender = changed.some((k) => RENDER_KEYS.has(k));
     const needsReanalyze = changed.some((k) => SELECTION_KEYS.has(k));
     const needsRefine = changed.some((k) => REFINE_KEYS.has(k));
@@ -844,6 +903,7 @@ export async function updateProject(
         .set({
           ...(titleChanged ? { title } : {}),
           ...(metadataChanged ? { metadata: input.metadata } : {}),
+          ...(keepChanged ? { retentionKeep: !!input.keep } : {}),
           settings: settingsWrite(expr, write),
           updatedAt: new Date(),
         })
@@ -1579,6 +1639,7 @@ export async function extendProject(
       .where(and(eq(schema.projects.id, owner.id), isNull(schema.projects.deletedAt)))
       .for("no key update");
     if (!p) throw new AppError("NOT_FOUND", msg({ id: "project.missing", message: "Project not found" }));
+    await assertSourceRecoverable(u, p); // before any minute is counted
     if (p.sourceLimitSec === null || p.durationSec === null) {
       const [chosen] = await u.db
         .select({ id: schema.projectRanges.id })
@@ -1671,6 +1732,7 @@ async function addRanges(svc: Services, actor: Actor, projectId: string, input: 
       .where(and(eq(schema.projects.id, owner.id), isNull(schema.projects.deletedAt)))
       .for("no key update");
     if (!p) throw new AppError("NOT_FOUND", msg({ id: "project.missing", message: "Project not found" }));
+    await assertSourceRecoverable(u, p); // before any minute is counted
     if (p.durationSec === null)
       throw new AppError(
         "CONFLICT",
@@ -1739,6 +1801,7 @@ async function addRanges(svc: Services, actor: Actor, projectId: string, input: 
 export async function retryOwnedProject(svc: Services, actor: Actor, projectId: string) {
   return svc.tx(async (u) => {
     const p = await findProject(u.db, actor, projectId, { deleted: false });
+    // retryProject refuses a source that cannot come back (retention removed the upload and its kept copy)
     const r = await retryProject(svc, u, p.id);
     if (!r)
       throw new AppError(

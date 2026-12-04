@@ -56,6 +56,10 @@ msgid "  parts: {done} of {total}"
 msgstr "  части: {done} из {total}"
 
 #: src/cli.ts
+msgid "  retention: kept (update-project --no-keep lets the policy apply)"
+msgstr ""
+
+#: src/cli.ts
 msgid "  showing {shown} of {total}; next: {command}"
 msgstr "  показано {shown} из {total}; далее: {command}"
 
@@ -114,6 +118,10 @@ msgstr " (передайте --rerender, чтобы применить сейч�
 #: src/cli.ts
 msgid " (pass --rerender to apply to finished clips now)"
 msgstr " (передайте --rerender, чтобы применить сейчас к готовым клипам)"
+
+#: src/cli.ts
+msgid " (plans may set their own: ee/billing/plans.ts)"
+msgstr ""
 
 #: src/cli.ts
 msgid " (rate limited)"
@@ -402,6 +410,11 @@ msgstr "{clips, plural, one {# клип} few {# клипа} many {# клипов
 msgid "email.ready.preheader_one"
 msgstr "{clips, plural, one {# клип} few {# клипа} many {# клипов} other {# клипа}} из «{title}»"
 
+#. js-lingui-explicit-id
+#: src/notify/retention.ts
+msgid "retention.clips"
+msgstr ""
+
 #: src/cli.ts
 msgid "{cores, plural, one {# core} other {# cores}} / {mem} MB"
 msgstr "{cores, plural, one {# ядро} few {# ядра} many {# ядер} other {# ядер}} / {mem} МБ"
@@ -640,6 +653,11 @@ msgstr "{n, plural, one {# проект} few {# проекта} many {# прое
 #: src/email.ts
 msgid "email.ready.preheader_many"
 msgstr "{n, plural, one {# проект} few {# проекта} many {# проектов} other {# проектов}}, {clips, plural, one {# клип} few {# клипа} many {# клипов} other {# клипа}}"
+
+#. js-lingui-explicit-id
+#: src/email.ts
+msgid "email.retention.subject"
+msgstr ""
 
 #: src/cli.ts
 msgid "{n, plural, one {# template layer} other {# template layers}} had no room on their clip and were left out"
@@ -1094,6 +1112,10 @@ msgid "And {hidden} more on your <0>projects page</0>."
 msgstr "И ещё {hidden} — на вашей <0>странице проектов</0>."
 
 #: src/email.ts
+msgid "And {hidden} more on your projects page."
+msgstr ""
+
+#: src/email.ts
 msgid "And {hidden} more: {home}"
 msgstr "И ещё {hidden}: {home}"
 
@@ -1124,6 +1146,10 @@ msgstr "одобрен {email}"
 
 #: src/mcp.ts
 msgid "Ask the user to open this URL in the browser where they are signed in to Reelsaw (it works for 15 minutes), then call post_clip action accounts."
+msgstr ""
+
+#: src/cli.ts
+msgid "at purge"
 msgstr ""
 
 #: src/cli.ts
@@ -1467,6 +1493,10 @@ msgstr "Не удалось скачать (HTTP {status})"
 #: src/library/service.ts
 msgid "library_fetch.download_failed_http"
 msgstr "Не удалось скачать (HTTP {status})"
+
+#: src/email.ts
+msgid "Download what you want to keep, or open the project and choose Keep so nothing of it is removed."
+msgstr ""
 
 #: src/cli.ts
 msgid "dropped {n, plural, one {# region} other {# regions}} of game or app interface (scores, player lists, menus): {regions}"
@@ -2292,6 +2322,10 @@ msgid "nothing waiting"
 msgstr "ничего не ожидает"
 
 #: src/cli.ts
+msgid "notified {notices} projects, removed {sources} stored sources and {clips} rendered clips, freeing {size} now, and moved {projects} projects to Deleted, freeing {later} more when they are purged"
+msgstr ""
+
+#: src/cli.ts
 msgid "now"
 msgstr "сейчас"
 
@@ -2771,10 +2805,6 @@ msgstr "удалено {id}  {family}"
 #: src/cli.ts
 msgid "removed {n, plural, one {# file} other {# files}}, {size}"
 msgstr "удалено {n, plural, one {# файл} few {# файла} many {# файлов} other {# файлов}}, {size}"
-
-#: src/cli.ts
-msgid "removed {sources} stored sources and {clips} rendered clips (SOURCE_RETENTION_DAYS={sourceDays}, CLIP_RETENTION_DAYS={clipDays})"
-msgstr "удалено сохранённых источников: {sources}, отрендеренных клипов: {clips} (SOURCE_RETENTION_DAYS={sourceDays}, CLIP_RETENTION_DAYS={clipDays})"
 
 #: src/cli.ts
 msgid "removed in the last 30 days (reelsaw templates restore <id>):"
@@ -3476,6 +3506,10 @@ msgstr "Выделение проходит по другому исправле
 msgid "transcript.selection_overlaps_correction"
 msgstr "Выделение пересекается с исправлением. Сначала удалите его или выделите в стороне."
 
+#: src/notify/retention.ts
+msgid "the source video"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/instance-settings.ts
 msgid "settings.value_undecryptable"
@@ -3492,9 +3526,18 @@ msgid "project.rerun_source_gone"
 msgstr "Загруженное видео больше не хранится, поэтому проект нельзя запустить заново. Загрузите видео снова как новый проект."
 
 #. js-lingui-explicit-id
+#: src/projects/service.ts
+msgid "project.retry_upload_gone"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/clips/service.ts
 msgid "clip.needs_transcript"
 msgstr "Сначала видео нужно скачать и транскрибировать"
+
+#: src/notify/retention.ts
+msgid "the whole project (it moves to Deleted, where you can still restore it for a while)"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/signup-rules.ts
@@ -3764,6 +3807,10 @@ msgstr "Эти слова вырезаны из транскрипта; пере
 msgid "Those words are cut from the transcript; re-render the clips with rerender_clips to show it."
 msgstr "Эти слова вырезаны из транскрипта; перерендерьте клипы через rerender_clips, чтобы это появилось."
 
+#: src/email.ts
+msgid "To keep storage in check, this instance removes old files. On {on} it removes:"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/social/posts.ts
 msgid "social.retrying"
@@ -3972,6 +4019,10 @@ msgid "would evict {n, plural, one {# file} other {# files}}, {size}"
 msgstr "будет вытеснено {n, plural, one {# файл} few {# файла} many {# файлов} other {# файлов}}, {size}"
 
 #: src/cli.ts
+msgid "would notify {notices} projects, remove {sources} stored sources and {clips} rendered clips, freeing {size} now, and move {projects} projects to Deleted, freeing {later} more when they are purged"
+msgstr ""
+
+#: src/cli.ts
 msgid "would purge {n, plural, one {# library asset} other {# library assets}} (removed over 30 days ago, or shared and unused) and used nowhere"
 msgstr "будет окончательно удалено {n, plural, one {# ассет библиотеки} few {# ассета библиотеки} many {# ассетов библиотеки} other {# ассетов библиотеки}} (удалённых более 30 дней назад либо общих и неиспользуемых), нигде не используемых"
 
@@ -4031,6 +4082,10 @@ msgstr "Нельзя приостановить самого себя."
 #: src/email.ts
 msgid "You get this because a project finished while you were away. <0>Stop these emails</0> or change it under <1>Settings → Account</1>."
 msgstr "Вы получаете это письмо, потому что проект завершился, пока вас не было. <0>Отпишитесь от этих писем</0> или измените настройки в разделе <1>Настройки → Аккаунт</1>."
+
+#: src/email.ts
+msgid "You get this before Reelsaw removes your files. <0>Stop these emails</0> or change it under <1>Settings → Account</1>."
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/quota.ts

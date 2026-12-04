@@ -6,6 +6,7 @@
 import { defineEventHandlers } from "./event-handlers.js";
 import { approvalRequestEmail, approvedEmail, webhookDisabledEmail } from "./notify/account.js";
 import { readyEmail } from "./notify/completion.js";
+import { retentionEmail } from "./notify/retention.js";
 import { retryRefusedWork } from "./ops/failures.js";
 import { finishPartialWork } from "./projects/after-upgrade.js";
 import { autoPost } from "./social/auto-post.js";
@@ -13,6 +14,7 @@ import { autoPost } from "./social/auto-post.js";
 export const eventHandlerMap = defineEventHandlers({
   // project events
   "project.done": { readyEmail },
+  "retention.notice": { retentionEmail },
   // projects set to post new clips to social accounts (projects.settings.autoPost)
   "clip.done": { autoPost },
   // events

@@ -1,5 +1,6 @@
 import {
   formatDateTime,
+  formatDay,
   formatNumber,
   formatTime,
   languageLabel,
@@ -255,7 +256,39 @@ export function describeEvent(e: ProjectEvent, opts?: DescribeOpts | ((stage: st
     }
     case "project.deleted": {
       const days = Number(p["days"]);
+      if (p["reason"] === "retention") {
+        const idle = Number(p["idleDays"]);
+        return {
+          text: plural(days, {
+            one: `Moved to Deleted by the retention policy after ${idle} days without changes (restorable for # day)`,
+            other: `Moved to Deleted by the retention policy after ${idle} days without changes (restorable for # days)`,
+          }),
+          tone: "warn",
+        };
+      }
       return { text: plural(days, { one: "Project deleted (restorable for # day)", other: "Project deleted (restorable for # days)" }), tone: "warn" };
+    }
+    case "source.expired":
+      return { text: t`The source video was removed under the retention policy`, tone: "warn" };
+    case "clips.expired": {
+      const n = Number(p["clips"]);
+      return {
+        text: plural(n, {
+          one: "# rendered clip file removed under the retention policy (re-render brings it back)",
+          other: "# rendered clip files removed under the retention policy (re-render brings them back)",
+        }),
+        tone: "warn",
+      };
+    }
+    case "retention.notice": {
+      const day = formatDay(String(p["expiresAt"]));
+      const parts = [
+        p["project"] === true ? t`the project moves to Deleted` : null,
+        p["source"] === true ? t`the source video` : null,
+        Number(p["clips"]) > 0 ? plural(Number(p["clips"]), { one: "# rendered clip", other: "# rendered clips" }) : null,
+      ].filter((s): s is string => !!s);
+      const what = parts.join(", ");
+      return { text: t`Removed on ${day} under the retention policy unless you choose Keep: ${what}`, tone: "warn" };
     }
     case "project.restored":
       return { text: t`Project restored`, tone: "ok" };

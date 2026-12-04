@@ -79,7 +79,7 @@ RUN --mount=type=secret,id=sentry_auth_token,required=false \
       export SENTRY_AUTH_TOKEN="$(cat /run/secrets/sentry_auth_token)" \
       && npx --yes @sentry/cli@2.39.1 sourcemaps inject apps/server/dist-bundle apps/web/dist \
       && { npx --yes @sentry/cli@2.39.1 sourcemaps upload --org "$SENTRY_ORG" --project "$SENTRY_PROJECT" --release "reelsaw@${REELSAW_VERSION}" apps/server/dist-bundle apps/web/dist \
-           || echo "WARNING: source map upload to Sentry failed; this release ships with minified stacks"; }; \
+           || echo "WARNING: source map upload to Sentry failed; stacks and profiles of this release point into the bundle"; }; \
     fi \
  && find apps/web/dist -name "*.map" -delete \
  && pnpm --filter @reelsaw/server --prod deploy --legacy /out/server \
