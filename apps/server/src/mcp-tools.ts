@@ -129,7 +129,7 @@ export const TOOLS = {
   get_project: {
     title: "Get project",
     description:
-      "One of your projects: status, settings, effective intro/outro, transcript summary, and every clip (id, title, hook, bounds, score, status, download links); replacedClips lists deleted or replaced clips for restore_clip; partial (non-null): only the video's start was processed (extend_project clips more). Returns the project object. For one clip's full detail use get_clip, for the words get_transcript, for the pipeline history get_project_events.",
+      "One of your projects: status, settings, effective intro/outro, transcript summary, and every clip (id, title, hook, bounds, score, status, download links); replacedClips lists deleted or replaced clips for restore_clip; partial (non-null): only the video's start was processed (extend_project clips more); retention: when old files go (null = kept). Returns the project object. For one clip use get_clip, the words get_transcript, history get_project_events.",
     inputSchema: { id: projectId() },
     annotations: { readOnlyHint: true },
   },
@@ -199,7 +199,7 @@ export const TOOLS = {
   update_project: {
     title: "Update project",
     description:
-      "Rename a project and/or change its saved settings (focus, instructions, clip length, maxClips, caption style, framing, pauses, refineEntities, refineDisfluency, disfluencyLlm, refineScenes); only the fields you pass change. Does not re-pick clips or re-render: reanalyze_project picks again with the new selection settings, refine_project re-runs refine steps, rerender_clips applies style changes. Returns { changed, needsReanalyze, needsRefine, needsRerender, hint }.",
+      "Rename a project, keep it from retention and/or change its saved settings (focus, instructions, clip length, maxClips, caption style, framing, pauses, refineEntities, refineDisfluency, disfluencyLlm, refineScenes); only the fields you pass change. Does not re-pick clips or re-render: reanalyze_project picks again with the new selection settings, refine_project re-runs refine steps, rerender_clips applies style changes. Returns { changed, needsReanalyze, needsRefine, needsRerender, hint }.",
     inputSchema: {
       id: projectId(),
       title: z.string().trim().min(1).max(200).optional().describe("New title"),
@@ -212,6 +212,7 @@ export const TOOLS = {
         .optional()
         .describe("Optional settings to reset to their default, e.g. maxClips (back to automatic) or focus"),
       metadata: projectMetadataSchema.optional().describe("Replace the project's metadata (the whole map; {} clears it)"),
+      keep: z.boolean().optional().describe("true: retention never touches this project"),
     },
     annotations: { idempotentHint: true },
   },
@@ -1115,13 +1116,13 @@ export const TOOLS = {
   get_email_preferences: {
     title: "Email preferences",
     description:
-      "Which optional emails you get, by topic. Returns { emailEnabled, emailPreferences: { ready, product_updates } }; ready is the note sent when projects finish while you are away, product_updates the occasional email about new features. emailEnabled false means this instance sends no mail at all.",
+      "Which optional emails you get, by topic. Returns { emailEnabled, emailPreferences: { ready, retention, product_updates } }; ready is the note sent when projects finish while you are away, retention the note before old files are removed, product_updates the occasional email about new features. emailEnabled false means this instance sends no mail at all.",
     annotations: { readOnlyHint: true },
   },
   set_email_preferences: {
     title: "Set email preferences",
     description:
-      "Turn topics of optional email on or off; omitted topics stay as they are. ready = the note sent when projects finish while you are away; product_updates = occasional emails about new features (Settings → Account, or the link in the email). Mail you need (password reset, verification) is not affected. Returns { ok, emailPreferences }.",
+      "Turn topics of optional email on or off; omitted topics stay as they are. ready = the note sent when projects finish while you are away; retention = before old files go; product_updates = occasional emails about new features (Settings → Account, or the link in the email). Mail you need (password reset, verification) is not affected. Returns { ok, emailPreferences }.",
     inputSchema: emailPreferencesPatchSchema.shape,
     annotations: { idempotentHint: true },
   },

@@ -4,9 +4,17 @@
  * they follow DELETED_RETENTION_DAYS; 0 means kept until deleted forever.
  */
 import { useQuery } from "@tanstack/react-query";
+import type { inferRouterOutputs } from "@trpc/server";
+import type { AppRouter } from "@reelsaw/server";
 import type { DeletedKind } from "@reelsaw/shared";
 import { useTRPC } from "./trpc";
 import { plural, t } from "@lingui/core/macro";
+
+/** What the retention policy means for one project (projects.get `retention`; apps/server/src/retention.ts `retentionOf`). */
+export type ProjectRetention = inferRouterOutputs<AppRouter>["projects"]["get"]["retention"];
+
+/** Does the policy remove anything of this project (so Keep is worth offering)? */
+export const retentionApplies = (r: ProjectRetention) => r.policy.sourceDays > 0 || r.policy.clipDays > 0 || r.policy.projectDays > 0;
 
 /** "You can restore it from Deleted for 7 days." ("at any time" when kept forever; no window while it loads). */
 export function restoreHint(days: number | undefined, many = false) {

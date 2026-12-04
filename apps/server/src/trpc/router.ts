@@ -125,8 +125,9 @@ import {
 import { splitDeleted, archiveDeletedFlags, takeArchivedFlag, changedColumns } from "../transcript-limits.js";
 import type { Services } from "../services.js";
 import type { UnitOfWork } from "../uow.js";
-import { lockProjectClips, requestRender } from "../pipeline/lifecycle.js";
+import { lockProjectClips, requestRender, touchProject } from "../pipeline/lifecycle.js";
 import { listClips } from "../pipeline/analyze.js";
+import { retentionOf, retentionPolicyFor } from "../retention.js";
 import { BUMPER_IMAGE_SEC } from "../pipeline/bumpers.js";
 import {
   projectBumperSummaries,
@@ -289,8 +290,10 @@ function publicProject(p: schema.Project) {
     sourceVideoUrl: p.sourceKey && !p.sourceExpiredAt ? `/media/source/${p.id}` : null,
     /** the stored source is a small preview this tall (the plan's cap): clips still render from full-quality windows of the link; null = full source */
     sourcePreviewHeight: rendersFromWindows(p),
-    /** retention removed the stored source; Retry downloads it again */
+    /** retention removed the stored source; Retry downloads a link's again (an upload's copy went with it) */
     sourceExpiredAt: p.sourceExpiredAt?.toISOString() ?? null,
+    /** the owner marked it Keep: the retention policy leaves it, its source and its clips alone */
+    keep: p.retentionKeep,
     createdAt: p.createdAt.toISOString(),
     updatedAt: p.updatedAt.toISOString(),
   };
@@ -383,7 +386,9 @@ async function withTranscript<T>(
     const p = await ownedProject(u.db, userId, projectId);
     const [t] = await u.db.select().from(schema.transcripts).where(eq(schema.transcripts.projectId, p.id)).for("update");
     if (!t) throw new AppError("NOT_FOUND", msg({ id: "transcript.missing", message: "No transcript" }));
-    return fn(u, p, t);
+    const out = await fn(u, p, t);
+    await touchProject(u, p.id); // a fix or cut is activity (retention); last, after any clip lock its re-renders took
+    return out;
   });
 }
 
@@ -1610,8 +1615,11 @@ const restRouter = router({
       // the parts of the video the project processes (docs/specs/range-clipping.md); each clip names its range and ref
       const ranges = publicRanges(await projectRangesOf(db, p.id));
       const refOf = new Map(ranges.map((r) => [r.id, r.ref]));
+      // when the retention policy removes its source, clips or the project (null dates = kept), and the days behind them
+      const retention = retentionOf(await retentionPolicyFor(ctx.svc, db, p.userId), ctx.svc.settings.get().DELETED_RETENTION_DAYS, p, clips);
       return {
         ...publicProject(p),
+        retention,
         ranges,
         clips: clips.map((c) => ({ ...publicClip(c), ref: (c.rangeId && refOf.get(c.rangeId)) || null })),
         replacedClips,
@@ -1726,6 +1734,7 @@ const restRouter = router({
           settings: projectSettingsPatchSchema.optional(),
           clear: z.array(z.enum(CLEARABLE_SETTINGS)).max(CLEARABLE_SETTINGS.length).optional(),
           metadata: projectMetadataSchema.optional(),
+          keep: z.boolean().optional(),
         }),
       )
       .mutation(({ ctx, input }) => updateProject(ctx.svc, { id: ctx.user.id, admin: false }, input.id, input)),

@@ -1261,7 +1261,7 @@ export function firstName(person: { name?: string | null }): string | null {
  * send carries an unsubscribe link; mail about other products or third parties must be a default-off topic.
  * Product updates are sent out of band (an operator's broadcast) to the accounts that have the topic on.
  */
-export const EMAIL_TOPIC_NAMES = ["ready", "product_updates"] as const;
+export const EMAIL_TOPIC_NAMES = ["ready", "retention", "product_updates"] as const;
 export type EmailTopic = (typeof EMAIL_TOPIC_NAMES)[number];
 /** `label` / `description` are the Settings switch; `stopped` finishes "You will no longer get …" on the unsubscribe page */
 export const EMAIL_TOPICS: Record<EmailTopic, { defaultOn: boolean; label: string; description: string; stopped: string }> = {
@@ -1270,6 +1270,12 @@ export const EMAIL_TOPICS: Record<EmailTopic, { defaultOn: boolean; label: strin
     label: "When projects finish while I'm away",
     description: "One note for everything that finished since you last opened Reelsaw.",
     stopped: "an email when your projects finish",
+  },
+  retention: {
+    defaultOn: true,
+    label: "Before files are removed",
+    description: "A note a few days before the retention policy removes a project's source video, rendered clips or the project itself.",
+    stopped: "an email before your files are removed",
   },
   product_updates: {
     defaultOn: true,
@@ -1283,11 +1289,13 @@ export type EmailPreferences = Record<EmailTopic, boolean>;
 /** each topic's default, for an account that has not chosen */
 export const DEFAULT_EMAIL_PREFERENCES: EmailPreferences = {
   ready: EMAIL_TOPICS.ready.defaultOn,
+  retention: EMAIL_TOPICS.retention.defaultOn,
   product_updates: EMAIL_TOPICS.product_updates.defaultOn,
 };
 /** A change to some topics; omitted ones stay. tRPC `me.updateEmailPreferences` and MCP `set_email_preferences`. */
 export const emailPreferencesPatchSchema = z.object({
   ready: z.boolean().optional().describe("the note sent when projects finish while you are away: true to get it, false to stop it"),
+  retention: z.boolean().optional().describe("the note before retention removes your files: true to get it, false to stop it"),
   product_updates: z.boolean().optional().describe("occasional emails about new Reelsaw features: true to get them, false to stop them"),
 });
 // every topic has a field in the patch (a new topic that is missing here does not compile)
@@ -1330,6 +1338,8 @@ export const PROJECT_EVENT_TYPES = [
   /** retention removed the stored source / rendered clips (rows stay; Retry or re-render brings them back) */
   "source.expired",
   "clips.expired",
+  /** the retention policy will remove the project's source, rendered clips or the project itself at `expiresAt` (apps/server/src/retention.ts) */
+  "retention.notice",
   /** the account's minutes covered only the start of the video: Reelsaw processes the first `untilSec` seconds (pipeline/ingest.ts) */
   "source.partial",
   /** the rest (or more) of a partly processed video is being processed (extendProject); payload { fromSec, untilSec, durationSec } */
@@ -1481,7 +1491,10 @@ export const projectEventSchemas = {
   "source.partial": event({ untilSec: z.number(), durationSec: z.number(), reason: z.enum(["first_video", "minutes"]) }),
   "project.extended": event({ fromSec: z.number(), untilSec: z.number(), durationSec: z.number(), automatic: z.boolean().optional() }),
   "clips.expired": event({ clips: z.number().int(), clipIds: z.array(z.string()), days: z.number() }),
-  "project.deleted": event({ days: z.number(), stopped: z.boolean() }),
+  /** what the policy removes and when (the soonest of the items noticed); `clips` = rendered clips that go (0 = none) */
+  "retention.notice": event({ expiresAt: z.string(), source: z.boolean(), clips: z.number().int(), project: z.boolean() }),
+  /** `reason: "retention"`: the project was idle for `idleDays` (PROJECT_RETENTION_DAYS) and the retention sweep deleted it */
+  "project.deleted": event({ days: z.number(), stopped: z.boolean(), reason: z.literal("retention").optional(), idleDays: z.number().optional() }),
   "project.restored": event({}),
   "clip.restored": event(clipRef),
   "clip.deleted": event({ ...clipRef, days: z.number() }),

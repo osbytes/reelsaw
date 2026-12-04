@@ -5,6 +5,7 @@
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { isUndefined, omitBy } from "lodash-es";
 import { allowanceWindow, effectivePlan, grantsOf, pendingCancelAt } from "../src/ee/billing/entitlements.js";
 import { mapSubscription, rowDiffers, subscriptionIdOf } from "../src/ee/billing/service.js";
 import { PLANS, planByLookupKey, planOf, ALL_LOOKUP_KEYS } from "../src/ee/billing/plans.js";
@@ -240,6 +241,7 @@ describe("plans", () => {
         projects: p.projects,
         watermark: p.watermark,
         first: p.firstVideoFreeMinutes,
+        retention: p.retention,
       })),
       PLANS.map((p) => ({
         name: p.name,
@@ -249,6 +251,11 @@ describe("plans", () => {
         projects: p.limits.MAX_PROJECTS_PER_USER ?? 0,
         watermark: p.watermark !== false,
         first: p.firstVideoFreeMinutes,
+        // a key the plan leaves out follows the instance: the website leaves it out too (never a 0 that reads as "kept")
+        retention: omitBy(
+          { source: p.retention.SOURCE_RETENTION_DAYS, clips: p.retention.CLIP_RETENTION_DAYS, project: p.retention.PROJECT_RETENTION_DAYS },
+          isUndefined,
+        ),
       })),
     );
   });

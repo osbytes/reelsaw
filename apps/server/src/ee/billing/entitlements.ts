@@ -3,9 +3,9 @@
  * the sync job). One indexed read per call; quota.ts calls it inside the transaction that enforces the number,
  * so a plan change that committed a moment ago is what the next check sees.
  */
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { schema, type Db } from "../../db/index.js";
-import type { BillingInterval, BillingSubscriptionRow } from "../../db/schema.js";
+import { BILLING_STATUSES, type BillingInterval, type BillingSubscriptionRow } from "../../db/schema.js";
 import type { Entitlements, Grants } from "../../quota.js";
 import { FREE, planOf, type Plan } from "./plans.js";
 import { billingPath } from "@reelsaw/shared";
@@ -88,6 +88,7 @@ export function grantsOf(row: BillingSubscriptionRow | null | undefined, graceDa
     limits: plan.limits,
     watermark: plan.watermark,
     firstVideoFreeMinutes: plan.firstVideoFreeMinutes,
+    retention: plan.retention,
     queuePriority: plan.queuePriority,
     sourceHeight: plan.sourceHeight,
     resources: plan.resources,
@@ -115,7 +116,7 @@ export function createEntitlements(deps: {
   appUrl: string;
   /** FREE_RESERVE_CORES: the cores of a machine Free accounts' leases leave for paid ones (0 = none) */
   freeReserveCores?: () => number;
-}): Entitlements & { rowFor(db: Db, userId: string): Promise<BillingSubscriptionRow | null> } {
+}): Entitlements & Required<Pick<Entitlements, "retentionGroups">> & { rowFor(db: Db, userId: string): Promise<BillingSubscriptionRow | null> } {
   const rowFor = async (db: Db, userId: string) =>
     (await db.query.billingSubscriptions.findFirst({ where: eq(schema.billingSubscriptions.userId, userId) })) ?? null;
   return {
@@ -123,6 +124,24 @@ export function createEntitlements(deps: {
     async grantsFor(db, userId) {
       const g = grantsOf(await rowFor(db, userId), deps.graceDays(), deps.appUrl);
       return g.plan === FREE.name ? { ...g, reserveCores: deps.freeReserveCores?.() ?? 0 } : g;
+    },
+    async retentionGroups(db) {
+      // only rows that can put a paid plan in force; the decision itself is effectivePlan's, as for every other grant
+      const rows = await db.query.billingSubscriptions.findMany({
+        where: inArray(
+          schema.billingSubscriptions.status,
+          BILLING_STATUSES.filter((s) => LIVE_STATUSES.has(s)),
+        ),
+        columns: { userId: true, status: true, plan: true, pastDueSince: true, updatedAt: true },
+      });
+      const now = new Date();
+      const byPlan = new Map<string, string[]>();
+      for (const r of rows) {
+        const { plan } = effectivePlan(r, deps.graceDays(), now);
+        if (plan === FREE) continue;
+        byPlan.set(plan.name, [...(byPlan.get(plan.name) ?? []), r.userId]);
+      }
+      return { free: FREE.retention, plans: [...byPlan].map(([name, userIds]) => ({ plan: name, retention: planOf(name).retention, userIds })) };
     },
   };
 }

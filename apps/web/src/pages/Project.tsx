@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SourceQualityOffer } from "../components/SourceQualityOffer";
+import { RetentionNote } from "../components/RetentionNote";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router";
 import { Check, ChevronDown, ChevronRight, Link2, PanelRightClose, PanelRightOpen, X } from "lucide-react";
@@ -39,7 +40,7 @@ import { useMe } from "../lib/account";
 import { stageTimes, useNow } from "../lib/timing";
 import { DELETED_PATH, formatDay, formatLocale, formatNumber, formatTime, masksSourceText, newUploadPath, type ProjectEvent } from "@reelsaw/shared";
 import { useDeletedToast } from "../lib/deletedToast";
-import { useRestoreWindow } from "../lib/retention";
+import { retentionApplies, useRestoreWindow } from "../lib/retention";
 import { describeStageDetail, type StageDetail } from "../lib/stage-detail";
 import { pageTitle, useDocumentTitle } from "../lib/title";
 
@@ -117,6 +118,7 @@ export function ProjectPage() {
   const transcript = tq.data ?? null;
   const retry = useMutation(trpc.projects.retry.mutationOptions());
   const stop = useMutation(trpc.projects.stop.mutationOptions());
+  const keepProject = useMutation(trpc.projects.update.mutationOptions());
   const rerun = useMutation(trpc.projects.rerun.mutationOptions());
   const reanalyze = useMutation(trpc.projects.reanalyze.mutationOptions());
   const refine = useMutation(trpc.projects.refine.mutationOptions());
@@ -634,6 +636,7 @@ export function ProjectPage() {
             </span>
           )}
           {activityTrigger}
+          <RetentionNote retention={p.retention} />
           {active && stageDetail && (
             <span className="font-mono text-xs tabular-nums leading-5 text-ink3" title={t`Saved as each part finishes: Retry continues where it stopped`}>
               {describeStageDetail(stageDetail)}
@@ -782,6 +785,31 @@ export function ProjectPage() {
                   <Trans>Download or import SRT / VTT</Trans>
                 </div>
               </DropdownMenu.Item>
+              {(p.retention.keep || retentionApplies(p.retention)) && (
+                <DropdownMenu.Item
+                  className="menu-item block"
+                  disabled={keepProject.isPending}
+                  onSelect={() =>
+                    void pendingToast(
+                      p.retention.keep ? t`Letting the retention policy apply…` : t`Keeping this project…`,
+                      keepProject.mutateAsync({ id, keep: !p.retention.keep }),
+                      () => (
+                        invalidate(), p.retention.keep ? t`The retention policy applies to this project again` : t`Kept: nothing of this project is removed`
+                      ),
+                      t`Couldn’t change Keep`,
+                    )
+                  }
+                >
+                  {p.retention.keep ? <Trans>Stop keeping this project</Trans> : <Trans>Keep this project</Trans>}
+                  <div className="text-xs text-ink3">
+                    {p.retention.keep ? (
+                      <Trans>Old files are removed as the retention policy says</Trans>
+                    ) : (
+                      <Trans>Never remove its source, clips or the project</Trans>
+                    )}
+                  </div>
+                </DropdownMenu.Item>
+              )}
               <DropdownMenu.Item
                 className="menu-item block"
                 onSelect={() => openReport({ projectId: p.id, projectTitle: p.title, clipId: activeClip ?? undefined })}
@@ -988,6 +1016,18 @@ export function ProjectPage() {
           <span className="absolute inset-0 grid place-items-center px-3 text-center font-mono text-[11px] text-film-text">
             {active ? (
               (progress?.message ?? (p.sourceType === "upload" ? t`preparing upload…` : t`downloading…`))
+            ) : p.sourceExpiredAt && p.sourceType === "upload" ? (
+              // retention removed the upload's copy too: nothing can fetch it again, a new upload starts a new project
+              <Link
+                to={newUploadPath(p.title)}
+                className="btn-ghost text-xs no-underline"
+                title={(() => {
+                  const day = formatDay(p.sourceExpiredAt);
+                  return t`Removed on ${day} under the retention policy. Finished clips stay while they are kept; upload the video again as a new project to make more.`;
+                })()}
+              >
+                <Trans>Source removed · upload again</Trans>
+              </Link>
             ) : p.sourceExpiredAt ? (
               <button
                 type="button"

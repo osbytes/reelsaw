@@ -56,6 +56,10 @@ msgid "  parts: {done} of {total}"
 msgstr "  parts: {done} of {total}"
 
 #: src/cli.ts
+msgid "  retention: kept (update-project --no-keep lets the policy apply)"
+msgstr "  retention: kept (update-project --no-keep lets the policy apply)"
+
+#: src/cli.ts
 msgid "  showing {shown} of {total}; next: {command}"
 msgstr "  showing {shown} of {total}; next: {command}"
 
@@ -114,6 +118,10 @@ msgstr " (pass --rerender to apply now)"
 #: src/cli.ts
 msgid " (pass --rerender to apply to finished clips now)"
 msgstr " (pass --rerender to apply to finished clips now)"
+
+#: src/cli.ts
+msgid " (plans may set their own: ee/billing/plans.ts)"
+msgstr " (plans may set their own: ee/billing/plans.ts)"
 
 #: src/cli.ts
 msgid " (rate limited)"
@@ -402,6 +410,11 @@ msgstr "{clips, plural, one {# clip} other {# clips}}"
 msgid "email.ready.preheader_one"
 msgstr "{clips, plural, one {# clip} other {# clips}} from {title}"
 
+#. js-lingui-explicit-id
+#: src/notify/retention.ts
+msgid "retention.clips"
+msgstr "{clips, plural, one {# rendered clip} other {# rendered clips}}"
+
 #: src/cli.ts
 msgid "{cores, plural, one {# core} other {# cores}} / {mem} MB"
 msgstr "{cores, plural, one {# core} other {# cores}} / {mem} MB"
@@ -640,6 +653,11 @@ msgstr "{n, plural, one {# project} other {# projects}}"
 #: src/email.ts
 msgid "email.ready.preheader_many"
 msgstr "{n, plural, one {# project} other {# projects}}, {clips, plural, one {# clip} other {# clips}}"
+
+#. js-lingui-explicit-id
+#: src/email.ts
+msgid "email.retention.subject"
+msgstr "{n, plural, one {# project} other {# projects}}: files removed on {on}"
 
 #: src/cli.ts
 msgid "{n, plural, one {# template layer} other {# template layers}} had no room on their clip and were left out"
@@ -1084,6 +1102,10 @@ msgid "And {hidden} more on your <0>projects page</0>."
 msgstr "And {hidden} more on your <0>projects page</0>."
 
 #: src/email.ts
+msgid "And {hidden} more on your projects page."
+msgstr "And {hidden} more on your projects page."
+
+#: src/email.ts
 msgid "And {hidden} more: {home}"
 msgstr "And {hidden} more: {home}"
 
@@ -1115,6 +1137,10 @@ msgstr "approved {email}"
 #: src/mcp.ts
 msgid "Ask the user to open this URL in the browser where they are signed in to Reelsaw (it works for 15 minutes), then call post_clip action accounts."
 msgstr "Ask the user to open this URL in the browser where they are signed in to Reelsaw (it works for 15 minutes), then call post_clip action accounts."
+
+#: src/cli.ts
+msgid "at purge"
+msgstr "at purge"
 
 #: src/cli.ts
 msgid "background sweep: has not run yet (hourly from the reconciler)"
@@ -1457,6 +1483,10 @@ msgstr "Download failed (HTTP {status})"
 #: src/library/service.ts
 msgid "library_fetch.download_failed_http"
 msgstr "Download failed (HTTP {status})"
+
+#: src/email.ts
+msgid "Download what you want to keep, or open the project and choose Keep so nothing of it is removed."
+msgstr "Download what you want to keep, or open the project and choose Keep so nothing of it is removed."
 
 #: src/cli.ts
 msgid "dropped {n, plural, one {# region} other {# regions}} of game or app interface (scores, player lists, menus): {regions}"
@@ -2277,6 +2307,10 @@ msgid "nothing waiting"
 msgstr "nothing waiting"
 
 #: src/cli.ts
+msgid "notified {notices} projects, removed {sources} stored sources and {clips} rendered clips, freeing {size} now, and moved {projects} projects to Deleted, freeing {later} more when they are purged"
+msgstr "notified {notices} projects, removed {sources} stored sources and {clips} rendered clips, freeing {size} now, and moved {projects} projects to Deleted, freeing {later} more when they are purged"
+
+#: src/cli.ts
 msgid "now"
 msgstr "now"
 
@@ -2756,10 +2790,6 @@ msgstr "removed {id}  {family}"
 #: src/cli.ts
 msgid "removed {n, plural, one {# file} other {# files}}, {size}"
 msgstr "removed {n, plural, one {# file} other {# files}}, {size}"
-
-#: src/cli.ts
-msgid "removed {sources} stored sources and {clips} rendered clips (SOURCE_RETENTION_DAYS={sourceDays}, CLIP_RETENTION_DAYS={clipDays})"
-msgstr "removed {sources} stored sources and {clips} rendered clips (SOURCE_RETENTION_DAYS={sourceDays}, CLIP_RETENTION_DAYS={clipDays})"
 
 #: src/cli.ts
 msgid "removed in the last 30 days (reelsaw templates restore <id>):"
@@ -3441,6 +3471,10 @@ msgstr "The selection cuts through another fix. Select all of its words, or dele
 msgid "transcript.selection_overlaps_correction"
 msgstr "The selection overlaps a correction. Delete that first, or select around it."
 
+#: src/notify/retention.ts
+msgid "the source video"
+msgstr "the source video"
+
 #. js-lingui-explicit-id
 #: src/instance-settings.ts
 msgid "settings.value_undecryptable"
@@ -3457,9 +3491,18 @@ msgid "project.rerun_source_gone"
 msgstr "The uploaded video is no longer stored, so this project cannot start over. Upload the video again as a new project."
 
 #. js-lingui-explicit-id
+#: src/projects/service.ts
+msgid "project.retry_upload_gone"
+msgstr "The uploaded video was removed under the retention policy, so this project cannot run again. Its finished clips stay while they are kept; to make new ones, upload the video again as a new project."
+
+#. js-lingui-explicit-id
 #: src/clips/service.ts
 msgid "clip.needs_transcript"
 msgstr "The video must be downloaded and transcribed first"
+
+#: src/notify/retention.ts
+msgid "the whole project (it moves to Deleted, where you can still restore it for a while)"
+msgstr "the whole project (it moves to Deleted, where you can still restore it for a while)"
 
 #. js-lingui-explicit-id
 #: src/signup-rules.ts
@@ -3724,6 +3767,10 @@ msgstr "Those words are cut from the transcript; {rerendered, plural, one {# cli
 msgid "Those words are cut from the transcript; re-render the clips with rerender_clips to show it."
 msgstr "Those words are cut from the transcript; re-render the clips with rerender_clips to show it."
 
+#: src/email.ts
+msgid "To keep storage in check, this instance removes old files. On {on} it removes:"
+msgstr "To keep storage in check, this instance removes old files. On {on} it removes:"
+
 #. js-lingui-explicit-id
 #: src/social/posts.ts
 msgid "social.retrying"
@@ -3932,6 +3979,10 @@ msgid "would evict {n, plural, one {# file} other {# files}}, {size}"
 msgstr "would evict {n, plural, one {# file} other {# files}}, {size}"
 
 #: src/cli.ts
+msgid "would notify {notices} projects, remove {sources} stored sources and {clips} rendered clips, freeing {size} now, and move {projects} projects to Deleted, freeing {later} more when they are purged"
+msgstr "would notify {notices} projects, remove {sources} stored sources and {clips} rendered clips, freeing {size} now, and move {projects} projects to Deleted, freeing {later} more when they are purged"
+
+#: src/cli.ts
 msgid "would purge {n, plural, one {# library asset} other {# library assets}} (removed over 30 days ago, or shared and unused) and used nowhere"
 msgstr "would purge {n, plural, one {# library asset} other {# library assets}} (removed over 30 days ago, or shared and unused) and used nowhere"
 
@@ -3991,6 +4042,10 @@ msgstr "You cannot suspend yourself."
 #: src/email.ts
 msgid "You get this because a project finished while you were away. <0>Stop these emails</0> or change it under <1>Settings → Account</1>."
 msgstr "You get this because a project finished while you were away. <0>Stop these emails</0> or change it under <1>Settings → Account</1>."
+
+#: src/email.ts
+msgid "You get this before Reelsaw removes your files. <0>Stop these emails</0> or change it under <1>Settings → Account</1>."
+msgstr "You get this before Reelsaw removes your files. <0>Stop these emails</0> or change it under <1>Settings → Account</1>."
 
 #. js-lingui-explicit-id
 #: src/quota.ts

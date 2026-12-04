@@ -17,6 +17,7 @@ import type { UserRole } from "./db/schema.js";
 import { takeTxLock, txLock } from "./locks.js";
 import { NonRetryableError } from "./pipeline/common.js";
 import type { Telemetry } from "./telemetry.js";
+import type { RetentionDays } from "./retention-policy.js";
 
 export const LIMIT_KEYS = [
   "MAX_PROJECTS_PER_USER",
@@ -54,6 +55,8 @@ export interface Grants {
   resources?: ResourceCeiling | null;
   /** the account's leases may not take the last this many cores of a machine (hosted Free: FREE_RESERVE_CORES); absent = 0 */
   reserveCores?: number;
+  /** the plan's retention days (retention-policy.ts); a key left out follows the instance setting */
+  retention?: Partial<RetentionDays>;
   /** the billing period, when the account has one; monthly allowances count inside it */
   period: { start: Date; end: Date } | null;
   /** appended to a refusal: "Pro gives 1,200 minutes a month" and where to go; `plan`/`limits` drive the upgrade CTA */
@@ -76,6 +79,11 @@ export interface Grants {
 export interface Entitlements {
   /** Read at the point of use, inside the caller's transaction when it has one. Never cached across requests. */
   grantsFor(db: Db, userId: string): Promise<Grants | null>;
+  /**
+   * Every account whose plan in force is not Free, grouped by plan with that plan's retention days; every other
+   * account has `free`. The retention sweep reads it once per run to scope its statements (retention.ts `policyGroups`).
+   */
+  retentionGroups?(db: Db): Promise<{ free: Partial<RetentionDays>; plans: Array<{ plan: string; retention: Partial<RetentionDays>; userIds: string[] }> }>;
 }
 
 export type LimitSource = "instance" | "plan" | "override";

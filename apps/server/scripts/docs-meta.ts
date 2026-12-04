@@ -378,11 +378,19 @@ export const DOCS: Record<string, [GroupId, string]> = {
   ],
   SOURCE_RETENTION_DAYS: [
     "limits",
-    "Delete stored sources older than this. Rows stay; Retry on the project fetches the source again, after which clips can be re-rendered (until then a render fails with a message saying so). 0 = keep.",
+    "Delete the stored source video of a finished project unchanged for this many days (no change to the project, an edit of one of its clips, or a transcript fix; store object, local copy, full-quality windows, and an uploaded file's kept copy). Rows stay; Retry on the project fetches a link's source again, after which clips can be re-rendered (until then a render fails with a message saying so); an uploaded video has to be uploaded again as a new project. Projects marked Keep are exempt; a hosted plan may set its own number (`retention` in ee/billing/plans.ts). 0 = keep.",
   ],
   CLIP_RETENTION_DAYS: [
     "limits",
-    "Delete rendered clips and thumbnails older than this, from the store and local disk. Rows stay; re-rendering a clip brings it back. 0 = keep.",
+    "Delete the rendered file and thumbnail of a clip unchanged for this many days, from the store and local disk. Rows stay; re-rendering a clip brings it back while the source is there. Projects marked Keep are exempt; a hosted plan may set its own number. 0 = keep.",
+  ],
+  PROJECT_RETENTION_DAYS: [
+    "limits",
+    "Move a finished (done or failed) project unchanged for this many days (no change to the project, an edit of one of its clips, or a transcript fix) to Deleted, as if its owner deleted it: restorable for `DELETED_RETENTION_DAYS`, then purged with its files. Projects marked Keep are exempt; a hosted plan may set its own number. 0 = keep.",
+  ],
+  RETENTION_NOTICE_DAYS: [
+    "limits",
+    "With any of the three retention numbers above on: tell the owner this many days ahead (a `retention.notice` event in the project's activity, and an email when an email driver is set and the account keeps the `retention` email topic on: each notice in exactly one email, the notices of about an hour in one), and remove nothing sooner than this many days after the email that covered it (after the notice when no email goes to the account), so lowering a number never deletes without warning. 0 = no notice: remove when due.",
   ],
   EVENT_RETENTION_DAYS: ["limits", "Prune project events after N days (each project keeps its created / run.started / done rows). 0 = keep."],
   LLM_USAGE_RETENTION_DAYS: ["limits", "Prune model-call usage rows after N days. 0 = keep."],

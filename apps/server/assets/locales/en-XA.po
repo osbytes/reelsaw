@@ -56,6 +56,10 @@ msgid "  parts: {done} of {total}"
 msgstr ""
 
 #: src/cli.ts
+msgid "  retention: kept (update-project --no-keep lets the policy apply)"
+msgstr ""
+
+#: src/cli.ts
 msgid "  showing {shown} of {total}; next: {command}"
 msgstr ""
 
@@ -113,6 +117,10 @@ msgstr ""
 
 #: src/cli.ts
 msgid " (pass --rerender to apply to finished clips now)"
+msgstr ""
+
+#: src/cli.ts
+msgid " (plans may set their own: ee/billing/plans.ts)"
 msgstr ""
 
 #: src/cli.ts
@@ -402,6 +410,11 @@ msgstr ""
 msgid "email.ready.preheader_one"
 msgstr ""
 
+#. js-lingui-explicit-id
+#: src/notify/retention.ts
+msgid "retention.clips"
+msgstr ""
+
 #: src/cli.ts
 msgid "{cores, plural, one {# core} other {# cores}} / {mem} MB"
 msgstr ""
@@ -639,6 +652,11 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/email.ts
 msgid "email.ready.preheader_many"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/email.ts
+msgid "email.retention.subject"
 msgstr ""
 
 #: src/cli.ts
@@ -1084,6 +1102,10 @@ msgid "And {hidden} more on your <0>projects page</0>."
 msgstr ""
 
 #: src/email.ts
+msgid "And {hidden} more on your projects page."
+msgstr ""
+
+#: src/email.ts
 msgid "And {hidden} more: {home}"
 msgstr ""
 
@@ -1114,6 +1136,10 @@ msgstr ""
 
 #: src/mcp.ts
 msgid "Ask the user to open this URL in the browser where they are signed in to Reelsaw (it works for 15 minutes), then call post_clip action accounts."
+msgstr ""
+
+#: src/cli.ts
+msgid "at purge"
 msgstr ""
 
 #: src/cli.ts
@@ -1456,6 +1482,10 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/library/service.ts
 msgid "library_fetch.download_failed_http"
+msgstr ""
+
+#: src/email.ts
+msgid "Download what you want to keep, or open the project and choose Keep so nothing of it is removed."
 msgstr ""
 
 #: src/cli.ts
@@ -2277,6 +2307,10 @@ msgid "nothing waiting"
 msgstr ""
 
 #: src/cli.ts
+msgid "notified {notices} projects, removed {sources} stored sources and {clips} rendered clips, freeing {size} now, and moved {projects} projects to Deleted, freeing {later} more when they are purged"
+msgstr ""
+
+#: src/cli.ts
 msgid "now"
 msgstr ""
 
@@ -2755,10 +2789,6 @@ msgstr ""
 
 #: src/cli.ts
 msgid "removed {n, plural, one {# file} other {# files}}, {size}"
-msgstr ""
-
-#: src/cli.ts
-msgid "removed {sources} stored sources and {clips} rendered clips (SOURCE_RETENTION_DAYS={sourceDays}, CLIP_RETENTION_DAYS={clipDays})"
 msgstr ""
 
 #: src/cli.ts
@@ -3441,6 +3471,10 @@ msgstr ""
 msgid "transcript.selection_overlaps_correction"
 msgstr ""
 
+#: src/notify/retention.ts
+msgid "the source video"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/instance-settings.ts
 msgid "settings.value_undecryptable"
@@ -3457,8 +3491,17 @@ msgid "project.rerun_source_gone"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: src/projects/service.ts
+msgid "project.retry_upload_gone"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/clips/service.ts
 msgid "clip.needs_transcript"
+msgstr ""
+
+#: src/notify/retention.ts
+msgid "the whole project (it moves to Deleted, where you can still restore it for a while)"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -3724,6 +3767,10 @@ msgstr ""
 msgid "Those words are cut from the transcript; re-render the clips with rerender_clips to show it."
 msgstr ""
 
+#: src/email.ts
+msgid "To keep storage in check, this instance removes old files. On {on} it removes:"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/social/posts.ts
 msgid "social.retrying"
@@ -3932,6 +3979,10 @@ msgid "would evict {n, plural, one {# file} other {# files}}, {size}"
 msgstr ""
 
 #: src/cli.ts
+msgid "would notify {notices} projects, remove {sources} stored sources and {clips} rendered clips, freeing {size} now, and move {projects} projects to Deleted, freeing {later} more when they are purged"
+msgstr ""
+
+#: src/cli.ts
 msgid "would purge {n, plural, one {# library asset} other {# library assets}} (removed over 30 days ago, or shared and unused) and used nowhere"
 msgstr ""
 
@@ -3990,6 +4041,10 @@ msgstr ""
 
 #: src/email.ts
 msgid "You get this because a project finished while you were away. <0>Stop these emails</0> or change it under <1>Settings → Account</1>."
+msgstr ""
+
+#: src/email.ts
+msgid "You get this before Reelsaw removes your files. <0>Stop these emails</0> or change it under <1>Settings → Account</1>."
 msgstr ""
 
 #. js-lingui-explicit-id

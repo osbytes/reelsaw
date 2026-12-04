@@ -488,6 +488,61 @@ ${t(msg`Fix the receiver, then turn the webhook back on and resend what it misse
     });
     return opts.unsubscribeUrl ? { ...mail, headers: unsubscribeHeaders(opts.unsubscribeUrl) } : mail;
   },
+  /**
+   * The retention policy will remove files (or whole projects) on `on`: one note per sweep for the account, each project
+   * with what goes, and how to keep it (notify/retention.ts). `unsubscribeUrl` turns the `retention` topic off.
+   */
+  retentionNotice: (
+    appUrl: string,
+    opts: { on: string; projects: Array<{ id: string; title: string; what: string }>; hidden: number; unsubscribeUrl: string },
+  ) => {
+    const base = appUrl.replace(/\/$/, "");
+    const on = opts.on;
+    const n = opts.projects.length + opts.hidden;
+    const subject = t(
+      msg({ id: "email.retention.subject", message: msg`${plural({ n }, { one: "# project", other: "# projects" })}: files removed on ${{ on }}` }),
+    );
+    const lead = t(msg`To keep storage in check, this instance removes old files. On ${{ on }} it removes:`);
+    const tail = t(msg`Download what you want to keep, or open the project and choose Keep so nothing of it is removed.`);
+    const hidden = opts.hidden;
+    const home = `${base}/`;
+    const unsubscribe = opts.unsubscribeUrl;
+    const settingsHref = escapeHtml(`${base}/settings#email`);
+    const items = opts.projects.map((p) => ({ url: `${base}/p/${encodeURIComponent(p.id)}`, title: p.title, what: p.what }));
+    const mail = message({
+      subject,
+      preheader: lead,
+      title: subject,
+      text: [
+        lead,
+        items.map((i) => `- ${i.title}: ${i.what}\n  ${i.url}`).join("\n"),
+        hidden > 0 ? t(msg`And ${{ hidden }} more: ${{ home }}`) : null,
+        tail,
+        t(msg`Stop these emails: ${{ unsubscribe }}`),
+      ]
+        .filter((s): s is string => !!s)
+        .join("\n\n"),
+      bodyHtml:
+        `<p style="margin:0 0 12px">${escapeHtml(lead)}</p>` +
+        `<ul style="margin:0 0 12px;padding-left:20px">${items
+          .map(
+            (i) =>
+              `<li style="margin:0 0 6px"><a href="${escapeHtml(i.url)}" style="color:${accText};text-decoration:underline">${escapeHtml(i.title)}</a>: ${escapeHtml(i.what)}</li>`,
+          )
+          .join("")}</ul>` +
+        (hidden > 0 ? `<p style="margin:0 0 12px;font-size:13px;color:${ink3}">${escapeHtml(t(msg`And ${{ hidden }} more on your projects page.`))}</p>` : "") +
+        `<p style="margin:0 0 12px">${escapeHtml(tail)}</p>` +
+        ctaButton(items.length === 1 && items[0] ? items[0].url : home, items.length === 1 ? t(msg`Open project`) : t(msg`Open projects`)) +
+        `<p style="margin:20px 0 0;font-size:12px;color:${ink3}">${htmlMessage(
+          msg`You get this before Reelsaw removes your files. <0>Stop these emails</0> or change it under <1>Settings → Account</1>.`,
+          {
+            0: (inner) => `<a href="${escapeHtml(unsubscribe)}" style="color:${ink3};text-decoration:underline">${inner}</a>`,
+            1: (inner) => `<a href="${settingsHref}" style="color:${ink3};text-decoration:underline">${inner}</a>`,
+          },
+        )}</p>`,
+    });
+    return { ...mail, headers: unsubscribeHeaders(unsubscribe) };
+  },
 };
 
 function clipCount(clips: number): string {
