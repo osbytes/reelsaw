@@ -739,6 +739,25 @@ export function NewProjectPage() {
                       <Trans>Long silences are shortened with jump cuts, like disfluencies.</Trans>
                     </span>
                   </div>
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-[13px] font-semibold text-ink2">
+                      <Trans>Cold open</Trans>
+                    </span>
+                    <Segmented
+                      className="w-max"
+                      size="sm"
+                      value={s.coldOpen}
+                      onChange={(v) => patch({ coldOpen: v })}
+                      options={[
+                        { value: "off", label: t`Off`, title: t`No cold open suggestions` },
+                        { value: "suggest", label: t`Suggest`, title: t`Each clip gets a suggestion you can apply in the editor` },
+                        { value: "auto", label: t`Auto`, title: t`A suggested cold open is applied to the clip` },
+                      ]}
+                    />
+                    <span className="text-xs text-ink3">
+                      <Trans>A clip can open on a few seconds of its best moment, then play from the start. Only clips that benefit get one.</Trans>
+                    </span>
+                  </div>
                   <label className="flex cursor-pointer items-start gap-2.5 text-sm">
                     <input
                       type="checkbox"

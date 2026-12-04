@@ -83,6 +83,7 @@ const projectDefaultsInput = z
     refineDisfluency: projectDefaultsShape.refineDisfluency.describe("Remove fillers and repetitions"),
     disfluencyLlm: projectDefaultsShape.disfluencyLlm.describe("Use the language model for filler removal"),
     refineScenes: projectDefaultsShape.refineScenes.describe("Scan the video for on-screen text and scene cuts"),
+    coldOpen: projectDefaultsShape.coldOpen.describe("Cold open"),
     layerTemplateId: projectDefaultsShape.layerTemplateId.describe("Layer template new clips start with (from list_layer_templates)"),
   })
   .partial();
@@ -301,7 +302,7 @@ export const TOOLS = {
   get_clip: {
     title: "Get clip",
     description:
-      "One clip in full: text, bounds, scores, emphasis, layers, render diagnostics, links, and what the next render will use with where each comes from: style { own, effective, from: clip|project|default }, framing { own, effective: { mode, adjust, sections }, from }, bumpers { own, effective } (intro/outro), punchIns { on, scale, lastRender } (key-word zooms), posts (where post_clip posted it). Returns the clip object. Poll it after an edit until status is done.",
+      "One clip in full: text, bounds, scores, emphasis, layers, render diagnostics, links, and what the next render will use with where each comes from: style { own, effective, from: clip|project|default }, framing { own, effective: { mode, adjust, sections }, from }, bumpers { own, effective } (intro/outro), punchIns { on, scale, lastRender } (key-word zooms), teaser (cold open), teaserSuggestion, posts (where post_clip posted it). Returns the clip object. Poll it after an edit until status is done.",
     inputSchema: { id: clipId() },
     annotations: { readOnlyHint: true },
   },
@@ -309,7 +310,7 @@ export const TOOLS = {
     title: "Update clip",
     annotations: { idempotentHint: true },
     description:
-      "Edit one clip (3 s-10 min): only the fields you pass change; style, layoutSections and layers replace the whole value (null = project's / none). Title, caption and hashtags apply at once; bounds, hook, framing, style, emphasis, layers and intro/outro are burned in and re-render (~1 min) unless rerender is false. Returns the clip summary plus { changed, needsRerender, rerendered, hint }; poll get_clip until done.",
+      "Edit one clip (3 s-10 min): only the fields you pass change; style, layoutSections and layers replace the whole value (null = project's / none). Title, caption and hashtags apply at once; bounds, hook, framing, style, emphasis, layers, teaser and intro/outro are burned in and re-render (~1 min) unless rerender is false. Returns the clip summary plus { changed, needsRerender, rerendered, hint }; poll get_clip until done.",
     inputSchema: {
       id: clipId(),
       title: z.string().min(1).max(120).optional().describe("Clip title (1-120 chars)"),
@@ -340,6 +341,14 @@ export const TOOLS = {
         .describe(
           `Everything laid over or played under the clip, one list (max ${MAX_CLIP_LAYERS}): kind asset = a library image/GIF/video (search_assets with source library; logos, stickers, b-roll), kind text = a line of text (both take fade, seconds in and out), kind audio = music or a sound effect (a library audio asset with a window in source seconds, volume, ducking, fade, loop). Replaces the whole list; null or [] = none. get_clip returns it`,
         ),
+      teaser: z
+        .union([
+          z.object({ startSec: z.number().min(0).describe("source s"), endSec: z.number().min(0).describe("source s") }),
+          z.literal("suggested"),
+          z.null(),
+        ])
+        .optional()
+        .describe('Cold open, 1-6 s played first; "suggested" = teaserSuggestion; null = none'),
       rerender: z
         .boolean()
         .default(true)

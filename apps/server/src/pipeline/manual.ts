@@ -1,4 +1,14 @@
 import { requestRender } from "./lifecycle.js";
+import {
+  TEASER_PROMPT_VERSION,
+  clipWords,
+  decideTeaser,
+  teaserAnswers,
+  teaserAnswersSchema,
+  teaserEvent,
+  unsavedTeaserAnswers,
+  type TeaserClip,
+} from "./teaser.js";
 /**
  * Clips the user carved out of the transcript.
  *
@@ -298,6 +308,31 @@ export async function prepareClip(ctx: StageContext, clipId: string, mode: "exac
   const sc: SelectContext = { title: project.title, durationSec, minSec: 1, maxSec: 9999, focus: settings.focus };
   const scored = (await scoreStep(ctx, "score", clipId, o, modelId, unitMs, [{ id: 0, durationSec: pick.endSec - pick.startSec, text }], sc)).get(0);
 
+  // the cold open (pipeline/teaser.ts): suggested for every clip, applied in `auto` only to a clip the AI bounded; a
+  // person's exact bounds get the suggestion to take or leave
+  const coldOpen = settings.coldOpen ?? "suggest";
+  let cold: ReturnType<typeof decideTeaser> | null = null;
+  if (coldOpen !== "off") {
+    await ctx.progress(0.9, "Looking for a cold open", { clipId });
+    const tc: TeaserClip = {
+      title: pick.title,
+      hook: pick.hook,
+      words: clipWords(transcript.words, pick.startSec, pick.endSec),
+      startSec: pick.startSec,
+      endSec: pick.endSec,
+    };
+    const answers = await ctx
+      .step(
+        "teaser",
+        { input: tc, model: modelId, promptVersion: TEASER_PROMPT_VERSION, params: { samples: 1 } },
+        (sig) => teaserAnswers({ ...o, signal: sig, timeoutMs: undefined }, tc, 1),
+        { schema: teaserAnswersSchema, timeoutMs: unitMs, model: modelId, clipId },
+      )
+      // a failed call is not saved, so a retry asks again
+      .catch(unsavedTeaserAnswers);
+    cold = decideTeaser(answers, tc, mode === "ai" ? coldOpen : "suggest");
+  }
+
   const template = await templateForNewClips(db, project.userId, settings.layerTemplateId, log);
   const prepared: Packaging = {
     title: pick.title.slice(0, 120),
@@ -337,7 +372,12 @@ export async function prepareClip(ctx: StageContext, clipId: string, mode: "exac
     // an intro / outro the user already chose for it wins over the template's
     const layers = clipLayers(cur).length ? null : layersForNewClip(template, bounds);
     const bumpers = template?.bumpers ? bumpersForNewClip(template, cur.bumpers) : undefined;
+    // the suggestion fits the bounds it was made for: when the person moved them meanwhile, it is left out
+    const fitCold = cold && bounds.startSec === prepared.startSec && bounds.endSec === prepared.endSec ? cold : null;
+    const applied = fitCold?.teaser && !cur.teaser ? fitCold.teaser : null;
+    const teaserPatch = fitCold ? { teaserSuggestion: fitCold.suggestion, ...(applied ? { teaser: applied } : {}) } : {};
     await requestRender(svc, u, projectId, clipId, {
+      ...teaserPatch,
       ...patch,
       score: scored?.total ?? 50,
       scores: scored?.scores ?? null,
@@ -350,6 +390,7 @@ export async function prepareClip(ctx: StageContext, clipId: string, mode: "exac
         { id: clipId, bumpers: bumpers !== undefined ? bumpers : cur.bumpers, layers: layers ?? cur.layers, overlays: cur.overlays, audio: cur.audio },
       ]);
     await u.emit("clip.created", { projectId: projectId, clipId, index: cur.index, title: patch.title ?? cur.title });
+    if (fitCold) await u.emit("clip.teaser_suggested", teaserEvent(projectId, clipId, fitCold.suggestion, applied));
   });
   void db;
 }

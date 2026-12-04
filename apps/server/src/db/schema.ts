@@ -29,6 +29,8 @@ import type {
   TemplateLayer,
   AssetProvenance,
   RenderedCaptions,
+  Teaser,
+  TeaserSuggestion,
   SourceOverlay,
   TextProfile,
   DecisionKind,
@@ -801,6 +803,10 @@ export const clips = pgTable(
     layers: jsonb("layers").$type<ClipLayer[]>(),
     /** the caption lines the last render burned in, in the rendered video's seconds, for SRT / VTT export */
     captions: jsonb("captions").$type<RenderedCaptions>(),
+    /** the cold open played before the clip (docs/specs/cold-open.md); null = none */
+    teaser: jsonb("teaser").$type<Teaser>(),
+    /** what the picker suggested for the cold open, or why nothing; null = not asked yet */
+    teaserSuggestion: jsonb("teaser_suggestion").$type<TeaserSuggestion>(),
     /** last time the user edited the clip (clips.update); an edited clip survives a re-analyze */
     editedAt: timestamp("edited_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),

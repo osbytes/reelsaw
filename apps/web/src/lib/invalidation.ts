@@ -36,6 +36,8 @@ export const INVALIDATION: Record<ProjectEventType, Rule> = {
   "clip.bumper_skipped": ["project"],
   "clip.overlay_skipped": ["project"],
   "clip.cut_unverified": ["project"],
+  "clip.teaser_suggested": ["project"],
+  "clip.teaser_removed": ["project"],
   "source.section_fetched": [],
   "clip.preview_source": ["project"],
   "language.degraded": [],

@@ -235,6 +235,10 @@ function publicClip(c: schema.Clip) {
     layers: clipLayers(c),
     scores: c.scores ?? null,
     emphasis: c.emphasis ?? [],
+    /** the cold open played before the clip (docs/specs/cold-open.md); null = none */
+    teaser: c.teaser ?? null,
+    /** what the picker suggested for the cold open (a span), or why it suggested none (no span); null = not asked */
+    teaserSuggestion: c.teaserSuggestion ?? null,
     status: c.status,
     /** failed because a person stopped the work while it rendered (Stop, Re-run), not a render failure: Retry renders it */
     stopped: c.status === "failed" && c.failureCause === "stopped",

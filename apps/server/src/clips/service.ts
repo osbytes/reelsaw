@@ -20,6 +20,9 @@ import {
   reframeModeSchema,
   styleOverrideSchema,
   type ClipLayer,
+  type Teaser,
+  type TeaserUnfit,
+  planTeaser,
   spanWithin,
 } from "@reelsaw/shared";
 import { schema, type Db } from "../db/index.js";
@@ -38,6 +41,16 @@ import { msg } from "@lingui/core/runtime-macro";
 import { AppError } from "../i18n.js";
 
 const clipTooShort = () => msg({ id: "clip.too_short", message: msg`A clip must be at least ${{ seconds: MIN_CLIP_SECONDS }} seconds` });
+const teaserUnfit: Record<TeaserUnfit, () => MessageDescriptor> = {
+  order: () => msg({ id: "clip.teaser_order", message: "The cold open must end after it starts" }),
+  outside: () => msg({ id: "clip.teaser_outside", message: "The cold open must be inside the clip" }),
+  no_words: () => msg({ id: "clip.teaser_no_words", message: "Nothing is said in that part of the clip, so it cannot be the cold open" }),
+  too_short: () => msg({ id: "clip.teaser_too_short", message: "A cold open must be at least 1 second" }),
+  too_long: () => msg({ id: "clip.teaser_too_long", message: "A cold open can be at most 6 seconds" }),
+  opening: () => msg({ id: "clip.teaser_opening", message: "That is the clip's own opening" }),
+  ending: () => msg({ id: "clip.teaser_ending", message: "That is the clip's ending" }),
+};
+
 const clipTooLong = () => msg({ id: "clip.too_long", message: msg`A clip can be at most ${{ minutes: MAX_CLIP_SECONDS / 60 }} minutes` });
 
 /**
@@ -162,6 +175,13 @@ export const updateClipInput = z.object({
   layers: z.array(clipLayerSchema).max(MAX_CLIP_LAYERS).nullable().optional(),
   startSec: z.number().min(0).optional(),
   endSec: z.number().min(0).optional(),
+  /** The cold open (docs/specs/cold-open.md): a span of the clip played first, the picker's suggestion, or none. */
+  teaser: z
+    .union([z.object({ startSec: z.number().min(0), endSec: z.number().min(0) }), z.literal("suggested"), z.null()])
+    .optional()
+    .describe(
+      'Cold open played before the clip: { startSec, endSec } inside the clip (source seconds, 1-6 s, snapped to whole words), "suggested" to apply the suggestion get_clip shows in teaserSuggestion, or null to remove it',
+    ),
   rerender: z.boolean().optional().describe("Re-render when a burned-in field changed (default true); false keeps the old video until the clip is re-rendered"),
 });
 export type UpdateClipInput = z.input<typeof updateClipInput>;
@@ -212,7 +232,39 @@ export async function updateClip(svc: Services, actor: Actor, input: UpdateClipI
     const cleanedLayers = nextLayers !== undefined ? cleanLayers(nextLayers, { startSec, endSec }) : undefined;
     const layersChanged =
       cleanedLayers !== undefined && !same(cleanedLayers, currentLayers.length ? cleanLayers(currentLayers, { startSec: c.startSec, endSec: c.endSec }) : null);
+    // the cold open: set, taken from the suggestion, removed, or dropped because new bounds no longer hold it
+    let nextTeaser: Teaser | null = c.teaser ?? null;
+    let teaserRemoved: Teaser | null = null;
+    let nextSuggestion = c.teaserSuggestion ?? null;
+    const wantsTeaser = input.teaser !== undefined && input.teaser !== null;
+    if (wantsTeaser || (boundsChanged && (c.teaser || nextSuggestion?.startSec !== undefined))) {
+      const [tr] = await u.db.select({ words: schema.transcripts.words }).from(schema.transcripts).where(eq(schema.transcripts.projectId, p.id));
+      const words = tr?.words ?? [];
+      const fit = (span: { startSec: number; endSec: number }) => planTeaser(span, { clipStart: startSec, clipEnd: endSec, words, by: "person" });
+      if (input.teaser === "suggested") {
+        const s = c.teaserSuggestion;
+        if (s?.startSec === undefined || s.endSec === undefined)
+          throw new AppError("BAD_REQUEST", msg({ id: "clip.teaser_no_suggestion", message: "There is no suggested cold open for this clip" }));
+        const f = fit({ startSec: s.startSec, endSec: s.endSec });
+        if (!f.ok) throw new AppError("BAD_REQUEST", teaserUnfit[f.reason]());
+        nextTeaser = { startSec: f.startSec, endSec: f.endSec, source: "picker" };
+      } else if (input.teaser) {
+        const f = fit(input.teaser);
+        if (!f.ok) throw new AppError("BAD_REQUEST", teaserUnfit[f.reason]());
+        nextTeaser = { startSec: f.startSec, endSec: f.endSec, source: "person" };
+      } else if (input.teaser === undefined && c.teaser && !fit(c.teaser).ok) {
+        teaserRemoved = c.teaser;
+        nextTeaser = null;
+      }
+      // a suggestion outside the new bounds is stale
+      if (boundsChanged && nextSuggestion?.startSec !== undefined && nextSuggestion.endSec !== undefined) {
+        if (!fit({ startSec: nextSuggestion.startSec, endSec: nextSuggestion.endSec }).ok) nextSuggestion = null;
+      }
+    }
+    if (input.teaser === null) nextTeaser = null;
+    const teaserChanged = !same(nextTeaser, c.teaser ?? null);
     const burned = {
+      teaser: teaserChanged,
       bounds: boundsChanged,
       hook: hookChanged,
       layoutOverride: layoutChanged,
@@ -255,6 +307,8 @@ export async function updateClip(svc: Services, actor: Actor, input: UpdateClipI
         ...(input.bumpers !== undefined ? { bumpers: cleanBumpers } : {}),
         // a clip saved with layers no longer carries the two old lists (clipLayers reads either)
         ...(cleanedLayers !== undefined ? { layers: cleanedLayers, overlays: null, audio: null } : {}),
+        ...(teaserChanged ? { teaser: nextTeaser } : {}),
+        ...(nextSuggestion !== (c.teaserSuggestion ?? null) ? { teaserSuggestion: nextSuggestion } : {}),
         startSec: Number(startSec.toFixed(2)),
         endSec: Number(endSec.toFixed(2)),
         editedAt: new Date(), // a clip the user touched survives a re-analyze
@@ -268,6 +322,7 @@ export async function updateClip(svc: Services, actor: Actor, input: UpdateClipI
     const clip = fresh ?? row;
     if (!clip) throw new AppError("NOT_FOUND", noClip());
     if (bumpersChanged || cleanedLayers !== undefined) await syncClipRefs(u.db, p.id, clip);
+    if (teaserRemoved) await u.emit("clip.teaser_removed", { projectId: p.id, clipId: c.id, startSec: teaserRemoved.startSec, endSec: teaserRemoved.endSec });
     if (byOwner(actor, p)) await recordDecisions(svc, u, p, async () => [await clipEditDecision(u.db, p.id, c, clip, changed)].filter((d) => d !== null));
     return { clip, changed, needsRerender, rerendered };
   });

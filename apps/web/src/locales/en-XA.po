@@ -1937,6 +1937,10 @@ msgstr ""
 msgid "A 10-minute video takes about <0>{tenMinutes}</0> end to end with <1>{language}</1> and <2>{transcription}</2>. Refine runs alongside finding moments, so stages don’t add up exactly."
 msgstr ""
 
+#: src/components/ClipEditor.tsx
+msgid "a bold claim"
+msgstr ""
+
 #: src/lib/activity.ts
 msgid "A clip"
 msgstr ""
@@ -1946,8 +1950,20 @@ msgstr ""
 msgid "A clip can have at most {MAX_CLIP_LAYERS} layers"
 msgstr ""
 
+#: src/pages/NewProject.tsx
+msgid "A clip can open on a few seconds of its best moment, then play from the start. Only clips that benefit get one."
+msgstr ""
+
 #: src/lib/activity.ts
 msgid "A clip failed to render: {why}"
+msgstr ""
+
+#: src/components/ClipEditor.tsx
+msgid "A cold open can be at most 6 seconds"
+msgstr ""
+
+#: src/components/ClipEditor.tsx
+msgid "A cold open must be at least 1 second"
 msgstr ""
 
 #: src/components/FontsSection.tsx
@@ -2008,11 +2024,19 @@ msgid "A range needs at least {min} seconds."
 msgstr ""
 
 #: src/components/ClipEditor.tsx
+msgid "a reaction"
+msgstr ""
+
+#: src/components/ClipEditor.tsx
 msgid "A saved set of layers, fitted to this clip's length"
 msgstr ""
 
 #: src/pages/AdminUsers.tsx
 msgid "A scan past it gets fewer threads, a render waits in the queue."
+msgstr ""
+
+#: src/pages/NewProject.tsx
+msgid "A suggested cold open is applied to the clip"
 msgstr ""
 
 #: src/components/TemplateEditor.tsx
@@ -2031,6 +2055,10 @@ msgstr ""
 #: src/pages/Projects.tsx
 #: src/pages/Templates.tsx
 msgid "A to Z"
+msgstr ""
+
+#: src/components/ClipEditor.tsx
+msgid "A white flash; the length stays the same"
 msgstr ""
 
 #: src/pages/AdminUsers.tsx
@@ -2736,6 +2764,10 @@ msgstr ""
 msgid "Apply a template to this clip"
 msgstr ""
 
+#: src/components/ProjectDefaults.tsx
+msgid "apply automatically"
+msgstr ""
+
 #: src/components/ClipEditor.tsx
 msgid "Apply style to"
 msgstr ""
@@ -2825,13 +2857,14 @@ msgstr ""
 msgid "Authorize · Reelsaw"
 msgstr ""
 
+#: src/components/Timeline.tsx
+#: src/pages/NewProject.tsx
+msgid "Auto"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/lib/clipMeta.ts
 msgid "clipmeta.auto"
-msgstr ""
-
-#: src/components/Timeline.tsx
-msgid "Auto"
 msgstr ""
 
 #: src/components/Timeline.tsx
@@ -3672,6 +3705,32 @@ msgstr ""
 
 #: src/components/InstanceSettings.tsx
 msgid "Closed"
+msgstr ""
+
+#: src/components/ClipEditor.tsx
+#: src/components/ProjectDefaults.tsx
+#: src/pages/NewProject.tsx
+msgid "Cold open"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "Cold open added: {span}"
+msgstr ""
+
+#: src/components/Timeline.tsx
+msgid "Cold open from here"
+msgstr ""
+
+#: src/components/ClipEditor.tsx
+msgid "Cold open join"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "Cold open removed: {span} is now outside the clip"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "Cold open suggested: {span}"
 msgstr ""
 
 #: src/pages/Project.tsx
@@ -4944,6 +5003,10 @@ msgstr ""
 msgid "e.g. Prefer stories over tips. Avoid sponsor reads."
 msgstr ""
 
+#: src/pages/NewProject.tsx
+msgid "Each clip gets a suggestion you can apply in the editor"
+msgstr ""
+
 #: src/components/CommandPaletteDialog.tsx
 msgid "each from the last stage that didn’t finish"
 msgstr ""
@@ -5498,6 +5561,10 @@ msgstr ""
 msgid "flags {verdictFlags}"
 msgstr ""
 
+#: src/components/ClipEditor.tsx
+msgid "Flash"
+msgstr ""
+
 #: src/components/ClipCard.tsx
 msgid "Flow"
 msgstr ""
@@ -5922,6 +5989,10 @@ msgstr ""
 
 #: src/pages/NewProject.tsx
 msgid "How many"
+msgstr ""
+
+#: src/components/ClipEditor.tsx
+msgid "How the cold open joins the clip"
 msgstr ""
 
 #: src/components/ClipEditor.tsx
@@ -6729,6 +6800,10 @@ msgstr ""
 
 #: src/components/ProcessingTimes.tsx
 msgid "Length"
+msgstr ""
+
+#: src/components/ClipEditor.tsx
+msgid "Length of the cold open join"
 msgstr ""
 
 #: src/components/ClipEditor.tsx
@@ -7680,6 +7755,18 @@ msgstr ""
 msgid "No clips yet"
 msgstr ""
 
+#: src/components/ClipEditor.tsx
+msgid "no cold open"
+msgstr ""
+
+#: src/lib/activity.ts
+msgid "No cold open suggested"
+msgstr ""
+
+#: src/pages/NewProject.tsx
+msgid "No cold open suggestions"
+msgstr ""
+
 #: src/components/SocialPosting.tsx
 msgid "No connected accounts. Connect one in <0>Settings</0>."
 msgstr ""
@@ -7854,6 +7941,10 @@ msgstr ""
 msgid "No sign-up address was recorded for this account, so address rules are not offered."
 msgstr ""
 
+#: src/components/ClipEditor.tsx
+msgid "no single moment stands out"
+msgstr ""
+
 #: src/pages/Project.tsx
 msgid "No source video"
 msgstr ""
@@ -7969,6 +8060,11 @@ msgstr ""
 
 #: src/components/MultiCombobox.tsx
 msgid "None selected"
+msgstr ""
+
+#. placeholder {0}: TEASER_REASON_NAME[clip.teaserSuggestion.reason]
+#: src/components/ClipEditor.tsx
+msgid "None suggested: {0}."
 msgstr ""
 
 #: src/pages/AdminUsers.tsx
@@ -8093,6 +8189,10 @@ msgstr ""
 
 #: src/pages/Project.tsx
 msgid "Nothing in this video stood on its own. Try a different focus, or select text in the transcript and make a clip yourself."
+msgstr ""
+
+#: src/components/ClipEditor.tsx
+msgid "Nothing is said in that part of the clip, so it cannot be the cold open"
 msgstr ""
 
 #: src/components/Webhooks.tsx
@@ -8727,6 +8827,12 @@ msgstr ""
 msgid "Play the pinned fix in context"
 msgstr ""
 
+#. placeholder {0}: TEASER.minSec
+#. placeholder {1}: TEASER.maxSec
+#: src/components/ClipEditor.tsx
+msgid "Play these words first, before the clip ({0}-{1}s)"
+msgstr ""
+
 #: src/components/ClipEditor.tsx
 msgid "Play under the whole clip"
 msgstr ""
@@ -8749,6 +8855,10 @@ msgstr ""
 
 #: src/components/ClipEditor.tsx
 msgid "Plays before the clip."
+msgstr ""
+
+#: src/components/ClipEditor.tsx
+msgid "plays first, then the clip"
 msgstr ""
 
 #: src/components/ClipEditor.tsx
@@ -10564,6 +10674,10 @@ msgstr ""
 msgid "Select the loaded accounts in {label}"
 msgstr ""
 
+#: src/components/ClipEditor.tsx
+msgid "Select words in the transcript and choose Cold open."
+msgstr ""
+
 #: src/pages/AdminUsers.tsx
 msgid "Selected accounts"
 msgstr ""
@@ -11491,6 +11605,22 @@ msgstr ""
 msgid "Style"
 msgstr ""
 
+#: src/components/ProjectDefaults.tsx
+msgid "suggest"
+msgstr ""
+
+#: src/pages/NewProject.tsx
+msgid "Suggest"
+msgstr ""
+
+#: src/components/ClipEditor.tsx
+msgid "suggested"
+msgstr ""
+
+#: src/components/ClipEditor.tsx
+msgid "Suggested:"
+msgstr ""
+
 #: src/components/ModelRetirement.tsx
 msgid "Suggested: {replacement}"
 msgstr ""
@@ -11710,6 +11840,14 @@ msgstr ""
 msgid "Thanks! Your plan updates as soon as Stripe confirms the payment"
 msgstr ""
 
+#: src/components/ClipEditor.tsx
+msgid "That is the clip's ending"
+msgstr ""
+
+#: src/components/ClipEditor.tsx
+msgid "That is the clip's own opening"
+msgstr ""
+
 #: src/pages/NewProject.tsx
 msgid "That time was clipped already."
 msgstr ""
@@ -11730,6 +11868,14 @@ msgstr ""
 msgid "The app, emails, notices and messages to your agents use this language. Dates in email are read in this time zone."
 msgstr ""
 
+#: src/components/ClipEditor.tsx
+msgid "the best moment is a punchline"
+msgstr ""
+
+#: src/components/ClipEditor.tsx
+msgid "the best moment needs its setup"
+msgstr ""
+
 #: src/components/ClipCard.tsx
 msgid "The caption and hashtags to post with this clip."
 msgstr ""
@@ -11738,8 +11884,20 @@ msgstr ""
 msgid "The changes show on the next render."
 msgstr ""
 
+#: src/components/ClipEditor.tsx
+msgid "the clip already opens strong"
+msgstr ""
+
 #: src/components/SocialPosting.tsx
 msgid "The clip is still rendering: posts wait for it."
+msgstr ""
+
+#: src/components/ClipEditor.tsx
+msgid "The cold open must be inside the clip"
+msgstr ""
+
+#: src/components/ClipEditor.tsx
+msgid "The cold open must end after it starts"
 msgstr ""
 
 #: src/components/ClipEditor.tsx
@@ -11810,6 +11968,10 @@ msgstr ""
 msgid "The password from your first sign-up is the one on the account. Sign in with that, or reset it."
 msgstr ""
 
+#: src/components/ClipEditor.tsx
+msgid "the payoff"
+msgstr ""
+
 #: src/pages/AdminUsers.tsx
 msgid "The plan gives {planPrio}."
 msgstr ""
@@ -11846,6 +12008,10 @@ msgstr ""
 
 #: src/components/CommandPaletteDialog.tsx
 msgid "The rendered mp4"
+msgstr ""
+
+#: src/components/ClipEditor.tsx
+msgid "the result first"
 msgstr ""
 
 #: src/pages/Project.tsx
@@ -12186,6 +12352,10 @@ msgstr ""
 
 #: src/pages/AdminUsers.tsx
 msgid "Three or more accounts signed up from the same address in the last 7 days"
+msgstr ""
+
+#: src/components/ClipEditor.tsx
+msgid "Through black; the length stays the same"
 msgstr ""
 
 #: src/components/ShareLinks.tsx
@@ -12688,6 +12858,7 @@ msgstr ""
 msgid "Usage rows"
 msgstr ""
 
+#: src/components/ClipEditor.tsx
 #: src/components/TranscriptPanel.tsx
 msgid "Use"
 msgstr ""
@@ -13352,6 +13523,10 @@ msgstr ""
 #: src/components/ClipEditor.tsx
 #: src/components/TemplateEditor.tsx
 msgid "Your text"
+msgstr ""
+
+#: src/components/ClipEditor.tsx
+msgid "yours"
 msgstr ""
 
 #: src/components/AssetFinder.tsx

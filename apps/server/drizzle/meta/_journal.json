@@ -519,6 +519,13 @@
       "when": 1796334947274,
       "tag": "0073_retention_keep_notice",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1796343141530,
+      "tag": "0074_clip_teaser",
+      "breakpoints": true
     }
   ]
 }

@@ -180,7 +180,7 @@ export const SCORE_PROMPT_VERSION = "score-2";
  * Structured output with two fallbacks for weak/local models: salvage the raw text of a schema
  * failure, then one plain-text attempt for servers that reject response_format.
  */
-async function llmJson<T>(
+export async function llmJson<T>(
   o: LlmOpts,
   prompt: string,
   schema: z.ZodType<T>,

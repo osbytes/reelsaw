@@ -205,6 +205,7 @@ Generated from the registry in `apps/server/src/eval/suites/index.ts` (`pnpm doc
 | `disfluency` | nothing (runs offline) | disfluency detection precision/recall on reviewed real-transcript cases (rules + model) |
 | `decisions` | nothing (runs offline) | today's disfluency detector against users' recorded accept / reject / manual-cut decisions (EVAL_DECISIONS=export.jsonl) |
 | `selection-model` | models | one real map call per sampled chunk: candidates inside the chunk, parseable, snappable |
+| `teaser` | models | cold open suggestions on labelled clips: precision on use, false positives on punchlines and setups, span overlap |
 <!-- /generated -->
 
 ### Notes on the older suites (hand-written)

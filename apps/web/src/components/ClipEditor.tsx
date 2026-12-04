@@ -140,6 +140,13 @@ import {
   type TranscriptSegment,
   type Word,
   BUMPER_TRANSITIONS,
+  TEASER,
+  TEASER_JOINS,
+  planTeaser,
+  type Teaser,
+  type TeaserReason,
+  type TeaserSuggestion,
+  type TeaserUnfit,
   bodyEdgeFades,
   fadeLevel,
   planPunchIns,
@@ -176,6 +183,10 @@ export interface EditorClip {
   /** failed because a person stopped the work (Stop, Re-run), not a render failure */
   stopped?: boolean;
   diagnostics: ClipDiagnostics | null;
+  /** the cold open this clip renders with, source seconds */
+  teaser?: Teaser | null;
+  /** what the picker suggested, or why nothing (no span) */
+  teaserSuggestion?: TeaserSuggestion | null;
 }
 
 interface Props {
@@ -291,6 +302,8 @@ interface EditorDoc {
   bumpers: ClipBumpers;
   /** everything laid over or played under the clip (images, video, text, music, sounds), absolute source seconds */
   layers: ClipLayer[];
+  /** the cold open: a span of the clip played first (docs/specs/cold-open.md) */
+  teaser: Teaser | null;
 }
 
 const MODE_EXPLAIN: Record<string, string> = labelsOf({
@@ -311,6 +324,30 @@ const SHAPE_NAME = labelsOf({
 // dup-of: packages/shared/src/index.ts#BUMPER_TRANSITION_LABEL
 /** how the intro and outro join the clip (the web copy of BUMPER_TRANSITION_LABEL in @reelsaw/shared) */
 const TRANSITION_NAME = labelsOf({ cut: msg`Cut`, dip: msg`Dip to black`, crossfade: msg`Crossfade` });
+// dup-of: packages/shared/src/teaser.ts#TEASER_JOIN_LABEL
+const TEASER_JOIN_NAME = labelsOf({ cut: msg`Cut`, flash: msg`Flash`, dip: msg`Dip to black` });
+// dup-of: packages/shared/src/teaser.ts#TEASER_REASON_LABEL
+const TEASER_REASON_NAME: Record<TeaserReason, string> = labelsOf({
+  payoff: msg`the payoff`,
+  result_first: msg`the result first`,
+  reaction: msg`a reaction`,
+  bold_claim: msg`a bold claim`,
+  opens_strong: msg`the clip already opens strong`,
+  punchline: msg`the best moment is a punchline`,
+  needs_setup: msg`the best moment needs its setup`,
+  no_peak: msg`no single moment stands out`,
+});
+// the server's messages for the same codes, shown before saving
+// dup-of: apps/server/src/clips/service.ts#teaserUnfit
+const TEASER_UNFIT: Record<TeaserUnfit, string> = labelsOf({
+  order: msg`The cold open must end after it starts`,
+  outside: msg`The cold open must be inside the clip`,
+  no_words: msg`Nothing is said in that part of the clip, so it cannot be the cold open`,
+  too_short: msg`A cold open must be at least 1 second`,
+  too_long: msg`A cold open can be at most 6 seconds`,
+  opening: msg`That is the clip's own opening`,
+  ending: msg`That is the clip's ending`,
+});
 
 /** Forced sections from the DB + auto in the gaps, covering the clip; a clip with none gets the project's framing. */
 function initialSections(clip: EditorClip, range: [number, number], settings: ProjectSettings): EditorSection[] {
@@ -785,8 +822,9 @@ export function ClipEditor(props: Props) {
     emphasis: clip.emphasis,
     bumpers: clip.bumpers ?? {},
     layers: clipLayers(clip),
+    teaser: clip.teaser ?? null,
   }));
-  const { range, sections, title, hook, caption, hashtags, style, emphasis, bumpers, layers } = history.state;
+  const { range, sections, title, hook, caption, hashtags, style, emphasis, bumpers, layers, teaser } = history.state;
   const navigate = useNavigate();
   const [bumpersDialog, setBumpersDialog] = useState(false);
   // the intro / outro this clip renders with (its own choice, else the project's), as "Save as template" keeps them
@@ -938,6 +976,11 @@ export function ClipEditor(props: Props) {
   const short = !compact && size.h < 720;
   const rangeRef = useRef(range);
   rangeRef.current = range;
+  /** while the cold open preview plays: its span (source seconds); at its end the clip plays from its start */
+  const teaserPlayRef = useRef<{ startSec: number; endSec: number } | null>(null);
+  const [teaserPlaying, setTeaserPlaying] = useState(false);
+  const [joinFlash, setJoinFlash] = useState(false);
+  const joinSecRef = useRef(0.2);
   const update = useMutation(trpc.clips.update.mutationOptions());
   const setSourceText = useMutation(trpc.projects.setSourceText.mutationOptions());
   const updateStyle = useMutation(trpc.projects.updateStyle.mutationOptions());
@@ -951,27 +994,76 @@ export function ClipEditor(props: Props) {
     const a = Math.max(0, Number(r[0].toFixed(2)));
     const b = Math.min(durationSec || Infinity, Number(r[1].toFixed(2)));
     if (b - a < 3) return;
-    edit((d) => ({ range: [a, b], sections: normalizeSections(d.sections, [a, b]), layers: clampLayers(d.layers, [a, b]) }), key);
+    edit(
+      (d) => ({
+        range: [a, b],
+        sections: normalizeSections(d.sections, [a, b]),
+        layers: clampLayers(d.layers, [a, b]),
+        // a cold open the new range leaves outside goes, as the server would drop it on save
+        teaser: d.teaser && (d.teaser.startSec < a - 0.05 || d.teaser.endSec > b + 0.05) ? null : d.teaser,
+      }),
+      key,
+    );
   };
   const setSections = (s: EditorSection[], key?: string) => edit((d) => ({ sections: normalizeSections(s, d.range) }), key);
+  /** a person's cold open, fitted by the planner the server and the render use; false (with the reason) when it does not fit */
+  const setTeaserSpan = (span: { startSec: number; endSec: number }, source: Teaser["source"] = "person") => {
+    const f = planTeaser(span, { clipStart: range[0], clipEnd: range[1], words, by: "person" });
+    if (!f.ok) {
+      toast.error(TEASER_UNFIT[f.reason]);
+      return false;
+    }
+    edit({ teaser: { startSec: f.startSec, endSec: f.endSec, source } });
+    return true;
+  };
 
-  // media listeners once; read the live range through a ref
+  // the <video> remounts when the layout switches (compact or not): a stable callback ref hands each new element to
+  // the listeners below, which otherwise stay on the first one and stop following playback
+  const attachVideo = useCallback((el: HTMLVideoElement | null) => {
+    videoRef.current = el;
+    if (el) setVideoEl(el);
+  }, []);
+  // media listeners per element; read the live range through a ref
   useEffect(() => {
-    const v = videoRef.current;
+    const v = videoEl;
     if (!v) return;
-    setVideoEl(v);
     const onTime = (coarse = true) => {
       clock.set(v.currentTime);
       if (coarse) setCurrent(v.currentTime);
       const [a, b] = rangeRef.current;
+      const tz = teaserPlayRef.current;
+      if (tz !== null && !v.paused && v.currentTime >= tz.endSec) {
+        teaserPlayRef.current = null;
+        setTeaserPlaying(false);
+        v.currentTime = a;
+        // a cut join has nothing to show
+        if (joinSecRef.current > 0) {
+          setJoinFlash(true);
+          setTimeout(() => setJoinFlash(false), joinSecRef.current * 1000);
+        }
+        return;
+      }
       if (!v.paused && v.currentTime >= b) {
         v.pause();
         v.currentTime = a;
       }
     };
     const onPlay = () => setPlaying(true);
-    const onPause = () => setPlaying(false);
+    const onPause = () => {
+      setPlaying(false);
+      teaserPlayRef.current = null;
+      setTeaserPlaying(false);
+    };
     const onWaiting = () => setBuffering(true);
+    const onSeeking = () => {
+      setBuffering(true);
+      // a seek away from the cold open ends its preview: playback goes on from there, with no jump to the start
+      const tz = teaserPlayRef.current;
+      if (tz && (v.currentTime < tz.startSec - 0.05 || v.currentTime > tz.endSec)) {
+        teaserPlayRef.current = null;
+        setTeaserPlaying(false);
+      }
+    };
     const onReady = () => setBuffering(false);
     const onMeta = () => {
       const t = Number(readHash().get("t"));
@@ -983,7 +1075,7 @@ export function ClipEditor(props: Props) {
       ["play", onPlay],
       ["pause", onPause],
       ["waiting", onWaiting],
-      ["seeking", onWaiting],
+      ["seeking", onSeeking],
       ["canplay", onReady],
       ["seeked", onReady],
       ["loadedmetadata", onMeta],
@@ -1000,7 +1092,7 @@ export function ClipEditor(props: Props) {
       cancelAnimationFrame(raf);
       for (const [n, f] of evs) v.removeEventListener(n, f);
     };
-  }, []);
+  }, [videoEl]);
 
   useEffect(() => {
     if (playing) return;
@@ -1692,6 +1784,8 @@ export function ClipEditor(props: Props) {
   const tagsChanged = JSON.stringify(hashtags) !== JSON.stringify(clip.hashtags);
   const boundsChanged = range[0] !== clip.startSec || range[1] !== clip.endSec;
   const hookChanged = hook !== clip.hook;
+  const teaserKey = (z: Teaser | null | undefined) => (z ? `${z.startSec.toFixed(2)}-${z.endSec.toFixed(2)}` : "");
+  const teaserChanged = teaserKey(teaser) !== teaserKey(clip.teaser);
   // the seconds count too: a changed intro/outro length needs a re-render like a changed asset
   const bumperKey = (b: ClipBumpers | null | undefined) =>
     JSON.stringify({ intro: b?.intro, outro: b?.outro, introSec: b?.introSec ?? null, outroSec: b?.outroSec ?? null });
@@ -1739,9 +1833,10 @@ export function ClipEditor(props: Props) {
     emphasisChanged,
     bumpersChanged,
     layersChanged,
+    teaserChanged,
   ].filter(Boolean).length;
   const changed = dirtyCount > 0;
-  const needsRender = boundsChanged || sectionsChanged || styleChanged || emphasisChanged || hookChanged || bumpersChanged || layersChanged;
+  const needsRender = boundsChanged || sectionsChanged || styleChanged || emphasisChanged || hookChanged || bumpersChanged || layersChanged || teaserChanged;
 
   const deleteClip = () =>
     delClip.mutateAsync({ id: clip.id }).then(
@@ -1758,6 +1853,13 @@ export function ClipEditor(props: Props) {
       (err: Error) => toast.error(t`Couldn’t delete the clip: ${err.message.slice(0, 120)}`),
     );
 
+  /** the suggestion applied as it is goes by name, so the clip keeps that it came from the picker */
+  const teaserInput = (z: Teaser | null) => {
+    if (!z) return null;
+    const s = clip.teaserSuggestion;
+    if (z.source === "picker" && s?.startSec === z.startSec && s.endSec === z.endSec) return "suggested" as const;
+    return { startSec: z.startSec, endSec: z.endSec };
+  };
   async function save(rerender: boolean): Promise<boolean> {
     try {
       if (styleChanged && styleScope === "all") await updateStyle.mutateAsync({ id: projectId, style, rerender });
@@ -1772,6 +1874,7 @@ export function ClipEditor(props: Props) {
         ...(emphasisChanged ? { emphasis } : {}),
         ...(bumpersChanged ? { bumpers } : {}),
         ...(layersChanged ? { layers } : {}),
+        ...(teaserChanged ? { teaser: teaserInput(teaser) } : {}),
         ...(sectionsChanged ? { layoutSections: forcedSections, layoutOverride: null } : {}),
         ...(styleChanged && styleScope === "clip" ? { style: Object.keys(styleOverride).length ? styleOverride : null } : {}),
         rerender,
@@ -1927,6 +2030,19 @@ export function ClipEditor(props: Props) {
             <Trans>Set range</Trans>
           </button>
           <button
+            type="button"
+            className="rounded-[8px] bg-white/10 px-2.5 py-1 font-semibold hover:bg-white/20"
+            title={t`Play these words first, before the clip (${TEASER.minSec}-${TEASER.maxSec}s)`}
+            onClick={() => {
+              if (setTeaserSpan({ startSec: txSel.start, endSec: txSel.end })) {
+                window.getSelection()?.removeAllRanges();
+                setTxSel(null);
+              }
+            }}
+          >
+            <Trans>Cold open</Trans>
+          </button>
+          <button
             aria-label={t`Cancel`}
             className="rounded-[8px] px-1.5 py-1 hover:bg-white/10"
             onClick={() => {
@@ -1957,6 +2073,63 @@ export function ClipEditor(props: Props) {
     seek(edge === "start" ? range[0] : Math.max(range[0], range[1] - 2.5));
     v.play().catch((err) => reportClientError("error", err));
   };
+  joinSecRef.current = style.teaserJoin === "cut" ? 0 : style.teaserJoinSec;
+  /** the cold open as the video opens: the span, the join, then the clip from its start */
+  const playTeaser = (span: { startSec: number; endSec: number }) => {
+    const v = videoRef.current;
+    if (!v) return;
+    teaserPlayRef.current = { startSec: span.startSec, endSec: span.endSec };
+    seek(span.startSec);
+    setTeaserPlaying(true);
+    v.play().catch((err) => reportClientError("error", err));
+  };
+  const sg = clip.teaserSuggestion;
+  const suggested = sg?.startSec !== undefined && sg.endSec !== undefined ? { ...sg, startSec: sg.startSec, endSec: sg.endSec } : null;
+  const spanText = (z: { startSec: number; endSec: number }) =>
+    `${fmtSec(z.startSec - range[0])}–${fmtSec(z.endSec - range[0])} · ${(z.endSec - z.startSec).toFixed(1)}s`;
+  const coldOpenField = (
+    <Field
+      label={t`Cold open`}
+      hint={<span className={teaserChanged ? "text-warn" : ""}>{teaserChanged ? t`needs re-render` : t`plays first, then the clip`}</span>}
+    >
+      {/* one row in every state, so applying or removing never moves the panel */}
+      <div className="flex min-h-[34px] items-center gap-2 rounded-[10px] border border-line bg-panel px-2.5 py-1.5 text-xs">
+        {teaser ? (
+          <>
+            <span className="min-w-0 flex-1 truncate">
+              <span className="font-mono">{spanText(teaser)}</span>
+              <span className="text-ink3"> · {teaser.source === "picker" ? t`suggested` : t`yours`}</span>
+            </span>
+            <button type="button" className="btn-ghost px-2 py-0.5 text-xs" onClick={() => playTeaser(teaser)}>
+              <Trans>Play</Trans>
+            </button>
+            <button type="button" className="btn-ghost px-2 py-0.5 text-xs" onClick={() => edit({ teaser: null })}>
+              <Trans>Remove</Trans>
+            </button>
+          </>
+        ) : suggested ? (
+          <>
+            <span className="min-w-0 flex-1 truncate" title={suggested.quote ? `“${suggested.quote}”` : undefined}>
+              <span className="text-ink3">{t`Suggested:`} </span>
+              <span className="font-mono">{spanText(suggested)}</span>
+              <span className="text-ink3"> · {TEASER_REASON_NAME[suggested.reason]}</span>
+            </span>
+            <button type="button" className="btn-ghost px-2 py-0.5 text-xs" onClick={() => playTeaser(suggested)}>
+              <Trans>Play</Trans>
+            </button>
+            <button type="button" className="btn-primary px-2 py-0.5 text-xs" onClick={() => setTeaserSpan(suggested, "picker")}>
+              <Trans>Use</Trans>
+            </button>
+          </>
+        ) : (
+          <span className="text-ink3">
+            {clip.teaserSuggestion ? t`None suggested: ${TEASER_REASON_NAME[clip.teaserSuggestion.reason]}.` : ""}{" "}
+            <Trans>Select words in the transcript and choose Cold open.</Trans>
+          </span>
+        )}
+      </div>
+    </Field>
+  );
   const fadesSection = (
     <div className="flex flex-col gap-3 border-t border-line pt-4" aria-label={t`Fades`}>
       <div className="flex items-center justify-between">
@@ -2020,6 +2193,43 @@ export function ClipEditor(props: Props) {
             { sec: 0.3, label: t`Quick` },
             { sec: 0.6, label: t`Smooth` },
             { sec: 1, label: t`Slow` },
+          ]}
+        />
+      </Field>
+      <Field
+        label={t`Cold open join`}
+        hint={
+          teaser ? (
+            <span className="font-mono">{style.teaserJoin !== "cut" ? fadeText(style.teaserJoinSec) : ""}</span>
+          ) : (
+            <span>
+              <Trans>no cold open</Trans>
+            </span>
+          )
+        }
+      >
+        <Segmented
+          size="sm"
+          ariaLabel={t`How the cold open joins the clip`}
+          disabled={!teaser}
+          value={style.teaserJoin}
+          onChange={(v) => setStyle({ teaserJoin: v })}
+          options={TEASER_JOINS.map((kind) => ({
+            value: kind,
+            label: TEASER_JOIN_NAME[kind],
+            title:
+              kind === "cut" ? t`Straight cut` : kind === "flash" ? t`A white flash; the length stays the same` : t`Through black; the length stays the same`,
+          }))}
+        />
+        <FadePresets
+          ariaLabel={t`Length of the cold open join`}
+          disabled={!teaser || style.teaserJoin === "cut"}
+          value={style.teaserJoinSec}
+          onChange={(sec) => setStyle({ teaserJoinSec: sec })}
+          presets={[
+            { sec: 0.1, label: t`Quick` },
+            { sec: 0.2, label: t`Smooth` },
+            { sec: 0.4, label: t`Slow` },
           ]}
         />
       </Field>
@@ -2567,6 +2777,7 @@ export function ClipEditor(props: Props) {
       >
         <input className="input" value={hook} maxLength={80} onChange={(e) => edit({ hook: e.target.value }, "hook")} />
       </Field>
+      {coldOpenField}
       <Field label={t`Post caption`} hint={t`${caption.length}/300 · no re-render needed`}>
         <textarea className="input resize-none" rows={4} value={caption} maxLength={300} onChange={(e) => edit({ caption: e.target.value }, "caption")} />
       </Field>
@@ -2794,7 +3005,8 @@ export function ClipEditor(props: Props) {
           words={clipWords}
           language={language ?? null}
           seams={seams}
-          hook={hook}
+          // with a cold open the hook is on the cold open, not the clip's first seconds
+          hook={!teaser || teaserPlaying || (activeTab === "captions" && !playing) ? hook : ""}
           emphasis={emphasis}
           onPan={panPane}
           onPanEnd={panEnd}
@@ -2812,6 +3024,16 @@ export function ClipEditor(props: Props) {
           showSafeZones={safe}
           platform={platform}
         />
+        {joinFlash && (
+          <div
+            aria-hidden
+            ref={(el) => {
+              // the join as the render plays it: full at the seam, gone after the join's length
+              el?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: joinSecRef.current * 1000, easing: "ease-out", fill: "forwards" });
+            }}
+            className={`pointer-events-none absolute inset-0 z-10 ${style.teaserJoin === "dip" ? "bg-black" : "bg-white"}`}
+          />
+        )}
         {buffering && (
           <div className="pointer-events-none absolute start-1/2 top-12 -translate-x-1/2 rounded-full bg-black/60 px-2.5 py-1 text-xs text-white">
             <Trans>Loading…</Trans>
@@ -2823,7 +3045,7 @@ export function ClipEditor(props: Props) {
             {capWarn}
           </div>
         )}
-        <video ref={videoRef} src={sourceVideoUrl} preload="auto" playsInline className="pointer-events-none absolute h-px w-px opacity-0" />
+        <video ref={attachVideo} src={sourceVideoUrl} preload="auto" playsInline className="pointer-events-none absolute h-px w-px opacity-0" />
       </div>
     </div>
   );
@@ -3107,6 +3329,8 @@ export function ClipEditor(props: Props) {
       }}
       onLayerTemplate={() => setTemplateOpen(true)}
       onLayerRemove={removeLayer}
+      // the next few seconds of words from here, fitted like any cold open; refine it from the transcript
+      onColdOpen={(t) => setTeaserSpan({ startSec: t, endSec: Math.min(range[1], t + 3) })}
       renderClipEditor={clipRangeEditor}
       bumpers={bumperBlocks}
       selectedBumper={selectedBumper}

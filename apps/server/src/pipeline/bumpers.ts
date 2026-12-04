@@ -328,6 +328,9 @@ export function bumperConcat(o: {
   bodySec: number;
   /** the transitions to burn in (`planTransitions`); absent = straight cuts and no fades, the graph from before transitions */
   plan?: TransitionPlan | undefined;
+  /** the cold open's picture and sound (captions burned in), played first; needs a plan with `teaserSec` */
+  teaserVideo?: string | undefined;
+  teaserAudio?: string | undefined;
 }): string {
   const p = o.plan;
   const hasIntro = o.introInput !== undefined;
@@ -335,7 +338,8 @@ export function bumperConcat(o: {
   const body = o.bodySec.toFixed(3);
   const aFmt = "aformat=sample_rates=48000:channel_layouts=stereo:sample_fmts=fltp";
   const join = p?.join ?? "cut";
-  if (!p || (join === "cut" && !p.fadeIn && !p.fadeOut)) {
+  const hasTeaser = !!(p && p.teaserSec > 0 && o.teaserVideo && o.teaserAudio);
+  if (!p || (join === "cut" && !p.fadeIn && !p.fadeOut && !hasTeaser)) {
     const fade = hasOutro && o.bodySec > OUTRO_FADE_SEC * 2 ? `afade=t=out:st=${(o.bodySec - OUTRO_FADE_SEC).toFixed(3)}:d=${OUTRO_FADE_SEC},` : "";
     const slots = [
       ...(hasIntro ? [`[${o.introInput}:v][${o.introInput}:a]`] : []),
@@ -373,11 +377,22 @@ export function bumperConcat(o: {
       ? { v: [`fade=t=out:st=${(sec - half).toFixed(3)}:d=${half.toFixed(3)}`], a: [`afade=t=out:st=${(sec - half).toFixed(3)}:d=${half.toFixed(3)}`] }
       : { v: [], a: [] };
   const dip = join === "dip";
+  // the cold open's join: through white (flash) or black (dip) over half of it on each side
+  const tHalf = (p.teaserJoinSec / 2).toFixed(3);
+  const tColor = p.teaserJoin === "flash" ? ":color=white" : "";
+  const tJoined = hasTeaser && p.teaserJoin !== "cut";
+  const teaserIn = tJoined ? { v: [`fade=t=in:st=0:d=${tHalf}${tColor}`], a: [`afade=t=in:st=0:d=${tHalf}`] } : { v: [], a: [] };
   const pieces: Array<{ tag: string; sec: number }> = [];
   const parts: string[] = [];
+  if (hasTeaser && o.teaserVideo && o.teaserAudio) {
+    const st = (p.teaserSec - p.teaserJoinSec / 2).toFixed(3);
+    const out = tJoined ? { v: [`fade=t=out:st=${st}:d=${tHalf}${tColor}`], a: [`afade=t=out:st=${st}:d=${tHalf}`] } : { v: [], a: [] };
+    // its own tag: the caller's labels (often [tzv] / [tza]) are never reused as this slot's outputs
+    parts.push(exact(o.teaserVideo, o.teaserAudio, p.teaserSec, "tzj", out.v, out.a));
+  }
   if (hasIntro) {
     const out = dipOut(dip, p.introSec);
-    parts.push(exact(`[${o.introInput}:v]`, `[${o.introInput}:a]`, p.introSec, "in", out.v, out.a));
+    parts.push(exact(`[${o.introInput}:v]`, `[${o.introInput}:a]`, p.introSec, "in", [...teaserIn.v, ...out.v], [...teaserIn.a, ...out.a]));
     pieces.push({ tag: "in", sec: p.introSec });
   }
   {
@@ -386,7 +401,8 @@ export function bumperConcat(o: {
       join === "cut" && hasOutro && o.bodySec > OUTRO_FADE_SEC * 2
         ? { v: [], a: [`afade=t=out:st=${(o.bodySec - OUTRO_FADE_SEC).toFixed(3)}:d=${OUTRO_FADE_SEC}`] }
         : dipOut(dip && hasOutro, o.bodySec);
-    parts.push(exact(o.bodyVideo, o.bodyAudio, o.bodySec, "body", [...i.v, ...out.v], [...i.a, ...out.a]));
+    const t = hasIntro ? { v: [], a: [] } : teaserIn;
+    parts.push(exact(o.bodyVideo, o.bodyAudio, o.bodySec, "body", [...t.v, ...i.v, ...out.v], [...t.a, ...i.a, ...out.a]));
     pieces.push({ tag: "body", sec: o.bodySec });
   }
   if (hasOutro) {
@@ -421,6 +437,12 @@ export function bumperConcat(o: {
     v = "[jv]";
     a = "[ja]";
   }
+  if (hasTeaser) {
+    // the cold open plays first, joined by its own transition (above), never by the intro's crossfade
+    parts.push(`[tzjv][tzja]${v}${a}concat=n=2:v=1:a=1[tjv][tja]`);
+    v = "[tjv]";
+    a = "[tja]";
+  }
   // the video's own fade in from black and out to black, over everything that was joined
   const vf: string[] = [];
   const af: string[] = [];
@@ -447,7 +469,11 @@ export interface TransitionPlan {
   joinSec: number;
   introSec: number;
   outroSec: number;
-  /** where the body starts in the finished video (the intro's length, less a crossfade's overlap) */
+  /** the cold open played before everything else (docs/specs/cold-open.md), 0 = none, and its join to what follows */
+  teaserSec: number;
+  teaserJoin: "cut" | "flash" | "dip";
+  teaserJoinSec: number;
+  /** where the body starts in the finished video (the cold open and the intro's length, less a crossfade's overlap) */
   bodyStartSec: number;
   /** the finished video's length */
   totalSec: number;
@@ -459,17 +485,32 @@ export interface TransitionPlan {
  * each (`fitFades`). Pure, so the renderer, its log line and the diagnostics agree.
  */
 export function planTransitions(o: {
-  style: { fadeIn: number; fadeOut: number; bumperTransition: "cut" | "dip" | "crossfade"; bumperTransitionSec: number };
+  style: {
+    fadeIn: number;
+    fadeOut: number;
+    bumperTransition: "cut" | "dip" | "crossfade";
+    bumperTransitionSec: number;
+    teaserJoin?: "cut" | "flash" | "dip";
+    teaserJoinSec?: number;
+  };
   introSec: number;
   bodySec: number;
   outroSec: number;
+  /** the cold open's length after cuts; absent or 0 = none */
+  teaserSec?: number;
 }): TransitionPlan {
+  const teaserSec = Math.max(0, o.teaserSec ?? 0);
+  // the cold open's join keeps the length (a flash or dip over half of it on each side), at most half of either side
+  const nextSec = o.introSec > 0 ? o.introSec : o.bodySec;
+  const tJoinAsked = teaserSec > 0 ? (o.style.teaserJoin ?? "flash") : "cut";
+  const tJoinSec = tJoinAsked === "cut" ? 0 : Math.max(0, Math.min(o.style.teaserJoinSec ?? 0.2, teaserSec / 2, nextSec / 2));
+  const teaserJoin = tJoinSec < 0.05 ? "cut" : tJoinAsked;
   const sides = [o.introSec, o.outroSec].filter((s) => s > 0);
   const join = sides.length ? o.style.bumperTransition : "cut";
   const joinSec = join === "cut" ? 0 : Math.max(0, Math.min(o.style.bumperTransitionSec, ...sides.map((s) => s / 2), o.bodySec / 2));
   const effJoin = joinSec < 0.05 ? "cut" : join;
   const overlap = effJoin === "crossfade" ? joinSec : 0;
-  const totalSec = o.introSec + o.bodySec + o.outroSec - overlap * sides.length;
+  const totalSec = teaserSec + o.introSec + o.bodySec + o.outroSec - overlap * sides.length;
   const f = fitFades(totalSec, o.style.fadeIn, o.style.fadeOut);
   return {
     fadeIn: Number(f.fadeIn.toFixed(3)),
@@ -478,13 +519,16 @@ export function planTransitions(o: {
     joinSec: effJoin === "cut" ? 0 : Number(joinSec.toFixed(3)),
     introSec: o.introSec,
     outroSec: o.outroSec,
-    bodyStartSec: Math.max(0, o.introSec - (o.introSec > 0 ? overlap : 0)),
+    teaserSec,
+    teaserJoin,
+    teaserJoinSec: teaserJoin === "cut" ? 0 : Number(tJoinSec.toFixed(3)),
+    bodyStartSec: teaserSec + Math.max(0, o.introSec - (o.introSec > 0 ? overlap : 0)),
     totalSec,
   };
 }
 
 /** True when the plan changes anything over a straight join with no fades. */
-export const hasTransitions = (p: TransitionPlan) => p.fadeIn > 0 || p.fadeOut > 0 || p.join !== "cut";
+export const hasTransitions = (p: TransitionPlan) => p.fadeIn > 0 || p.fadeOut > 0 || p.join !== "cut" || p.teaserSec > 0;
 
 export const BUMPER_THUMB = { width: 270, height: 480 } as const;
 

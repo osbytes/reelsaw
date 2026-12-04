@@ -105,6 +105,21 @@ describe("planTransitions", () => {
   });
 });
 
+describe("planTransitions with a cold open", () => {
+  const style = { fadeIn: 0.5, fadeOut: 0, bumperTransition: "cut" as const, bumperTransitionSec: 0.5, teaserJoin: "flash" as const, teaserJoinSec: 0.2 };
+  it("plays the cold open first: the intro and the body move later by its length", () => {
+    const p = planTransitions({ style, introSec: 2, bodySec: 30, outroSec: 0, teaserSec: 3 });
+    assert.deepEqual([p.teaserSec, p.teaserJoin, p.teaserJoinSec, p.bodyStartSec, p.totalSec], [3, "flash", 0.2, 5, 35]);
+    assert.equal(hasTransitions(p), true);
+  });
+  it("has no join without a cold open, and fits the join to a short one", () => {
+    const none = planTransitions({ style, introSec: 0, bodySec: 30, outroSec: 0 });
+    assert.deepEqual([none.teaserSec, none.teaserJoin, none.teaserJoinSec, none.bodyStartSec], [0, "cut", 0, 0]);
+    const short = planTransitions({ style: { ...style, teaserJoinSec: 0.6 }, introSec: 0, bodySec: 30, outroSec: 0, teaserSec: 0.8 });
+    assert.equal(short.teaserJoinSec, 0.4);
+  });
+});
+
 describe("resolveClipBumpers", () => {
   const project = { introAssetId: "pi", outroAssetId: "po" };
   it("inherits the project when the clip has no choice", () => {
@@ -433,6 +448,39 @@ describe("bumpers", { skip: !available && "ffmpeg/ffprobe not installed" }, () =
         assert.ok((await luma(out, introSec - 0.3)) > 40, "the crossfade blends, it does not dip");
         assert.ok(Math.abs(plan.bodyStartSec - (introSec - 0.6)) < 1e-6);
       }
+    });
+  }
+
+  for (const join of ["flash", "dip"] as const) {
+    it(`plays a cold open from the body first and joins it with a ${join}`, async () => {
+      const intro = await ensureNormalised(deps, { id: "intro", sourceKey: "bumpers/intro/source.mp4", durationSec: 2, hasAudio: true }, canvas);
+      const introSec = bumperFrames(2) * FRAME;
+      const plan = planTransitions({
+        style: { fadeIn: 0, fadeOut: 0, bumperTransition: "cut", bumperTransitionSec: 0.5, teaserJoin: join, teaserJoinSec: 0.4 },
+        introSec,
+        bodySec: 5,
+        outroSec: 0,
+        teaserSec: 2,
+      });
+      const out = path.join(dir, `teaser-${join}.mp4`);
+      // the cold open is seconds 1-3 of the body itself, as the render cuts it from the same source
+      await encodeJoin(
+        out,
+        ["-i", intro],
+        `[0:v]split[bodyraw][tzsrc];[0:a:0]asplit[ca][tzsa];[tzsrc]trim=start=1:end=3,setpts=PTS-STARTPTS[tzv];[tzsa]atrim=start=1:end=3,asetpts=PTS-STARTPTS[tza];` +
+          bumperConcat({ introInput: 1, bodyVideo: "[bodyraw]", bodyAudio: "[ca]", bodySec: 5, plan, teaserVideo: "[tzv]", teaserAudio: "[tza]" }),
+      );
+      const expected = 2 + introSec + 5;
+      assert.ok(Math.abs(plan.totalSec - expected) < 1e-6);
+      assert.ok(Math.abs(Number((await probe(out)).format.duration) - expected) <= FRAME * 2, "the join keeps the length");
+      assert.equal(plan.bodyStartSec, 2 + introSec);
+      const mid = await luma(out, 1);
+      assert.ok(mid > 40 && mid < 230, `the cold open plays the body's picture (${mid})`);
+      const atJoin = await luma(out, 2 - FRAME);
+      if (join === "flash") assert.ok(atJoin > 200, `white at the join (${atJoin})`);
+      else assert.ok(atJoin < 30, `black at the join (${atJoin})`);
+      assert.ok((await loudness(out, 1)) > 0.05, "the cold open has the body's sound");
+      assert.ok((await luma(out, plan.bodyStartSec + 2)) > 60, "the body plays after the intro");
     });
   }
 

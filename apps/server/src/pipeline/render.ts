@@ -901,6 +901,38 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
     return zooms.length ? { punchIn: { zooms, scale: style.punchInScale } } : {};
   };
   const assFilter = `ass='${escapeFilterPath(assPath)}'${uploadedFontsDir ? `:fontsdir='${escapeFilterPath(uploadedFontsDir)}'` : ""}`;
+  // the cold open (docs/specs/cold-open.md): the body's own pieces over the teaser span, played first. It reads the
+  // same decoded source and is framed like the body there (no punch-ins), so it needs no second decode and no time map
+  const teaserSpan = clip.teaser ? { start: clip.teaser.startSec - clip.startSec, end: clip.teaser.endSec - clip.startSec } : null;
+  let tzPieces = teaserSpan
+    ? pieces.flatMap((pc) => {
+        const a = Math.max(pc.start, teaserSpan.start);
+        const b = Math.min(pc.end, teaserSpan.end);
+        return b - a >= 0.1 ? [{ start: a, end: b, seg: pc.seg }] : [];
+      })
+    : [];
+  let teaserSec = tzPieces.reduce((n, pc) => n + pc.end - pc.start, 0);
+  if (clip.teaser && teaserSec < 0.5) {
+    log.warn({ teaser: clip.teaser, kept: Number(teaserSec.toFixed(2)) }, "cold open left out: almost none of it is kept after the cuts");
+    tzPieces = [];
+    teaserSec = 0;
+  }
+  /** a body second (clip clock, before cuts) on the cold open's own clock */
+  const teaserTime = (t: number) => {
+    let acc = 0;
+    for (const pc of tzPieces) {
+      if (t < pc.start) return acc;
+      if (t <= pc.end) return acc + t - pc.start;
+      acc += pc.end - pc.start;
+    }
+    return acc;
+  };
+  const teaserWords = spokenWords
+    .filter((w) => tzPieces.some((pc) => w.start >= pc.start - 0.05 && w.end <= pc.end + 0.05))
+    .map((w) => ({ text: w.text, start: teaserTime(w.start), end: Math.max(teaserTime(w.start) + 0.05, teaserTime(w.end)) }));
+  const teaserAssPath = path.join(clipsDir, `${clip.id}.teaser.ass`);
+  const teaserAssFilter = `ass='${escapeFilterPath(teaserAssPath)}'${uploadedFontsDir ? `:fontsdir='${escapeFilterPath(uploadedFontsDir)}'` : ""}`;
+  if (tzPieces.length) log.debug({ teaser: clip.teaser, pieces: tzPieces.length, sec: Number(teaserSec.toFixed(2)), words: teaserWords.length }, "cold open");
   // split / stack stretches on the body's post-cut clock: captions there sit on the line between the panes
   const seams = mergeSeamRuns(
     segments.map((sg) => ({
@@ -936,7 +968,8 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
       watermarkFont: instanceFont,
       style,
       seams,
-      hook: clip.hook,
+      // with a cold open the hook is on it, at the start of the video
+      hook: tzPieces.length ? "" : clip.hook,
       emphasis: clip.emphasis ?? [],
       // a text layer's own font goes through the same fallback, to the clip's caption font
       texts: textOverlayEvents(textLayers, clip.startSec, duration, plan.mapTime).map((t) =>
@@ -946,6 +979,24 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
     }),
     "utf8",
   );
+  if (tzPieces.length)
+    await fs.writeFile(
+      teaserAssPath,
+      buildAss(teaserWords, {
+        language: transcript?.language,
+        width,
+        height,
+        font: captionFont,
+        watermarkFont: instanceFont,
+        style,
+        seams: [],
+        hook: clip.hook,
+        emphasis: clip.emphasis ?? [],
+        texts: [],
+        ...(watermark.on ? { watermark: watermark.text, watermarkUnderLogo: logo.length > 0 } : {}),
+      }),
+      "utf8",
+    );
 
   const tmpOut = `${outPath}.tmp.mp4`;
   // intro/outro from the project's settings; an unusable one is skipped, never fatal
@@ -1001,7 +1052,7 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
     const vOut = withTail ? "[bodyraw]" : "[v]";
     let graph: string;
     let audioMap: string[];
-    const hasCutBranch = segments.length > 1 || cuts.length > 0;
+    const hasCutBranch = segments.length > 1 || cuts.length > 0 || tzPieces.length > 0;
     // overlays sit between the framed body and the captions, so captions stay readable over a logo or b-roll;
     // the watermark logo is the last of them (ffmpeg inputs 1..n, in this order), then the music input
     const composited = [...(withOverlays ? overlayItems.items : []), ...logo];
@@ -1014,8 +1065,8 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
     const ovl = composited.length > 0;
     const nOverlayInputs = composited.length;
     if (hasCutBranch) {
-      const src = sourceVideo(overlays, srcW, srcH, pieces.length);
-      const body = jumpCutGraph(pieces, duration, src.labels, (i) => {
+      const src = sourceVideo(overlays, srcW, srcH, pieces.length + tzPieces.length);
+      const body = jumpCutGraph(pieces, duration, src.labels.slice(0, pieces.length), (i) => {
         const pc = pieces[i];
         if (!pc) throw new Error(`no piece ${i}`);
         const d = pc.seg.decision;
@@ -1034,6 +1085,35 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
       });
       graph = `${src.prefix}${body};${captioned("[cv]")}`;
       audioMap = ["-map", "[ca]"];
+      if (tzPieces.length) {
+        const tz = jumpCutGraph(
+          tzPieces,
+          duration,
+          src.labels.slice(pieces.length),
+          (i) => {
+            const pc = tzPieces[i] as (typeof tzPieces)[number];
+            const d = pc.seg.decision;
+            return suffixLabels(
+              layoutFilter(
+                d.layout === "none" ? "fit" : d.layout,
+                srcW,
+                srcH,
+                localTrack(d.track, pc.start, pc.end),
+                d.track2 ? localTrack(d.track2, pc.start, pc.end) : [],
+                geoOf(d, pc.seg.adjust),
+              ).chain,
+              `zs${i}`,
+              `[zt${i}]`,
+            );
+          },
+          "z",
+        );
+        // the watermark logo goes on the cold open too (the last composited input), then its own captions and hook
+        const logoInput = 1 + nOverlayInputs - logo.length;
+        const tzLogo = logo.length ? overlayChain(logo, logoInput, frame.w, frame.h, "[zcv]", "z") : null;
+        graph += `;${tz};${tzLogo ? `${tzLogo.chain}${tzLogo.out}` : "[zcv]"}${teaserAssFilter}[tzv]`;
+        graph += `;[zca]${loudness ? `volume=${gainDb}dB,` : ""}afade=t=in:d=0.02,afade=t=out:st=${Math.max(0, teaserSec - 0.02).toFixed(3)}:d=0.02[tza]`;
+      }
     } else {
       const src = sourceVideo(overlays, srcW, srcH, 1);
       const zoom = punchInOf(0, duration);
@@ -1072,7 +1152,15 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
       const base = 1 + nOverlayInputs + (withMusic ? music.length : 0);
       const introInput = withBumpers && bumpers.intro ? base : undefined;
       const outroInput = withBumpers && bumpers.outro ? base + (bumpers.intro ? 1 : 0) : undefined;
-      graph += `;${bumperConcat({ introInput, outroInput, bodyVideo: "[bodyraw]", bodyAudio, bodySec: outDuration, plan: transitions })}`;
+      graph += `;${bumperConcat({
+        introInput,
+        outroInput,
+        bodyVideo: "[bodyraw]",
+        bodyAudio,
+        bodySec: outDuration,
+        plan: transitions,
+        ...(tzPieces.length ? { teaserVideo: "[tzv]", teaserAudio: "[tza]" } : {}),
+      })}`;
       audioMap = ["-map", "[a]"];
     }
     // the finished mix (speech, music, bumpers) never reaches full scale
@@ -1086,7 +1174,7 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
   const encodeWith = async (withBumpers: boolean, withOverlays: boolean, encoder: VideoEncoder) => {
     const introSec = withBumpers && bumpers.intro ? bumpers.intro.sec : 0;
     const outroSec = withBumpers && bumpers.outro ? bumpers.outro.sec : 0;
-    const transitions = planTransitions({ style, introSec, bodySec: outDuration, outroSec });
+    const transitions = planTransitions({ style, introSec, bodySec: outDuration, outroSec, teaserSec });
     const { graph, audioMap } = buildGraph(withBumpers, withOverlays, transitions);
     // the encode's cores are a lease, so a shot-cut scan starting meanwhile sees them taken
     await svc.resources.withCpu({ kind: "render-encode", cpu: svc.resources.renderEncodeCpu(), ids: { projectId: clip.projectId } }, (threads) =>
@@ -1283,6 +1371,19 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
           },
         }
       : {}),
+    ...(clip.teaser && tzPieces.length
+      ? {
+          teaser: {
+            startSec: clip.teaser.startSec,
+            endSec: clip.teaser.endSec,
+            sec: Number(teaserSec.toFixed(3)),
+            join: attached.transitions.teaserJoin,
+            joinSec: attached.transitions.teaserJoinSec,
+            source: clip.teaser.source,
+            ...(clip.teaserSuggestion && clip.teaser.source === "picker" ? { reason: clip.teaserSuggestion.reason } : {}),
+          },
+        }
+      : {}),
     layout: summary,
     ...(punchIns.length
       ? {
@@ -1332,6 +1433,9 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
     if (!cur || cur.gen !== gen) return false;
     // the caption lines as burned in, in the video's own seconds, so an SRT / VTT export matches the file
     const captions = renderedCaptions(words, resolveStyle(settings, clip.style), attached.transitions.bodyStartSec, undefined, transcript?.language);
+    // the cold open's lines come first, at the start of the video
+    if (tzPieces.length && attached.transitions.teaserSec > 0)
+      captions.lines = [...renderedCaptions(teaserWords, resolveStyle(settings, clip.style), 0, undefined, transcript?.language).lines, ...captions.lines];
     await u.db
       .update(schema.clips)
       .set({ status: "done", outputKey, outputBytes, thumbnailKey, watermark: watermarkShown, error: null, diagnostics, captions, updatedAt: new Date() })
@@ -1769,7 +1873,15 @@ export function overlayInputArgs(
  * is left out after it ends (`eof_action=pass`); an image stays for the whole window. Width is a
  * fraction of the output width; the height follows the file.
  */
-export function overlayChain(items: LoadedOverlay[], firstInput: number, outW: number, outH: number, inLabel: string): { chain: string; out: string } {
+export function overlayChain(
+  items: LoadedOverlay[],
+  firstInput: number,
+  outW: number,
+  outH: number,
+  inLabel: string,
+  /** label prefix, so a second chain over the same inputs (the cold open's logo) does not clash */
+  tag = "",
+): { chain: string; out: string } {
   const parts: string[] = [];
   let prev = inLabel;
   items.forEach((o, i) => {
@@ -1791,9 +1903,9 @@ export function overlayChain(items: LoadedOverlay[], firstInput: number, outW: n
     const x = `${Math.round(o.x * outW)}-w/2`;
     const y = `${Math.round(o.y * outH)}-h/2`;
     const eof = o.kind === "video" && !o.loop ? "pass" : "repeat";
-    parts.push(`[${input}:v]${prep}[ov${i}]`);
-    parts.push(`${prev}[ov${i}]overlay=x=${x}:y=${y}:eof_action=${eof}:enable='between(t,${o.start.toFixed(3)},${o.end.toFixed(3)})'[oc${i}]`);
-    prev = `[oc${i}]`;
+    parts.push(`[${input}:v]${prep}[${tag}ov${i}]`);
+    parts.push(`${prev}[${tag}ov${i}]overlay=x=${x}:y=${y}:eof_action=${eof}:enable='between(t,${o.start.toFixed(3)},${o.end.toFixed(3)})'[${tag}oc${i}]`);
+    prev = `[${tag}oc${i}]`;
   });
   return { chain: `${parts.join(";")};`, out: prev };
 }
@@ -1909,6 +2021,8 @@ export function jumpCutGraph(
   duration: number,
   srcLabels: readonly string[],
   chainOf: (i: number) => string,
+  /** prefix for every label this graph makes (`[<tag>cv]`, `[<tag>ca]`), so a second one (the cold open) can sit beside it */
+  tag = "",
 ): string {
   const XF = 0.02; // crossfade length; each audio piece (but the last) is trimmed this much longer so the fade consumes it
   const parts = pieces.map((pc, i) => {
@@ -1916,24 +2030,24 @@ export function jumpCutGraph(
     return (
       // at the clip's rate before the cut: ffmpeg 5.1 (the image's) places segments by the rate the source states,
       // and one that states a wrong rate (1 fps: a sparse join that began with filler) put the picture behind
-      `${srcLabels[i]}fps=${CLIP_FPS},trim=start=${pc.start.toFixed(3)}:end=${pc.end.toFixed(3)},setpts=PTS-STARTPTS[t${i}];${chainOf(i)}[v${i}];` +
-      `[0:a]atrim=start=${pc.start.toFixed(3)}:end=${aEnd.toFixed(3)},asetpts=PTS-STARTPTS[a${i}]`
+      `${srcLabels[i]}fps=${CLIP_FPS},trim=start=${pc.start.toFixed(3)}:end=${pc.end.toFixed(3)},setpts=PTS-STARTPTS[${tag}t${i}];${chainOf(i)}[${tag}v${i}];` +
+      `[0:a]atrim=start=${pc.start.toFixed(3)}:end=${aEnd.toFixed(3)},asetpts=PTS-STARTPTS[${tag}a${i}]`
     );
   });
-  const vInputs = pieces.map((_, i) => `[v${i}]`).join("");
+  const vInputs = pieces.map((_, i) => `[${tag}v${i}]`).join("");
   // audio: chain of equal-power crossfades; no clicks at the seams
   let audio = "";
-  if (pieces.length === 1) audio = `[a0]anull[ca]`;
+  if (pieces.length === 1) audio = `[${tag}a0]anull[${tag}ca]`;
   else {
-    let prev = "[a0]";
+    let prev = `[${tag}a0]`;
     for (let i = 1; i < pieces.length; i++) {
-      const out = i === pieces.length - 1 ? "[ca]" : `[x${i}]`;
-      audio += `${prev}[a${i}]acrossfade=d=${XF}:c1=tri:c2=tri${out};`;
+      const out = i === pieces.length - 1 ? `[${tag}ca]` : `[${tag}x${i}]`;
+      audio += `${prev}[${tag}a${i}]acrossfade=d=${XF}:c1=tri:c2=tri${out};`;
       prev = out;
     }
     audio = audio.replace(/;$/, "");
   }
-  return `${parts.join(";")};${vInputs}concat=n=${pieces.length}:v=1:a=0[cv];${audio}`;
+  return `${parts.join(";")};${vInputs}concat=n=${pieces.length}:v=1:a=0[${tag}cv];${audio}`;
 }
 
 export function sourceVideo(overlays: SourceOverlay[], srcW: number, srcH: number, consumers: number): { prefix: string; labels: string[] } {
