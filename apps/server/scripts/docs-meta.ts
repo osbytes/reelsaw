@@ -453,7 +453,7 @@ export const DOCS: Record<string, [GroupId, string]> = {
   ],
   SENTRY_PROFILE_SESSION_SAMPLE_RATE: [
     "observability",
-    'Share (0–1) of server processes that send continuous CPU profiles to Sentry (Profiles, "Find Slow Code"), drawn once per process at boot. A sampled process profiles for its whole life: function names, files and timings, never arguments or data. Only used with SENTRY_DSN. 0 (default) loads no profiler. The profiler is a native module with builds for Linux (glibc and musl, x64 and arm64), macOS and Windows; where it cannot load, boot logs a warning and goes on without it.',
+    'Share (0–1) of server processes that send continuous CPU profiles to Sentry (Profiles, "Find Slow Code"), drawn once per process at boot. A sampled process profiles for its whole life: function names, files and timings, never arguments or data. Frames name the source functions (the server bundle in the image keeps its identifiers); files and lines resolve to source in the Sentry project the release workflow uploads source maps to, and read as bundle chunks in any other. Only used with SENTRY_DSN. 0 (default) loads no profiler. The profiler is a native module with builds for Linux (glibc and musl, x64 and arm64), macOS and Windows; where it cannot load, boot logs a warning and goes on without it.',
   ],
   POSTHOG_KEY: [
     "observability",

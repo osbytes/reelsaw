@@ -19,8 +19,8 @@ About 2 days. Cut scope, not quality.
 - `reelsaw import-report <zip>` in a dev checkout recreates the project and opens it in the app.
 
 ## Non-goals
-- Strong code protection (licence keys, bytecode, obfuscation beyond minification). Minified JS
-  can be reversed by a determined person; this stops casual reading only.
+- Strong code protection (licence keys, bytecode, obfuscation). The server bundle keeps its
+  identifiers and only strips whitespace and comments and simplifies syntax, so it is readable.
 - Uploading the reproduction zip anywhere. On self-host the user downloads it and sends it
   however they like. On hosted (with Sentry/PostHog), "Report an issue" is feedback through
   those channels — not a zip upload to Reelsaw.
@@ -38,7 +38,9 @@ About 2 days. Cut scope, not quality.
 ## Part A: distribution
 
 - **Image:** multi-arch (linux/amd64, linux/arm64) `reelsaw:<version>` and `:latest`.
-  - Server is bundled with esbuild into `main.js` / `cli.js`, minified, no source maps. First-party
+  - Server is bundled with esbuild into `main.js` / `cli.js`, minified with identifiers kept (stack
+    traces and CPU profiles name the functions), no source maps in the image (release builds upload
+    them to Sentry). First-party
     code (including `@reelsaw/shared`) is inlined; npm dependencies stay external in a
     production `node_modules` (they are open source anyway).
   - Web is built by Vite, minified, `build.sourcemap = false`.

@@ -949,7 +949,7 @@ docker buildx imagetools inspect ghcr.io/osbytes/reelsaw:latest --format '{{ jso
 ```
 
 Users install from a published image. The runtime image contains only
-the minified server bundle (`apps/server/scripts/bundle.mjs`), the web build and production
+the minified server bundle (`apps/server/scripts/bundle.mjs`; identifiers kept), the web build and production
 dependencies, which `scripts/check-image.sh <image>` verifies.
 
 - Tag `vX.Y.Z` → `.github/workflows/release.yml` builds amd64 + arm64, checks the image, pushes
@@ -1013,7 +1013,8 @@ blockers that block posthog.com do not drop the events. Both are off unless set,
 from `system.status`, and the SDK chunks are only requested when on. Prompts, transcripts and media
 never go through either (`apps/server/src/telemetry.ts`). Release images upload their source maps to
 Sentry when the release workflow has `SENTRY_AUTH_TOKEN` (`.github/workflows/release.yml`); no map
-ships in the image.
+ships in the image. The server bundle keeps its identifiers, so CPU profiles name the functions
+even in a Sentry project that has no maps (stack traces name them either way).
 
 
 ```
