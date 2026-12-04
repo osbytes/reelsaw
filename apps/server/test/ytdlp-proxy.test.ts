@@ -171,8 +171,8 @@ describe("proxy pool ranking", () => {
       return "ok";
     });
     assert.equal(urls.length, 2);
-    assert.match(urls[0]!, /sessid\.[0-9a-f]{16};/);
-    assert.match(urls[1]!, /sessid\.[0-9a-f]{16};/);
+    assert.match(urls[0]!, /sessid\.[0-9a-f]{10};/);
+    assert.match(urls[1]!, /sessid\.[0-9a-f]{10};/);
     assert.notEqual(urls[0], urls[1]);
     assert.ok(urls.every((u) => !u.includes(PROXY_SESSION_TOKEN)));
   });

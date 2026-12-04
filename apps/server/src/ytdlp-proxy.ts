@@ -224,9 +224,12 @@ function mask(s: string): string {
   return s.replace(/\/\/([^/?#]*@)/g, "//");
 }
 
-/** Hex, no punctuation: safe inside a proxy username (DataImpulse `sessid.{session}`). */
+/**
+ * 10 hex chars, no punctuation: safe inside a proxy username or password, and within every
+ * gateway's id limit (DataImpulse `sessid.{session}`; Evomi `session-{session}` takes 6–10).
+ */
 export function newProxySession(): string {
-  return randomBytes(8).toString("hex");
+  return randomBytes(5).toString("hex");
 }
 
 /** Fill `{session}` in a stored URL. Unchanged when the token is absent (a Pi, a static login). */
