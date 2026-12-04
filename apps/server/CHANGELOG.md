@@ -1,5 +1,11 @@
 # @reelsaw/server
 
+## 0.59.1
+
+### Patch Changes
+
+- [#453](https://github.com/osbytes/reelsaw/pull/453) [`7491c2b`](https://github.com/osbytes/reelsaw/commit/7491c2b0ac3b73958a2e0ee9718445fbeb62df87) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Update DOMPurify, a dependency of the web analytics library, past two security fixes (GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j).
+
 ## 0.59.0
 
 ### Minor Changes
