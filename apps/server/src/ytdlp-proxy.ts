@@ -254,8 +254,25 @@ const REASON_MAX = 500;
  * scrubbed. Without it an operator sees only "proxy failed" and cannot tell a bot check from a 403 on the media URL.
  */
 export function failureReason(text: string, candidateUrl: string | null): string {
-  const reason = fatalYtdlpLine(text) ?? text.trim().slice(-REASON_MAX);
+  const fatal = fatalYtdlpLine(text);
+  const ffmpeg = fatal && FFMPEG_EXIT.test(fatal) ? ffmpegReason(text) : undefined;
+  const reason = ffmpeg ? `${fatal} (${ffmpeg})` : (fatal ?? text.trim().slice(-REASON_MAX));
   return scrubOutboundText(reason, proxyLogin(candidateUrl)).slice(0, REASON_MAX);
+}
+
+/** yt-dlp's fatal line when ffmpeg, which fetches `--download-sections` itself, failed: it names no reason of its own */
+const FFMPEG_EXIT = /^ERROR: ffmpeg exited with code/i;
+/** yt-dlp's own lines (`[download] Got error …`, `WARNING:`, `ERROR:`); ffmpeg's are `[https @ 0x…] …` or bare */
+const YTDLP_LINE = /^(?:\[[\w:]+\] |(?:ERROR|WARNING):)/i;
+const FFMPEG_ERROR_WORDS = /error|fail|refused|denied|forbidden|invalid|unable|timed out|returned \d{3}|not found/i;
+
+/** The last line ffmpeg printed about why it stopped (a 407 from the proxy, a 403 on the media URL, a TLS failure). */
+function ffmpegReason(text: string): string | undefined {
+  return text
+    .split(/\r?\n|\r/)
+    .map((l) => l.trim())
+    .filter((l) => l && !YTDLP_LINE.test(l) && FFMPEG_ERROR_WORDS.test(l))
+    .at(-1);
 }
 
 /** The username and password inside a candidate URL (the `{session}` token left in place), for scrubbing. */

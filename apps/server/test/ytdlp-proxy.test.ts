@@ -210,6 +210,28 @@ describe("failureReason", () => {
     assert.match(failureReason(text, null), /Server returned 403 Forbidden/);
   });
 
+  it("adds ffmpeg's own error when yt-dlp only says ffmpeg exited", () => {
+    const text = [
+      "yt-dlp exited with 1: [download] Got error: HTTP Error 503. Retrying (1/3)...",
+      "[https @ 0x55d1] HTTP error 407 Proxy Authentication Required",
+      "ERROR: ffmpeg exited with code 1",
+      "--- tail ---",
+      "[info] abc: Downloading 1 time ranges: 60.0-120.0",
+      "[download] Got error: HTTP Error 503. Retrying (1/3)...",
+      "[https @ 0x55d1] HTTP error 407 Proxy Authentication Required",
+      "[in#0 @ 0x55d2] Error opening input: Server returned 4XX Client Error, but not one of 40{0,1,3,4}",
+      "Error opening input file https://rr1.googlevideo.com/videoplayback?sig=AAAA1234&expire=1.",
+      "ERROR: ffmpeg exited with code 1",
+    ].join("\n");
+    const reason = failureReason(text, null);
+    assert.match(reason, /^ERROR: ffmpeg exited with code 1 \(Error opening input file https:\/\/rr1\.googlevideo\.com\/videoplayback/);
+    assert.doesNotMatch(reason, /AAAA1234|Got error/);
+  });
+
+  it("keeps the fatal line alone when ffmpeg printed no reason", () => {
+    assert.equal(failureReason("[download] 10%\nERROR: ffmpeg exited with code 1", null), "ERROR: ffmpeg exited with code 1");
+  });
+
   it("scrubs the candidate's login, a {session} username included, and signed-URL queries", () => {
     const url = `http://acct-sessid.${PROXY_SESSION_TOKEN}:s3cretpassword@gw.example:823`;
     const text =
