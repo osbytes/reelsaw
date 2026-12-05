@@ -153,6 +153,8 @@ export class StageContext {
   readonly signal: AbortSignal;
   private readonly idle = new AbortController();
   private _runner?: StepRunner;
+  /** Set by a worker when this attempt is the job's last: a stage may settle for a lesser result rather than fail. */
+  lastAttempt = false;
 
   constructor(
     readonly svc: Services,

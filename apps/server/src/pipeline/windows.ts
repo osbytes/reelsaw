@@ -111,9 +111,11 @@ export async function renderSource(ctx: StageContext, project: Project, clip: Cl
       { signal: ctx.signal },
     );
   } catch (err) {
-    if (ctx.signal.aborted || !(err instanceof WindowUnavailableError)) throw err;
-    unavailable.set(project.id, err.message);
-    // the video is gone (deleted, private) or the site blocks us: the clip can still be made, softly, from the copy we have
+    if (ctx.signal.aborted || !settlesForPreview(err, ctx.lastAttempt)) throw err;
+    // a project-wide answer; running out of attempts is this clip's, and the next clip tries the download again
+    if (err instanceof WindowUnavailableError) unavailable.set(project.id, err.message);
+    // the video is gone (deleted, private), the site blocks us, or no exit could fetch it on any attempt (every proxy
+    // down or out of traffic): the clip can still be made, softly, from the copy we have
     ctx.log.warn({ clipId: clip.id, err }, "full-quality window unavailable; rendering from the preview copy");
     await svc.events
       .emit("clip.preview_source", { projectId: project.id, clipId: clip.id, height: previewHeight, reason: err.message.slice(0, 500) })
@@ -122,7 +124,15 @@ export async function renderSource(ctx: StageContext, project: Project, clip: Cl
   }
 }
 
-class WindowUnavailableError extends Error {}
+export class WindowUnavailableError extends Error {}
+
+/**
+ * Whether a failed full-quality download renders the clip from the preview copy: at once when the window cannot be
+ * had, and on the render's last attempt for a download that kept failing (a preview-quality clip beats a failed one).
+ */
+export function settlesForPreview(err: unknown, lastAttempt: boolean): err is WindowUnavailableError | DownloadFailedError {
+  return err instanceof WindowUnavailableError || (lastAttempt && err instanceof DownloadFailedError);
+}
 
 /**
  * Projects whose full-quality windows could not be had (gone, or blocked), with why, so the rest of their clips render

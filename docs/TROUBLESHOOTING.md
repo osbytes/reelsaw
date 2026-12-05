@@ -483,8 +483,11 @@ whisper-1 on a 10-minute chunk looped `"no"` 2,270 times after a spoken "No, no,
   The `source.section_fetched` event (with `downloadedSec`, `clips` and `stitched`) and the
   `reelsaw.source.section_bytes` metric show what the windows cost;
   `aligned: nominal` means the window's sound could not be matched to the preview (silence) and the requested
-  start was used. A window that cannot be had for good (the video was removed) renders from the preview and logs
-  `clip.preview_source`.
+  start was used. A window that cannot be had for good (the video was removed, the site blocks every exit) renders
+  from the preview and logs `clip.preview_source`; so does one whose download still fails on the render's last
+  attempt (every exit down, or a gateway answering `407 TRAFFIC_EXHAUSTED`), rather than failing the clip. A section
+  download's ffmpeg logs at `-loglevel error`, so "ffmpeg exited with code 1" in the `yt-dlp proxy failed` log's
+  `reason` is followed by ffmpeg's own words (`Server returned 403 Forbidden`, `HTTP error 407 …`).
 
   A ranges project downloads each padded range (ranges closer than a few seconds are merged) as its own yt-dlp
   process, one after another, and one refusal fails the attempt. A finished piece is kept in the project folder with a

@@ -5,7 +5,19 @@
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { MAX_WINDOW_SEC, SEAM_SEC, measureOffset, planWindow, rendersFromWindows, stitchArgs, stitchPlan, uncovered } from "../src/pipeline/windows.js";
+import {
+  MAX_WINDOW_SEC,
+  SEAM_SEC,
+  WindowUnavailableError,
+  measureOffset,
+  planWindow,
+  rendersFromWindows,
+  settlesForPreview,
+  stitchArgs,
+  stitchPlan,
+  uncovered,
+} from "../src/pipeline/windows.js";
+import { DownloadFailedError } from "../src/pipeline/common.js";
 import { sourceFormat } from "../src/pipeline/ingest.js";
 import { ffmpegCanUse } from "../src/ytdlp-proxy.js";
 import { SCENARIOS, assertLocal } from "../src/dev/scenarios.js";
@@ -85,6 +97,14 @@ describe("source sections", () => {
     assert.equal(ffmpegCanUse({ id: "direct", url: null, priority: 0, concurrency: 0 }), true);
     assert.equal(ffmpegCanUse({ id: "di", url: "http://u:p@gw.example:823", priority: 0, concurrency: 0 }), true);
     assert.equal(ffmpegCanUse({ id: "pi", url: "socks5h://pi.lan:1080", priority: 0, concurrency: 0 }), false);
+  });
+
+  it("a clip renders from the preview when the window cannot be had, or when its download still fails on the last attempt", () => {
+    assert.equal(settlesForPreview(new WindowUnavailableError("blocked"), false), true);
+    // every exit failing (a proxy out of traffic) retries first, then makes a preview-quality clip rather than none
+    assert.equal(settlesForPreview(new DownloadFailedError("a network proxy blocked the connection"), false), false);
+    assert.equal(settlesForPreview(new DownloadFailedError("a network proxy blocked the connection"), true), true);
+    assert.equal(settlesForPreview(new Error("encoder crashed"), true), false);
   });
 });
 

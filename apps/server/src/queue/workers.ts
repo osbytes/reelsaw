@@ -472,6 +472,7 @@ export async function startWorkers(svc: Services): Promise<{ diskGate: DiskGate;
             await measured(svc, "render", { projectId, clipId }, () =>
               withSpan("pipeline.render", { "reelsaw.project_id": projectId, "reelsaw.clip_id": clipId, "reelsaw.attempt": job.retryCount + 1 }, async () => {
                 const ctx = await StageContext.open(svc, projectId, "render", job.signal, { jobId: job.id, clipId, queue: QUEUES.render });
+                ctx.lastAttempt = job.retryCount >= max;
                 try {
                   await renderClip(ctx, clipId, gen);
                 } finally {
