@@ -1,5 +1,13 @@
 # @reelsaw/server
 
+## 0.59.3
+
+### Patch Changes
+
+- [#458](https://github.com/osbytes/reelsaw/pull/458) [`987fa43`](https://github.com/osbytes/reelsaw/commit/987fa436f542122670e6bd29f9d391ae7b554548) Thanks [@dillonstreator](https://github.com/dillonstreator)! - When a part of a video fails to download through a proxy and yt-dlp only reports "ffmpeg exited with code 1", the proxy failure log now also names ffmpeg's own error (a 407 from the proxy, a 403 on the media URL), so an operator can tell why that proxy fails.
+
+- [#457](https://github.com/osbytes/reelsaw/pull/457) [`b3e06b7`](https://github.com/osbytes/reelsaw/commit/b3e06b7fac3c14789338cc34548676f7a942e0a8) Thanks [@dillonstreator](https://github.com/dillonstreator)! - A download proxy that refuses the connection (a 407 for a wrong login or a used-up traffic plan) now counts as a proxy fault, so the pool cools it and tries the next proxy first, instead of asking the refusing proxy again on every download.
+
 ## 0.59.2
 
 ### Patch Changes
