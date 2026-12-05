@@ -30,7 +30,16 @@ import { type StageContext, DownloadFailedError, NonRetryableError, SourceUnavai
 import { count, histogram, realtimeFactor } from "../metrics.js";
 import { sha256File } from "./bumpers.js";
 import { CommandError, DownloadStalledError, DownloadTooLargeError, IndirectMediaError } from "../media.js";
-import { BOT_CHECK, FFMPEG_REFUSED, fatalYtdlpLine, isAgeRestricted, isPageMissing, isPermanentDownloadFailure, largestReportedFile } from "../ytdlp-errors.js";
+import {
+  BOT_CHECK,
+  FFMPEG_REFUSED,
+  fatalYtdlpLine,
+  isAgeRestricted,
+  isPageMissing,
+  isPermanentDownloadFailure,
+  largestReportedFile,
+  PROXY_REFUSED,
+} from "../ytdlp-errors.js";
 import { NoEligibleProxyError } from "../ytdlp-proxy.js";
 import { ENCODE_PASS_CPU } from "../resources.js";
 
@@ -677,7 +686,7 @@ export function describeDownloadFailure(err: Error, stderr: string): string {
   const text = `${err.message}\n${stderr}`;
   // the line yt-dlp gave up on: retry notices and warnings name 403s and pages ("webpage") it then got past
   const fatal = fatalYtdlpLine(text) ?? text;
-  if (/Tunnel connection failed|ProxyError|407\s*NO_USER|Unable to connect to proxy/i.test(text)) {
+  if (PROXY_REFUSED.test(text)) {
     return `${DOWNLOAD_FAILED}: a network proxy blocked the connection. Try uploading the file instead (New project → Upload).`;
   }
   if (isAgeRestricted(text)) {
