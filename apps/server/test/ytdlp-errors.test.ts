@@ -56,6 +56,12 @@ describe("classifyYtdlpError", () => {
     assert.equal(classifyYtdlpError("The operation was aborted"), "abort");
     assert.equal(classifyYtdlpError("ERROR: unable to download video data: HTTP Error 404: Not Found"), "other");
   });
+  it("a proxy that refuses the tunnel (407, a used-up plan) is the exit's fault", () => {
+    const exhausted =
+      "ERROR: [youtube] abc: Unable to download API page: <urlopen error Tunnel connection failed: 407 TRAFFIC_EXHAUSTED> (caused by ProxyError('<urlopen error Tunnel connection failed: 407 TRAFFIC_EXHAUSTED>'))";
+    assert.equal(classifyYtdlpError(exhausted), "proxy");
+    assert.equal(classifyYtdlpError("[http @ 0x1] HTTP error 407 Proxy Authentication Required\nERROR: ffmpeg exited with code 1"), "proxy");
+  });
 });
 
 describe("largestReportedFile", () => {
