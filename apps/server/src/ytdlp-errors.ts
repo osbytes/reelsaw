@@ -29,8 +29,15 @@ const AGE_GATE = /confirm your age|age-restricted|inappropriate for some users/i
  * "ffmpeg exited with code 1"): the exit was refused, like yt-dlp's own HTTP Error 403.
  */
 export const FFMPEG_REFUSED = /Server returned 403 Forbidden/i;
+/**
+ * The proxy itself turned the connection away, before the site was asked: a 407 for a wrong login or a used-up traffic
+ * plan ("Tunnel connection failed: 407 TRAFFIC_EXHAUSTED"), or a tunnel it would not open. The exit is at fault, so
+ * the pool opens its circuit, and the user is told a proxy blocked the download. yt-dlp wraps these in `ProxyError(...)`,
+ * which `\bproxy\b` does not match.
+ */
+export const PROXY_REFUSED = /Tunnel connection failed|ProxyError|Proxy Authentication Required|407\s*NO_USER|Unable to connect to proxy/i;
 const PROXY = new RegExp(
-  `${BOT_CHECK.source}|${FFMPEG_REFUSED.source}|${/HTTP Error 403|HTTP Error 429|unable to connect to proxy|\bproxy\b|\bsocks\b|connection (refused|reset|timed out)|timed out|timeout|network is unreachable|no route to host|temporary failure in name resolution|nodename nor servname|ssl|tls handshake/.source}`,
+  `${BOT_CHECK.source}|${FFMPEG_REFUSED.source}|${PROXY_REFUSED.source}|${/HTTP Error 403|HTTP Error 429|\bproxy\b|\bsocks\b|connection (refused|reset|timed out)|timed out|timeout|network is unreachable|no route to host|temporary failure in name resolution|nodename nor servname|ssl|tls handshake/.source}`,
   "i",
 );
 

@@ -63,6 +63,7 @@ describe("describeDownloadFailure", () => {
     assert.doesNotMatch(msg, /YTDLP_/);
     assert.doesNotMatch(msg, /please report this issue/i);
     assert.doesNotMatch(msg, /github\.com/);
+    assert.match(describeDownloadFailure(err, stderr.replaceAll("NO_USER", "TRAFFIC_EXHAUSTED")), /proxy blocked/i);
   });
   it("explains a bot check / 403 without env keys", () => {
     const msg = describeDownloadFailure(new Error("x"), "ERROR: [youtube] Sign in to confirm you’re not a bot");
