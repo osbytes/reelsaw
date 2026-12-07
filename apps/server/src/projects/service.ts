@@ -71,7 +71,7 @@ import { takeTxLock, txLock } from "../locks.js";
 import { schema, type Db } from "../db/index.js";
 import type { Services } from "../services.js";
 import type { UnitOfWork } from "../uow.js";
-import { QUEUES, type QueueName } from "../queue/boss.js";
+import { QUEUE_STAGE, QUEUES, type QueueName } from "../queue/boss.js";
 import { keys } from "../storage/index.js";
 import { releaseUpload } from "../storage/uploads.js";
 import { removeScratchClip } from "../storage/sweep.js";
@@ -235,7 +235,7 @@ export async function retryProject(
     await startRun(u, p.id, { reason: "retry", status: "queued", continueActive: true });
     await u.enqueue(queue, { projectId: p.id });
   }
-  await u.emit("stage.started", { projectId: p.id, stage: queue, retried: true });
+  await u.emit("stage.started", { projectId: p.id, stage: QUEUE_STAGE[queue], retried: true });
   return { ok: true, queue };
 }
 

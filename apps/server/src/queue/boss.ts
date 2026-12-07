@@ -4,6 +4,7 @@ import type pg from "pg";
 import type { Config } from "../config.js";
 import type { Logger } from "../log.js";
 import { poolCounts } from "../db/index.js";
+import type { PipelineStage } from "@reelsaw/shared";
 
 export const QUEUES = {
   ingest: "project.ingest",
@@ -16,6 +17,21 @@ export const QUEUES = {
   prepare: "clip.prepare",
 } as const;
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
+
+/**
+ * The stage a queue's work belongs to, as `stage.started` and the other project events name it. Events carry the
+ * stage, never the queue: the activity feed, run timings (pipeline/runs.ts) and get_project_events read these names.
+ */
+export const QUEUE_STAGE: Record<QueueName, PipelineStage | "prepare"> = {
+  [QUEUES.ingest]: "ingest",
+  [QUEUES.transcribe]: "transcribe",
+  [QUEUES.refineEntities]: "refine",
+  [QUEUES.refineDisfluency]: "refine",
+  [QUEUES.refineScenes]: "refine",
+  [QUEUES.analyze]: "analyze",
+  [QUEUES.render]: "render",
+  [QUEUES.prepare]: "prepare",
+};
 
 /**
  * Event handler queues (event-handlers.ts) are named `event.<type>.<handler>`. They are not pipeline

@@ -2,7 +2,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { retryQueueFor } from "../src/projects/service.js";
-import { QUEUES } from "../src/queue/boss.js";
+import { QUEUE_STAGE, QUEUES } from "../src/queue/boss.js";
+import { projectEventSchemas } from "@reelsaw/shared";
 
 const base = { clips: [], transcript: true, refineDone: true, stage: null, sourceKey: "k" };
 
@@ -35,5 +36,15 @@ describe("retryQueueFor", () => {
   });
   it("still fetches an expired source first during an extension", () => {
     assert.equal(retryQueueFor({ ...base, clips: [{ origin: "ai" }], extending: true, transcriptCovers: false, sourceExpired: true }), QUEUES.ingest);
+  });
+});
+
+describe("QUEUE_STAGE", () => {
+  it("names a stage the stage.started event accepts for every queue a retry can resume on", () => {
+    for (const queue of Object.values(QUEUES)) {
+      const stage = QUEUE_STAGE[queue];
+      assert.ok(projectEventSchemas["stage.started"].safeParse({ projectId: "p", stage }).success, `${queue} → ${stage}`);
+      assert.ok(!stage.includes("."), `${queue} maps to a queue name`);
+    }
   });
 });

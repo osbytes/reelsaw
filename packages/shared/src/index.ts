@@ -1387,7 +1387,8 @@ export const projectEventSchemas = {
   "project.created": event({ title: z.string(), sourceType: z.string().optional() }),
   "run.started": event({ seq: z.number().int(), reason: z.enum(RUN_REASONS) }),
   "stage.started": event({
-    stage: z.string(),
+    /** a pipeline stage, `prepare` (one clip) or `review` (transcript fixes); never a queue name (QUEUE_STAGE) */
+    stage: z.enum([...PIPELINE_STAGES, "prepare", "review"]),
     status: z.string().optional(),
     /** render resumed after a restart */
     resumed: z.boolean().optional(),
