@@ -24,7 +24,16 @@ const stageName = (stage: unknown): string => {
     render: t`Rendering`,
     review: t`Applying fixes`,
   };
-  return names[String(stage)] ?? String(stage);
+  const key = String(stage);
+  return names[key] ?? names[LEGACY_QUEUE_STAGE[key] ?? ""] ?? key;
+};
+/** Retry events stored before the server named the stage (QUEUE_STAGE in queue/boss.ts) carry the queue instead. */
+const LEGACY_QUEUE_STAGE: Record<string, string> = {
+  "project.ingest": "ingest",
+  "project.transcribe": "transcribe",
+  "refine.entities": "refine",
+  "project.analyze": "analyze",
+  "clip.render": "render",
 };
 const stepName = (step: string): string => {
   const names: Record<string, string> = { entities: t`names`, disfluency: t`disfluencies`, scenes: t`scene changes`, overlays: t`on-screen text` };
