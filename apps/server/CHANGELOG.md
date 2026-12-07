@@ -1,5 +1,13 @@
 # @reelsaw/server
 
+## 0.59.4
+
+### Patch Changes
+
+- [#461](https://github.com/osbytes/reelsaw/pull/461) [`1115d5c`](https://github.com/osbytes/reelsaw/commit/1115d5cb0bfae80916f5cf1e8b049e390d2c4655) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Update minimatch to 11.0.10 for a security fix (GHSA-3924-r96c-gp9w).
+
+- [#463](https://github.com/osbytes/reelsaw/pull/463) [`242b9e3`](https://github.com/osbytes/reelsaw/commit/242b9e3b265dcc8d48982bee9449b02b0df6880e) Thanks [@dillonstreator](https://github.com/dillonstreator)! - After Retry, the project's activity names the stage that restarted ("Rendering restarted") instead of an internal queue name ("clip.render restarted").
+
 ## 0.59.3
 
 ### Patch Changes
