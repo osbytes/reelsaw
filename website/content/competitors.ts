@@ -5,7 +5,12 @@ import type { Competitor } from "./types";
 
 const notStated = t(msg`Not stated on the pricing page`);
 
-const pickThemNoInstall = t(msg`You want posting, scheduling or a large caption-style library in the same product as clipping, not a zip to upload yourself.`);
+const pickThemNoInstall = t(
+  msg`You want a large caption-style library, or posting and scheduling with no developer app to register on each platform, in a product you don't install.`,
+);
+
+/** Opus Clip's facts were re-read on this date; the other entries keep the shared CHECKED. */
+const OPUS_CHECKED = "2026-12-08";
 
 const pickReelsawMeter = t(msg`You clip long sources every week: self-host with no meter, or hosted Starter at $12/mo for 100 source minutes, watermark-free.`);
 
@@ -15,7 +20,7 @@ export const COMPETITORS: Competitor[] = [
     name: "Opus Clip",
     site: "https://www.opus.pro",
     pricingUrl: "https://www.opus.pro/pricing",
-    checked: CHECKED,
+    checked: OPUS_CHECKED,
     metaTitle: t(msg`Free, open-source Opus Clip alternative you self-host`),
     metaDescription: t(
       msg`Reelsaw vs Opus Clip: a self-hosted, open-source AI clipper with no watermark and no credits, compared with Opus Clip's Free, $15 and $29 plans.`,
@@ -73,7 +78,9 @@ export const COMPETITORS: Competitor[] = [
       captions: t(msg`Yes, large caption-style library`),
       fillers: t(msg`Pause and filler removal from Starter; bad-take removal on Pro and up`),
       dubbing: t(msg`Video dubbing on Pro and up`),
-      publishing: t(msg`Posting to YouTube Shorts, TikTok and Instagram from Starter; more platforms, a scheduler and Scheduler API on Pro`),
+      publishing: t(
+        msg`Posting to YouTube Shorts, TikTok and Instagram from Starter; on Pro also Facebook, LinkedIn, X, Pinterest, Threads and Bluesky, with a scheduler and Scheduler API`,
+      ),
       agents: t(msg`Video Editing API, MCP connector and Zapier on Pro and up`),
       cap: t(msg`Metered in plan credits; media and exports expire on Free and Starter`),
       accounts: t(msg`2 to 4 users on Pro, unlimited on Business`),
@@ -84,12 +91,14 @@ export const COMPETITORS: Competitor[] = [
         msg`B-roll: AI-image, stock and AI-video B-roll are built into the paid plans. Reelsaw can overlay library or stock B-roll you pick; it does not auto-insert matched B-roll or generate AI video.`,
       ),
       t(msg`Caption styling breadth and brand templates.`),
-      t(msg`Scheduling and publishing from the same place.`),
+      t(
+        msg`Posting and scheduling to nine platforms on Pro with nothing to register. Reelsaw posts and schedules to seven once the server has each platform's developer app set up, and does not post to Pinterest or Bluesky.`,
+      ),
       t(msg`Video dubbing and AI voice-over on paid plans; Reelsaw does neither.`),
     ],
     pickThem: [
       pickThemNoInstall,
-      t(msg`You rely on auto B-roll, a large caption-style library or scheduled publishing.`),
+      t(msg`You rely on auto B-roll, a large caption-style library, or scheduled posting to Pinterest or Bluesky.`),
       t(msg`Your sources are short, so a per-plan credit allowance stays cheap.`),
     ],
     pickReelsaw: [
@@ -114,7 +123,7 @@ export const COMPETITORS: Competitor[] = [
       {
         q: t(msg`Does Opus Clip's free plan add a watermark?`),
         a: t(
-          msg`Its pricing page lists captions 'with watermark' on the Free plan and watermark-free export from the Starter plan ($15/mo) upward, as of ${{ checked: CHECKED }}.`,
+          msg`Its pricing page lists captions 'with watermark' on the Free plan and watermark-free export from the Starter plan ($15/mo) upward, as of ${{ checked: OPUS_CHECKED }}.`,
         ),
       },
       {
@@ -125,7 +134,7 @@ export const COMPETITORS: Competitor[] = [
       },
     ],
     sources: [
-      { href: "https://www.opus.pro/pricing", label: t(msg`Opus Clip pricing, checked ${{ checked: CHECKED }} on the vendor's public pricing page`) },
+      { href: "https://www.opus.pro/pricing", label: t(msg`Opus Clip pricing, checked ${{ checked: OPUS_CHECKED }} on the vendor's public pricing page`) },
       { href: "https://github.com/osbytes/reelsaw#readme", label: t(msg`Reelsaw README and source`) },
     ],
   },
@@ -183,7 +192,9 @@ export const COMPETITORS: Competitor[] = [
       accounts: t(msg`Pro+ is positioned for teams`),
     },
     betterAt: [
-      t(msg`Publishing and analytics are part of the product; Reelsaw stops at an export zip.`),
+      t(
+        msg`Publishing, scheduling and analytics with nothing to set up. Reelsaw posts and schedules only once the server has each platform's developer app, and has no post analytics.`,
+      ),
       t(msg`Predictable monthly clip budget if your output is steady.`),
     ],
     pickThem: [
@@ -214,7 +225,7 @@ export const COMPETITORS: Competitor[] = [
       {
         q: t(msg`Can Reelsaw post to TikTok or Instagram for me?`),
         a: t(
-          msg`No. Export all gives you every clip with a paste-ready caption, a YouTube Data API body and a TikTok Content Posting API body, so a script or agent can publish; Reelsaw itself does not hold social accounts.`,
+          msg`Yes, where the server has each platform's developer app set up: post or schedule a rendered clip to connected YouTube, TikTok, Instagram, Facebook, X, LinkedIn or Threads accounts, or have a project post every new clip. Platforms review apps first (TikTok before posts can be public). Export all still gives every clip a paste-ready caption, a YouTube Data API body and a TikTok Content Posting API body, for a scheduler or script.`,
         ),
       },
     ],

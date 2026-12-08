@@ -88,7 +88,7 @@ export const GUIDES: Guide[] = [
           ),
           t(msg`Setup: one command, then an account that becomes the admin. Updates are a Docker pull.`),
           t(
-            msg`No social publishing: Reelsaw exports a zip with a paste-ready caption, a YouTube Data API body and a TikTok post body per clip, and leaves posting to you or an agent.`,
+            msg`Social posting takes setup: Reelsaw posts and schedules to YouTube, TikTok, Instagram, Facebook, X, LinkedIn and Threads only after you register a developer app with each, and some platforms review apps first. Until then it exports a zip with a paste-ready caption, a YouTube Data API body and a TikTok post body per clip.`,
           ),
         ],
       },
