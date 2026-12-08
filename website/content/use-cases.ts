@@ -700,7 +700,7 @@ export const USE_CASES: UseCase[] = [
     },
     nav: t(msg`Clip with Claude (MCP)`),
     hint: t(msg`agents that make shorts`),
-    updated: "2026-11-24",
+    updated: "2026-12-08",
     metaTitle: t(msg`Clip videos with Claude: an MCP server that makes shorts`),
     metaDescription: t(
       msg`Connect Reelsaw's MCP server to Claude, Cursor, n8n or any MCP client and turn long videos into captioned vertical clips from a chat. Free plan included, or self-host.`,
@@ -783,7 +783,7 @@ export const USE_CASES: UseCase[] = [
       {
         q: t(msg`Can an agent post the clips for me?`),
         a: t(
-          msg`Reelsaw does not hold social accounts. The export has a TikTok post body and a YouTube Data API body per clip and share links Buffer or Metricool can fetch, so an agent with those tools, or an n8n or Make flow, can post them.`,
+          msg`Yes, with the post_clip tool, where the server has each platform's developer app set up: it posts or schedules a rendered clip to the YouTube, TikTok, Instagram, Facebook, X, LinkedIn or Threads accounts you connected. Without those apps, the export has a TikTok post body and a YouTube Data API body per clip and share links Buffer or Metricool can fetch, so an n8n or Make flow can post them.`,
         ),
       },
     ],

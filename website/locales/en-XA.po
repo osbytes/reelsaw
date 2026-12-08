@@ -3138,10 +3138,6 @@ msgstr ""
 msgid "No release went out on those days. Here are the closest ones."
 msgstr ""
 
-#: content/guides.ts
-msgid "No social publishing: Reelsaw exports a zip with a paste-ready caption, a YouTube Data API body and a TikTok post body per clip, and leaves posting to you or an agent."
-msgstr ""
-
 #: content/use-cases.ts
 msgid "No spoilers in the hook: story beats from launch week get reported. Tell the selector to skip cutscenes, or delete the clip; deleted clips can be restored for a while."
 msgstr ""
@@ -3156,10 +3152,6 @@ msgstr ""
 
 #: content/competitors.ts
 msgid "No, the video is uploaded to the vendor"
-msgstr ""
-
-#: content/competitors.ts
-msgid "No. Export all gives you every clip with a paste-ready caption, a YouTube Data API body and a TikTok Content Posting API body, so a script or agent can publish; Reelsaw itself does not hold social accounts."
 msgstr ""
 
 #: content/use-cases.ts
@@ -3731,7 +3723,11 @@ msgid "Post or schedule to connected accounts (you register the developer apps),
 msgstr ""
 
 #: content/competitors.ts
-msgid "Posting to YouTube Shorts, TikTok and Instagram from Starter; more platforms, a scheduler and Scheduler API on Pro"
+msgid "Posting and scheduling to nine platforms on Pro with nothing to register. Reelsaw posts and schedules to seven once the server has each platform's developer app set up, and does not post to Pinterest or Bluesky."
+msgstr ""
+
+#: content/competitors.ts
+msgid "Posting to YouTube Shorts, TikTok and Instagram from Starter; on Pro also Facebook, LinkedIn, X, Pinterest, Threads and Bluesky, with a scheduler and Scheduler API"
 msgstr ""
 
 #: app/releases/[releases]/page.tsx
@@ -3854,7 +3850,7 @@ msgid "Publishing"
 msgstr ""
 
 #: content/competitors.ts
-msgid "Publishing and analytics are part of the product; Reelsaw stops at an export zip."
+msgid "Publishing, scheduling and analytics with nothing to set up. Reelsaw posts and schedules only once the server has each platform's developer app, and has no post analytics."
 msgstr ""
 
 #: content/guides.ts
@@ -3975,10 +3971,6 @@ msgstr ""
 
 #: content/competitors.ts
 msgid "Reelsaw does more work to find out: chunking at pauses with overlap so long videos do not lose their middle, rubric scores as a median of several samples, pairwise comparison of the top ten with swapped positions, an optional separate judge model, and a run-relative gate instead of a fixed count. OpenShorts asks Gemini for 3 to 15 moments in one pass. Neither project publishes a head-to-head benchmark, so try both on your own video."
-msgstr ""
-
-#: content/use-cases.ts
-msgid "Reelsaw does not hold social accounts. The export has a TikTok post body and a YouTube Data API body per clip and share links Buffer or Metricool can fetch, so an agent with those tools, or an n8n or Make flow, can post them."
 msgstr ""
 
 #: content/guides.ts
@@ -4335,10 +4327,6 @@ msgstr ""
 msgid "scene cuts and face presence"
 msgstr ""
 
-#: content/competitors.ts
-msgid "Scheduling and publishing from the same place."
-msgstr ""
-
 #: content/use-cases.ts
 msgid "Scripts, n8n, Make and clients that cannot sign in: create an API key under Settings, API keys and MCP, and send it as a Bearer token. A tool call is one HTTP POST."
 msgstr ""
@@ -4505,6 +4493,10 @@ msgstr ""
 
 #: app/page.tsx
 msgid "Smart reframing, any shape"
+msgstr ""
+
+#: content/guides.ts
+msgid "Social posting takes setup: Reelsaw posts and schedules to YouTube, TikTok, Instagram, Facebook, X, LinkedIn and Threads only after you register a developer app with each, and some platforms review apps first. Until then it exports a zip with a paste-ready caption, a YouTube Data API body and a TikTok post body per clip."
 msgstr ""
 
 #: content/guides.ts
@@ -5593,12 +5585,20 @@ msgstr ""
 msgid "Yes, vidyo.ai was renamed quso.ai. Its pricing on {checked} ran from a 75-credit free plan (720p with a quso.ai watermark) to a $49-a-month Growth plan with 600 credits."
 msgstr ""
 
+#: content/competitors.ts
+msgid "Yes, where the server has each platform's developer app set up: post or schedule a rendered clip to connected YouTube, TikTok, Instagram, Facebook, X, LinkedIn or Threads accounts, or have a project post every new clip. Platforms review apps first (TikTok before posts can be public). Export all still gives every clip a paste-ready caption, a YouTube Data API body and a TikTok Content Posting API body, for a scheduler or script."
+msgstr ""
+
 #: content/reelsaw.ts
 msgid "Yes, where the server has the platforms' developer apps set up: post or schedule to YouTube Shorts, TikTok, Instagram, Facebook, X, LinkedIn and Threads, or have a project post every new clip. The export zip and share links still serve a scheduler (Buffer, Metricool)"
 msgstr ""
 
 #: content/guides.ts
 msgid "Yes, with the polling workflow (reelsaw-youtube-to-shorts.json): it creates the project and asks Reelsaw for its state in a loop until the clips are rendered. If Reelsaw and n8n are self-hosted on the same network, the admin can allow private webhook URLs instead."
+msgstr ""
+
+#: content/use-cases.ts
+msgid "Yes, with the post_clip tool, where the server has each platform's developer app set up: it posts or schedules a rendered clip to the YouTube, TikTok, Instagram, Facebook, X, LinkedIn or Threads accounts you connected. Without those apps, the export has a TikTok post body and a YouTube Data API body per clip and share links Buffer or Metricool can fetch, so an n8n or Make flow can post them."
 msgstr ""
 
 #: content/competitors.ts
@@ -5798,7 +5798,7 @@ msgid "You process more than 50 hours a month, or in bursts (a back catalogue) t
 msgstr ""
 
 #: content/competitors.ts
-msgid "You rely on auto B-roll, a large caption-style library or scheduled publishing."
+msgid "You rely on auto B-roll, a large caption-style library, or scheduled posting to Pinterest or Bluesky."
 msgstr ""
 
 #: content/competitors.ts
@@ -5815,6 +5815,10 @@ msgstr ""
 
 #: content/competitors.ts
 msgid "You upload under an hour a month and the free tier covers you."
+msgstr ""
+
+#: content/competitors.ts
+msgid "You want a large caption-style library, or posting and scheduling with no developer app to register on each platform, in a product you don't install."
 msgstr ""
 
 #: content/competitors.ts
@@ -5851,10 +5855,6 @@ msgstr ""
 
 #: content/competitors.ts
 msgid "You want more than a fixed number of clips a month, or you batch-process back catalogues."
-msgstr ""
-
-#: content/competitors.ts
-msgid "You want posting, scheduling or a large caption-style library in the same product as clipping, not a zip to upload yourself."
 msgstr ""
 
 #: content/competitors.ts
