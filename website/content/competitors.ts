@@ -11,6 +11,7 @@ const pickThemNoInstall = t(
 
 /** Opus Clip's facts were re-read on this date; the other entries keep the shared CHECKED. */
 const OPUS_CHECKED = "2026-12-08";
+const KLAP_CHECKED = "2026-12-09";
 
 const pickReelsawMeter = t(msg`You clip long sources every week: self-host with no meter, or hosted Starter at $12/mo for 100 source minutes, watermark-free.`);
 
@@ -143,7 +144,7 @@ export const COMPETITORS: Competitor[] = [
     name: "Klap",
     site: "https://klap.app",
     pricingUrl: "https://klap.app/pricing",
-    checked: CHECKED,
+    checked: KLAP_CHECKED,
     metaTitle: t(msg`Open-source Klap alternative with no clip quota`),
     metaDescription: t(
       msg`Reelsaw vs Klap: Klap sells 100 to 1,000 clips a month from $14.50/mo billed yearly ($29 monthly); Reelsaw is open source you self-host, with no quota and no watermark.`,
@@ -165,7 +166,7 @@ export const COMPETITORS: Competitor[] = [
             msg`100 clips a month from sources up to 3 hours, virality scores, active-speaker reframing, captions in 99+ languages, scheduling to TikTok, YouTube, Instagram, LinkedIn and Facebook with unlimited accounts, analytics, no watermark`,
           ),
         },
-        { name: t(msg`Pro`), price: t(msg`$79/mo, or $39.50/mo billed yearly ($474/yr)`), includes: t(msg`300 clips a month, same features`) },
+        { name: t(msg`Pro`), price: t(msg`$59/mo, or $29.50/mo billed yearly ($354/yr)`), includes: t(msg`300 clips a month, same features`) },
         { name: t(msg`Pro+`), price: t(msg`$189/mo, or $94.50/mo billed yearly ($1,134/yr)`), includes: t(msg`1,000 clips a month, same features`) },
       ],
       note: t(
@@ -187,7 +188,9 @@ export const COMPETITORS: Competitor[] = [
       fillers: notStated,
       dubbing: notStated,
       publishing: t(msg`Yes: TikTok, YouTube, Instagram, LinkedIn and Facebook, unlimited accounts, scheduling and analytics`),
-      agents: t(msg`Separate pay-as-you-go API: $0.44 per input video, $0.32 per short, $0.48 per export`),
+      agents: t(
+        msg`Pay-as-you-go API ($0.44 per input video, $0.32 per short, $0.48 per export), with an MCP server, a ChatGPT app, a Claude connector, Zapier and n8n on top of it`,
+      ),
       cap: t(msg`100, 300 or 1,000 clips a month by plan`),
       accounts: t(msg`Pro+ is positioned for teams`),
     },
@@ -206,14 +209,14 @@ export const COMPETITORS: Competitor[] = [
       pickReelsawMeter,
       t(msg`You want more than a fixed number of clips a month, or you batch-process back catalogues.`),
       t(msg`You need the source video to stay private.`),
-      t(msg`You want an MCP server and CLI so an agent or script can drive the whole pipeline.`),
+      t(msg`You want an agent or script to drive the whole pipeline through the MCP server or CLI without paying per video, short and export.`),
       t(msg`You want to pick the language and transcription models yourself, including fully local ones.`),
     ],
     faqs: [
       {
         q: t(msg`Does Klap have a free plan?`),
         a: t(
-          msg`No. When checked on ${{ checked: CHECKED }} it offered a one-video trial with no card: the clips can be previewed and edited, but downloading or posting them needs Basic ($29/mo, or $14.50/mo billed yearly) or above.`,
+          msg`No. When checked on ${{ checked: KLAP_CHECKED }} it offered a one-video trial with no card: the clips can be previewed and edited, but downloading or posting them needs Basic ($29/mo, or $14.50/mo billed yearly) or above.`,
         ),
       },
       {
@@ -230,7 +233,8 @@ export const COMPETITORS: Competitor[] = [
       },
     ],
     sources: [
-      { href: "https://klap.app/pricing", label: t(msg`Klap pricing, checked ${{ checked: CHECKED }}`) },
+      { href: "https://klap.app/pricing", label: t(msg`Klap pricing, checked ${{ checked: KLAP_CHECKED }}`) },
+      { href: "https://klap.app/api", label: t(msg`Klap API pricing and integrations, checked ${{ checked: KLAP_CHECKED }}`) },
       { href: "https://github.com/osbytes/reelsaw#readme", label: t(msg`Reelsaw README and source`) },
     ],
   },

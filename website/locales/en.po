@@ -327,12 +327,12 @@ msgid "$49/mo, or $294/yr"
 msgstr "$49/mo, or $294/yr"
 
 #: content/competitors.ts
-msgid "$69/mo, or $41/mo yearly"
-msgstr "$69/mo, or $41/mo yearly"
+msgid "$59/mo, or $29.50/mo billed yearly ($354/yr)"
+msgstr "$59/mo, or $29.50/mo billed yearly ($354/yr)"
 
 #: content/competitors.ts
-msgid "$79/mo, or $39.50/mo billed yearly ($474/yr)"
-msgstr "$79/mo, or $39.50/mo billed yearly ($474/yr)"
+msgid "$69/mo, or $41/mo yearly"
+msgstr "$69/mo, or $41/mo yearly"
 
 #: content/competitors.ts
 msgid "$9.90/mo"
@@ -2696,6 +2696,10 @@ msgid "Klap alternative: unlimited clips on your own machine"
 msgstr "Klap alternative: unlimited clips on your own machine"
 
 #: content/competitors.ts
+msgid "Klap API pricing and integrations, checked {checked}"
+msgstr "Klap API pricing and integrations, checked {checked}"
+
+#: content/competitors.ts
 msgid "Klap prices by clips per month and bundles publishing to TikTok, Instagram and LinkedIn. Reelsaw is open-source software that turns long videos into vertical clips on hardware you control, and can post or schedule clips to the accounts you connect (on a server with each platform's developer app set up); a hosted plan meters source minutes, never clips."
 msgstr "Klap prices by clips per month and bundles publishing to TikTok, Instagram and LinkedIn. Reelsaw is open-source software that turns long videos into vertical clips on hardware you control, and can post or schedule clips to the accounts you connect (on a server with each platform's developer app set up); a hosted plan meters source minutes, never clips."
 
@@ -3597,6 +3601,10 @@ msgstr "Pause and filler removal from Starter; bad-take removal on Pro and up"
 msgid "Pause the demo clips"
 msgstr "Pause the demo clips"
 
+#: content/competitors.ts
+msgid "Pay-as-you-go API ($0.44 per input video, $0.32 per short, $0.48 per export), with an MCP server, a ChatGPT app, a Claude connector, Zapier and n8n on top of it"
+msgstr "Pay-as-you-go API ($0.44 per input video, $0.32 per short, $0.48 per export), with an MCP server, a ChatGPT app, a Claude connector, Zapier and n8n on top of it"
+
 #: components/replay-ranges.tsx
 msgid "Peaks taken"
 msgstr "Peaks taken"
@@ -4433,10 +4441,6 @@ msgstr "Self-hosted: yes. There is no quota in the software. Throughput is set b
 msgctxt "short month"
 msgid "Sep"
 msgstr "Sep"
-
-#: content/competitors.ts
-msgid "Separate pay-as-you-go API: $0.44 per input video, $0.32 per short, $0.48 per export"
-msgstr "Separate pay-as-you-go API: $0.44 per input video, $0.32 per short, $0.48 per export"
 
 #: lib/release-pages.ts
 msgid "September"
@@ -5825,12 +5829,12 @@ msgid "You want a large caption-style library, or posting and scheduling with no
 msgstr "You want a large caption-style library, or posting and scheduling with no developer app to register on each platform, in a product you don't install."
 
 #: content/competitors.ts
-msgid "You want an agent to run the whole thing through MCP."
-msgstr "You want an agent to run the whole thing through MCP."
+msgid "You want an agent or script to drive the whole pipeline through the MCP server or CLI without paying per video, short and export."
+msgstr "You want an agent or script to drive the whole pipeline through the MCP server or CLI without paying per video, short and export."
 
 #: content/competitors.ts
-msgid "You want an MCP server and CLI so an agent or script can drive the whole pipeline."
-msgstr "You want an MCP server and CLI so an agent or script can drive the whole pipeline."
+msgid "You want an agent to run the whole thing through MCP."
+msgstr "You want an agent to run the whole thing through MCP."
 
 #: content/competitors.ts
 msgid "You want an MCP server and CLI, and your own choice of models."
