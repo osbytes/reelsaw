@@ -327,11 +327,11 @@ msgid "$49/mo, or $294/yr"
 msgstr ""
 
 #: content/competitors.ts
-msgid "$69/mo, or $41/mo yearly"
+msgid "$59/mo, or $29.50/mo billed yearly ($354/yr)"
 msgstr ""
 
 #: content/competitors.ts
-msgid "$79/mo, or $39.50/mo billed yearly ($474/yr)"
+msgid "$69/mo, or $41/mo yearly"
 msgstr ""
 
 #: content/competitors.ts
@@ -2693,6 +2693,10 @@ msgid "Klap alternative: unlimited clips on your own machine"
 msgstr ""
 
 #: content/competitors.ts
+msgid "Klap API pricing and integrations, checked {checked}"
+msgstr ""
+
+#: content/competitors.ts
 msgid "Klap prices by clips per month and bundles publishing to TikTok, Instagram and LinkedIn. Reelsaw is open-source software that turns long videos into vertical clips on hardware you control, and can post or schedule clips to the accounts you connect (on a server with each platform's developer app set up); a hosted plan meters source minutes, never clips."
 msgstr ""
 
@@ -3594,6 +3598,10 @@ msgstr ""
 msgid "Pause the demo clips"
 msgstr ""
 
+#: content/competitors.ts
+msgid "Pay-as-you-go API ($0.44 per input video, $0.32 per short, $0.48 per export), with an MCP server, a ChatGPT app, a Claude connector, Zapier and n8n on top of it"
+msgstr ""
+
 #: components/replay-ranges.tsx
 msgid "Peaks taken"
 msgstr ""
@@ -4429,10 +4437,6 @@ msgstr ""
 #: lib/releases-data.ts
 msgctxt "short month"
 msgid "Sep"
-msgstr ""
-
-#: content/competitors.ts
-msgid "Separate pay-as-you-go API: $0.44 per input video, $0.32 per short, $0.48 per export"
 msgstr ""
 
 #: lib/release-pages.ts
@@ -5822,11 +5826,11 @@ msgid "You want a large caption-style library, or posting and scheduling with no
 msgstr ""
 
 #: content/competitors.ts
-msgid "You want an agent to run the whole thing through MCP."
+msgid "You want an agent or script to drive the whole pipeline through the MCP server or CLI without paying per video, short and export."
 msgstr ""
 
 #: content/competitors.ts
-msgid "You want an MCP server and CLI so an agent or script can drive the whole pipeline."
+msgid "You want an agent to run the whole thing through MCP."
 msgstr ""
 
 #: content/competitors.ts
