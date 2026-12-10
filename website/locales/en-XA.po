@@ -507,7 +507,7 @@ msgid "6 jobs at once"
 msgstr ""
 
 #: content/competitors.ts
-msgid "60 credits a month, videos up to 60 minutes and 1 GB, 720p export up to 10 minutes long, 3-day video storage"
+msgid "60 credits a month, videos up to 60 minutes and 1 GB, 720p export up to 10 minutes long, 3-day video storage, 1 social account without scheduling"
 msgstr ""
 
 #: content/guides.ts
@@ -887,6 +887,10 @@ msgstr ""
 msgid "An export zip per stream with a paste-ready caption, a TikTok post body and a YouTube Data API body per clip."
 msgstr ""
 
+#: content/competitors.ts
+msgid "An MCP connector on every plan, Free included: sign in from ChatGPT, Claude, Gemini, Cursor or Codex and clip by chatting."
+msgstr ""
+
 #: content/guides.ts
 msgid "An n8n behind NAT or on a laptop cannot receive webhooks. For that case a third, single workflow creates the project and asks Reelsaw for its state until the clips are ready, up to two minutes per call."
 msgstr ""
@@ -929,10 +933,6 @@ msgstr ""
 
 #: content/guides.ts
 msgid "API or MCP on higher plans, where offered"
-msgstr ""
-
-#: content/competitors.ts
-msgid "API with rate limits by plan; Vizard Agent, an AI editing assistant, on every plan"
 msgstr ""
 
 #: content/competitors.ts
@@ -1069,6 +1069,10 @@ msgstr ""
 msgid "Brand kit and templates on Growth"
 msgstr ""
 
+#: content/competitors.ts
+msgid "Brand kit, invited team members and shared projects for a team that posts a lot."
+msgstr ""
+
 #: components/seo.tsx
 msgid "Breadcrumb"
 msgstr ""
@@ -1126,7 +1130,7 @@ msgid "Business"
 msgstr ""
 
 #: content/competitors.ts
-msgid "Business: shared workspace, invited team members, brand kit"
+msgid "Business: invited team members ($5/mo a seat), projects shared with visitors, brand kit"
 msgstr ""
 
 #: content/guides.ts
@@ -1364,6 +1368,10 @@ msgstr ""
 
 #: content/use-cases.ts
 msgid "Clip with Claude (MCP)"
+msgstr ""
+
+#: content/competitors.ts
+msgid "Clipping API and an MCP connector (ChatGPT, Codex, Claude, Gemini, Cursor) on every plan, rate-limited by plan from 1 request a minute (10 an hour) on Free to 10 a minute (60 an hour) on Business; Vizard Agent, an AI editing assistant, on every plan (Flash model only on Free)"
 msgstr ""
 
 #: content/use-cases.ts
@@ -1848,7 +1856,7 @@ msgid "Everything between the link and the upload"
 msgstr ""
 
 #: content/competitors.ts
-msgid "Everything in Creator, shared workspace, 20 social accounts, team seats at $5/mo, brand kit, unlimited storage"
+msgid "Everything in Creator, invited team members at $5/mo a seat, projects shared with visitors, brand kit, 20 social accounts, unlimited storage"
 msgstr ""
 
 #: content/competitors.ts
@@ -4455,10 +4463,6 @@ msgstr ""
 msgid "Shapes for where the clip goes"
 msgstr ""
 
-#: content/competitors.ts
-msgid "Shared workspace and brand kit for a team that posts a lot."
-msgstr ""
-
 #: components/shipping-chart.tsx
 msgid "Shipped <0/>"
 msgstr ""
@@ -4773,7 +4777,7 @@ msgid "The pipeline is the same for every source: transcribe, pick the moments t
 msgstr ""
 
 #: content/competitors.ts
-msgid "The pricing page lists watermark removal as a feature of Creator and Business, not Free, which implies the free plan carries one. It also caps free exports at 720p and 10 minutes, with 3-day storage, as of {checked}."
+msgid "The pricing page's plan comparison marks watermark removal as included on Creator and Business and not on Free, which implies the free plan carries one. It also caps free exports at 720p and 10 minutes, with 3-day storage, as of {checked}."
 msgstr ""
 
 #: content/use-cases.ts
@@ -5110,6 +5114,10 @@ msgstr ""
 
 #: content/competitors.ts
 msgid "Vizard Agent: an AI assistant that edits clips from a prompt, inside the product."
+msgstr ""
+
+#: content/competitors.ts
+msgid "Vizard API and MCP, checked {checked}"
 msgstr ""
 
 #: content/competitors.ts
@@ -5606,11 +5614,11 @@ msgid "Yes, with the post_clip tool, where the server has each platform's develo
 msgstr ""
 
 #: content/competitors.ts
-msgid "Yes: 30 minutes of analysis a month"
+msgid "Yes: 1 account on Free without scheduling, 6 on Creator and 20 on Business with scheduling"
 msgstr ""
 
 #: content/competitors.ts
-msgid "Yes: 6 accounts on Creator, 20 on Business, with scheduling"
+msgid "Yes: 30 minutes of analysis a month"
 msgstr ""
 
 #: content/competitors.ts
@@ -5809,10 +5817,6 @@ msgstr ""
 msgid "You run a team and want accounts, approval and quotas without a per-seat price."
 msgstr ""
 
-#: content/competitors.ts
-msgid "You schedule to several social accounts from the clipping tool."
-msgstr ""
-
 #: content/use-cases.ts
 msgid "You submit the posts; the marketplace reviews them and pays on verified views, usually after a minimum."
 msgstr ""
@@ -5850,7 +5854,7 @@ msgid "You want filler removal you can audit: every cut is listed with accept an
 msgstr ""
 
 #: content/competitors.ts
-msgid "You want full control over which models run, including local ones, and an MCP server to drive them."
+msgid "You want full control over which models run, including local ones, and the MCP server and CLI on your own install."
 msgstr ""
 
 #: content/competitors.ts
@@ -5923,6 +5927,10 @@ msgstr ""
 
 #: content/competitors.ts
 msgid "Your sources run past the 60-credit monthly free budget, or one video runs past Free's 60 minutes."
+msgstr ""
+
+#: content/competitors.ts
+msgid "Your team wants a brand kit, shared projects and up to 20 social accounts on one hosted plan."
 msgstr ""
 
 #: content/competitors.ts

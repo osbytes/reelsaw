@@ -9,9 +9,10 @@ const pickThemNoInstall = t(
   msg`You want a large caption-style library, or posting and scheduling with no developer app to register on each platform, in a product you don't install.`,
 );
 
-/** Opus Clip's facts were re-read on this date; the other entries keep the shared CHECKED. */
+/** These entries' facts were re-read on their own dates; the other entries keep the shared CHECKED. */
 const OPUS_CHECKED = "2026-12-08";
 const KLAP_CHECKED = "2026-12-09";
+const VIZARD_CHECKED = "2026-12-10";
 
 const pickReelsawMeter = t(msg`You clip long sources every week: self-host with no meter, or hosted Starter at $12/mo for 100 source minutes, watermark-free.`);
 
@@ -243,7 +244,7 @@ export const COMPETITORS: Competitor[] = [
     name: "Vizard",
     site: "https://vizard.ai",
     pricingUrl: "https://vizard.ai/pricing",
-    checked: CHECKED,
+    checked: VIZARD_CHECKED,
     metaTitle: t(msg`Free Vizard AI alternative, open source with no credits`),
     metaDescription: t(
       msg`Looking for a free Vizard alternative? Vizard's free plan is 60 credits a month at 720p, Creator $29/mo. Reelsaw is open source: self-host with no credits and no watermark.`,
@@ -265,7 +266,9 @@ export const COMPETITORS: Competitor[] = [
         {
           name: t(msg`Free`),
           price: "$0",
-          includes: t(msg`60 credits a month, videos up to 60 minutes and 1 GB, 720p export up to 10 minutes long, 3-day video storage`),
+          includes: t(
+            msg`60 credits a month, videos up to 60 minutes and 1 GB, 720p export up to 10 minutes long, 3-day video storage, 1 social account without scheduling`,
+          ),
         },
         {
           name: t(msg`Creator`),
@@ -277,7 +280,9 @@ export const COMPETITORS: Competitor[] = [
         {
           name: t(msg`Business`),
           price: t(msg`$39/mo, or $19.50/mo billed yearly ($234/yr)`),
-          includes: t(msg`Everything in Creator, shared workspace, 20 social accounts, team seats at $5/mo, brand kit, unlimited storage`),
+          includes: t(
+            msg`Everything in Creator, invited team members at $5/mo a seat, projects shared with visitors, brand kit, 20 social accounts, unlimited storage`,
+          ),
         },
       ],
       note: t(
@@ -298,20 +303,23 @@ export const COMPETITORS: Competitor[] = [
       captions: t(msg`Yes`),
       fillers: notStated,
       dubbing: t(msg`Subtitle translation on paid plans; dubbing not listed`),
-      publishing: t(msg`Yes: 6 accounts on Creator, 20 on Business, with scheduling`),
-      agents: t(msg`API with rate limits by plan; Vizard Agent, an AI editing assistant, on every plan`),
+      publishing: t(msg`Yes: 1 account on Free without scheduling, 6 on Creator and 20 on Business with scheduling`),
+      agents: t(
+        msg`Clipping API and an MCP connector (ChatGPT, Codex, Claude, Gemini, Cursor) on every plan, rate-limited by plan from 1 request a minute (10 an hour) on Free to 10 a minute (60 an hour) on Business; Vizard Agent, an AI editing assistant, on every plan (Flash model only on Free)`,
+      ),
       cap: t(msg`Credits: 60 a month free, 600 to 6,200 paid; videos up to 60 minutes free, 10 hours paid`),
-      accounts: t(msg`Business: shared workspace, invited team members, brand kit`),
+      accounts: t(msg`Business: invited team members ($5/mo a seat), projects shared with visitors, brand kit`),
     },
     betterAt: [
       t(msg`Free plan that works today for 60 credits a month with nothing to install.`),
       t(msg`Vizard Agent: an AI assistant that edits clips from a prompt, inside the product.`),
       t(msg`4K export and scheduled posting to several social accounts on paid plans.`),
-      t(msg`Shared workspace and brand kit for a team that posts a lot.`),
+      t(msg`Brand kit, invited team members and shared projects for a team that posts a lot.`),
+      t(msg`An MCP connector on every plan, Free included: sign in from ChatGPT, Claude, Gemini, Cursor or Codex and clip by chatting.`),
     ],
     pickThem: [
       t(msg`You upload under an hour a month and the free tier covers you.`),
-      t(msg`You schedule to several social accounts from the clipping tool.`),
+      t(msg`Your team wants a brand kit, shared projects and up to 20 social accounts on one hosted plan.`),
       pickThemNoInstall,
     ],
     pickReelsaw: [
@@ -319,13 +327,13 @@ export const COMPETITORS: Competitor[] = [
       t(msg`Your sources run past the 60-credit monthly free budget, or one video runs past Free's 60 minutes.`),
       t(msg`You want clips to exist longer than 3 days without paying for storage.`),
       t(msg`You need the video to stay on your hardware.`),
-      t(msg`You want full control over which models run, including local ones, and an MCP server to drive them.`),
+      t(msg`You want full control over which models run, including local ones, and the MCP server and CLI on your own install.`),
     ],
     faqs: [
       {
         q: t(msg`Does Vizard's free plan have a watermark?`),
         a: t(
-          msg`The pricing page lists watermark removal as a feature of Creator and Business, not Free, which implies the free plan carries one. It also caps free exports at 720p and 10 minutes, with 3-day storage, as of ${{ checked: CHECKED }}.`,
+          msg`The pricing page's plan comparison marks watermark removal as included on Creator and Business and not on Free, which implies the free plan carries one. It also caps free exports at 720p and 10 minutes, with 3-day storage, as of ${{ checked: VIZARD_CHECKED }}.`,
         ),
       },
       {
@@ -337,7 +345,7 @@ export const COMPETITORS: Competitor[] = [
       {
         q: t(msg`How much does Vizard cost per month?`),
         a: t(
-          msg`When checked on ${{ checked: CHECKED }}, Creator was $29 a month or $14.50 a month billed yearly ($174/yr), and Business was $39 a month or $19.50 a month billed yearly ($234/yr), each for 600 credits a month; more credits cost more. Verify on vizard.ai before buying.`,
+          msg`When checked on ${{ checked: VIZARD_CHECKED }}, Creator was $29 a month or $14.50 a month billed yearly ($174/yr), and Business was $39 a month or $19.50 a month billed yearly ($234/yr), each for 600 credits a month; more credits cost more. Verify on vizard.ai before buying.`,
         ),
       },
       {
@@ -348,7 +356,8 @@ export const COMPETITORS: Competitor[] = [
       },
     ],
     sources: [
-      { href: "https://vizard.ai/pricing", label: t(msg`Vizard pricing, checked ${{ checked: CHECKED }}`) },
+      { href: "https://vizard.ai/pricing", label: t(msg`Vizard pricing, checked ${{ checked: VIZARD_CHECKED }}`) },
+      { href: "https://vizard.ai/api", label: t(msg`Vizard API and MCP, checked ${{ checked: VIZARD_CHECKED }}`) },
       { href: "https://github.com/osbytes/reelsaw#readme", label: t(msg`Reelsaw README and source`) },
     ],
   },
