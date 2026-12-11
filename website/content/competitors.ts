@@ -13,6 +13,7 @@ const pickThemNoInstall = t(
 const OPUS_CHECKED = "2026-12-08";
 const KLAP_CHECKED = "2026-12-09";
 const VIZARD_CHECKED = "2026-12-10";
+const SUBMAGIC_CHECKED = "2026-12-11";
 
 const pickReelsawMeter = t(msg`You clip long sources every week: self-host with no meter, or hosted Starter at $12/mo for 100 source minutes, watermark-free.`);
 
@@ -366,7 +367,7 @@ export const COMPETITORS: Competitor[] = [
     name: "Submagic",
     site: "https://www.submagic.co",
     pricingUrl: "https://www.submagic.co/pricing",
-    checked: CHECKED,
+    checked: SUBMAGIC_CHECKED,
     metaTitle: t(msg`Open-source Submagic alternative for long-form clipping`),
     metaDescription: t(
       msg`Reelsaw vs Submagic: a captions-first editor priced per video (from $19/mo) against self-hosted open source that clips hour-long sources with no quota.`,
@@ -374,7 +375,7 @@ export const COMPETITORS: Competitor[] = [
     h1: t(msg`Submagic alternative that starts from the long video`),
     intro: [
       t(
-        msg`Submagic is a captioning and polishing tool: you bring a short video and it adds captions, zooms, B-roll and sound. Clipping long sources into shorts (its Magic Clips) is now on every paid plan, capped at 5, 15 or 37 long videos a month by plan.`,
+        msg`Submagic is a captioning and polishing tool: you bring a short video and it adds captions, zooms, B-roll and sound. Its Iris editor takes a raw take of up to 6 minutes and edits it in the style of a template or a reference reel, then takes changes in a chat. Clipping long sources into shorts (its Magic Clips) is on every paid plan, capped at 5, 15 or 37 long videos a month by plan.`,
       ),
       t(
         msg`Reelsaw starts one step earlier, at the two-hour recording, and ends with captioned vertical clips. If your problem is choosing moments from long videos, that difference matters more than any price.`,
@@ -382,34 +383,34 @@ export const COMPETITORS: Competitor[] = [
     ],
     pricing: {
       summary: t(
-        msg`Three plans priced by videos per month with a cap on each video's length, plus a monthly number of long videos for Magic Clips; no free plan, a one-time trial.`,
+        msg`Three plans priced per member by videos per month with a cap on each video's length, plus monthly numbers of Iris edits and of long videos for Magic Clips; no free plan, a one-time trial.`,
       ),
       plans: [
         {
           name: t(msg`Starter`),
           price: t(msg`$19/mo, or $12/mo billed yearly`),
           includes: t(
-            msg`15 videos a month up to 2 minutes each, Magic Clips on 5 long videos a month up to 3 hours, AI captions, B-roll and audio, text-based trimming, 1080p 30 fps, no watermark`,
+            msg`15 videos a month up to 2 minutes each, 2 Iris edits, Magic Clips on 5 long videos a month up to 3 hours, AI captions, B-roll and audio, text-based trimming, 1080p 30 fps, no watermark`,
           ),
         },
         {
           name: t(msg`Pro`),
           price: t(msg`$39/mo, or $23/mo yearly`),
           includes: t(
-            msg`40 videos a month up to 5 minutes, Magic Clips on 15 long videos, 2K export, all caption templates, bad-take and silence removal, AI clean audio, eye-contact correction, publishing and analytics, brand kit`,
+            msg`40 videos a month up to 5 minutes, 6 Iris edits, Magic Clips on 15 long videos, 2K export, all caption templates and 3 custom ones, bad-take and silence removal, AI clean audio, eye-contact correction, AI hook titles, publishing and analytics, brand kit`,
           ),
         },
         {
           name: t(msg`Business`),
           price: t(msg`$69/mo, or $41/mo yearly`),
           includes: t(
-            msg`100 videos a month up to 30 minutes, Magic Clips on 37 long videos, 4K 60 fps, custom vocabulary, priority rendering, publishing from several accounts`,
+            msg`100 videos a month up to 30 minutes, 15 Iris edits, Magic Clips on 37 long videos, 4K 60 fps, 30 custom templates, custom vocabulary, priority rendering, 3 social accounts per platform`,
           ),
         },
         { name: t(msg`Custom`), price: t(msg`Contact sales`), includes: t(msg`Usage-based, custom Magic Clips limits, custom API limits, SSO`) },
       ],
       note: t(
-        msg`Each plan also has monthly credits (45, 120 or 300) that AI features draw on; a Magic Clips run costs 8. The trial is 15 credits once, with a watermark. API minutes are 10 a month on Starter and Pro and 100 on Business, with packs from $57 for 250 minutes.`,
+        msg`Prices are per member. Each plan also has monthly credits (45, 120 or 300) that uploads and AI features draw on; a Magic Clips run costs 8. The trial is 15 credits once, with a watermark. API minutes are 10 a month on Starter and Pro and 100 on Business, with packs from $57 for 250 minutes.`,
       ),
     },
     glance: { openSource: "no", selfHost: "no", local: "no" },
@@ -422,18 +423,19 @@ export const COMPETITORS: Competitor[] = [
       local: t(msg`No, the video is uploaded to the vendor`),
       providers: t(msg`Submagic's own models; not configurable`),
       moments: t(msg`Magic Clips: 5, 15 or 37 long videos a month by plan, up to 3 hours each`),
-      reframe: notStated,
+      reframe: t(msg`Iris crops and zooms the shot for vertical, or keeps the original framing`),
       captions: t(msg`Yes, the core product, with animated styles`),
-      fillers: t(msg`Bad takes and silences removed on Pro and up`),
+      fillers: t(msg`Bad takes and silences removed on Pro and up, and by Iris edits on every plan`),
       dubbing: notStated,
-      publishing: t(msg`Yes on Pro and up; multi-account on Business`),
+      publishing: t(msg`Yes on Pro and up; 3 accounts per platform on Business`),
       agents: t(msg`API: 10 minutes a month on Starter and Pro, 100 on Business; packs from 250 minutes for $57/mo`),
       cap: t(msg`15, 40 or 100 videos a month of 2, 5 or 30 minutes; Magic Clips on 5, 15 or 37 long videos`),
-      accounts: t(msg`Multi-account publishing on Business`),
+      accounts: t(msg`Per-member pricing; 3 social accounts per platform on Business`),
     },
     betterAt: [
       t(msg`Caption design: animated styles, emojis, zooms and auto sound effects on a short you already cut.`),
       t(msg`B-roll and clean-audio passes on the same video.`),
+      t(msg`Iris: an editor that copies a template's or a reference reel's editing onto your raw take and takes changes in plain language.`),
       t(msg`Polish on a single short in a few clicks.`),
     ],
     pickThem: [
@@ -451,7 +453,7 @@ export const COMPETITORS: Competitor[] = [
       {
         q: t(msg`Does Submagic clip long videos into shorts?`),
         a: t(
-          msg`Yes, as Magic Clips, now on every paid plan: 5 long videos a month on Starter, 15 on Pro and 37 on Business, each up to 3 hours, as of ${{ checked: CHECKED }}. Its other limits are videos per month with a maximum length of 2, 5 or 30 minutes.`,
+          msg`Yes, as Magic Clips, now on every paid plan: 5 long videos a month on Starter, 15 on Pro and 37 on Business, each up to 3 hours, as of ${{ checked: SUBMAGIC_CHECKED }}. Its other limits are videos per month with a maximum length of 2, 5 or 30 minutes.`,
         ),
       },
       {
@@ -468,10 +470,14 @@ export const COMPETITORS: Competitor[] = [
       },
     ],
     sources: [
-      { href: "https://www.submagic.co/pricing", label: t(msg`Submagic pricing, checked ${{ checked: CHECKED }}`) },
+      { href: "https://www.submagic.co/pricing", label: t(msg`Submagic pricing, checked ${{ checked: SUBMAGIC_CHECKED }}`) },
       {
         href: "https://care.submagic.co/en/article/how-much-does-it-cost-to-use-submagic-1xm83pa/",
-        label: t(msg`Submagic help: credits, trial and Magic Clips, checked ${{ checked: CHECKED }}`),
+        label: t(msg`Submagic help: credits, trial and Magic Clips, checked ${{ checked: SUBMAGIC_CHECKED }}`),
+      },
+      {
+        href: "https://care.submagic.co/en/article/what-is-iris-in-submagic-and-how-does-it-edit-your-videos-copy-7aeckl/",
+        label: t(msg`Submagic help: what Iris does and its limits, checked ${{ checked: SUBMAGIC_CHECKED }}`),
       },
       { href: "https://github.com/osbytes/reelsaw#readme", label: t(msg`Reelsaw README and source`) },
     ],

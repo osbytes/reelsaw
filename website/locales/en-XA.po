@@ -371,7 +371,7 @@ msgid "100 minutes of source video a month"
 msgstr ""
 
 #: content/competitors.ts
-msgid "100 videos a month up to 30 minutes, Magic Clips on 37 long videos, 4K 60 fps, custom vocabulary, priority rendering, publishing from several accounts"
+msgid "100 videos a month up to 30 minutes, 15 Iris edits, Magic Clips on 37 long videos, 4K 60 fps, 30 custom templates, custom vocabulary, priority rendering, 3 social accounts per platform"
 msgstr ""
 
 #: content/competitors.ts
@@ -395,7 +395,7 @@ msgid "15 hours of analysis, unlimited fast server-side exports"
 msgstr ""
 
 #: content/competitors.ts
-msgid "15 videos a month up to 2 minutes each, Magic Clips on 5 long videos a month up to 3 hours, AI captions, B-roll and audio, text-based trimming, 1080p 30 fps, no watermark"
+msgid "15 videos a month up to 2 minutes each, 2 Iris edits, Magic Clips on 5 long videos a month up to 3 hours, AI captions, B-roll and audio, text-based trimming, 1080p 30 fps, no watermark"
 msgstr ""
 
 #: content/competitors.ts
@@ -487,7 +487,7 @@ msgid "4 jobs at once"
 msgstr ""
 
 #: content/competitors.ts
-msgid "40 videos a month up to 5 minutes, Magic Clips on 15 long videos, 2K export, all caption templates, bad-take and silence removal, AI clean audio, eye-contact correction, publishing and analytics, brand kit"
+msgid "40 videos a month up to 5 minutes, 6 Iris edits, Magic Clips on 15 long videos, 2K export, all caption templates and 3 custom ones, bad-take and silence removal, AI clean audio, eye-contact correction, AI hook titles, publishing and analytics, brand kit"
 msgstr ""
 
 #: content/competitors.ts
@@ -1018,7 +1018,7 @@ msgid "Back to reelsaw.com"
 msgstr ""
 
 #: content/competitors.ts
-msgid "Bad takes and silences removed on Pro and up"
+msgid "Bad takes and silences removed on Pro and up, and by Iris edits on every plan"
 msgstr ""
 
 #: content/competitors.ts
@@ -1729,10 +1729,6 @@ msgstr ""
 
 #: content/use-cases.ts
 msgid "Each candidate is scored on hook, value, flow and shareability, and the top ten are compared head to head with positions swapped, so the ones you see first are placed reliably."
-msgstr ""
-
-#: content/competitors.ts
-msgid "Each plan also has monthly credits (45, 120 or 300) that AI features draw on; a Magic Clips run costs 8. The trial is 15 credits once, with a watermark. API minutes are 10 a month on Starter and Pro and 100 on Business, with packs from $57 for 250 minutes."
 msgstr ""
 
 #: content/legal.ts
@@ -2496,6 +2492,14 @@ msgstr ""
 msgid "intro · outro"
 msgstr ""
 
+#: content/competitors.ts
+msgid "Iris crops and zooms the shot for vertical, or keeps the original framing"
+msgstr ""
+
+#: content/competitors.ts
+msgid "Iris: an editor that copies a template's or a reference reel's editing onto your raw take and takes changes in plain language."
+msgstr ""
+
 #: content/use-cases.ts
 msgid "IRL and Just Chatting streams"
 msgstr ""
@@ -3026,10 +3030,6 @@ msgstr ""
 
 #: content/guides.ts
 msgid "Most Shorts automations stop at the hard part. Downloading a video and uploading a file is easy in n8n; picking the 30 seconds worth posting, reframing a landscape shot to 9:16 and timing captions to the words is not. Hosted clippers do that step, but their APIs usually sit on higher plans and charge by the minute."
-msgstr ""
-
-#: content/competitors.ts
-msgid "Multi-account publishing on Business"
 msgstr ""
 
 #: content/guides.ts
@@ -3614,6 +3614,10 @@ msgstr ""
 msgid "Peaks taken"
 msgstr ""
 
+#: content/competitors.ts
+msgid "Per-member pricing; 3 social accounts per platform on Business"
+msgstr ""
+
 #: content/use-cases.ts
 msgid "Per-view pay rewards volume: many clips from many sources, posted fast. That is the job an AI clipper does well, and the one per-clip credit pricing punishes."
 msgstr ""
@@ -3774,6 +3778,10 @@ msgstr ""
 
 #: content/guides.ts
 msgid "Prices and limits read from each vendor's public pricing page on {checked}. Vendors change plans without notice; verify before you buy."
+msgstr ""
+
+#: content/competitors.ts
+msgid "Prices are per member. Each plan also has monthly credits (45, 120 or 300) that uploads and AI features draw on; a Magic Clips run costs 8. The trial is 15 credits once, with a watermark. API minutes are 10 a month on Starter and Pro and 100 on Business, with packs from $57 for 250 minutes."
 msgstr ""
 
 #: app/pricing/page.tsx
@@ -4639,7 +4647,11 @@ msgid "Submagic help: credits, trial and Magic Clips, checked {checked}"
 msgstr ""
 
 #: content/competitors.ts
-msgid "Submagic is a captioning and polishing tool: you bring a short video and it adds captions, zooms, B-roll and sound. Clipping long sources into shorts (its Magic Clips) is now on every paid plan, capped at 5, 15 or 37 long videos a month by plan."
+msgid "Submagic help: what Iris does and its limits, checked {checked}"
+msgstr ""
+
+#: content/competitors.ts
+msgid "Submagic is a captioning and polishing tool: you bring a short video and it adds captions, zooms, B-roll and sound. Its Iris editor takes a raw take of up to 6 minutes and edits it in the style of a template or a reference reel, then takes changes in a chat. Clipping long sources into shorts (its Magic Clips) is on every paid plan, capped at 5, 15 or 37 long videos a month by plan."
 msgstr ""
 
 #: content/guides.ts
@@ -4865,7 +4877,7 @@ msgid "Three plans measured in clips per month; yearly billing is half the month
 msgstr ""
 
 #: content/competitors.ts
-msgid "Three plans priced by videos per month with a cap on each video's length, plus a monthly number of long videos for Magic Clips; no free plan, a one-time trial."
+msgid "Three plans priced per member by videos per month with a cap on each video's length, plus monthly numbers of Iris edits and of long videos for Magic Clips; no free plan, a one-time trial."
 msgstr ""
 
 #: lib/releases-data.ts
@@ -5530,7 +5542,7 @@ msgid "Yes"
 msgstr ""
 
 #: content/competitors.ts
-msgid "Yes on Pro and up; multi-account on Business"
+msgid "Yes on Pro and up; 3 accounts per platform on Business"
 msgstr ""
 
 #: content/reelsaw.ts
