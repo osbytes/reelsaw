@@ -266,12 +266,23 @@ const FFMPEG_EXIT = /^ERROR: ffmpeg exited with code/i;
 const YTDLP_LINE = /^(?:\[[\w:]+\] |(?:ERROR|WARNING):)/i;
 const FFMPEG_ERROR_WORDS = /error|fail|refused|denied|forbidden|invalid|unable|timed out|returned \d{3}|not found/i;
 
-/** The last line ffmpeg printed about why it stopped (a 407 from the proxy, a 403 on the media URL, a TLS failure). */
+/** A URL up to its host, and the rest of it (a trailing `:` or `.` is the sentence's, not the URL's). */
+const URL_REST = /(https?:\/\/[^\s/?#]+)[/?#]\S*?(?=[:.]?(?:\s|$))/gi;
+/** The end of a signed URL whose start was cut off (CommandError keeps the tail of stderr): no word is this long. */
+const URL_TAIL = /\S{100,}?(?=[:.]?(?:\s|$))/g;
+
+/**
+ * The last line ffmpeg printed about why it stopped (a 407 from the proxy, a 403 on the media URL, a TLS failure).
+ * Media URLs keep only their host: ffmpeg 5 prints "<url>: Server returned 403 …", and a signed URL is longer than
+ * REASON_MAX, so the reason after it would be cut off.
+ */
 function ffmpegReason(text: string): string | undefined {
   return text
     .split(/\r?\n|\r/)
     .map((l) => l.trim())
-    .filter((l) => l && !YTDLP_LINE.test(l) && FFMPEG_ERROR_WORDS.test(l))
+    .filter((l) => l && !YTDLP_LINE.test(l))
+    .map((l) => l.replace(URL_REST, "$1").replace(URL_TAIL, "…"))
+    .filter((l) => FFMPEG_ERROR_WORDS.test(l))
     .at(-1);
 }
 
