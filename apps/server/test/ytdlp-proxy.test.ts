@@ -1,5 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { CommandError } from "../src/media.js";
 import {
   applyProxySession,
   classifyYtdlpError,
@@ -224,8 +225,23 @@ describe("failureReason", () => {
       "ERROR: ffmpeg exited with code 1",
     ].join("\n");
     const reason = failureReason(text, null);
-    assert.match(reason, /^ERROR: ffmpeg exited with code 1 \(Error opening input file https:\/\/rr1\.googlevideo\.com\/videoplayback/);
+    assert.match(reason, /^ERROR: ffmpeg exited with code 1 \(Error opening input file https:\/\/rr1\.googlevideo\.com\.\)$/);
     assert.doesNotMatch(reason, /AAAA1234|Got error/);
+  });
+
+  it("keeps the words after a signed media URL longer than the reason (ffmpeg 5 prints the URL first)", () => {
+    const query = `?expire=1&${"n=AAAA1234&".repeat(120)}`;
+    const manifest = `/api/manifest/hls/${"sig/AAAA1234/".repeat(120)}`;
+    for (const rest of [`/videoplayback${query}`, manifest]) {
+      const text = `https://rr1.googlevideo.com${rest}: Server returned 403 Forbidden (access denied)\n\nERROR: ffmpeg exited with code 1`;
+      assert.equal(failureReason(text, null), "ERROR: ffmpeg exited with code 1 (https://rr1.googlevideo.com: Server returned 403 Forbidden (access denied))");
+    }
+  });
+
+  it("keeps the words after a signed media URL that CommandError cut in half", () => {
+    const stderr = `https://rr1.googlevideo.com/videoplayback?${"n=AAAA1234&".repeat(200)}: Server returned 403 Forbidden (access denied)\n\nERROR: ffmpeg exited with code 1\n`;
+    const reason = failureReason(new CommandError("yt-dlp", 1, stderr).message, null);
+    assert.equal(reason, "ERROR: ffmpeg exited with code 1 (…: Server returned 403 Forbidden (access denied))");
   });
 
   it("keeps the fatal line alone when ffmpeg printed no reason", () => {

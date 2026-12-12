@@ -490,8 +490,9 @@ whisper-1 on a 10-minute chunk looped `"no"` 2,270 times after a spoken "No, no,
   process, one after another, and one refusal fails the attempt. A finished piece is kept in the project folder with a
   `piece-N.done.json` mark (link, span, format), so the next attempt resumes at the part that failed instead of part 1.
   The `downloaded only the project's ranges` log line counts `keptPieces`. Every `yt-dlp proxy failed` line carries a
-  `reason`: yt-dlp's fatal `ERROR:` line (or the tail of the error, as when ffmpeg refused a section), with the proxy
-  login and signed-URL queries scrubbed. A bot check (`Sign in to confirm you're not a bot`) means the exit IP is
+  `reason`: yt-dlp's fatal `ERROR:` line (or the tail of the error when there is none), with the proxy login and
+  signed-URL queries scrubbed. For a section, "ffmpeg exited with code 1" is followed by ffmpeg's own error: yt-dlp
+  silences ffmpeg under `--quiet`, so section downloads pass `--downloader-args "ffmpeg:-loglevel error"`. A bot check (`Sign in to confirm you're not a bot`) means the exit IP is
   flagged; `Server returned 403 Forbidden` on a section means ffmpeg left through another IP than yt-dlp (check that
   the gateway URL has `{session}` so one process keeps one exit).
 
