@@ -92,6 +92,11 @@ describe("describeDownloadFailure", () => {
 });
 
 describe("describeDownloadFailure: which reason", () => {
+  it("never shows ffmpeg's line with the media URL as yt-dlp's reason", () => {
+    const stderr = "Error opening input file https://media.example/v.mp4?sig=AAAA1234.";
+    assert.doesNotMatch(describeDownloadFailure(new Error("yt-dlp was stopped"), stderr), /media\.example|AAAA1234/);
+  });
+
   const why = (stderr: string) => describeDownloadFailure(new Error("x"), stderr);
   it("names YouTube's age check as age-restricted, not as a block", () => {
     assert.match(why("ERROR: [youtube] abc: Sign in to confirm your age. This video may be inappropriate for some users."), /age-restricted/);

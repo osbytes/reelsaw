@@ -703,11 +703,8 @@ export function describeDownloadFailure(err: Error, stderr: string): string {
   if (/Unsupported URL|No video formats|Requested format is not available/i.test(text)) {
     return "Could not download: no usable video was found for this link. Try another URL, or upload the file instead (New project → Upload).";
   }
-  const last = stderr
-    .split("\n")
-    .map((l) => l.trim())
-    .filter((l) => /^ERROR/i.test(l))
-    .at(-1);
+  // yt-dlp's own line: ffmpeg's "Error opening input file https://…" names a signed media URL
+  const last = fatalYtdlpLine(stderr);
   if (!last) {
     const said = err.message.slice(0, 300);
     return scrubStoredDownloadError(said.startsWith(DOWNLOAD_FAILED) ? said : `${DOWNLOAD_FAILED}: ${said}`);

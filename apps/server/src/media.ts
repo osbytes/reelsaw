@@ -584,7 +584,10 @@ export function createMediaTools(config: Config, log: Logger): MediaTools {
       const js = args.includes("--js-runtimes") ? [] : ["--js-runtimes", "node"];
       // progress goes to stdout and has no size bound: only a caller that reads it line by line asks for it
       const progress = opts.onStdout || args.includes("--progress") ? [] : ["--no-progress"];
-      const prefix = [...js, ...cookies, ...progress];
+      // under --quiet (which --print-json implies) yt-dlp runs its ffmpeg downloader at `-loglevel quiet`, and a failed
+      // section says only "ffmpeg exited with code 1": ask for ffmpeg's errors, so why it stopped can be read
+      const ffmpegLog = sections ? ["--downloader-args", "ffmpeg:-loglevel error"] : [];
+      const prefix = [...js, ...cookies, ...progress, ...ffmpegLog];
       if (download === "none" && !args.includes("--no-download") && !args.includes("--simulate")) {
         throw new Error('ytdlp: download "none" needs --no-download or --simulate in the arguments');
       }

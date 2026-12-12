@@ -228,6 +228,8 @@ describe("media.ytdlp picks the proxy for ffmpeg whenever the arguments ask for 
     assert.equal(r.proxyId, "pi");
     const args = fs.readFileSync(f.argsFile, "utf8").split("\n");
     assert.match(args[args.indexOf("--proxy") + 1] ?? "", /^http:\/\/reelsaw:[0-9a-f]+@127\.0\.0\.1:\d+$/);
+    // yt-dlp silences ffmpeg under --quiet: its errors are asked for, so a failed section says why
+    assert.equal(args[args.indexOf("--downloader-args") + 1], "ffmpeg:-loglevel error");
   });
 
   it("a whole-video download still uses the top candidate as it is", async () => {
@@ -237,5 +239,6 @@ describe("media.ytdlp picks the proxy for ffmpeg whenever the arguments ask for 
     assert.equal(r.proxyId, "sock");
     const args = fs.readFileSync(f.argsFile, "utf8").split("\n");
     assert.equal(args[args.indexOf("--proxy") + 1], "socks5h://s.example:1080");
+    assert.ok(!args.includes("--downloader-args"));
   });
 });
