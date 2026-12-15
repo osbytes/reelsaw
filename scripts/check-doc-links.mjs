@@ -20,6 +20,17 @@ const files = execFileSync("git", ["ls-files", "*.md"], { encoding: "utf8" })
 /** Text outside fenced code blocks and inline code, so examples are not read as links. */
 const prose = (text) => text.replace(/^```[\s\S]*?^```/gm, "").replace(/`[^`\n]*`/g, "");
 
+/** A heading's text without inline HTML tags, removed until none is left (a removal can join a new one). */
+function withoutTags(text) {
+  let prev;
+  let out = text;
+  do {
+    prev = out;
+    out = out.replace(/<[^<>]*>/g, "");
+  } while (out !== prev);
+  return out;
+}
+
 // GitHub's heading anchors: lower case, punctuation dropped, spaces to hyphens, repeats get -1, -2.
 const anchorCache = new Map();
 function anchors(file) {
@@ -27,8 +38,7 @@ function anchors(file) {
   const seen = new Map();
   const set = new Set();
   for (const [, heading] of prose(readFileSync(file, "utf8")).matchAll(/^#{1,6}\s+(.+?)\s*#*\s*$/gm)) {
-    const base = heading
-      .replace(/<[^>]+>/g, "")
+    const base = withoutTags(heading)
       .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
       .toLowerCase()
       .replace(/[^\p{L}\p{N}\s_-]/gu, "")
