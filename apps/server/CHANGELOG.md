@@ -1,5 +1,17 @@
 # @reelsaw/server
 
+## 0.60.0
+
+### Minor Changes
+
+- [#474](https://github.com/osbytes/reelsaw/pull/474) [`479fb4b`](https://github.com/osbytes/reelsaw/commit/479fb4b9a3f298df1c3d0c97febff4b23c8e886e) Thanks [@WaveHost77](https://github.com/WaveHost77)! - An image or video layer can now pause the clip while it plays ("Pause the video while it plays" in the layer inspector, `freeze` on the layer): the video holds the frame it had when the layer's window opens, the layer plays over the held frame — a banner with its own motion, an offer card, a sponsor slot — and the clip continues exactly where it stopped, the window's length longer. The speech stays silent while the frame holds and nothing is skipped; captions, other layers and the music bed shift by the hold, and the music keeps playing through it. A video layer can also bring its own sound over its window ("Play this video's sound", `sound` on the layer) — how a freeze banner is heard, and how any overlay video gets audio when asked. Works in layer templates like any layer field, and a window too short after jump cuts (or one reaching into a cold open) renders as an ordinary overlay instead, never failing the render.
+
+### Patch Changes
+
+- [#483](https://github.com/osbytes/reelsaw/pull/483) [`4f15c50`](https://github.com/osbytes/reelsaw/commit/4f15c50f55ba9bbe48c74754541765e1a4faba0f) Thanks [@dillonstreator](https://github.com/dillonstreator)! - A clip editor link with a time (`#t=`) opens at that moment again, instead of the clip's start.
+
+- [#482](https://github.com/osbytes/reelsaw/pull/482) [`6a5b6bc`](https://github.com/osbytes/reelsaw/commit/6a5b6bc1dd15d74eab88e80fbebac4d67af24b39) Thanks [@dillonstreator](https://github.com/dillonstreator)! - The README is now a short landing page; the detail moved to pages under `docs/` (features, install, models, MCP, CLI, accounts, hosting, settings, architecture, observability, transcripts), indexed in `docs/README.md`.
+
 ## 0.59.7
 
 ### Patch Changes
