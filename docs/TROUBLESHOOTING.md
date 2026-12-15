@@ -708,6 +708,9 @@ whisper-1 on a 10-minute chunk looped `"no"` 2,270 times after a spoken "No, no,
   file changed. Any new route that serves a file whose content changes under one URL must do the same.
 - The editor's "unsaved" count compares every field of `layoutSectionSchema` (`SECTION_FIELDS` in `ClipEditor`);
   a field listed by hand was how a new one (the fixed crop) was neither counted nor saved.
+- An editor link with a time (`/p/<id>/clips/<clip>#t=16`) opened at the clip's start: the playhead writer cleared
+  `t` 400 ms after mount, before the video's metadata arrived and the seek read it. A hash key applied late must hold
+  its writer back until it is applied (PRINCIPLES.md, "The URL is state").
 
 ## Lessons: framing and burned-in text
 

@@ -524,7 +524,11 @@ nothing below hurts yet; every rule exists because a query or screen we already 
   the theme in `lib/theme.ts`), not in separate copies of local state that can drift apart.
 - **The URL is state.** Anything worth linking to (a fix, a selection, a clip, a time, an editor
   tab) is in hash params, kept in sync with `replaceState`, and re-applied from the router
-  location. Offer a copy-link button where it's useful.
+  location. Offer a copy-link button where it's useful. A page writes a key back only after it
+  has applied the link's value: state that starts from the hash (`useState(() => readHash()…)`)
+  is safe at once, while a value applied later (once data or a video's metadata loads) holds its
+  writer back until then (`hydrated` in `TranscriptPanel`, `linkTimeApplied` in `ClipEditor`).
+  Otherwise the page's starting state replaces the link before it is read.
 - **Status is a glyph plus a word**, never colour alone. Every icon-only control has an
   `aria-label` and a tooltip.
 - **The visible viewport, not 100vh.** Full-height shells (`overflow-hidden`, pages own scrolling)
