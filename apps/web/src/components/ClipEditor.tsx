@@ -1061,6 +1061,9 @@ export function ClipEditor(props: Props) {
     videoRef.current = el;
     if (el) setVideoEl(el);
   }, []);
+  // #t is applied when the video's metadata arrives, well after the first render; writing before then would replace
+  // the link's time with the clip start the editor opens on, so a shared link always opened at 0:00
+  const linkTimeApplied = useRef(false);
   // media listeners per element; read the live range through a ref
   useEffect(() => {
     const v = videoEl;
@@ -1128,6 +1131,7 @@ export function ClipEditor(props: Props) {
       const t = Number(readHash().get("t"));
       const [a, b] = rangeRef.current;
       v.currentTime = Number.isFinite(t) && t > 0 ? Math.min(b - 0.05, a + t) : a;
+      linkTimeApplied.current = true;
     };
     const evs: Array<[string, () => void]> = [
       ["timeupdate", () => onTime()],
@@ -1164,7 +1168,7 @@ export function ClipEditor(props: Props) {
   }, [videoEl, holdClock]);
 
   useEffect(() => {
-    if (playing) return;
+    if (playing || !linkTimeApplied.current) return;
     const id = setTimeout(() => writeHash({ t: current > range[0] + 0.05 ? fmtSec(current - range[0]) : null }), 400);
     return () => clearTimeout(id);
   }, [current, playing, range]);

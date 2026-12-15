@@ -22,5 +22,7 @@ export default async function globalSetup(config: FullConfig) {
   const file = path.join(import.meta.dirname, ".auth", "state.json");
   fs.mkdirSync(path.dirname(file), { recursive: true });
   await ctx.storageState({ path: file });
+  // the account's email, for specs that seed it with projects (`reelsaw scenario … --user`)
+  fs.writeFileSync(path.join(path.dirname(file), "user.json"), JSON.stringify({ email }));
   await ctx.dispose();
 }
