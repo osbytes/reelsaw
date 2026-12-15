@@ -63,7 +63,7 @@ export function ProcessingTimes() {
             ? learned < d.stages.length
               ? t`learned from ${plural(samples, { one: "# finished project", other: "# finished projects" })} with the current models; ${plural(onDefaults, { one: "# stage", other: "# stages" })} still on defaults`
               : t`learned from ${plural(samples, { one: "# finished project", other: "# finished projects" })} with the current models`
-            : t`no finished project with the current models yet; showing defaults from the README until one finishes`}
+            : t`no finished project with the current models yet; showing the documented defaults until one finishes`}
         </span>
       </div>
       <p className="text-[13px] text-ink2">

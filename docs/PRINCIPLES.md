@@ -51,7 +51,7 @@ project already hit the problem it prevents.
   section; quotas and the watermark: `.env`, then the instance setting, then what the account's plan
   grants (`svc.entitlements`, hosted only), then per-user limits an admin set; queue priority: the plan,
   then the admin's per-user value (`queuePriorityFor`). A new setting says where
-  it sits in this chain (README, "Settings and precedence"). A value an operator may want to change
+  it sits in this chain (docs/SETTINGS.md). A value an operator may want to change
   while the box runs (policy, limits, retention, refine ceilings) is a runtime setting with its
   environment variable as the default, not a new env-only variable.
 
@@ -663,14 +663,19 @@ nothing below hurts yet; every rule exists because a query or screen we already 
   the public copy matches the code, in the same change, not as a follow-up. Leaving
   "Reelsaw cannot X" on the site after X shipped is the same class of bug as shipping a screen
   an agent cannot reach. That means:
-  - `README.md`: features, MCP tools, CLI commands, and the roadmap (delete items that shipped).
+  - `README.md` is the landing page, not the manual: pitch, pictures, install, one agent example,
+    a task-routed table of docs, the roadmap (delete items that shipped). Detail goes on the
+    matching `docs/` page (`CAPABILITIES.md`, `MCP.md`, `CLI.md`, `MODELS.md`, `HOSTING.md`, …; index in
+    `docs/README.md`), and the README gets at most a line and a link. Link pages, never README
+    anchors, from code comments and the website. `pnpm guards` fails on a broken relative link or
+    anchor and on a README over 200 lines (`scripts/check-doc-links.mjs`).
   - `docs/RESEARCH.md`: its status line names what is still open; move shipped items out of it.
   - `website/`: home-page features and MCP chips (`app/page.tsx`; chips must name tools that exist),
     the Reelsaw column in `content/reelsaw.ts`, competitor `betterAt` / `pickThem` / `pickReelsaw` /
     FAQs that claim what Reelsaw cannot do (`content/competitors.ts`), the matching guides
     (`content/guides.ts`) and use-case pages (`content/use-cases.ts`), and `app/llms.txt`. Hosted Reelsaw at app.reelsaw.com is part of the product: say so, do not
     gate copy or `/pricing` / `/terms` / `/privacy` behind a flag. Vendor prices: re-read the public
-    page before bumping `CHECKED`. Claims about Reelsaw come from the README and source
+    page before bumping `CHECKED`. Claims about Reelsaw come from the README, `docs/` and source
     ([website/README.md](../website/README.md)).
   - `docs/`: `LAYOUTS.md` for framing, `TROUBLESHOOTING.md` for operator recipes, `EVALS.md` for
     suites, `RESEARCH.md` when a listed gap closed (a status note; do not rewrite the snapshot as

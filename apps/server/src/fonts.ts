@@ -4,7 +4,7 @@
  * the ones an admin uploaded (`fonts` table, objects under `fonts/` in the store). One list for every surface: Settings →
  * System → Captions, the editor's pickers, `list_fonts` / `add_font` / `remove_font` and `reelsaw fonts`.
  *
- * Which font a clip uses (README, "Settings and precedence"): the clip's style `font`, then the project's, then the
+ * Which font a clip uses (docs/SETTINGS.md): the clip's style `font`, then the project's, then the
  * instance's CAPTION_FONT (`.env`, then the admin's runtime override). A family that is no longer available (an
  * uploaded font removed, a typo through the API) falls back down that chain and finally to DejaVu Sans, so a render
  * never fails and never silently picks whatever fontconfig substitutes. The watermark uses the instance font only:

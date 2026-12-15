@@ -319,7 +319,7 @@ export function createApp(svc: Services) {
     }),
   );
 
-  // MCP (agents): API key in the Authorization header, or an OAuth access token with MCP_OAUTH; see README "MCP" and src/mcp.ts
+  // MCP (agents): API key in the Authorization header, or an OAuth access token with MCP_OAUTH; see docs/MCP.md and src/mcp.ts
   const mcpUnauthorized = (c: Context) =>
     c.json(
       {

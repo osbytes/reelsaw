@@ -359,7 +359,9 @@ export const GUIDES: Guide[] = [
         ),
       },
     ],
-    sources: [{ href: "https://github.com/osbytes/reelsaw#readme", label: t(msg`Reelsaw README: pipeline, export formats and MCP tools`) }],
+    sources: [
+      { href: "https://github.com/osbytes/reelsaw/blob/main/docs/CAPABILITIES.md", label: t(msg`Reelsaw docs: pipeline, export formats and MCP tools`) },
+    ],
   },
   {
     slug: "podcast-to-shorts",
@@ -465,7 +467,7 @@ export const GUIDES: Guide[] = [
       },
     ],
     sources: [
-      { href: "https://github.com/osbytes/reelsaw#readme", label: t(msg`Reelsaw README: selection, disfluency cuts, layouts`) },
+      { href: "https://github.com/osbytes/reelsaw/blob/main/docs/CAPABILITIES.md", label: t(msg`Reelsaw docs: selection, disfluency cuts, layouts`) },
       { href: "https://github.com/osbytes/reelsaw/blob/main/docs/LAYOUTS.md", label: t(msg`Reelsaw layouts reference`) },
     ],
   },
@@ -595,7 +597,7 @@ export const GUIDES: Guide[] = [
         href: "https://github.com/osbytes/reelsaw/blob/main/docs/n8n/README.md",
         label: t(msg`Reelsaw n8n workflows: setup, routing and troubleshooting`),
       },
-      { href: "https://github.com/osbytes/reelsaw#mcp-drive-reelsaw-from-an-agent", label: t(msg`Reelsaw README: MCP server and tools`) },
+      { href: "https://github.com/osbytes/reelsaw/blob/main/docs/MCP.md", label: t(msg`Reelsaw docs: MCP server and tools`) },
       { href: "https://developers.buffer.com/examples/create-video-post.html", label: t(msg`Buffer API: create a video post`) },
       { href: "https://www.standardwebhooks.com", label: t(msg`Standard Webhooks specification`) },
       { href: "https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.webhook/", label: t(msg`n8n docs: Webhook node`) },
@@ -712,7 +714,7 @@ export const GUIDES: Guide[] = [
     sources: [
       { href: "https://github.com/osbytes/reelsaw/blob/main/docs/make/README.md", label: t(msg`Reelsaw Make scenarios: every module, field and filter`) },
       { href: "https://github.com/osbytes/reelsaw/blob/main/docs/specs/webhooks.md", label: t(msg`Reelsaw webhooks: events, payload and signatures`) },
-      { href: "https://github.com/osbytes/reelsaw#mcp-drive-reelsaw-from-an-agent", label: t(msg`Reelsaw README: MCP server and tools`) },
+      { href: "https://github.com/osbytes/reelsaw/blob/main/docs/MCP.md", label: t(msg`Reelsaw docs: MCP server and tools`) },
       { href: "https://developers.buffer.com/examples/create-video-post.html", label: t(msg`Buffer API: create a video post`) },
       { href: "https://www.standardwebhooks.com", label: t(msg`Standard Webhooks specification`) },
     ],
@@ -832,7 +834,7 @@ export const GUIDES: Guide[] = [
         label: t(msg`Reelsaw for Zapier: triggers, actions and how to run it`),
       },
       { href: "https://github.com/osbytes/reelsaw/blob/main/docs/specs/webhooks.md", label: t(msg`Reelsaw webhooks: events, payload and signatures`) },
-      { href: "https://github.com/osbytes/reelsaw#mcp-drive-reelsaw-from-an-agent", label: t(msg`Reelsaw README: MCP server and tools`) },
+      { href: "https://github.com/osbytes/reelsaw/blob/main/docs/MCP.md", label: t(msg`Reelsaw docs: MCP server and tools`) },
       { href: "https://docs.zapier.com/platform/build-cli/overview", label: t(msg`Zapier Platform CLI`) },
     ],
   },

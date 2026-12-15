@@ -3995,6 +3995,23 @@ msgstr "Reelsaw clips any VOD you hand it, and every step is an MCP tool and a w
 msgid "Reelsaw contributors"
 msgstr "Reelsaw contributors"
 
+#: content/guides.ts
+#: content/use-cases.ts
+msgid "Reelsaw docs: MCP server and tools"
+msgstr "Reelsaw docs: MCP server and tools"
+
+#: content/guides.ts
+msgid "Reelsaw docs: pipeline, export formats and MCP tools"
+msgstr "Reelsaw docs: pipeline, export formats and MCP tools"
+
+#: content/guides.ts
+msgid "Reelsaw docs: selection, disfluency cuts, layouts"
+msgstr "Reelsaw docs: selection, disfluency cuts, layouts"
+
+#: content/use-cases.ts
+msgid "Reelsaw docs: selection, reframing, captions"
+msgstr "Reelsaw docs: selection, reframing, captions"
+
 #: content/use-cases.ts
 msgid "Reelsaw does it from the VOD link: it transcribes the stream, picks the moments that work on their own, frames your facecam and the stream for a phone, and burns in captions word by word."
 msgstr "Reelsaw does it from the VOD link: it transcribes the stream, picks the moments that work on their own, frames your facecam and the stream for a phone, and burns in captions word by word."
@@ -4122,23 +4139,6 @@ msgstr "Reelsaw README"
 #: content/competitors.ts
 msgid "Reelsaw README and source"
 msgstr "Reelsaw README and source"
-
-#: content/guides.ts
-#: content/use-cases.ts
-msgid "Reelsaw README: MCP server and tools"
-msgstr "Reelsaw README: MCP server and tools"
-
-#: content/guides.ts
-msgid "Reelsaw README: pipeline, export formats and MCP tools"
-msgstr "Reelsaw README: pipeline, export formats and MCP tools"
-
-#: content/guides.ts
-msgid "Reelsaw README: selection, disfluency cuts, layouts"
-msgstr "Reelsaw README: selection, disfluency cuts, layouts"
-
-#: content/use-cases.ts
-msgid "Reelsaw README: selection, reframing, captions"
-msgstr "Reelsaw README: selection, reframing, captions"
 
 #: content/use-cases.ts
 msgid "Reelsaw reads the heatmap before it downloads anything, turns its peaks into ranges, and clips only those: a language model snaps each one to whole sentences, the speaker is reframed to 9:16 and the captions are burned in word by word. You pay for the minutes of the peaks, not the whole video."

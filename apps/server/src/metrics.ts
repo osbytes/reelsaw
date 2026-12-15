@@ -10,7 +10,7 @@
  * job or user id: every distinct value is a new time series. Durations are seconds (OTel semconv),
  * so "seconds of work per second of video" ratios read directly.
  *
- * Catalogue (README "Metrics" lists the same):
+ * Catalogue (docs/OBSERVABILITY.md "Metrics" lists the same):
  *   reelsaw.pipeline.stage.duration        s    stage, outcome[, encoder]
  *   reelsaw.pipeline.media.duration        s    stage           (source length; clip length for prepare/render)
  *   reelsaw.pipeline.realtime_factor       1    stage[, encoder] (wall seconds per media second, ok jobs only)

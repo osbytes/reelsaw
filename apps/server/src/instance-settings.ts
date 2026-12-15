@@ -2,7 +2,7 @@
  * Instance settings an admin changes at runtime: who may sign up, email verification, captcha,
  * legal links, quotas, upload limits, the caption font, refine-stage gates (name fixes, disfluency, scenes),
  * retention, the stall watchdog, the update check and whether /api/health shows machine numbers.
- * One precedence chain (README, "Settings and precedence"): the environment (config.ts) is the
+ * One precedence chain (docs/SETTINGS.md): the environment (config.ts) is the
  * default; a value stored in `instance_settings` (key `runtime`) overrides it; `null` in a patch
  * removes the override and the environment applies again. Every process polls the row like
  * ai/models.ts, so a change made through the API reaches workers within seconds and no restart is

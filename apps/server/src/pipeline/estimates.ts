@@ -4,8 +4,8 @@
  * Every stage scales with the length of the source: seconds of work per second of video is a
  * "factor" that depends on the models (local vs vendor) and the machine. The factor for a stage is
  * the median over recent projects that ran with the same language + transcription models; until
- * such projects exist the README defaults apply (measured on one machine, see README "What to
- * expect"). There is no calibration step: the runs are the calibration.
+ * such projects exist the documented defaults apply (measured on one machine, see docs/MODELS.md
+ * "What to expect"). There is no calibration step: the runs are the calibration.
  */
 import { sql } from "drizzle-orm";
 import { PIPELINE_STAGES, type PipelineStage } from "@reelsaw/shared";
@@ -17,7 +17,7 @@ import { processedSecOf } from "../projects/ranges.js";
 export type Factors = Record<PipelineStage, number>;
 
 /**
- * README defaults, seconds of stage per second of source. "local" = CPU whisper + a 14B model on
+ * Documented defaults (docs/MODELS.md), seconds of stage per second of source. "local" = CPU whisper + a 14B model on
  * an Apple-silicon laptop (first bench run: 20 min video → ingest 15 s, transcribe 4.9 min, refine
  * 10 min, analyze 4 min, render 47 s for 3 clips). "cloud" = vendor STT + a hosted LLM.
  */

@@ -3995,6 +3995,23 @@ msgstr "Reelsaw нарезает любой переданный ему VOD, и 
 msgid "Reelsaw contributors"
 msgstr "Контрибьюторы Reelsaw"
 
+#: content/guides.ts
+#: content/use-cases.ts
+msgid "Reelsaw docs: MCP server and tools"
+msgstr "Документация Reelsaw: MCP-сервер и инструменты"
+
+#: content/guides.ts
+msgid "Reelsaw docs: pipeline, export formats and MCP tools"
+msgstr "Документация Reelsaw: конвейер, форматы экспорта и MCP-инструменты"
+
+#: content/guides.ts
+msgid "Reelsaw docs: selection, disfluency cuts, layouts"
+msgstr "Документация Reelsaw: отбор, склейки слов-паразитов, раскладки"
+
+#: content/use-cases.ts
+msgid "Reelsaw docs: selection, reframing, captions"
+msgstr "Документация Reelsaw: отбор, переформатирование, субтитры"
+
 #: content/use-cases.ts
 msgid "Reelsaw does it from the VOD link: it transcribes the stream, picks the moments that work on their own, frames your facecam and the stream for a phone, and burns in captions word by word."
 msgstr "Reelsaw делает это по ссылке на VOD: транскрибирует стрим, выбирает моменты, которые работают сами по себе, кадрирует ваш фейскам и стрим под телефон и впечатывает субтитры слово за словом."
@@ -4122,23 +4139,6 @@ msgstr "README Reelsaw"
 #: content/competitors.ts
 msgid "Reelsaw README and source"
 msgstr "README и исходники Reelsaw"
-
-#: content/guides.ts
-#: content/use-cases.ts
-msgid "Reelsaw README: MCP server and tools"
-msgstr "README Reelsaw: MCP-сервер и инструменты"
-
-#: content/guides.ts
-msgid "Reelsaw README: pipeline, export formats and MCP tools"
-msgstr "README Reelsaw: конвейер, форматы экспорта и MCP-инструменты"
-
-#: content/guides.ts
-msgid "Reelsaw README: selection, disfluency cuts, layouts"
-msgstr "README Reelsaw: отбор, склейки слов-паразитов, раскладки"
-
-#: content/use-cases.ts
-msgid "Reelsaw README: selection, reframing, captions"
-msgstr "README Reelsaw: отбор, переформатирование, субтитры"
 
 #: content/use-cases.ts
 msgid "Reelsaw reads the heatmap before it downloads anything, turns its peaks into ranges, and clips only those: a language model snaps each one to whole sentences, the speaker is reframed to 9:16 and the captions are burned in word by word. You pay for the minutes of the peaks, not the whole video."

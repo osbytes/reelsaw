@@ -7802,8 +7802,8 @@ msgid "no files"
 msgstr "нет файлов"
 
 #: src/components/ProcessingTimes.tsx
-msgid "no finished project with the current models yet; showing defaults from the README until one finishes"
-msgstr "пока нет завершённых проектов с текущими моделями; показаны значения по умолчанию из README, пока один не завершится"
+msgid "no finished project with the current models yet; showing the documented defaults until one finishes"
+msgstr "пока нет завершённых проектов с текущими моделями; показаны значения по умолчанию из документации, пока один не завершится"
 
 #: src/components/WorkersSection.tsx
 msgid "no GPU"

@@ -21,7 +21,7 @@ Radix), `apps/desktop` (Electron spike: private Postgres + the server bundle, no
 
 Before writing a helper or a module, search for an existing one. If you copy or mirror existing code on
 purpose, mark the copy `// dup-of: <path>#<symbol>`; `pnpm guards` (the dup-of ledger, the lint ratchet in
-`scripts/lint-baseline.json`, no vendor agent files, `--retry` on every curl download) fails CI when a third use is due or a lint count rises.
+`scripts/lint-baseline.json`, no vendor agent files, `--retry` on every curl download, markdown links and the README's size) fails CI when a third use is due or a lint count rises.
 The recurring audit is `.agents/skills/project-audit/`. A feature request or feature PR is judged by [docs/FEATURES.md](docs/FEATURES.md): fit first, then fit-in
 (skill: `.agents/skills/feature-cohesion/`, on an issue, spec or PR); specs start from `docs/specs/TEMPLATE.md`.
 

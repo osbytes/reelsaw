@@ -174,7 +174,7 @@ The Reelsaw nodes are HTTP Requests to `/api/mcp` with an MCP `tools/call` body:
 The endpoint is stateless and answers plain JSON, so no MCP client node is needed. A tool's answer
 is JSON in `result.content[0].text`; the Code nodes turn `isError` answers (quota reached, bad URL)
 into a failed execution with Reelsaw's message. Any other tool from the
-[MCP list](../../README.md#mcp-drive-reelsaw-from-an-agent) works the same way.
+[MCP list](../MCP.md#tools) works the same way.
 
 Webhook deliveries ([spec](../specs/webhooks.md)) carry `webhook-id`, `webhook-timestamp` and
 `webhook-signature: v1,<base64>`: an HMAC-SHA256 of `id.timestamp.body` keyed with the base64 part
