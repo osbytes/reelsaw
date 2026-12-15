@@ -9,7 +9,7 @@
  * refused would refuse every retry, so a retry starts over.
  */
 import { and, eq, gte, inArray, sql } from "drizzle-orm";
-import { SOCIAL_PLATFORM_FACTS } from "@reelsaw/shared";
+import { SOCIAL_PLATFORM_FACTS, renderedSec } from "@reelsaw/shared";
 import { schema } from "../db/index.js";
 import type { SocialPostRow } from "../db/schema.js";
 import { SOCIAL_QUEUE } from "../queue/boss.js";
@@ -144,7 +144,7 @@ async function attempt(svc: Services, post: SocialPostRow, now: Date, opts: Publ
     if (err instanceof AccountUnusable) return { kind: "failed", error: err.message, uncertain: false };
     throw err;
   }
-  const durationSec = Math.max(0, clip.endSec - clip.startSec);
+  const durationSec = renderedSec(clip);
   const ref = { id: clip.id, outputKey: clip.outputKey, outputBytes: clip.outputBytes, durationSec };
   const video = await (opts.video ? opts.video(ref) : clipVideo(svc, ref, post.userId));
   const text = composePost(post.platform, {

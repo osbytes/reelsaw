@@ -655,6 +655,10 @@ function TemplateLayerCard({
           {isAnimatedAsset(asset) && (
             <Switch checked={l.loop ?? isStickerAsset(asset!)} onChange={(v) => onPatch({ loop: v })} label={t`Repeat while it shows`} />
           )}
+          <Switch checked={!!l.freeze} onChange={(v) => onPatch({ freeze: v || undefined })} label={t`Pause the video while it plays`} />
+          {asset?.kind === "video" && (
+            <Switch checked={!!l.sound} onChange={(v) => onPatch({ sound: v || undefined })} label={t`Play this video\u2019s sound`} />
+          )}
         </div>
       )}
       {l.kind === "audio" && (

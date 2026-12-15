@@ -19,7 +19,7 @@ import { schema } from "./db/index.js";
 import type { Clip, Project } from "./db/schema.js";
 import type { Services } from "./services.js";
 import { findProject, type Actor } from "./projects/service.js";
-import { formatTime, toSrt, toVtt, plural, resolveStyle } from "@reelsaw/shared";
+import { formatTime, toSrt, toVtt, plural, resolveStyle, renderedSec } from "@reelsaw/shared";
 import { msg } from "@lingui/core/runtime-macro";
 import { AppError } from "./i18n.js";
 
@@ -269,9 +269,7 @@ export function buildClipExport(input: ExportInput, clip: Clip, videoId: string 
     startSec: clip.startSec,
     endSec: clip.endSec,
     durationSec: Math.round((clip.endSec - clip.startSec) * 100) / 100,
-    renderedDurationSec: clip.diagnostics
-      ? Math.round((clip.diagnostics.outDurationSec + (clip.diagnostics.bumpers?.introSec ?? 0) + (clip.diagnostics.bumpers?.outroSec ?? 0)) * 100) / 100
-      : null,
+    renderedDurationSec: clip.diagnostics ? Math.round(renderedSec(clip) * 100) / 100 : null,
     score: clip.score,
     layout: clip.layout,
     parent: { url: parentUrl, atUrl, startSec: start },

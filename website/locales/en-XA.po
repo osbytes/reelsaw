@@ -664,7 +664,7 @@ msgid "A real editor"
 msgstr ""
 
 #: content/competitors.ts
-msgid "A real editor: multi-lane timeline, frame-accurate trims, layout sections, layers, layer templates, fades and crossfades, intros and outros, undo."
+msgid "A real editor: multi-lane timeline, frame-accurate trims, layout sections, layers, freeze-frame banners, layer templates, fades and crossfades, intros and outros, undo."
 msgstr ""
 
 #: content/use-cases.ts
@@ -2830,7 +2830,7 @@ msgid "Live 9:16 preview, a multi-lane timeline with snapping, frame-accurate tr
 msgstr ""
 
 #: content/guides.ts
-msgid "Live 9:16 preview, multi-lane timeline, snapping, layout sections, layers, layer templates, fades and crossfades, intros and outros, undo"
+msgid "Live 9:16 preview, multi-lane timeline, snapping, layout sections, layers, freeze-frame banners, layer templates, fades and crossfades, intros and outros, undo"
 msgstr ""
 
 #: app/page.tsx

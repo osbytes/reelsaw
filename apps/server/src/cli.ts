@@ -212,10 +212,12 @@ import { t } from "./i18n.js";
  *                                           a clip's own choice (inherit the project's, none or an item);
  *                                           both act as the project's owner;
  *                                           --rerender re-renders only the affected clips
- *   clip-layers <projectId> <clipId> [--set '<json array>' | --add <assetId> --from <sec> --to <sec> [--x f] [--y f] [--w f] [--opacity f] [--fade <sec>] [--loop|--no-loop] | --add-text <text> --from <sec> --to <sec> [--x f] [--y f] [--size f] [--color #RRGGBB] [--font <family>] [--box] [--opacity f] [--fade <sec>] | --add-sound <assetId> --from <sec> [--to <sec>] [--volume 0-1] [--offset <sec>] [--fade <sec>] [--duck|--no-duck] [--loop|--no-loop] | --remove <layerId> | --clear] [--rerender]
+ *   clip-layers <projectId> <clipId> [--set '<json array>' | --add <assetId> --from <sec> --to <sec> [--x f] [--y f] [--w f] [--opacity f] [--fade <sec>] [--loop|--no-loop] [--freeze] [--sound] | --add-text <text> --from <sec> --to <sec> [--x f] [--y f] [--size f] [--color #RRGGBB] [--font <family>] [--box] [--opacity f] [--fade <sec>] | --add-sound <assetId> --from <sec> [--to <sec>] [--volume 0-1] [--offset <sec>] [--fade <sec>] [--duck|--no-duck] [--loop|--no-loop] | --remove <layerId> | --clear] [--rerender]
  *                                           everything laid over or played under a clip, one list (source seconds, x/y/w/size as
  *                                           fractions of the 9:16 frame); a sound of 8 s or less, is a one-shot at
- *                                           full level, anything else music (ducked, faded, looped); with no change flag it lists them
+ *                                           full level, anything else music (ducked, faded, looped); --freeze pauses the clip while the
+ *                                           picture or video plays (the clip gets that much longer), --sound plays a video's own sound;
+ *                                           with no change flag it lists them
  *   apply-framing <clipId> [--at <sec>] [--keep-overrides] [--no-rerender]   make one clip's framing (its section at --at, else its first framed one: mode plus
  *                                           nudge / subject / crop) the project's default for every clip, clearing the others' own sections
  *                                           and re-rendering the finished ones (same as the editor's "Use for all clips" and apply_framing)
@@ -3259,9 +3261,11 @@ ${usage}`);
       noDuck,
       loop,
       noLoop,
+      freeze,
+      sound,
     } = bumperArgs();
     const usage =
-      "usage: reelsaw clip-layers <projectId> <clipId> [--set '<json array>' | --add <assetId> --from <sec> --to <sec> [--x f] [--y f] [--w f] [--opacity f] [--fade <sec>] [--loop|--no-loop] | --add-text <text> --from <sec> --to <sec> [--x f] [--y f] [--size f] [--color #RRGGBB] [--font <family>] [--box] [--opacity f] [--fade <sec>] | --add-sound <assetId> --from <sec> --to <sec> [--volume 0-1] [--offset <sec>] [--fade <sec>] [--duck|--no-duck] [--loop|--no-loop] | --remove <layerId> | --clear] [--rerender]";
+      "usage: reelsaw clip-layers <projectId> <clipId> [--set '<json array>' | --add <assetId> --from <sec> --to <sec> [--x f] [--y f] [--w f] [--opacity f] [--fade <sec>] [--loop|--no-loop] [--freeze] [--sound] | --add-text <text> --from <sec> --to <sec> [--x f] [--y f] [--size f] [--color #RRGGBB] [--font <family>] [--box] [--opacity f] [--fade <sec>] | --add-sound <assetId> --from <sec> --to <sec> [--volume 0-1] [--offset <sec>] [--fade <sec>] [--duck|--no-duck] [--loop|--no-loop] | --remove <layerId> | --clear] [--rerender]";
     if (p.length < 2) throw new Error(usage);
     const { api, user } = await bumperApi(svc, p[0]);
     const clip = await svc.database.db.query.clips.findFirst({
@@ -3293,7 +3297,15 @@ ${usage}`);
               ...(box ? { box: true } : {}),
               ...(font ? { font } : {}),
             }
-          : { ...common, kind: "asset", assetId: add, w: w ?? ASSET_OVERLAY_DEFAULT_W, ...(loop ? { loop: true } : noLoop ? { loop: false } : {}) },
+          : {
+              ...common,
+              kind: "asset",
+              assetId: add,
+              w: w ?? ASSET_OVERLAY_DEFAULT_W,
+              ...(loop ? { loop: true } : noLoop ? { loop: false } : {}),
+              ...(freeze ? { freeze: true } : {}),
+              ...(sound ? { sound: true } : {}),
+            },
       );
       if (!parsed.success) throw fail(parsed.error.issues);
       next = [...current, parsed.data];
@@ -3610,6 +3622,8 @@ function bumperArgs() {
     duck: false,
     noDuck: false,
     noLoop: false,
+    freeze: false,
+    sound: false,
     // library search; templates list
     sort: undefined as string | undefined,
     dir: undefined as string | undefined,
@@ -3642,6 +3656,8 @@ function bumperArgs() {
     else if (a === "--no-duck") out.noDuck = true;
     else if (a === "--no-loop") out.noLoop = true;
     else if (a === "--loop") out.loop = true;
+    else if (a === "--freeze") out.freeze = true;
+    else if (a === "--sound") out.sound = true;
     else if (a === "--add-sound") out.addSound = val();
     else if (a === "--kind") out.kind = val();
     else if (a === "--q") out.q = val();

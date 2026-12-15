@@ -155,6 +155,8 @@ import {
   outputSize,
   OUTPUT_SHAPES,
   punchInLevel,
+  freezeWindows,
+  MIN_FREEZE_SEC,
 } from "@reelsaw/shared";
 import { FadePresets, fadeText } from "./FadeField";
 import { clamp } from "lodash-es";
@@ -666,6 +668,10 @@ function LayerCard({
           {isAnimatedAsset(asset) && (
             <Switch checked={l.loop ?? isStickerAsset(asset!)} onChange={(v) => onPatch({ loop: v })} label={t`Repeat while it shows`} />
           )}
+          <Switch checked={!!l.freeze} onChange={(v) => onPatch({ freeze: v || undefined })} label={t`Pause the video while it plays`} />
+          {asset?.kind === "video" && (
+            <Switch checked={!!l.sound} onChange={(v) => onPatch({ sound: v || undefined })} label={t`Play this video\u2019s sound`} />
+          )}
         </div>
       )}
       {l.kind === "audio" && (
@@ -749,13 +755,17 @@ function LivePreview({
   rangeEnd,
   edgeFades,
   playing,
+  holdClock,
   ...props
 }: Omit<ComponentProps<typeof VerticalPreview>, "framing" | "time" | "assetOverlays" | "veil" | "zoom"> & {
   clock: Clock;
   framingAt: (t: number) => Framing;
   /** the punch-in at a moment (absolute seconds), null when the picture is not zoomed */
   zoomAt: (t: number) => { scale: number; ax: number; ay: number } | null;
-  assetOverlaysAt: (t: number) => PreviewAssetOverlay[];
+  /** the layers at a moment; `heldSec` = seconds into a freeze hold (-1 = none), which freeze layers play on */
+  assetOverlaysAt: (t: number, heldSec: number) => PreviewAssetOverlay[];
+  /** seconds into the freeze hold the preview is showing, -1 when none (docs/specs/freeze.md) */
+  holdClock: Clock;
   rangeStart: number;
   rangeEnd: number;
   /** the fades at the clip's own edges (`bodyEdgeFades`), played while the clip plays */
@@ -764,7 +774,8 @@ function LivePreview({
 }) {
   const t = useClock(clock);
   const framing = useMemo(() => framingAt(t), [framingAt, t]);
-  const assetOverlays = useMemo(() => assetOverlaysAt(t), [assetOverlaysAt, t]);
+  const heldSec = useClock(holdClock);
+  const assetOverlays = useMemo(() => assetOverlaysAt(t, heldSec), [assetOverlaysAt, t, heldSec]);
   // only while playing: a paused frame at the very start would otherwise be black while the captions are being placed
   const fades = edgeFades.fadeIn > 0 || edgeFades.fadeOut > 0;
   const level = playing && fades ? fadeLevel(t, rangeStart, rangeEnd, edgeFades.fadeIn, edgeFades.fadeOut) : 1;
@@ -772,8 +783,18 @@ function LivePreview({
   useEffect(() => {
     if (source instanceof HTMLVideoElement) source.volume = level;
   }, [source, level]);
+  // during a hold the captions stay on the moment before it: the render's words from the hold on come after it
+  const captionTime = heldSec >= 0 ? t - 0.001 : t;
   return (
-    <VerticalPreview {...props} framing={framing} assetOverlays={assetOverlays} zoom={zoomAt(t)} time={t - rangeStart} playing={playing} veil={1 - level} />
+    <VerticalPreview
+      {...props}
+      framing={framing}
+      assetOverlays={assetOverlays}
+      zoom={zoomAt(t)}
+      time={captionTime - rangeStart}
+      playing={playing}
+      veil={1 - level}
+    />
   );
 }
 
@@ -920,6 +941,23 @@ export function ClipEditor(props: Props) {
   // the timeline playhead and the preview so the rest of the editor does not re-render at 60 Hz
   const [current, setCurrent] = useState(clip.startSec);
   const clock = useMemo(() => createClock(clip.startSec), []);
+  // freeze layers (docs/specs/freeze.md): when playback reaches a freeze window the source stops on its first frame
+  // while the layer plays, then goes on from there, as the render does. `holdClock` = seconds into the hold (-1 = none).
+  const holdClock = useMemo(() => createClock(-1), []);
+  const holdRef = useRef<{ start: number; end: number; t0: number } | null>(null);
+  const holds = useMemo(
+    () => freezeWindows(layers, { startSec: range[0], endSec: range[1] }, teaser).filter((w) => w.end - w.start >= MIN_FREEZE_SEC),
+    [layers, range, teaser],
+  );
+  const holdsRef = useRef(holds);
+  holdsRef.current = holds;
+  /** ends a hold the user interrupted (play/pause, a seek); true when one was showing */
+  const cancelHold = () => {
+    if (!holdRef.current) return false;
+    holdRef.current = null;
+    holdClock.set(-1);
+    return true;
+  };
   const [buffering, setBuffering] = useState(true);
   // deep link: #tab=<tab>&t=<seconds into the clip>
   const TABS: Tab[] = ["captions", "framing", "layers", "text", "cuts", "transcript"];
@@ -1027,10 +1065,26 @@ export function ClipEditor(props: Props) {
   useEffect(() => {
     const v = videoEl;
     if (!v) return;
+    // where playback was a moment ago, so a freeze window is held when playback crosses its start (not on a seek there)
+    let prev = v.currentTime;
     const onTime = (coarse = true) => {
       clock.set(v.currentTime);
       if (coarse) setCurrent(v.currentTime);
       const [a, b] = rangeRef.current;
+      if (!v.paused && !holdRef.current && !teaserPlayRef.current) {
+        const w = holdsRef.current.find((h) => prev < h.start - 0.001 && v.currentTime >= h.start && v.currentTime < h.end);
+        prev = v.currentTime;
+        if (w) {
+          // the pause is the hold's, not the user's: onPause leaves `playing` on
+          holdRef.current = { start: w.start, end: w.end, t0: performance.now() };
+          holdClock.set(0);
+          v.pause();
+          v.currentTime = w.start;
+          clock.set(w.start);
+          setCurrent(w.start);
+          return;
+        }
+      }
       const tz = teaserPlayRef.current;
       if (tz !== null && !v.paused && v.currentTime >= tz.endSec) {
         teaserPlayRef.current = null;
@@ -1048,14 +1102,19 @@ export function ClipEditor(props: Props) {
         v.currentTime = a;
       }
     };
-    const onPlay = () => setPlaying(true);
+    const onPlay = () => {
+      prev = v.currentTime;
+      setPlaying(true);
+    };
     const onPause = () => {
+      if (holdRef.current) return;
       setPlaying(false);
       teaserPlayRef.current = null;
       setTeaserPlaying(false);
     };
     const onWaiting = () => setBuffering(true);
     const onSeeking = () => {
+      prev = v.currentTime;
       setBuffering(true);
       // a seek away from the cold open ends its preview: playback goes on from there, with no jump to the start
       const tz = teaserPlayRef.current;
@@ -1084,7 +1143,17 @@ export function ClipEditor(props: Props) {
     if (v.readyState >= 1) onMeta();
     let raf = 0;
     const tick = () => {
-      if (!v.paused) onTime(false);
+      const h = holdRef.current;
+      if (h) {
+        const sec = (performance.now() - h.t0) / 1000;
+        if (sec >= h.end - h.start) {
+          // the hold is over: the clip goes on from the frame it stopped on
+          holdRef.current = null;
+          holdClock.set(-1);
+          prev = h.start;
+          v.play().catch((err) => reportClientError("error", err));
+        } else holdClock.set(sec);
+      } else if (!v.paused) onTime(false);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -1092,7 +1161,7 @@ export function ClipEditor(props: Props) {
       cancelAnimationFrame(raf);
       for (const [n, f] of evs) v.removeEventListener(n, f);
     };
-  }, [videoEl]);
+  }, [videoEl, holdClock]);
 
   useEffect(() => {
     if (playing) return;
@@ -1102,6 +1171,8 @@ export function ClipEditor(props: Props) {
   const seek = (t: number) => {
     const v = videoRef.current;
     if (!v) return;
+    // a seek ends a hold with the playback it belonged to
+    if (cancelHold()) setPlaying(false);
     v.currentTime = Math.max(0, t);
     clock.set(Math.max(0, t));
     setCurrent(Math.max(0, t));
@@ -1111,6 +1182,7 @@ export function ClipEditor(props: Props) {
     const v = videoRef.current;
     if (!v) return;
     setSelectedBumperRaw(null);
+    if (cancelHold()) return void setPlaying(false);
     if (v.paused) {
       if (v.currentTime < range[0] - 0.05 || v.currentTime >= range[1] - 0.05) v.currentTime = range[0];
       v.play().catch((err) => reportClientError("error", err));
@@ -1541,49 +1613,56 @@ export function ClipEditor(props: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [layers, libraryAssets, assetsLoading, t],
   );
-  const previewOverlaysAt = (t: number): PreviewAssetOverlay[] =>
-    layers
-      .filter(isVisualLayer)
-      .filter((l) => t >= l.start - 0.001 && t <= l.end + 0.001)
-      .flatMap((l): PreviewAssetOverlay[] => {
-        // fades play like the render; a paused, selected layer stays fully visible so it can be placed at its own edges
-        const seen = l.fade && (playing || selectedLayer !== l.id) ? fadeLevel(t, l.start, l.end, l.fade) : 1;
-        if (l.kind === "text")
-          return [
-            {
-              kind: "text",
-              id: l.id,
-              text: l.text,
-              x: l.x,
-              y: l.y,
-              size: l.size ?? TEXT_OVERLAY_DEFAULTS.size,
-              color: l.color ?? TEXT_OVERLAY_DEFAULTS.color,
-              box: !!l.box,
-              opacity: (l.opacity ?? 1) * seen,
-              ...(l.font ? { font: l.font } : {}),
-            },
-          ];
-        const a = assetById(l.assetId);
-        if (!a) return [];
-        // the file itself: a GIF/WebP as <img> (browsers loop them), a video (including Giphy GIF-as-mp4) as <video>
-        const aspect = a.width > 0 && a.height > 0 ? a.width / a.height : 0;
+  const previewOverlaysAt = (t: number, heldSec = -1): PreviewAssetOverlay[] =>
+    layers.filter(isVisualLayer).flatMap((l): PreviewAssetOverlay[] => {
+      // a freeze layer that holds the frame plays over its hold only, on the hold's clock (the render shows it there
+      // alone); paused, it shows in its window so it can be placed. One too short to hold plays as an overlay.
+      let at = t;
+      if (l.kind === "asset" && l.freeze && playing && holds.some((h) => l.start < h.end && l.end > h.start)) {
+        const h = heldSec >= 0 ? holdRef.current : null;
+        if (!h || l.start >= h.end || l.end <= h.start) return [];
+        at = h.start + heldSec;
+      }
+      if (at < l.start - 0.001 || at > l.end + 0.001) return [];
+      // fades play like the render; a paused, selected layer stays fully visible so it can be placed at its own edges
+      const seen = l.fade && (playing || selectedLayer !== l.id) ? fadeLevel(at, l.start, l.end, l.fade) : 1;
+      if (l.kind === "text")
         return [
           {
-            kind: "asset",
+            kind: "text",
             id: l.id,
-            url: `/media/assets/${a.id}`,
-            name: a.name,
-            aspect,
+            text: l.text,
             x: l.x,
             y: l.y,
-            w: l.w ?? ASSET_OVERLAY_DEFAULT_W,
+            size: l.size ?? TEXT_OVERLAY_DEFAULTS.size,
+            color: l.color ?? TEXT_OVERLAY_DEFAULTS.color,
+            box: !!l.box,
             opacity: (l.opacity ?? 1) * seen,
-            video: a.kind === "video",
-            loop: l.loop ?? isStickerAsset(a),
-            offsetSec: t - l.start,
+            ...(l.font ? { font: l.font } : {}),
           },
         ];
-      });
+      const a = assetById(l.assetId);
+      if (!a) return [];
+      // the file itself: a GIF/WebP as <img> (browsers loop them), a video (including Giphy GIF-as-mp4) as <video>
+      const aspect = a.width > 0 && a.height > 0 ? a.width / a.height : 0;
+      return [
+        {
+          kind: "asset",
+          id: l.id,
+          url: `/media/assets/${a.id}`,
+          name: a.name,
+          aspect,
+          x: l.x,
+          y: l.y,
+          w: l.w ?? ASSET_OVERLAY_DEFAULT_W,
+          opacity: (l.opacity ?? 1) * seen,
+          video: a.kind === "video",
+          loop: l.loop ?? isStickerAsset(a),
+          offsetSec: at - l.start,
+          ...(l.sound && a.kind === "video" ? { sound: true } : {}),
+        },
+      ];
+    });
 
   // the audio layers play along in the preview: one <audio> element per layer following the clock inside its window (no ducking)
   const audioEls = useRef(new Map<string, HTMLAudioElement>());
@@ -1601,13 +1680,21 @@ export function ClipEditor(props: Props) {
       return;
     }
     let raf = 0;
+    // the music runs on the rendered clip's clock: it keeps playing through a freeze hold and comes out of it later,
+    // like the render's (each hold that starts at or before a moment delays it by the hold's length)
+    const heldBefore = (x: number, inclusive: boolean) =>
+      holdsRef.current.reduce((n, w) => ((inclusive ? w.start <= x + 1e-3 : w.start < x - 1e-3) ? n + w.end - w.start : n), 0);
     const follow = () => {
-      const t = clock.get();
+      const h = holdRef.current;
+      const sec = holdClock.get();
+      const t = h && sec >= 0 ? h.start + heldBefore(h.start, false) + sec : clock.get() + heldBefore(clock.get(), true);
       for (const m of audioLayers) {
         const el = els.get(m.id);
         if (!el) continue;
-        if (t >= m.start && t < m.end) {
-          const want = (m.offset ?? 0) + (t - m.start);
+        const ms = m.start + heldBefore(m.start, true);
+        const me = m.end + heldBefore(m.end, true);
+        if (t >= ms && t < me) {
+          const want = (m.offset ?? 0) + (t - ms);
           const len = Number.isFinite(el.duration) && el.duration > 0 ? el.duration : Infinity;
           const at = m.loop === false ? want : want % len;
           if (Math.abs(el.currentTime - at) > 0.35) el.currentTime = at;
@@ -1621,7 +1708,7 @@ export function ClipEditor(props: Props) {
       cancelAnimationFrame(raf);
       pauseAll();
     };
-  }, [audioLayers, playing, clock]);
+  }, [audioLayers, playing, clock, holdClock]);
 
   // ----- copy / paste of the selected layer (⌘C / ⌘V), also across clips of this browser -----
   const copySelection = () => {
@@ -2992,6 +3079,7 @@ export function ClipEditor(props: Props) {
       <div className={`relative flex w-full justify-center ${compact ? "h-[min(62dvh,520px)]" : "min-h-0 flex-1"}`}>
         <LivePreview
           clock={clock}
+          holdClock={holdClock}
           playing={playing}
           framingAt={framingAt}
           zoomAt={zoomAt}

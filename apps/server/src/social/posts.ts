@@ -7,7 +7,7 @@
 import { randomBytes } from "node:crypto";
 import { and, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { msg, plural } from "@lingui/core/runtime-macro";
-import { SOCIAL_PLATFORM_FACTS, type PostClipInput, type SocialPlatform, type SocialPostStatus, type SocialPrivacy } from "@reelsaw/shared";
+import { SOCIAL_PLATFORM_FACTS, renderedSec, type PostClipInput, type SocialPlatform, type SocialPostStatus, type SocialPrivacy } from "@reelsaw/shared";
 import { schema } from "../db/index.js";
 import type { SocialPostOrigin, SocialPostRow } from "../db/schema.js";
 import { AppError, t } from "../i18n.js";
@@ -206,7 +206,8 @@ export async function postClip(svc: Services, userId: string, input: PostRequest
         }
         continue;
       }
-      const duration = clip.endSec - clip.startSec;
+      // the file that gets posted: freeze holds, the cold open and the intro / outro make it longer than the span
+      const duration = renderedSec(clip);
       const max = SOCIAL_PLATFORM_FACTS[a.platform].maxDurationSec;
       // YouTube takes longer videos too (as regular videos rather than Shorts); the rest refuse them
       if (a.platform !== "youtube" && duration > max + 1)

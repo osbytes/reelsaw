@@ -664,8 +664,8 @@ msgid "A real editor"
 msgstr "Настоящий редактор"
 
 #: content/competitors.ts
-msgid "A real editor: multi-lane timeline, frame-accurate trims, layout sections, layers, layer templates, fades and crossfades, intros and outros, undo."
-msgstr "Настоящий редактор: многодорожечный таймлайн, точные до кадра обрезки, секции раскладки, слои, шаблоны слоёв, фейды и кроссфейды, интро и аутро, отмена действий."
+msgid "A real editor: multi-lane timeline, frame-accurate trims, layout sections, layers, freeze-frame banners, layer templates, fades and crossfades, intros and outros, undo."
+msgstr "Настоящий редактор: многодорожечный таймлайн, точные до кадра обрезки, секции раскладки, слои, баннеры со стоп-кадром, шаблоны слоёв, фейды и кроссфейды, интро и аутро, отмена действий."
 
 #: content/use-cases.ts
 msgid "A setup and a payoff inside 60 seconds: the selector scores each candidate on hook, value, flow and shareability, and drops weak picks relative to the rest of the stream rather than filling a quota."
@@ -2833,8 +2833,8 @@ msgid "Live 9:16 preview, a multi-lane timeline with snapping, frame-accurate tr
 msgstr "Живое превью 9:16, многодорожечный таймлайн с привязкой, обрезки с точностью до кадра, секции раскладки, слои, музыка и фейды, отмена и повтор. Клавиатура — прежде всего."
 
 #: content/guides.ts
-msgid "Live 9:16 preview, multi-lane timeline, snapping, layout sections, layers, layer templates, fades and crossfades, intros and outros, undo"
-msgstr "Живое превью 9:16, многодорожечный таймлайн, привязка, секции раскладки, слои, шаблоны слоёв, фейды и кроссфейды, интро и аутро, отмена"
+msgid "Live 9:16 preview, multi-lane timeline, snapping, layout sections, layers, freeze-frame banners, layer templates, fades and crossfades, intros and outros, undo"
+msgstr "Живое превью 9:16, многодорожечный таймлайн, привязка, секции раскладки, слои, баннеры со стоп-кадром, шаблоны слоёв, фейды и кроссфейды, интро и аутро, отмена"
 
 #: app/page.tsx
 msgid "Live preview with the clip's framing and captions, a multi-lane timeline with zoom and snapping, frame-accurate trims, layout sections, layers, fades in and out, intro and outro crossfades, undo and redo. Keyboard first, shortcuts listed under ?."

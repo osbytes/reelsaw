@@ -89,6 +89,8 @@ export type PreviewAssetOverlay =
       loop?: boolean;
       /** seconds into the overlay file when the clip is at the current time (b-roll) */
       offsetSec?: number;
+      /** the layer plays the video's own sound (`sound` on the layer); otherwise it is muted like the render */
+      sound?: boolean;
     }
   | {
       kind: "text";
@@ -237,18 +239,23 @@ interface Props {
   className?: string;
 }
 
-/** A muted overlay video: looping stickers play on their own even while the clip is paused; b-roll follows the clip clock. */
+/**
+ * An overlay video, muted unless its layer plays its sound: looping stickers play on their own even while the clip is
+ * paused; b-roll follows the clip clock.
+ */
 function OverlayVideo({
   src,
   loop,
   offsetSec,
   playing,
+  sound,
   onSize,
 }: {
   src: string;
   loop: boolean;
   offsetSec: number;
   playing: boolean;
+  sound: boolean;
   onSize: (w: number, h: number) => void;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -272,7 +279,7 @@ function OverlayVideo({
     <video
       ref={ref}
       src={src}
-      muted
+      muted={!sound}
       playsInline
       autoPlay={loop}
       loop={loop}
@@ -812,7 +819,7 @@ export function VerticalPreview({
             title={hint}
           >
             {o.video ? (
-              <OverlayVideo src={o.url} loop={!!o.loop} offsetSec={o.offsetSec ?? 0} playing={playing && !still} onSize={noteSize} />
+              <OverlayVideo src={o.url} loop={!!o.loop} offsetSec={o.offsetSec ?? 0} playing={playing && !still} sound={!!o.sound} onSize={noteSize} />
             ) : (
               <img
                 src={o.url}

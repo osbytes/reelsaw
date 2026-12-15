@@ -8587,6 +8587,11 @@ msgstr "Pause"
 msgid "Pause {0}"
 msgstr "Pause {0}"
 
+#: src/components/ClipEditor.tsx
+#: src/components/TemplateEditor.tsx
+msgid "Pause the video while it plays"
+msgstr "Pause the video while it plays"
+
 #: src/components/TranscriptPanel.tsx
 msgid "paused"
 msgstr "paused"
@@ -8832,6 +8837,11 @@ msgstr "Play the pinned fix in context"
 #: src/components/ClipEditor.tsx
 msgid "Play these words first, before the clip ({0}-{1}s)"
 msgstr "Play these words first, before the clip ({0}-{1}s)"
+
+#: src/components/ClipEditor.tsx
+#: src/components/TemplateEditor.tsx
+msgid "Play this video’s sound"
+msgstr "Play this video’s sound"
 
 #: src/components/ClipEditor.tsx
 msgid "Play under the whole clip"

@@ -214,7 +214,9 @@ export const GUIDES: Guide[] = [
             [t(msg`Filler removal`), t(msg`Yes, forced-alignment verified, each cut reviewable`), t(msg`Not listed`)],
             [
               t(msg`Editor`),
-              t(msg`Live 9:16 preview, multi-lane timeline, snapping, layout sections, layers, layer templates, fades and crossfades, intros and outros, undo`),
+              t(
+                msg`Live 9:16 preview, multi-lane timeline, snapping, layout sections, layers, freeze-frame banners, layer templates, fades and crossfades, intros and outros, undo`,
+              ),
               t(msg`Dashboard with per-video settings`),
             ],
             [t(msg`Agents`), t(msg`MCP server (OAuth optional), operator CLI`), t(msg`MCP server, REST API with webhooks, CLI, agent skill`)],

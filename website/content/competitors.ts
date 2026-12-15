@@ -774,7 +774,7 @@ export const COMPETITORS: Competitor[] = [
         msg`Framing decided per segment, not per video: face, split, stack and fit can change inside one clip at scene cuts, with active-speaker following, and any section can be overridden in the editor.`,
       ),
       t(
-        msg`A real editor: multi-lane timeline, frame-accurate trims, layout sections, layers, layer templates, fades and crossfades, intros and outros, undo.`,
+        msg`A real editor: multi-lane timeline, frame-accurate trims, layout sections, layers, freeze-frame banners, layer templates, fades and crossfades, intros and outros, undo.`,
       ),
       t(msg`Built for more than one person: accounts, admin approval, per-user quotas, usage, and pg-boss jobs that resume after a crash.`),
       t(

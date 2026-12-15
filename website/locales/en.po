@@ -664,8 +664,8 @@ msgid "A real editor"
 msgstr "A real editor"
 
 #: content/competitors.ts
-msgid "A real editor: multi-lane timeline, frame-accurate trims, layout sections, layers, layer templates, fades and crossfades, intros and outros, undo."
-msgstr "A real editor: multi-lane timeline, frame-accurate trims, layout sections, layers, layer templates, fades and crossfades, intros and outros, undo."
+msgid "A real editor: multi-lane timeline, frame-accurate trims, layout sections, layers, freeze-frame banners, layer templates, fades and crossfades, intros and outros, undo."
+msgstr "A real editor: multi-lane timeline, frame-accurate trims, layout sections, layers, freeze-frame banners, layer templates, fades and crossfades, intros and outros, undo."
 
 #: content/use-cases.ts
 msgid "A setup and a payoff inside 60 seconds: the selector scores each candidate on hook, value, flow and shareability, and drops weak picks relative to the rest of the stream rather than filling a quota."
@@ -2833,8 +2833,8 @@ msgid "Live 9:16 preview, a multi-lane timeline with snapping, frame-accurate tr
 msgstr "Live 9:16 preview, a multi-lane timeline with snapping, frame-accurate trims, layout sections, layers, music and fades, undo and redo. Keyboard first."
 
 #: content/guides.ts
-msgid "Live 9:16 preview, multi-lane timeline, snapping, layout sections, layers, layer templates, fades and crossfades, intros and outros, undo"
-msgstr "Live 9:16 preview, multi-lane timeline, snapping, layout sections, layers, layer templates, fades and crossfades, intros and outros, undo"
+msgid "Live 9:16 preview, multi-lane timeline, snapping, layout sections, layers, freeze-frame banners, layer templates, fades and crossfades, intros and outros, undo"
+msgstr "Live 9:16 preview, multi-lane timeline, snapping, layout sections, layers, freeze-frame banners, layer templates, fades and crossfades, intros and outros, undo"
 
 #: app/page.tsx
 msgid "Live preview with the clip's framing and captions, a multi-lane timeline with zoom and snapping, frame-accurate trims, layout sections, layers, fades in and out, intro and outro crossfades, undo and redo. Keyboard first, shortcuts listed under ?."

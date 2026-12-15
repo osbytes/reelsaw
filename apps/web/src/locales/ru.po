@@ -8587,6 +8587,11 @@ msgstr "Пауза"
 msgid "Pause {0}"
 msgstr "Приостановить {0}"
 
+#: src/components/ClipEditor.tsx
+#: src/components/TemplateEditor.tsx
+msgid "Pause the video while it plays"
+msgstr "Пауза видео, пока слой играет"
+
 #: src/components/TranscriptPanel.tsx
 msgid "paused"
 msgstr "приостановлено"
@@ -8832,6 +8837,11 @@ msgstr "Проиграть закреплённое исправление в к
 #: src/components/ClipEditor.tsx
 msgid "Play these words first, before the clip ({0}-{1}s)"
 msgstr ""
+
+#: src/components/ClipEditor.tsx
+#: src/components/TemplateEditor.tsx
+msgid "Play this video’s sound"
+msgstr "Играть звук этого видео"
 
 #: src/components/ClipEditor.tsx
 msgid "Play under the whole clip"
