@@ -4944,8 +4944,8 @@ msgid "transcript"
 msgstr "транскрипт"
 
 #: components/feature-tabs.tsx
-msgid "Transcript with a misheard name corrected inline, its accept and reject controls, and the list of fixes"
-msgstr "Транскрипт с исправленным неверно расслышанным именем прямо в тексте, его кнопками «принять» и «отклонить» и списком правок"
+msgid "Transcript with an automatic fix open: what was changed and why, its confidence, and accept and reject controls"
+msgstr "Транскрипт с открытой автоматической правкой: что изменено и почему, её уверенность и кнопки «принять» и «отклонить»"
 
 #: app/layout.tsx
 msgid "transcription"
@@ -5197,10 +5197,6 @@ msgstr "Мы можем обновлять эту политику; дата с�
 #: content/use-cases.ts
 msgid "Webcam tile: a picture-in-picture box from Zoom, Teams, Meet or OBS is found as a steady rectangle around a face and placed under the content, enlarged, over a blurred copy of itself. A flat band beside the tile is dropped from the top pane so the slides fill it."
 msgstr "Окно веб-камеры: окно «картинка в картинке» из Zoom, Teams, Meet или OBS находится как неподвижный прямоугольник вокруг лица и ставится под содержимым, увеличенным, поверх своей размытой копии. Однотонная полоса рядом с окном убирается из верхней панели, чтобы её заполнили слайды."
-
-#: content/demo.ts
-msgid "webinar"
-msgstr "вебинар"
 
 #: content/use-cases.ts
 msgid "Webinar and Zoom clips"

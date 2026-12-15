@@ -56,11 +56,11 @@ Pure TypeScript, any AI vendor via the [AI SDK](https://ai-sdk.dev), AGPL-3.0. D
 <table>
   <tr>
     <td width="50%"><img src="docs/assets/editor.png" alt="Clip editor with 9:16 preview, captions panel, and multi-lane timeline"></td>
-    <td width="50%"><img src="docs/assets/transcript-fixes.png" alt="Transcript with a name fix open and the fixes list"></td>
+    <td width="50%"><img src="docs/assets/transcript-fixes.png" alt="Transcript with an automatic fix open: what was changed and why, with accept and reject"></td>
   </tr>
   <tr>
     <td align="center"><sub>Clip editor: live 9:16 preview, captions, multi-lane timeline</sub></td>
-    <td align="center"><sub>Transcript fixes: misheard names and cuts, each with accept / reject</sub></td>
+    <td align="center"><sub>Every automatic fix explained in place, with accept / reject</sub></td>
   </tr>
 </table>
 
