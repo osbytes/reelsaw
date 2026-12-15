@@ -42,7 +42,7 @@ without leaving the editor or finding files on my disk.
 
    | kind | shared | own |
    |---|---|---|
-   | `asset` | `id`, `start`, `end` (source seconds), `opacity` | `assetId`, `x`, `y`, `w`, `loop` (default true for gif/webp, false for video), `fit` (later: `pip` \| `fill` for b-roll) |
+   | `asset` | `id`, `start`, `end` (source seconds), `opacity` | `assetId`, `x`, `y`, `w`, `loop` (default true for gif/webp, false for video), `freeze` (pause the clip while the layer plays, docs/specs/freeze.md), `sound` (mix the video's own audio over its window), `fit` (later: `pip` \| `fill` for b-roll) |
    | `text` | same | `text`, `size`, `color`, `box`, `font`, `x`, `y` |
    | `audio` | `id`, `start`, `end`, `volume`, `fade` | `assetId`, `offset`, `duck`, `loop` |
 

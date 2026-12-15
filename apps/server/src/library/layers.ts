@@ -81,6 +81,8 @@ export function cleanLayers(list: ClipLayer[] | null | undefined, clip: ClipRang
   }
   const { overlays, audio } = layersToLegacy(list);
   const loops = new Map(list.flatMap((l) => (l.kind === "asset" && l.loop !== undefined ? [[l.id, l.loop] as const] : [])));
+  const freezes = new Map(list.flatMap((l) => (l.kind === "asset" && l.freeze !== undefined ? [[l.id, l.freeze] as const] : [])));
+  const soundFlags = new Map(list.flatMap((l) => (l.kind === "asset" && l.sound !== undefined ? [[l.id, l.sound] as const] : [])));
   const visual: ClipLayer[] = (cleanOverlays(overlays, clip) ?? []).map((o) => {
     if (overlayKind(o) === "text") {
       const { assetId: _a, w: _w, kind: _k, ...rest } = o;
@@ -88,7 +90,16 @@ export function cleanLayers(list: ClipLayer[] | null | undefined, clip: ClipRang
     }
     const { text: _t, size: _s, color: _c, box: _b, font: _f, kind: _k, ...rest } = o;
     const loop = loops.get(o.id);
-    return { ...rest, kind: "asset" as const, assetId: o.assetId!, ...(loop !== undefined ? { loop } : {}) };
+    const freeze = freezes.get(o.id);
+    const sound = soundFlags.get(o.id);
+    return {
+      ...rest,
+      kind: "asset" as const,
+      assetId: o.assetId!,
+      ...(loop !== undefined ? { loop } : {}),
+      ...(freeze !== undefined ? { freeze } : {}),
+      ...(sound !== undefined ? { sound } : {}),
+    };
   });
   const sounds: ClipLayer[] = (cleanAudio(audio, clip) ?? []).map((a) => ({ ...a, kind: "audio" as const }));
   return [...visual, ...sounds].sort((a, b) => a.start - b.start || a.id.localeCompare(b.id));

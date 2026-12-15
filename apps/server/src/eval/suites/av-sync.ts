@@ -10,7 +10,12 @@
  *     (cross-correlation); `syncErrSec` is the largest |picture offset − sound offset| over the pieces (≤ 0.1 s),
  *     `soundErrSec` the largest sound offset (the sound must sit where the cut plan puts it).
  *
- * Cases: `open-gop-after-filler` is synthetic (an open-GOP High profile piece with recovery-point keyframes after the
+ * A case with `freezes` also holds the frame for each window (`freezePieces`, docs/specs/freeze.md), the way an asset layer
+ * with `freeze` does: the output must run the holds longer than the cut clip (`lengthErrSec` ≤ 0.1 s), each hold must be
+ * one still frame (`heldDiff`, mean absolute difference over 32×32 gray frames, ≤ 1) and silent (`holdRms` ≤ 0.01), and
+ * the pieces after it stay in step with their sound, shifted by the holds.
+ *
+ * Cases: `open-gop-after-filler` and `freeze-around-cuts` are synthetic (an open-GOP High profile piece with recovery-point keyframes after the
  * filler's Baseline parameters, the shape of a YouTube range) and runs offline. The others are the clips of the
  * 2026-12-02 report whose renders came out with picture and sound 1.5–2.7 s apart: YouTube links, standard licence, so
  * the fixture holds the link, the format, the downloaded range, the clip and its cuts, and the range is downloaded
@@ -21,7 +26,7 @@ import path from "node:path";
 import { existsSync } from "node:fs";
 import { probeInfo, seekVideoArgs } from "../../media.js";
 import { buildSparseSource } from "../../pipeline/sparse.js";
-import { jumpCutGraph } from "../../pipeline/render.js";
+import { freezePieces, jumpCutGraph } from "../../pipeline/render.js";
 import { cutPlan } from "../../pipeline/disfluency.js";
 import type { StageContext } from "../../pipeline/common.js";
 import type { CaseResult, EvalContext, Suite } from "../framework.js";
@@ -35,6 +40,8 @@ interface Case {
   /** the clip on the source clock, and its cuts (source seconds) */
   clip: [number, number];
   cuts: Array<[number, number]>;
+  /** freeze windows (source seconds), each held like an asset layer with `freeze` */
+  freezes?: Array<[number, number]>;
   note?: string;
 }
 
@@ -57,6 +64,18 @@ const SYNTHETIC: Case = {
     [SYN_AT + 12, SYN_AT + 13.5],
   ],
 };
+
+// the same clip with two freezes: one opening mid-piece, one opening inside a cut (it stops at the next kept piece)
+const SYNTHETIC_FREEZE: Case = {
+  ...SYNTHETIC,
+  id: "freeze-around-cuts",
+  freezes: [
+    [SYN_AT + 9.5, SYN_AT + 11],
+    [SYN_AT + 13, SYN_AT + 15],
+  ],
+};
+const MAX_HELD_DIFF = 1;
+const MAX_HOLD_RMS = 0.01;
 
 const run = (ctx: EvalContext, args: string[]) => ctx.exec(ctx.config().FFMPEG_PATH, ["-hide_banner", "-v", "error", ...args]);
 const probe = async (ctx: EvalContext, file: string) =>
@@ -199,16 +218,25 @@ async function runCase(ctx: EvalContext, c: Case): Promise<CaseResult> {
     const duration = end - at;
     const cuts = c.cuts.map(([s, e]) => ({ start: s - at, end: e - at }));
     const plan = cutPlan(duration, cuts);
-    const pieces = cuts.length ? plan.keep : [{ start: 0, end: duration }];
+    const kept: Array<{ start: number; end: number; holdSec?: number }> = cuts.length ? plan.keep : [{ start: 0, end: duration }];
+    const frozen = freezePieces(
+      kept,
+      (c.freezes ?? []).map(([s, e]) => ({ start: s - at, end: e - at })),
+      null,
+    );
+    const pieces = frozen.pieces;
+    const holdSec = frozen.holds.reduce((n, h) => n + h.sec, 0);
+    if ((c.freezes?.length ?? 0) !== frozen.holds.length) throw new Error(`${c.freezes?.length} freezes planned, ${frozen.holds.length} held`);
     const out = path.join(joinDir, "clip.mp4");
-    const graph = cuts.length
-      ? jumpCutGraph(
-          pieces,
-          duration,
-          pieces.map(() => "[0:v]"),
-          (i) => `[t${i}]scale=320:180,setsar=1`,
-        )
-      : `[0:v]fps=${FPS},scale=320:180,setsar=1[cv];[0:a:0]anull[ca]`;
+    const graph =
+      cuts.length || frozen.holds.length
+        ? jumpCutGraph(
+            pieces,
+            duration,
+            pieces.map(() => "[0:v]"),
+            (i) => `[t${i}]scale=320:180,setsar=1`,
+          )
+        : `[0:v]fps=${FPS},scale=320:180,setsar=1[cv];[0:a:0]anull[ca]`;
     await run(ctx, [
       ...["-y", ...seekVideoArgs(at, duration), "-i", joined, "-filter_complex", graph, "-map", "[cv]", "-map", "[ca]"],
       ...["-r", String(FPS), "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-ar", "48000", out],
@@ -230,7 +258,25 @@ async function runCase(ctx: EvalContext, c: Case): Promise<CaseResult> {
     let probes = 0;
     const perPiece: string[] = [];
     let outAt = 0;
+    let heldDiff = 0;
+    let holdRms = 0;
     for (const pc of pieces) {
+      if (pc.holdSec) {
+        // inside the hold, away from the crossfades at its seams: one frame, no sound
+        const inner = Math.max(0, pc.holdSec - 0.2);
+        const fr = await frames(ctx, out, outAt + 0.1, inner);
+        for (const f of fr) {
+          let d = 0;
+          for (let i = 0; i < 1024; i++) d += Math.abs((f[i] ?? 0) - (fr[0]?.[i] ?? 0));
+          heldDiff = Math.max(heldDiff, d / 1024);
+        }
+        const snd = await sound(ctx, out, outAt + 0.1, inner);
+        let e = 0;
+        for (const v of snd) e += v * v;
+        holdRms = Math.max(holdRms, Math.sqrt(e / Math.max(1, snd.length)));
+        outAt += pc.holdSec;
+        continue;
+      }
       const len = pc.end - pc.start;
       if (len >= PROBE_SEC + 0.2) {
         const om = outAt + len / 2 - PROBE_SEC / 2;
@@ -247,7 +293,15 @@ async function runCase(ctx: EvalContext, c: Case): Promise<CaseResult> {
       }
       outAt += len;
     }
-    const pass = lengthGap <= MAX_LENGTH_GAP && syncErr <= MAX_SYNC_ERR && soundErr <= MAX_SOUND_ERR;
+    const expectSec = plan.newDuration + holdSec;
+    const lengthErr = Math.abs(videoSec - expectSec);
+    const pass =
+      lengthGap <= MAX_LENGTH_GAP &&
+      syncErr <= MAX_SYNC_ERR &&
+      soundErr <= MAX_SOUND_ERR &&
+      lengthErr <= MAX_LENGTH_GAP &&
+      heldDiff <= MAX_HELD_DIFF &&
+      holdRms <= MAX_HOLD_RMS;
     return {
       id: c.id,
       pass,
@@ -261,6 +315,14 @@ async function runCase(ctx: EvalContext, c: Case): Promise<CaseResult> {
         pictureErrSec: Number(pictureErr.toFixed(3)),
         pieces: pieces.length,
         probes,
+        ...(frozen.holds.length
+          ? {
+              holdSec: Number(holdSec.toFixed(2)),
+              lengthErrSec: Number(lengthErr.toFixed(3)),
+              heldDiff: Number(heldDiff.toFixed(2)),
+              holdRms: Number(holdRms.toFixed(4)),
+            }
+          : {}),
         offsets: perPiece.join(" "),
       },
       notes: pass
@@ -269,6 +331,9 @@ async function runCase(ctx: EvalContext, c: Case): Promise<CaseResult> {
             lengthGap > MAX_LENGTH_GAP ? `video ${videoSec.toFixed(2)} s vs audio ${audioSec.toFixed(2)} s` : "",
             syncErr > MAX_SYNC_ERR ? `picture ${syncErr.toFixed(2)} s off its sound` : "",
             soundErr > MAX_SOUND_ERR ? `sound ${soundErr.toFixed(2)} s off the cut plan` : "",
+            lengthErr > MAX_LENGTH_GAP ? `video ${videoSec.toFixed(2)} s, expected ${expectSec.toFixed(2)} s with the holds` : "",
+            heldDiff > MAX_HELD_DIFF ? `the held frame moves (${heldDiff.toFixed(1)})` : "",
+            holdRms > MAX_HOLD_RMS ? `sound during a hold (rms ${holdRms.toFixed(3)})` : "",
           ]
             .filter(Boolean)
             .join("; "),
@@ -281,12 +346,12 @@ async function runCase(ctx: EvalContext, c: Case): Promise<CaseResult> {
 export const avSyncSuite: Suite = {
   name: "av-sync",
   description:
-    "rendered clips from a range join keep picture and sound together: stream lengths within 0.1 s, and every piece between jump cuts in step with its sound (a synthetic open-GOP range offline, the reported YouTube clips with network)",
+    "rendered clips from a range join keep picture and sound together: stream lengths within 0.1 s, and every piece between jump cuts in step with its sound and freeze holds still, silent and the right length (synthetic open-GOP and freeze cases offline, the reported YouTube clips with network)",
   needs: [],
   async run(ctx) {
     const cases = JSON.parse(await fs.readFile(path.join(ctx.fixtures("av-sync"), "cases.json"), "utf8")) as { cases: Case[] };
     const out: CaseResult[] = [];
-    for (const c of [SYNTHETIC, ...cases.cases]) {
+    for (const c of [SYNTHETIC, SYNTHETIC_FREEZE, ...cases.cases]) {
       try {
         out.push(await runCase(ctx, c));
       } catch (err) {

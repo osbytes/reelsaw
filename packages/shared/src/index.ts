@@ -440,6 +440,8 @@ export const assetLayerSchema = clipOverlayBase.omit({ kind: true, text: true, s
   kind: z.literal("asset"),
   assetId: z.string().min(1).max(100).describe("Library asset id (search_assets with source library): an image, an animation or a video"),
   loop: z.boolean().optional().describe("Repeat a video / animation while its window is open (default: on for GIF and animated WebP, off for videos)"),
+  freeze: z.boolean().optional().describe("Pause the clip while this plays"),
+  sound: z.boolean().optional().describe("Play this video's own sound while its window is open (default off)"),
 });
 /** A line of text drawn with the caption font and plate. */
 export const textLayerSchema = clipOverlayBase
@@ -464,6 +466,34 @@ export const MIN_CLIP_SECONDS = 3;
 /** The longest clip a user can carve out or stretch to, seconds (10 minutes). */
 export const MAX_CLIP_SECONDS = 600;
 export const isVisualLayer = (l: ClipLayer): l is AssetLayer | TextLayer => l.kind !== "audio";
+
+/** The shortest freeze window that holds the frame, seconds: a shorter one renders as an ordinary overlay. */
+export const MIN_FREEZE_SEC = 0.2;
+
+/**
+ * The spans a clip holds its frame for (docs/specs/freeze.md), absolute source seconds, sorted: the windows of its
+ * freeze layers clamped to the clip, overlapping ones merged into one, and none that reaches into the cold open
+ * (the teaser replays the body's seconds on its own clock). The renderer holds each for its post-cut length
+ * (`freezePieces`); the editor preview holds it for its own length.
+ */
+export function freezeWindows(
+  layers: readonly ClipLayer[],
+  clip: { startSec: number; endSec: number },
+  teaser?: { startSec: number; endSec: number } | null,
+): Array<{ start: number; end: number }> {
+  const spans = layers
+    .filter((l): l is AssetLayer => l.kind === "asset" && !!l.freeze)
+    .map((l) => ({ start: Math.max(clip.startSec, l.start), end: Math.min(clip.endSec, l.end) }))
+    .filter((w) => w.end - w.start >= 0.05)
+    .sort((a, b) => a.start - b.start);
+  const merged: Array<{ start: number; end: number }> = [];
+  for (const w of spans) {
+    const last = merged[merged.length - 1];
+    if (last && w.start <= last.end + 0.02) last.end = Math.max(last.end, w.end);
+    else merged.push({ ...w });
+  }
+  return teaser ? merged.filter((w) => w.end <= teaser.startSec + 0.001 || w.start >= teaser.endSec - 0.001) : merged;
+}
 
 /**
  * A clip's layers whatever generation of row it is: `layers` when the clip has been saved with them,
@@ -937,6 +967,21 @@ export interface ClipDiagnostics {
   /** the cold open this render played first (source seconds, its length after cuts and its join); absent = none */
   teaser?: { startSec: number; endSec: number; sec: number; join: TeaserJoin; joinSec: number; source: "picker" | "person"; reason?: TeaserReason };
   renderMs: number;
+}
+
+/**
+ * How long a clip's video file runs, seconds: its last render's body (after cuts, with freeze holds) plus the cold
+ * open and the intro / outro it was rendered with; the source span until it has been rendered. Platform length
+ * limits and exports read this, never `endSec - startSec`.
+ */
+export function renderedSec(clip: {
+  startSec: number;
+  endSec: number;
+  diagnostics?: Pick<ClipDiagnostics, "outDurationSec" | "bumpers" | "teaser"> | null;
+}): number {
+  const d = clip.diagnostics;
+  if (!d) return Math.max(0, clip.endSec - clip.startSec);
+  return d.outDurationSec + (d.teaser?.sec ?? 0) + (d.bumpers?.introSec ?? 0) + (d.bumpers?.outroSec ?? 0);
 }
 
 /** Rubric the clip was scored on (each 0-10, median over samples); `score` = weighted total ×10. */

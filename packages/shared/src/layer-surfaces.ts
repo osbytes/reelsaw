@@ -28,6 +28,8 @@ export const ASSET_LAYER_SURFACES = {
   opacity: { preview: "same", cli: "--opacity" },
   fade: { preview: "same", cli: "--fade" },
   loop: { preview: "same", cli: "--loop" },
+  freeze: { preview: "same", cli: "--freeze" },
+  sound: { preview: "same", cli: "--sound" },
 } as const satisfies Record<keyof AssetLayer, LayerFieldSurfaces>;
 
 export const TEXT_LAYER_SURFACES = {

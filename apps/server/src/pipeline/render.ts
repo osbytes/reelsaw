@@ -80,6 +80,8 @@ import {
   CLIP_AUDIO_DEFAULTS,
   clipLayers,
   isStickerAsset,
+  freezeWindows,
+  MIN_FREEZE_SEC,
   type AssetLayer,
   type TextLayer,
   type AudioLayer,
@@ -121,6 +123,8 @@ import {
 const BLUR_FEATHER = 0.01;
 /** A clip's frame rate: the one its intro and outro are conformed to. */
 const CLIP_FPS = BUMPER_FPS;
+/** The source span a hold piece trims: one frame at the clip's rate, cloned for the rest of the hold (`tpad`). */
+export const HOLD_SRC_SEC = 1 / CLIP_FPS;
 /** How long a burned-in text blur takes to fade in before its text shows and out after it goes. */
 const BLUR_FADE_SEC = 0.25;
 
@@ -783,7 +787,7 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
     }
   }
   const plan = cutPlan(duration, cuts);
-  const outDuration = cuts.length ? plan.newDuration : duration;
+  let outDuration = cuts.length ? plan.newDuration : duration;
   let clipWordsRel = (transcript?.words ?? [])
     .filter((w) => w.end > clip.startSec && w.start < clip.endSec)
     .map((w) => ({ text: w.text, start: Math.max(0, w.start - clip.startSec), end: Math.min(duration, w.end - clip.startSec) }));
@@ -835,18 +839,11 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
     }
   }
   const spokenWords = clipWordsRel.filter((w) => !cuts.some((c) => w.start >= c.start - 0.001 && w.end <= c.end + 0.001));
-  const words = spokenWords.map((w) => ({ text: w.text, start: plan.mapTime(w.start), end: Math.max(plan.mapTime(w.start) + 0.05, plan.mapTime(w.end)) }));
   if (cuts.length) log.info({ cuts: cuts.length, inSec: Number(duration.toFixed(2)), outSec: Number(outDuration.toFixed(2)) }, "applying jump cuts");
   // decided at render time from the owner's plan and the admin's choice, never frozen into the project: a
   // re-render after an upgrade drops it
   const owner = await db.query.user.findFirst({ where: eq(schema.user.id, project.userId), columns: { id: true, role: true } });
   const watermark = owner ? await watermarkFor(db, svc.settings.get(), owner, svc.entitlements) : { on: false, text: "", source: "instance" as const };
-  // the logo above the text: composited like an overlay for the whole body; a missing file leaves the text alone
-  const logo: LoadedOverlay[] = watermark.on ? await watermarkLogo(svc.config.WATERMARK_LOGO_PATH, outDuration, log, frame) : [];
-  // what is actually burned in: an empty WATERMARK_TEXT with no readable logo leaves nothing, and the clip must not
-  // then be marked (and offered an upgrade) as watermarked
-  const watermarkShown = watermark.on && (watermark.text.trim() !== "" || logo.length > 0);
-  if (watermark.on) log.debug({ source: watermark.source, logo: logo.length > 0, shown: watermarkShown }, "watermark on");
   // the clip's layers whatever generation of row it is: text goes into the caption file, assets are composited, audio is mixed
   const layers = clipLayers(clip);
   const visualLayerCount = layers.filter((l) => l.kind !== "audio").length;
@@ -868,14 +865,47 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
   ]);
   // pieces = kept ranges (after cuts) split at layout boundaries; each piece gets its own framing and its own zooms
   const keep = cuts.length ? plan.keep : [{ start: 0, end: duration }];
-  const pieces: Array<{ start: number; end: number; seg: (typeof segments)[number] }> = [];
+  const built: Array<{ start: number; end: number; seg: (typeof segments)[number]; holdSec?: number }> = [];
   for (const k of keep) {
     for (const seg of segments) {
       const a = Math.max(k.start, seg.start);
       const b = Math.min(k.end, seg.end);
-      if (b - a >= 0.1) pieces.push({ start: a, end: b, seg });
+      if (b - a >= 0.1) built.push({ start: a, end: b, seg });
     }
   }
+  // freeze layers (docs/specs/freeze.md): the body holds the frame it had when a freeze window opens, the layer
+  // plays over the held frame, and the body continues where it stopped — the window's content is delayed, never
+  // dropped. One reaching into the cold open is skipped: the teaser replays the body's pieces on its own clock,
+  // and a hold inside it would show the same seconds twice. A freeze layer whose file can't be used is skipped
+  // like any overlay and holds nothing: its assets load first, on the post-cut clock, and shift by the holds below.
+  const assetLayers = layers.filter((l): l is AssetLayer => l.kind === "asset");
+  const freezeAssets = assetLayers.filter((l) => !!l.freeze);
+  const freezeLoaded = await loadOverlays(ctx, project.userId, freezeAssets, clip.startSec, duration, plan.mapTime, clip.id, log);
+  const freezeLoadedIds = new Set(freezeLoaded.items.map((o) => o.id));
+  // the windows the editor preview holds too (freezeWindows, shared), on the clip's own clock
+  const loadedFreezes = freezeAssets.filter((l) => freezeLoadedIds.has(l.id));
+  const body = { startSec: clip.startSec, endSec: clip.startSec + duration };
+  const relative = (ws: Array<{ start: number; end: number }>) => ws.map((w) => ({ start: w.start - clip.startSec, end: w.end - clip.startSec }));
+  const allFreezes = freezeWindows(loadedFreezes, body);
+  const usableFreezes = relative(freezeWindows(loadedFreezes, body, clip.teaser));
+  const teaserRange = clip.teaser ? { start: clip.teaser.startSec - clip.startSec, end: clip.teaser.endSec - clip.startSec } : null;
+  if (usableFreezes.length < allFreezes.length)
+    log.warn({ skipped: allFreezes.length - usableFreezes.length }, "freeze window reaches into the cold open; frozen there as an ordinary overlay");
+  const frozen = freezePieces(built, usableFreezes, teaserRange);
+  const pieces = frozen.pieces;
+  const holdSecTotal = frozen.holds.reduce((n, h) => n + h.sec, 0);
+  outDuration += holdSecTotal;
+  // the logo above the text: composited like an overlay for the whole body; a missing file leaves the text alone
+  const logo: LoadedOverlay[] = watermark.on ? await watermarkLogo(svc.config.WATERMARK_LOGO_PATH, outDuration, log, frame) : [];
+  // what is actually burned in: an empty WATERMARK_TEXT with no readable logo leaves nothing, and the clip must not
+  // then be marked (and offered an upgrade) as watermarked
+  const watermarkShown = watermark.on && (watermark.text.trim() !== "" || logo.length > 0);
+  if (watermark.on) log.debug({ source: watermark.source, logo: logo.length > 0, shown: watermarkShown }, "watermark on");
+  if (frozen.holds.length)
+    log.info({ holds: frozen.holds.map((h) => ({ at: Number(h.at.toFixed(2)), sec: Number(h.sec.toFixed(2)) })) }, "freezing the body under banner layers");
+  /** the body's output clock: post-cut time, plus every hold started at or before `t` */
+  const bodyTime = (t: number): number => plan.mapTime(t) + frozen.holds.reduce((n, h) => (t >= h.at - 1e-9 ? n + h.sec : n), 0);
+  const words = spokenWords.map((w) => ({ text: w.text, start: bodyTime(w.start), end: Math.max(bodyTime(w.start) + 0.05, bodyTime(w.end)) }));
   // punch-in zooms on the key words, inside one piece each and never over a shot change (punch-in.ts)
   const punchIns = style.punchIn
     ? planPunchIns(spokenWords, clip.emphasis ?? [], {
@@ -905,11 +935,13 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
   // same decoded source and is framed like the body there (no punch-ins), so it needs no second decode and no time map
   const teaserSpan = clip.teaser ? { start: clip.teaser.startSec - clip.startSec, end: clip.teaser.endSec - clip.startSec } : null;
   let tzPieces = teaserSpan
-    ? pieces.flatMap((pc) => {
-        const a = Math.max(pc.start, teaserSpan.start);
-        const b = Math.min(pc.end, teaserSpan.end);
-        return b - a >= 0.1 ? [{ start: a, end: b, seg: pc.seg }] : [];
-      })
+    ? pieces
+        .filter((pc) => !pc.holdSec)
+        .flatMap((pc) => {
+          const a = Math.max(pc.start, teaserSpan.start);
+          const b = Math.min(pc.end, teaserSpan.end);
+          return b - a >= 0.1 ? [{ start: a, end: b, seg: pc.seg }] : [];
+        })
     : [];
   let teaserSec = tzPieces.reduce((n, pc) => n + pc.end - pc.start, 0);
   if (clip.teaser && teaserSec < 0.5) {
@@ -936,8 +968,8 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
   // split / stack stretches on the body's post-cut clock: captions there sit on the line between the panes
   const seams = mergeSeamRuns(
     segments.map((sg) => ({
-      start: plan.mapTime(sg.start),
-      end: plan.mapTime(sg.end),
+      start: bodyTime(sg.start),
+      end: bodyTime(sg.end),
       y: layoutSeamY(sg.decision.layout, sg.decision.content, srcW, srcH, frame),
     })),
   );
@@ -972,7 +1004,7 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
       hook: tzPieces.length ? "" : clip.hook,
       emphasis: clip.emphasis ?? [],
       // a text layer's own font goes through the same fallback, to the clip's caption font
-      texts: textOverlayEvents(textLayers, clip.startSec, duration, plan.mapTime).map((t) =>
+      texts: textOverlayEvents(textLayers, clip.startSec, duration, bodyTime).map((t) =>
         t.font ? { ...t, font: pickFont(fontsAvailable, t.font, captionFont) } : t,
       ),
       ...(watermark.on ? { watermark: watermark.text, watermarkUnderLogo: logo.length > 0 } : {}),
@@ -1011,17 +1043,23 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
     log,
     frame,
   );
-  // overlays (logos, stickers, b-roll) from the library, in post-cut body time; an unusable one is skipped
-  const overlayItems = await loadOverlays(
-    ctx,
-    project.userId,
-    layers.filter((l): l is AssetLayer => l.kind === "asset"),
-    clip.startSec,
-    duration,
-    plan.mapTime,
-    clip.id,
-    log,
-  );
+  // overlays (logos, stickers, b-roll) from the library, in post-cut body time; an unusable one is skipped.
+  // A freeze layer's window maps without its own hold: the banner starts when the body freezes (the hold is
+  // its window's post-cut length) and runs exactly that long. It shifts by the holds that end at or before
+  // its start: that skips its own hold (also when its window opens inside a cut, where the hold starts at the
+  // next kept piece), and for one that held nothing (cold open, too short) it equals `bodyTime`.
+  const plainAssets = assetLayers.filter((l) => !l.freeze);
+  const overlayItems = await loadOverlays(ctx, project.userId, plainAssets, clip.startSec, duration, bodyTime, clip.id, log);
+  const freezeStartOf = new Map(freezeAssets.map((l) => [l.id, Math.max(0, l.start - clip.startSec)]));
+  for (const item of freezeLoaded.items) {
+    const a = freezeStartOf.get(item.id) ?? 0;
+    const shift = frozen.holds.reduce((n, h) => (h.end <= a + 1e-9 ? n + h.sec : n), 0);
+    item.start = Number((item.start + shift).toFixed(3));
+    item.end = Number((item.end + shift).toFixed(3));
+    item.freeze = true;
+  }
+  overlayItems.items.push(...freezeLoaded.items);
+  overlayItems.skipped.push(...freezeLoaded.skipped);
   // background music from the library, mixed under the speech (ducked); an unusable track is skipped like an overlay
   const music = await loadMusic(
     ctx,
@@ -1029,11 +1067,13 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
     layers.filter((l): l is AudioLayer => l.kind === "audio"),
     clip.startSec,
     duration,
-    plan.mapTime,
+    bodyTime,
     clip.id,
     log,
   );
-  const srcHasAudio = (await svc.media.ffprobe(sourcePath)).hasAudio;
+  const probe = await svc.media.ffprobe(sourcePath);
+  const srcHasAudio = probe.hasAudio;
+  const silence = { rate: probe.sampleRate ?? 48000, channels: probe.channels ?? 2 };
   // speech level: one linear gain to CLIP_LUFS for the body, measured on the range being rendered (a source
   // without sound has nothing to measure)
   const loudness: Loudness | null = srcHasAudio
@@ -1052,11 +1092,14 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
     const vOut = withTail ? "[bodyraw]" : "[v]";
     let graph: string;
     let audioMap: string[];
-    const hasCutBranch = segments.length > 1 || cuts.length > 0 || tzPieces.length > 0;
+    const hasCutBranch = segments.length > 1 || cuts.length > 0 || tzPieces.length > 0 || frozen.holds.length > 0;
     // overlays sit between the framed body and the captions, so captions stay readable over a logo or b-roll;
     // the watermark logo is the last of them (ffmpeg inputs 1..n, in this order), then the music input
     const composited = [...(withOverlays ? overlayItems.items : []), ...logo];
     const withMusic = withOverlays && music.length > 0;
+    // a layer that asked for sound mixes its file's own audio over its window (a freeze banner plays over the silent hold)
+    const soundBanners = withOverlays ? composited.filter((o) => o.sound && o.hasAudio) : [];
+    const withSound = soundBanners.length > 0;
     const captioned = (inLabel: string) => {
       if (!composited.length) return `${inLabel}${assFilter}${vOut}`;
       const o = overlayChain(composited, 1, frame.w, frame.h, inLabel);
@@ -1066,23 +1109,30 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
     const nOverlayInputs = composited.length;
     if (hasCutBranch) {
       const src = sourceVideo(overlays, srcW, srcH, pieces.length + tzPieces.length);
-      const body = jumpCutGraph(pieces, duration, src.labels.slice(0, pieces.length), (i) => {
-        const pc = pieces[i];
-        if (!pc) throw new Error(`no piece ${i}`);
-        const d = pc.seg.decision;
-        return suffixLabels(
-          layoutFilter(
-            d.layout === "none" ? "fit" : d.layout,
-            srcW,
-            srcH,
-            localTrack(d.track, pc.start, pc.end),
-            d.track2 ? localTrack(d.track2, pc.start, pc.end) : [],
-            { ...geoOf(d, pc.seg.adjust), ...punchInOf(pc.start, pc.end) },
-          ).chain,
-          `s${i}`,
-          `[t${i}]`,
-        );
-      });
+      const body = jumpCutGraph(
+        pieces,
+        duration,
+        src.labels.slice(0, pieces.length),
+        (i) => {
+          const pc = pieces[i];
+          if (!pc) throw new Error(`no piece ${i}`);
+          const d = pc.seg.decision;
+          return suffixLabels(
+            layoutFilter(
+              d.layout === "none" ? "fit" : d.layout,
+              srcW,
+              srcH,
+              localTrack(d.track, pc.start, pc.end),
+              d.track2 ? localTrack(d.track2, pc.start, pc.end) : [],
+              { ...geoOf(d, pc.seg.adjust), ...punchInOf(pc.start, pc.end) },
+            ).chain,
+            `s${i}`,
+            `[t${i}]`,
+          );
+        },
+        "",
+        silence,
+      );
       graph = `${src.prefix}${body};${captioned("[cv]")}`;
       audioMap = ["-map", "[ca]"];
       if (tzPieces.length) {
@@ -1107,6 +1157,7 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
             );
           },
           "z",
+          silence,
         );
         // the watermark logo goes on the cold open too (the last composited input), then its own captions and hook
         const logoInput = 1 + nOverlayInputs - logo.length;
@@ -1136,7 +1187,7 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
       bodyAudio = "[cn]";
       audioMap = ["-map", bodyAudio];
     }
-    if ((withTail || withMusic) && bodyAudio === "0:a:0?") {
+    if ((withTail || withMusic || withSound) && bodyAudio === "0:a:0?") {
       // concat / amix need audio in every slot: the no-cuts branch has optional audio, so give it a guaranteed [ca]
       graph += `;${srcHasAudio ? "[0:a:0]anull[ca]" : `anullsrc=r=48000:cl=stereo,atrim=end=${duration.toFixed(3)}[ca]`}`;
       bodyAudio = "[ca]";
@@ -1144,6 +1195,24 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
     if (withMusic) {
       graph += `;${musicMix(music, 1 + nOverlayInputs, bodyAudio, outDuration)}`;
       bodyAudio = "[mixed]";
+      audioMap = ["-map", bodyAudio];
+    }
+    // after the music: the bed ducks under speech only, never under a banner's own sound (docs/specs/freeze.md)
+    if (withSound) {
+      const parts = soundBanners.map((o, k) => {
+        const idx = composited.indexOf(o);
+        const len = Math.max(0.05, o.end - o.start);
+        return (
+          `[${1 + idx}:a]${AFMT},atrim=start=0:end=${len.toFixed(3)},asetpts=PTS-STARTPTS,` +
+          `adelay=${Math.round(o.start * 1000)}|${Math.round(o.start * 1000)},apad=whole_dur=${outDuration.toFixed(3)},atrim=end=${outDuration.toFixed(3)}[ba${k}]`
+        );
+      });
+      parts.push(`${bodyAudio}${AFMT}[bspeech]`);
+      // the banners are already shaped (AFMT inside each chain), so the mix reads ready streams, as musicMix does
+      const labels = ["[bspeech]", ...soundBanners.map((_, k) => `[ba${k}]`)];
+      parts.push(`${labels.join("")}amix=inputs=${labels.length}:duration=first:normalize=0[bam]`);
+      graph += `;${parts.join(";")}`;
+      bodyAudio = "[bam]";
       audioMap = ["-map", bodyAudio];
     }
     if (withTail) {
@@ -1561,6 +1630,12 @@ export interface LoadedOverlay {
   opacity: number;
   /** seconds it fades in at `start` and out at `end` (absent = appears and goes at once); already fitted to the window */
   fade?: number;
+  /** the file has an audio stream to mix (only a layer that asked for sound carries it; overlays are otherwise silent) */
+  hasAudio?: boolean;
+  /** this overlay freezes the body (docs/specs/freeze.md) */
+  freeze?: boolean;
+  /** the layer asked for the file's own sound while its window is open */
+  sound?: boolean;
 }
 
 /**
@@ -1636,6 +1711,8 @@ async function loadOverlays(
         w: o.w ?? ASSET_OVERLAY_DEFAULT_W,
         opacity: o.opacity ?? 1,
         ...(o.fade ? { fade: fitFades(end - start, o.fade, o.fade).fadeIn } : {}),
+        ...(asset.kind === "video" && asset.hasAudio ? { hasAudio: true } : {}),
+        ...(o.sound ? { sound: true } : {}),
       });
     } catch (err) {
       if (ctx.signal.aborted) throw err;
@@ -2010,6 +2087,75 @@ export async function planClipCuts(
  * so the text itself is fully covered; none along a frame edge), and a patch with one window fades
  * in before it and out after it (`BLUR_FADE_SEC`), so the blur doesn't switch on and off as a hard box.
  */
+/** One freeze the renderer inserted: the body stops at clip time `at`, holds `sec` seconds, and resumes at `at`. */
+interface BodyHold {
+  at: number;
+  end: number;
+  sec: number;
+}
+
+/** Split one piece at the given clip times, keeping every non-empty span (a hold piece is never split). */
+function splitPiece<P extends { start: number; end: number; holdSec?: number }>(pc: P, at: [number, number]): P[] {
+  if (pc.holdSec) return [pc];
+  const [s, b] = at;
+  if (pc.end <= s + 1e-9 || pc.start >= b - 1e-9) return [pc];
+  const parts: P[] = [];
+  const push = (start: number, end: number) => {
+    if (end - start > 1e-6) parts.push({ ...pc, start, end });
+  };
+  push(pc.start, Math.min(pc.end, s));
+  push(Math.max(pc.start, s), Math.min(pc.end, b));
+  push(Math.max(pc.start, b), pc.end);
+  return parts;
+}
+
+/**
+ * Insert the body's freezes (docs/specs/freeze.md): each window swaps the kept pieces inside it for one hold
+ * piece (the frame the body had when the window opens, held for the window's kept length), and the window's own
+ * pieces follow it — the content is delayed, never dropped. The hold is at least `minHold` seconds (a shorter
+ * window reads as nothing) and never reaches into the cold open's span. Pure so the piece plan is testable
+ * without a source.
+ */
+export function freezePieces<P extends { start: number; end: number; holdSec?: number; seg?: unknown }>(
+  pieces: ReadonlyArray<P>,
+  windows: ReadonlyArray<{ start: number; end: number }>,
+  teaser: { start: number; end: number } | null,
+  minHold = MIN_FREEZE_SEC,
+): { pieces: P[]; holds: BodyHold[] } {
+  let out = [...pieces];
+  const holds: BodyHold[] = [];
+  for (const w of windows) {
+    if (teaser && w.start < teaser.end - 1e-9 && w.end > teaser.start + 1e-9) continue;
+    // the piece the body stops in: a window opening inside a cut stops at the next kept piece instead
+    const idx = out.findIndex((pc) => !pc.holdSec && pc.end > w.start + 1e-9);
+    if (idx < 0) continue;
+    const anchor = out[idx];
+    if (!anchor) continue;
+    const s = Math.max(anchor.start, w.start);
+    const b = w.end;
+    const sec = out
+      .filter((pc) => !pc.holdSec && pc.start < b - 1e-9 && pc.end > s + 1e-9)
+      .reduce((n, pc) => n + Math.min(pc.end, b) - Math.max(pc.start, s), 0);
+    if (sec < minHold) continue;
+    const next: P[] = [];
+    let inserted = false;
+    for (const pc of out) {
+      for (const part of splitPiece(pc, [s, b])) {
+        if (!inserted && part.start >= s - 1e-9 && part.start < b - 1e-9) {
+          // the hold carries the stopping piece's framing, so the seam lands on the same shot
+          next.push({ ...anchor, start: s, end: s + HOLD_SRC_SEC, holdSec: sec });
+          inserted = true;
+        }
+        next.push(part);
+      }
+    }
+    if (!inserted) continue;
+    out = next;
+    holds.push({ at: s, end: b, sec });
+  }
+  return { pieces: out, holds };
+}
+
 /**
  * The body of a clip with jump cuts (or several framings): each kept piece cut from the source at the clip's rate and
  * framed by `chainOf(i)` (which reads `[t<i>]`), the pictures joined back to back as `[cv]` and the sounds as `[ca]`,
@@ -2017,16 +2163,29 @@ export async function planClipCuts(
  * source picture per piece. The `av-sync` eval renders with it, so it measures the render's own cut graph.
  */
 export function jumpCutGraph(
-  pieces: ReadonlyArray<{ start: number; end: number }>,
+  pieces: ReadonlyArray<{ start: number; end: number; holdSec?: number }>,
   duration: number,
   srcLabels: readonly string[],
   chainOf: (i: number) => string,
   /** prefix for every label this graph makes (`[<tag>cv]`, `[<tag>ca]`), so a second one (the cold open) can sit beside it */
   tag = "",
+  /** the silence a hold piece plays (docs/specs/freeze.md), shaped like the source's audio so concat keeps matching */
+  silence: { rate: number; channels: number } = { rate: 48000, channels: 2 },
 ): string {
   const XF = 0.02; // crossfade length; each audio piece (but the last) is trimmed this much longer so the fade consumes it
   const parts = pieces.map((pc, i) => {
     const aEnd = i < pieces.length - 1 ? Math.min(duration, pc.end + XF) : pc.end;
+    if (pc.holdSec) {
+      // a freeze (docs/specs/freeze.md): one frame held for the window's length, silence for its audio; the
+      // framing still runs (the held frame goes through the piece's layout), so a seam lands the same shot
+      const held =
+        `${srcLabels[i]}fps=${CLIP_FPS},trim=start=${pc.start.toFixed(3)}:end=${(pc.start + HOLD_SRC_SEC).toFixed(3)},setpts=PTS-STARTPTS,` +
+        `tpad=stop_mode=clone:stop_duration=${Math.max(0, pc.holdSec - HOLD_SRC_SEC).toFixed(3)},trim=duration=${pc.holdSec.toFixed(3)},setpts=PTS-STARTPTS`;
+      // like `aEnd`: every audio piece but the last runs XF longer, so the crossfade consumes it and the sound stays in sync
+      const aLen = i < pieces.length - 1 ? pc.holdSec + XF : pc.holdSec;
+      const silent = `anullsrc=r=${silence.rate}:cl=${silence.channels === 1 ? "mono" : "stereo"},atrim=end=${aLen.toFixed(3)},asetpts=PTS-STARTPTS`;
+      return `${held}[${tag}t${i}];${chainOf(i)}[${tag}v${i}];${silent}[${tag}a${i}]`;
+    }
     return (
       // at the clip's rate before the cut: ffmpeg 5.1 (the image's) places segments by the rate the source states,
       // and one that states a wrong rate (1 fps: a sparse join that began with filler) put the picture behind
