@@ -3992,6 +3992,23 @@ msgstr ""
 msgid "Reelsaw contributors"
 msgstr ""
 
+#: content/guides.ts
+#: content/use-cases.ts
+msgid "Reelsaw docs: MCP server and tools"
+msgstr ""
+
+#: content/guides.ts
+msgid "Reelsaw docs: pipeline, export formats and MCP tools"
+msgstr ""
+
+#: content/guides.ts
+msgid "Reelsaw docs: selection, disfluency cuts, layouts"
+msgstr ""
+
+#: content/use-cases.ts
+msgid "Reelsaw docs: selection, reframing, captions"
+msgstr ""
+
 #: content/use-cases.ts
 msgid "Reelsaw does it from the VOD link: it transcribes the stream, picks the moments that work on their own, frames your facecam and the stream for a phone, and burns in captions word by word."
 msgstr ""
@@ -4118,23 +4135,6 @@ msgstr ""
 
 #: content/competitors.ts
 msgid "Reelsaw README and source"
-msgstr ""
-
-#: content/guides.ts
-#: content/use-cases.ts
-msgid "Reelsaw README: MCP server and tools"
-msgstr ""
-
-#: content/guides.ts
-msgid "Reelsaw README: pipeline, export formats and MCP tools"
-msgstr ""
-
-#: content/guides.ts
-msgid "Reelsaw README: selection, disfluency cuts, layouts"
-msgstr ""
-
-#: content/use-cases.ts
-msgid "Reelsaw README: selection, reframing, captions"
 msgstr ""
 
 #: content/use-cases.ts
@@ -4941,7 +4941,7 @@ msgid "transcript"
 msgstr ""
 
 #: components/feature-tabs.tsx
-msgid "Transcript with a misheard name corrected inline, its accept and reject controls, and the list of fixes"
+msgid "Transcript with an automatic fix open: what was changed and why, its confidence, and accept and reject controls"
 msgstr ""
 
 #: app/layout.tsx
@@ -5193,10 +5193,6 @@ msgstr ""
 
 #: content/use-cases.ts
 msgid "Webcam tile: a picture-in-picture box from Zoom, Teams, Meet or OBS is found as a steady rectangle around a face and placed under the content, enlarged, over a blurred copy of itself. A flat band beside the tile is dropped from the top pane so the slides fill it."
-msgstr ""
-
-#: content/demo.ts
-msgid "webinar"
 msgstr ""
 
 #: content/use-cases.ts

@@ -1,5 +1,5 @@
 /**
- * Quotas: one precedence chain per number (README, "Settings and precedence"): the environment, then the
+ * Quotas: one precedence chain per number (docs/SETTINGS.md): the environment, then the
  * admin's runtime override (instance-settings.ts), then what the account's plan grants (`Entitlements`,
  * provided by ee/ on a hosted instance; null self-hosted), then an admin's per-user override
  * (`user_settings.limits`). 0 = unlimited. Refusals are sentences the user can act on, with the plan's

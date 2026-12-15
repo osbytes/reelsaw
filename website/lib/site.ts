@@ -25,8 +25,8 @@ export const SITE = {
   contributing: "https://github.com/osbytes/reelsaw/blob/main/CONTRIBUTING.md",
   deployDocs: "https://github.com/osbytes/reelsaw/blob/main/deploy/README.md",
   layoutsDocs: "https://github.com/osbytes/reelsaw/blob/main/docs/LAYOUTS.md",
-  mcpDocs: "https://github.com/osbytes/reelsaw#mcp-drive-reelsaw-from-an-agent",
-  cliDocs: "https://github.com/osbytes/reelsaw#operator-cli",
+  mcpDocs: "https://github.com/osbytes/reelsaw/blob/main/docs/MCP.md",
+  cliDocs: "https://github.com/osbytes/reelsaw/blob/main/docs/CLI.md",
   installSh: "curl -fsSL https://raw.githubusercontent.com/osbytes/reelsaw/main/deploy/install.sh | bash",
   installPs1: "irm https://raw.githubusercontent.com/osbytes/reelsaw/main/deploy/install.ps1 | iex",
 } as const;

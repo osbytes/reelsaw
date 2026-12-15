@@ -101,7 +101,10 @@ const TABS: Tab[] = [
       msg`Filler words and false starts cut, misheard names corrected from your vocabulary, long pauses shortened. Each one sits inline in the transcript with accept and reject, and your decisions survive a re-run.`,
     ),
     media: () => (
-      <Shot src={transcriptFixes} alt={tr(msg`Transcript with a misheard name corrected inline, its accept and reject controls, and the list of fixes`)} />
+      <Shot
+        src={transcriptFixes}
+        alt={tr(msg`Transcript with an automatic fix open: what was changed and why, its confidence, and accept and reject controls`)}
+      />
     ),
   },
   {

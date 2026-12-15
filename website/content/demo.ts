@@ -261,14 +261,6 @@ const SCREENSHOT_SOURCES: DemoSource[] = [
     length: "15:27",
     seconds: 927,
   },
-  {
-    kind: t(msg`webinar`),
-    title: "Webinar: Building for Builders",
-    author: "Product School",
-    url: "https://www.youtube.com/watch?v=6k1cHhGyH78",
-    length: "12:58",
-    seconds: 778,
-  },
 ];
 
 /** The sources of the hero and the See it tabs besides the main run's, for their credit line. */

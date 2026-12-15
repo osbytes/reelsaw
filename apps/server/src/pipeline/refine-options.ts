@@ -1,7 +1,7 @@
 /**
  * Effective refine-stage gates: instance (env → admin runtime override) is a ceiling; the project's
- * frozen settings can only turn steps further off. Precedence is documented in the README under
- * "Settings and precedence".
+ * frozen settings can only turn steps further off. Precedence is documented in
+ * docs/SETTINGS.md.
  */
 import type { ProjectSettings } from "@reelsaw/shared";
 import type { RefineStep } from "@reelsaw/shared";

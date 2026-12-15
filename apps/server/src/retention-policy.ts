@@ -4,7 +4,7 @@
  * in SQL (`dueSql` / `noticeSql` there, and `projectActivitySql` here, beside its formula); the formulas below are the
  * definition both follow, and the tests hold them equal.
  *
- * Precedence (README, "Settings and precedence"): the environment, then the admin's runtime override (instance
+ * Precedence (docs/SETTINGS.md): the environment, then the admin's runtime override (instance
  * settings), then what the account's plan sets (ee/billing/plans.ts `retention`, hosted only; a key the plan leaves
  * out falls through). 0 = keep forever. A project the owner marked Keep is exempt from all three.
  *

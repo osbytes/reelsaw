@@ -62,11 +62,13 @@ The Most replayed numbers come from `check_source` with any `ranges` (it lists t
 `create_project` with `rangesFrom: { mostReplayed: 5 }`; the heatmap bins are yt-dlp's `heatmap` for the video.
 
 The app screenshots in the Moments, Fixes and Editor tabs (`public/workspace.png`, `transcript-fixes.png`,
-`editor.png`, copied to `docs/assets/` for the README) are an earlier podcast and webinar (credited with the others in
-`content/demo.ts`) run through a local build: 1459×729,
-dark theme, device scale 1. Workspace is the podcast seeked into its talk (`/p/<id>#t=44`), fixes is the webinar
-with the fixes list open and its name fix selected (`#fix=<id>`), editor is the podcast's clip #2 with the playhead
-mid-clip. Retake them whenever those screens change.
+`editor.png`, copied to `docs/assets/` for the README) are an earlier podcast (credited with the others in `content/demo.ts`)
+run through a local build with the default local models: 1459×729, dark theme, device scale 1, taken with headless
+Chrome (playwright-core, signed in through `/api/auth/sign-in/email`; wait for `load`, not `networkidle`, which the
+live subscription never reaches). Workspace is the podcast seeked into its talk (`/p/<id>#t=44`), fixes is the same
+project with its fix selected (`#fix=<id>`; pick a name fix when the run has one), editor is its clip #2 with the
+playhead mid-clip (click the ruler: the editor drops `#t=` before the video loads). Retake them whenever those
+screens change.
 
 ## The promo video
 

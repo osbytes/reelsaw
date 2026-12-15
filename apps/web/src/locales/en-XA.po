@@ -7802,7 +7802,7 @@ msgid "no files"
 msgstr ""
 
 #: src/components/ProcessingTimes.tsx
-msgid "no finished project with the current models yet; showing defaults from the README until one finishes"
+msgid "no finished project with the current models yet; showing the documented defaults until one finishes"
 msgstr ""
 
 #: src/components/WorkersSection.tsx

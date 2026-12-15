@@ -4,7 +4,7 @@ import type { Faq, Link, Section, UseCase } from "./types";
 
 const UPDATED = "2026-11-22";
 
-const README: Link = { href: "https://github.com/osbytes/reelsaw#readme", label: t(msg`Reelsaw README: selection, reframing, captions`) };
+const README: Link = { href: "https://github.com/osbytes/reelsaw/blob/main/docs/CAPABILITIES.md", label: t(msg`Reelsaw docs: selection, reframing, captions`) };
 const LAYOUTS: Link = {
   href: "https://github.com/osbytes/reelsaw/blob/main/docs/LAYOUTS.md",
   label: t(msg`Reelsaw layouts reference (webcam tiles, fit, crops)`),
@@ -788,7 +788,7 @@ export const USE_CASES: UseCase[] = [
       },
     ],
     sources: [
-      { href: "https://github.com/osbytes/reelsaw#mcp-drive-reelsaw-from-an-agent", label: t(msg`Reelsaw README: MCP server and tools`) },
+      { href: "https://github.com/osbytes/reelsaw/blob/main/docs/MCP.md", label: t(msg`Reelsaw docs: MCP server and tools`) },
       { href: "https://modelcontextprotocol.io", label: t(msg`Model Context Protocol`) },
       README,
     ],

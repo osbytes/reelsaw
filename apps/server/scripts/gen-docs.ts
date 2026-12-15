@@ -3,9 +3,9 @@
  *
  *   env vars    src/config.ts (zod schema: names, types, defaults) + scripts/docs-meta.ts (prose)
  *               -> docs/CONFIG.md, .env.example, deploy/.env.example
- *   CLI         the command list at the top of src/cli.ts -> README.md, docs/TROUBLESHOOTING.md
- *   eval suites src/eval/suites/index.ts (name, description, needs) -> docs/EVALS.md, README.md, docs/TROUBLESHOOTING.md
- *   MCP tools   src/mcp-tools.ts (name, title, first sentence of the description) -> README.md
+ *   CLI         the command list at the top of src/cli.ts -> docs/CLI.md, docs/TROUBLESHOOTING.md
+ *   eval suites src/eval/suites/index.ts (name, description, needs) -> docs/EVALS.md, docs/TRANSCRIPTION.md, docs/TROUBLESHOOTING.md
+ *   MCP tools   src/mcp-tools.ts (name, title, first sentence of the description) -> docs/MCP.md
  *
  * Generated text lives between markers and everything outside them is hand-written:
  *   markdown  <!-- generated:NAME --> ... <!-- /generated -->
@@ -228,12 +228,12 @@ const suiteInfo = await suiteRows();
 writeBlock("docs/CONFIG.md", MD("env"), configMd(rows));
 writeBlock(".env.example", ENVMARK("env"), envFile("root", rows));
 writeBlock("deploy/.env.example", ENVMARK("env"), envFile("deploy", rows));
-writeBlock("README.md", MD("cli"), cliTable(cmds));
+writeBlock("docs/CLI.md", MD("cli"), cliTable(cmds));
 writeBlock("docs/TROUBLESHOOTING.md", MD("cli"), cliTable(cmds));
 writeBlock("docs/EVALS.md", MD("suites"), suiteTable(suiteInfo));
 const names = suiteInfo.map((s) => `\`${s.name}\``).join(", ");
-writeBlock("README.md", MD("suite-names"), names, true);
-writeBlock("README.md", MD("mcp-tools"), await mcpTable());
+writeBlock("docs/TRANSCRIPTION.md", MD("suite-names"), names, true);
+writeBlock("docs/MCP.md", MD("mcp-tools"), await mcpTable());
 writeBlock("docs/TROUBLESHOOTING.md", MD("suite-names"), names, true);
 
 if (problems.length) {
