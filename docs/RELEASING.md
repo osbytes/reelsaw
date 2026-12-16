@@ -97,6 +97,11 @@ setting.
   Dependabot changeset job all use it, never `GITHUB_TOKEN`. The tag ruleset below lets only that
   user create `v*` tags, so the PAT must be theirs: a token from anyone else, or a GitHub App
   token, cannot push the release tag.
+- The same token as a **Dependabot secret** named `RELEASE_TOKEN` (Settings → Secrets and
+  variables → Dependabot). The Dependabot changeset job runs on `pull_request`, and a run that
+  Dependabot triggers sees Dependabot secrets, not Actions secrets; without it the job fails and
+  names the missing secret. It is not `pull_request_target` because GitHub's default Actions policy
+  blocks that trigger in public repositories (the run never starts).
 - Settings → Actions → General:
   - "Workflow permissions": **Read repository contents**, and "Allow GitHub Actions to create and
     approve pull requests" **off**. Every workflow declares its own `permissions:`, so the default

@@ -2,15 +2,19 @@
 # (.changeset/README.md). This adds a patch changeset to a Dependabot PR that touches the app
 # packages (the website and the workflow actions are not versioned, so their PRs get none).
 #
-# pull_request_target runs with repository secrets, so nothing from the PR may run here: the job
-# never checks the PR out. It reads the PR's file list and writes the changeset through the GitHub
+# The trigger is pull_request, not pull_request_target: GitHub's default Actions policy blocks
+# pull_request_target in public repositories, so a pull_request_target workflow never starts (a red
+# startup_failure run on every PR). A pull_request run that Dependabot triggers gets Dependabot
+# secrets, so RELEASE_TOKEN must be stored as a Dependabot secret as well as an Actions secret
+# (docs/RELEASING.md). The job only runs for Dependabot's own branches in this repository and never
+# checks the PR out: it reads the PR's file list and writes the changeset through the GitHub
 # contents API, as github-actions[bot] (which the DCO and CLA checks exempt), using RELEASE_TOKEN
 # so CI runs on the new commit (commits made with GITHUB_TOKEN never trigger workflows). The only
 # PR-controlled input is the title, which goes into the file body as data.
 name: dependabot-changeset
 
 on:
-  pull_request_target: # zizmor: ignore[dangerous-triggers] never checks the PR out; see above
+  pull_request:
     types: [opened, reopened, synchronize]
 
 permissions:
@@ -27,7 +31,8 @@ jobs:
     steps:
       - name: Add a changeset when the PR changes the app
         env:
-          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
           REPO: ${{ github.repository }}
           NUMBER: ${{ github.event.pull_request.number }}
           BRANCH: ${{ github.event.pull_request.head.ref }}
@@ -42,10 +47,14 @@ jobs:
           if grep -qE '^\.changeset/.+\.md$' <<<"$changed"; then
             echo "the PR already carries a changeset"; exit 0
           fi
+          if [ -z "$RELEASE_TOKEN" ]; then
+            echo "::error::RELEASE_TOKEN is not set as a Dependabot secret (docs/RELEASING.md); add .changeset/dependabot-$NUMBER.md by hand"
+            exit 1
+          fi
           path=".changeset/dependabot-$NUMBER.md"
           # the title is data: written through printf into the file body, never evaluated
           content=$(printf -- '---\n"@reelsaw/server": patch\n---\n\nDependencies: %s.\n' "$TITLE" | base64 -w0)
-          gh api --method PUT "repos/$REPO/contents/$path" \
+          GH_TOKEN="$RELEASE_TOKEN" gh api --method PUT "repos/$REPO/contents/$path" \
             --field branch="$BRANCH" \
             --field message="Add a changeset for this dependency update" \
             --field content="$content" \
