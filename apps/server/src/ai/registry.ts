@@ -260,7 +260,7 @@ export function createAi(
   async function resolve(kind: "language" | "transcription", id: string) {
     const provider = providerOf(id);
     const modelId = id.slice(provider.length + 1);
-    if (!provider || !modelId) throw new Error(`"${id}" must look like provider:model (e.g. openai:gpt-4o-mini)`);
+    if (!provider || !modelId) throw new Error(`"${id}" must look like provider:model (e.g. openai:gpt-6-luna)`);
     const r = await reg();
     try {
       return kind === "language" ? r.languageModel(id as `${string}:${string}`) : r.transcriptionModel(id as `${string}:${string}`);

@@ -185,7 +185,7 @@ export const DOCS: Record<string, [GroupId, string]> = {
 
   AI_MODEL: [
     "models",
-    "Default language model as `provider:model` (`openai:gpt-4o-mini`, `anthropic:claude-sonnet-4-5`, `google:gemini-2.5-flash`, `groq:llama-3.3-70b-versatile`, `gateway:anthropic/claude-sonnet-4-5`, `opencode:<model>`, `opencode-go:<model>`, `compat:<model>`). Admins can override it at runtime under Settings -> System -> Models.",
+    "Default language model as `provider:model` (`openai:gpt-6-luna`, `anthropic:claude-sonnet-4-5`, `google:gemini-2.5-flash`, `groq:llama-3.3-70b-versatile`, `gateway:anthropic/claude-sonnet-4-5`, `opencode:<model>`, `opencode-go:<model>`, `compat:<model>`). Admins can override it at runtime under Settings -> System -> Models.",
   ],
   TRANSCRIPTION_MODEL: [
     "models",
@@ -605,7 +605,7 @@ export const ENV_ACTIVE: Record<"root" | "deploy", Record<string, string>> = {
   root: {
     BETTER_AUTH_SECRET: "change-me-to-a-long-random-string",
     APP_URL: "http://localhost:3000",
-    AI_MODEL: "openai:gpt-4o-mini",
+    AI_MODEL: "openai:gpt-6-luna",
     TRANSCRIPTION_MODEL: "openai:whisper-1",
     ...PROVIDER_KEYS,
     STORAGE_DRIVER: "local",
@@ -618,7 +618,7 @@ export const ENV_ACTIVE: Record<"root" | "deploy", Record<string, string>> = {
     BETTER_AUTH_SECRET: "",
     APP_URL: "http://localhost:3000",
     POSTGRES_PASSWORD: "change-me",
-    AI_MODEL: "openai:gpt-4o-mini",
+    AI_MODEL: "openai:gpt-6-luna",
     TRANSCRIPTION_MODEL: "openai:whisper-1",
     ...PROVIDER_KEYS,
     STORAGE_DRIVER: "local",

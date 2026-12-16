@@ -161,7 +161,7 @@ export const envSchema = z.object({
   THREADS_APP_ID: z.string().optional(),
   THREADS_APP_SECRET: z.string().optional(),
 
-  AI_MODEL: z.string().default("openai:gpt-4o-mini"),
+  AI_MODEL: z.string().default("openai:gpt-6-luna"),
   TRANSCRIPTION_MODEL: z.string().default("openai:whisper-1"),
   // strict: boot stops when the models in force do not answer; warn: it starts and admins choose them in Settings → Models (ai/model-health.ts)
   MODEL_CHECK: z.enum(["strict", "warn"]).default("strict"),
