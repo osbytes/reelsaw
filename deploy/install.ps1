@@ -191,7 +191,7 @@ if ($Existing -and -not $Ai) {
   if (-not $Interactive) { $d = 'local' }   # unattended runs stay local: nothing leaves the machine and no key is needed
   $Ai = Choose 'Where should the language model run?' $d @(
     @('local',     "On this machine with Ollama: private, free, slower$recLocal"),
-    @('openai',    "OpenAI (gpt-4o-mini + whisper-1): one key, fast, good quality$recHosted"),
+    @('openai',    "OpenAI (gpt-6-luna + whisper-1): one key for language and speech-to-text$recHosted"),
     @('anthropic', 'Anthropic (claude-sonnet-4-5) for language, local Speaches for speech-to-text'),
     @('google',    'Google (gemini-2.5-flash) for language, local Speaches for speech-to-text'),
     @('groq',      'Groq (llama-3.3-70b + whisper-large-v3-turbo): one key, very fast'),
@@ -204,7 +204,7 @@ if ($Ai -notin @('local', 'openai', 'anthropic', 'google', 'groq', 'gateway')) {
 $KeyVar = ''; $Key = ''; $ProviderStt = ''; $Llm = ''
 if ($Ai -ne 'local') {
   switch ($Ai) {
-    'openai'    { $KeyVar = 'OPENAI_API_KEY';               $LlmDefault = 'openai:gpt-4o-mini';                  $ProviderStt = 'openai:whisper-1' }
+    'openai'    { $KeyVar = 'OPENAI_API_KEY';               $LlmDefault = 'openai:gpt-6-luna';                   $ProviderStt = 'openai:whisper-1' }
     'anthropic' { $KeyVar = 'ANTHROPIC_API_KEY';            $LlmDefault = 'anthropic:claude-sonnet-4-5' }
     'google'    { $KeyVar = 'GOOGLE_GENERATIVE_AI_API_KEY'; $LlmDefault = 'google:gemini-2.5-flash' }
     'groq'      { $KeyVar = 'GROQ_API_KEY';                 $LlmDefault = 'groq:llama-3.3-70b-versatile';        $ProviderStt = 'groq:whisper-large-v3-turbo' }

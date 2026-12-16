@@ -185,7 +185,7 @@ else
   [ -z "$INTERACTIVE" ] && d=local   # unattended runs stay local: nothing leaves the machine and no key is needed
   choose AI "Where should the language model run?" "$d" \
     "local|On this machine with Ollama: private, free, slower$rec_local" \
-    "openai|OpenAI (gpt-4o-mini + whisper-1): one key, fast, good quality$rec_hosted" \
+    "openai|OpenAI (gpt-6-luna + whisper-1): one key for language and speech-to-text$rec_hosted" \
     "anthropic|Anthropic (claude-sonnet-4-5) for language, local Speaches for speech-to-text" \
     "google|Google (gemini-2.5-flash) for language, local Speaches for speech-to-text" \
     "groq|Groq (llama-3.3-70b + whisper-large-v3-turbo): one key, very fast" \
@@ -198,7 +198,7 @@ case "$AI" in local|openai|anthropic|google|groq|gateway) ;; *) die "REELSAW_AI 
 KEY_VAR=""; KEY=""; PROVIDER_STT=""
 if [ "$AI" != local ]; then
   case "$AI" in
-    openai)    KEY_VAR=OPENAI_API_KEY;               LLM_DEFAULT=openai:gpt-4o-mini;                    PROVIDER_STT=openai:whisper-1 ;;
+    openai)    KEY_VAR=OPENAI_API_KEY;               LLM_DEFAULT=openai:gpt-6-luna;                     PROVIDER_STT=openai:whisper-1 ;;
     anthropic) KEY_VAR=ANTHROPIC_API_KEY;            LLM_DEFAULT=anthropic:claude-sonnet-4-5 ;;
     google)    KEY_VAR=GOOGLE_GENERATIVE_AI_API_KEY; LLM_DEFAULT=google:gemini-2.5-flash ;;
     groq)      KEY_VAR=GROQ_API_KEY;                 LLM_DEFAULT=groq:llama-3.3-70b-versatile;          PROVIDER_STT=groq:whisper-large-v3-turbo ;;

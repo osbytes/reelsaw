@@ -99,7 +99,7 @@ Scaling workers, S3 storage and image verification: [docs/INSTALL.md](docs/INSTA
 <details>
 <summary><b>Which models?</b></summary>
 
-The language model and the transcription model are picked separately: `AI_MODEL=openai:gpt-4o-mini`,
+The language model and the transcription model are picked separately: `AI_MODEL=openai:gpt-6-luna`,
 `anthropic:claude-sonnet-4-5`, `compat:qwen2.5:14b` (Ollama) and so on, with `TRANSCRIPTION_MODEL` any speech-to-text
 that returns word timestamps. Admins can switch both later under Settings → System → Models, without a restart.
 
