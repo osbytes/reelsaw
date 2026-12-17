@@ -1,5 +1,13 @@
 # @reelsaw/server
 
+## 0.60.1
+
+### Patch Changes
+
+- [#485](https://github.com/osbytes/reelsaw/pull/485) [`810f039`](https://github.com/osbytes/reelsaw/commit/810f03957df962963f3a4ab95962ab48bfbc72ef) Thanks [@dillonstreator](https://github.com/dillonstreator)! - New installs that pick OpenAI now default to `gpt-6-luna` for the language model, because OpenAI shuts down `gpt-4o-mini` on January 14, 2027. An `AI_MODEL` you set yourself, or a model chosen under Settings → System → Models, is not changed: if yours is still `openai:gpt-4o-mini`, switch it before that date.
+
+- [#488](https://github.com/osbytes/reelsaw/pull/488) [`9a6293a`](https://github.com/osbytes/reelsaw/commit/9a6293ad438cad029154a63fbf7f79e4c7b287c7) Thanks [@dillonstreator](https://github.com/dillonstreator)! - A video whose speech is shorter than the shortest clip length you chose now fails right away with a reason you can act on ("This video has 37 s of speech, shorter than the shortest clip allowed (45 s)"), instead of "The model did not return any usable clips" after a model call. Retrying never helped there: start a new project with a shorter clip length.
+
 ## 0.60.0
 
 ### Minor Changes
