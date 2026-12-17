@@ -694,6 +694,12 @@ whisper-1 on a 10-minute chunk looped `"no"` 2,270 times after a spoken "No, no,
   will retry are dismissed from the list (`dismiss-failures`, `dismiss_failures`), which leaves the owner's project
   and its Retry alone; failing again lists it again. A new error a retry cannot fix should throw a
   `NonRetryableError` so it is classed as input, not platform.
+- **"No usable clips" on a short video** (2026-12-17): when the speech in a video (first sentence's start to the
+  last one's end) is shorter than the shortest clip allowed, every candidate is dropped at sentence snapping, so the
+  run failed with "the model did not return any usable clips", and a Retry reused the saved answers and failed the
+  same way. Analyze now checks the span before asking the model (`speechFitsShortestClip`, with the slack
+  `snapCandidate` can add) and fails as input: "This video has N s of speech, shorter than the shortest clip
+  allowed". A shorter clip length on a new project is the fix.
 
 ## 6. Lessons: UI
 
