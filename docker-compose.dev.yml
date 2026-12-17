@@ -18,8 +18,10 @@ services:
       SHUTDOWN_GRACE_SECONDS: "10"
       LOG_FORMAT: pretty
     ports:
-      # same port on both sides: Vite listens on DEV_WEB_PORT (strictPort) and the server trusts exactly that origin
-      - "${DEV_WEB_PORT:-5173}:${DEV_WEB_PORT:-5173}"
+      # same port on both sides: Vite listens on DEV_WEB_PORT (strictPort) and the server trusts exactly that origin.
+      # Loopback only: inside the container Vite listens on 0.0.0.0, and a dev server must not be reachable from the
+      # network (GHSA-p4f5-76q4-ffq7 was remote code execution on exactly that setup)
+      - "127.0.0.1:${DEV_WEB_PORT:-5173}:${DEV_WEB_PORT:-5173}"
     volumes:
       - ./apps/server/src:/app/apps/server/src
       - ./apps/server/drizzle:/app/apps/server/drizzle
