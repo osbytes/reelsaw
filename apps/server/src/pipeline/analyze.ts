@@ -147,6 +147,23 @@ export function snapTolerance(segments: TranscriptSegment[]) {
   return Math.max(1, Math.min(4, 0.4 * median(d)));
 }
 
+/**
+ * How much the padding and scene snapping in `snapCandidate` can add around the speech a clip covers: a scene cut up to
+ * 0.6 s and 0.25 s of padding before it, 0.6 s and 0.35 s after it. Rounded up.
+ */
+const SNAP_SLACK_SEC = 2;
+
+/**
+ * The longest clip a transcript can give, and whether it reaches the shortest clip allowed. Clips start and end on
+ * sentences, so none is longer than the time from the first sentence's start to the last one's end (plus
+ * `SNAP_SLACK_SEC`). Shorter than the minimum, `snapCandidate` drops every candidate the model could propose.
+ */
+export function speechFitsShortestClip(segments: TranscriptSegment[], minClipSeconds: number): { fits: boolean; speechSec: number } {
+  if (!segments.length) return { fits: false, speechSec: 0 };
+  const speechSec = Math.max(...segments.map((s) => s.end)) - Math.min(...segments.map((s) => s.start));
+  return { fits: speechSec + SNAP_SLACK_SEC >= minClipSeconds, speechSec };
+}
+
 function overlapRatio(a: { startSec: number; endSec: number }, b: { startSec: number; endSec: number }) {
   const inter = Math.max(0, Math.min(a.endSec, b.endSec) - Math.max(a.startSec, b.startSec));
   const shortest = Math.min(a.endSec - a.startSec, b.endSec - b.startSec);
@@ -639,6 +656,14 @@ export async function analyze(ctx: StageContext) {
   /** a run that may end without new picks instead of failing: an extension, ranges added later, or exact clips to make */
   const soft = incremental || exactRows.length > 0;
   if (soft && !segments.length) return endWithoutPicks(hasChosenRanges ? "No speech in the ranges." : "No speech in the rest of the video.");
+  // no clip can be as long as the shortest allowed: say so before asking the model, rather than "no usable clips" after
+  const span = speechFitsShortestClip(segments, settings.minClipSeconds);
+  if (segments.length && !span.fits) {
+    const where = hasChosenRanges ? "The ranges hold" : extendFrom !== null ? "The rest of the video has" : "This video has";
+    const message = `${where} ${Math.round(span.speechSec)} s of speech, shorter than the shortest clip allowed (${settings.minClipSeconds} s). Start a new project with a shorter clip length.`;
+    if (soft) return endWithoutPicks(message);
+    throw new NonRetryableError(message);
+  }
   log.info(
     {
       durationSec,
