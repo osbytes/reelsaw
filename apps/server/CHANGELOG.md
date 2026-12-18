@@ -1,5 +1,11 @@
 # @reelsaw/server
 
+## 0.60.2
+
+### Patch Changes
+
+- [#489](https://github.com/osbytes/reelsaw/pull/489) [`f00953b`](https://github.com/osbytes/reelsaw/commit/f00953b38fd7f8f401fcc120b38a7963df38f18d) Thanks [@dillonstreator](https://github.com/dillonstreator)! - A clip whose render kept failing after it waited for your plan's render capacity is now marked failed after its last attempt, instead of being started over from the first attempt.
+
 ## 0.60.1
 
 ### Patch Changes
