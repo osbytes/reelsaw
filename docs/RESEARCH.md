@@ -187,12 +187,14 @@ misheard names (Zorvacks, Brindel, Monica → Monicah, Totonax) still are.
 ## Model retirements and candidates (Nov 2026)
 
 Sources read 2026-11-27 and 2026-11-30. Dates and prices are the vendor's; quality numbers are the vendor's
-or the paper's claims until a Reelsaw eval reproduces them. No default has changed.
+or the paper's claims until a Reelsaw eval reproduces them. Since then the default `AI_MODEL` moved to
+`gpt-6-luna` (#485, released in v0.60.1); `TRANSCRIPTION_MODEL` is still `whisper-1`.
 
 **Hosted defaults being retired.** OpenAI's [deprecations page](https://developers.openai.com/api/docs/deprecations)
 lists:
 
-- `gpt-4o-mini` (the default `AI_MODEL`, also the installers' "openai" choice and `.env.example`): shutdown
+- `gpt-4o-mini` (the default `AI_MODEL`, the installers' "openai" choice and `.env.example` until v0.60.1, which
+  moved them to `gpt-6-luna` without a model-backed eval run; the comparison below is still the one to run): shutdown
   **2027-01-14**, notice 2026-10-14, suggested replacement `gpt-6-luna`. `gpt-4.1-mini` shuts down the same
   day; `gpt-5-mini` and `gpt-5-nano` on 2026-12-11. Eval to run before switching: `selection` and `selection-model`
   with `--set AI_MODEL=openai:gpt-6-luna` against the `gpt-4o-mini` baseline. Its reasoning effort
