@@ -3,7 +3,7 @@
  *
  *   pnpm --filter @reelsaw/server eval [suite...] [--offline] [--update] [--json out.json] [--verbose] [--list]
  *   pnpm --filter @reelsaw/server eval [suite...] --matrix eval/bench/models.json [--profiles a,b] [--no-cache]
- *   pnpm --filter @reelsaw/server eval [suite...] --set AI_MODEL=gateway:openai/gpt-4o-mini [--set K=V ...]
+ *   pnpm --filter @reelsaw/server eval [suite...] --set AI_MODEL=gateway:openai/gpt-6-luna [--set K=V ...]
  *   docker compose exec -e EVAL_DIR=/data/eval app node /app/server/dist/eval/run.js [suite...]
  *
  * Prints a table per suite, writes eval/reports/<timestamp>.{json,md}, compares with

@@ -3,7 +3,7 @@
  * top of the repo .env, one pass per profile. Keys stay in the .env; a profile only says which
  * models and settings to run with.
  *
- *   { "profiles": { "cloud-cheap": { "AI_MODEL": "gateway:openai/gpt-4o-mini" }, ... } }
+ *   { "profiles": { "cloud-cheap": { "AI_MODEL": "gateway:openai/gpt-6-luna" }, ... } }
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
