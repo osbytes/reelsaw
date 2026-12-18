@@ -64,13 +64,24 @@ const interrupted = (reason?: string) => !!reason && /heartbeat|expired|abort|ti
  * The retries this job may still use: the queue's limit plus one for every attempt that made progress (below).
  * Read from the job row, which is where pg-boss decides between retrying and failing it.
  */
-async function jobRetryLimit(svc: Services, jobId: string, fallback: number): Promise<number> {
+async function jobRetryLimit(svc: Pick<Services, "database">, jobId: string, fallback: number): Promise<number> {
   try {
     const r = await svc.database.pool.query<{ retry_limit: number }>("select retry_limit from pgboss.job where id = $1", [jobId]);
     return r.rows[0]?.retry_limit ?? fallback;
   } catch {
     return fallback;
   }
+}
+
+/**
+ * Whether this failed attempt is the job's last, judged by the job's own row and not the queue's limit: a render put back
+ * for capacity (`deferForCapacity`) returns with only the attempts it had left and its count back at 0, and an attempt
+ * that made progress gets one more (`grantRetry`). Against the queue's limit, a deferred render's real last attempt looked
+ * like a retry still to come: pg-boss failed the job, the clip was never marked failed, and the reconciler queued it
+ * again with a full budget.
+ */
+export async function isLastAttempt(svc: Pick<Services, "database">, job: { id: string; retryCount: number }, queueLimit: number): Promise<boolean> {
+  return job.retryCount >= (await jobRetryLimit(svc, job.id, queueLimit));
 }
 
 /**
@@ -368,8 +379,9 @@ export async function startWorkers(svc: Services): Promise<{ diskGate: DiskGate;
           await refineStepFailed(svc, projectId, step, err, seq);
           return;
         }
-        log[job.retryCount >= max ? "error" : "warn"]({ err, step, attempt: job.retryCount + 1 }, "job failed");
-        if (job.retryCount >= max) {
+        const last = await isLastAttempt(svc, job, max);
+        log[last ? "error" : "warn"]({ err, step, attempt: job.retryCount + 1 }, "job failed");
+        if (last) {
           await refineStepFailed(svc, projectId, step, err, seq);
           return; // handled: don't make pg-boss retry further
         }
@@ -426,10 +438,11 @@ export async function startWorkers(svc: Services): Promise<{ diskGate: DiskGate;
           await markClipFailed(svc, projectId, clipId, err);
           return; // handled: retrying cannot bring the source back
         }
-        log[job.retryCount >= max ? "error" : "warn"]({ err, attempt: job.retryCount + 1 }, "job failed");
+        const last = await isLastAttempt(svc, job, max);
+        log[last ? "error" : "warn"]({ err, attempt: job.retryCount + 1 }, "job failed");
         // short of disk even after eviction: with another worker that has room, pause this one so the retry lands there
         if (err instanceof ResourceExhaustedError) await diskGate.handOff(QUEUES.prepare, err.requiredMB);
-        if (job.retryCount >= max) {
+        if (last) {
           await markClipFailed(svc, projectId, clipId, err, undefined, { ifStatus: "preparing" });
         }
         throw err;
@@ -500,9 +513,11 @@ export async function startWorkers(svc: Services): Promise<{ diskGate: DiskGate;
             await markClipFailed(svc, projectId, clipId, err, gen);
             return; // handled: retrying cannot bring the source back
           }
-          log[job.retryCount >= max ? "error" : "warn"]({ err, attempt: job.retryCount + 1 }, "job failed");
+          // a render that waited for capacity came back with fewer attempts than the queue's limit: ask its row
+          const last = await isLastAttempt(svc, job, max);
+          log[last ? "error" : "warn"]({ err, attempt: job.retryCount + 1 }, "job failed");
           if (err instanceof ResourceExhaustedError) await diskGate.handOff(QUEUES.render, err.requiredMB);
-          if (job.retryCount >= max) {
+          if (last) {
             await markClipFailed(svc, projectId, clipId, err, gen);
           }
           throw err;
