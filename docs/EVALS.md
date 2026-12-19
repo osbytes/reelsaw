@@ -69,7 +69,7 @@ calls / p50 / p95 / tokens, STT calls / p50 / realtime factor, and cost.
 
 ```sh
 pnpm eval disfluency selection-model transcription --matrix eval/bench/models.json
-pnpm eval selection-model --matrix eval/bench/models.json --profiles cloud-cheap,local-small
+pnpm eval selection-model --matrix eval/bench/models.json --profiles cloud-cheap,local-qwen14
 pnpm eval disfluency --set AI_MODEL=gateway:anthropic/claude-haiku-4.5      # one ad-hoc profile
 pnpm eval transcription --matrix eval/bench/models.json --no-cache          # timing run: real calls
 ```

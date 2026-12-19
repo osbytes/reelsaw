@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Fail when a tracked markdown file links to a repo file that does not exist, or to a heading
 // anchor (`page.md#some-heading`, `#some-heading`) that the target page does not have, and when
-// the README outgrows its budget. Docs are split into pages under docs/ and pages move; a link
+// the README outgrows its budget, and when an eval command in the docs names a bench profile
+// (`--profiles a,b`) that eval/bench/models.json does not define (the runner refuses it). Docs are split into pages under docs/ and pages move; a link
 // to a heading that was renamed or moved away breaks silently on GitHub, and a README that keeps
 // absorbing reference material stops being readable (it was 1,100 lines once). Reference text
 // belongs on a docs/ page; the README links to it.
@@ -70,6 +71,14 @@ for (const file of files) {
     if (anchor && resolved.endsWith(".md") && statSync(resolved).isFile() && !anchors(resolved).has(anchor.toLowerCase()))
       bad.push(`${file}: ${target} (no heading with that anchor in ${resolved})`);
   }
+}
+
+// commands live in code blocks, so this reads the raw text, not prose()
+const profiles = Object.keys(JSON.parse(readFileSync("eval/bench/models.json", "utf8")).profiles);
+for (const file of files) {
+  for (const [, list] of readFileSync(file, "utf8").matchAll(/--profiles[ =]([A-Za-z0-9_,.-]+)/g))
+    for (const name of list.split(","))
+      if (name && !profiles.includes(name)) bad.push(`${file}: --profiles ${name} (eval/bench/models.json defines no such profile)`);
 }
 
 const readmeLines = readFileSync("README.md", "utf8").split("\n").length;
