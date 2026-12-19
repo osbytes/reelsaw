@@ -59,10 +59,15 @@ updates:
   # Weekly, not monthly: Dependabot has no security updates for digests, so a refreshed digest is
   # the only way a Node or Debian fix reaches the image.
   # The compose files pull by tag on purpose so operators get Postgres and Speaches patches directly.
+  # The official images are re-pushed under the same tag more often than a week (Debian updates), so
+  # a cooldown measured from the tag's latest push can keep skipping the refresh: the image stayed on
+  # Node 24.22.3 after the Dec 7, 2026 Node security release because every weekly run hit the cooldown.
+  # Dependabot applies a 3-day cooldown even when none is set, so the base images opt out by name.
   - package-ecosystem: docker
     directory: /
     cooldown:
       default-days: 7
+      exclude: ["node", "alpine"]
     schedule:
       interval: weekly
     ignore:

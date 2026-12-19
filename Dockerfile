@@ -12,7 +12,7 @@ COPY scripts/download-models.sh /tmp/download-models.sh
 RUN sh /tmp/download-models.sh /models
 
 # ---------- system: OS packages and media tools (shared by dev and runtime) ----------
-FROM node:24-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS system
+FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS system
 # yt-dlp is pinned and verified. To bump: take the tag from https://github.com/yt-dlp/yt-dlp/releases,
 # then the linux `yt-dlp` line of that release's SHA2-256SUMS file, and update both args (and THIRD_PARTY.md).
 # CI reads both lines as written (.github/workflows/ci.yml) to run test/live-filter.test.ts on the same yt-dlp.
@@ -48,7 +48,7 @@ RUN apt-get update \
 COPY --from=models /models /app/server/models
 
 # ---------- build: once, natively ----------
-FROM --platform=$BUILDPLATFORM node:24-bookworm-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS build
+FROM --platform=$BUILDPLATFORM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS build
 # the slim image has no CA bundle: Node carries its own, but native tools (sentry-cli below) use the system's
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates \
