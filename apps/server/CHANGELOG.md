@@ -1,5 +1,13 @@
 # @reelsaw/server
 
+## 0.60.4
+
+### Patch Changes
+
+- [#497](https://github.com/osbytes/reelsaw/pull/497) [`2a6db77`](https://github.com/osbytes/reelsaw/commit/2a6db77e0c545b9774b16fce45257a766e02fa2d) Thanks [@dillonstreator](https://github.com/dillonstreator)! - A video shorter than the shortest clip length is now caught before it is downloaded and transcribed. The New project page says how long the shortest clip can be for it and holds Start until it fits, a link whose site announces its length is refused when the project is created, and any other video fails right after it is fetched, before its minutes are counted. Before, such a video was transcribed first and then failed with "This video has 12 s of speech, shorter than the shortest clip allowed".
+
+- [#498](https://github.com/osbytes/reelsaw/pull/498) [`5e27fce`](https://github.com/osbytes/reelsaw/commit/5e27fceccb16a956c0159d21e767416bfb8b6722) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Updated semver to 7.8.6 (GHSA-rfgr-cjwv-66j6, a slow regular expression in version-range parsing).
+
 ## 0.60.3
 
 ### Patch Changes
