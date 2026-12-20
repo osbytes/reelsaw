@@ -1,5 +1,13 @@
 # @reelsaw/server
 
+## 0.60.3
+
+### Patch Changes
+
+- [#494](https://github.com/osbytes/reelsaw/pull/494) [`f30a457`](https://github.com/osbytes/reelsaw/commit/f30a457cb51fb313ff267396673c8175d247f516) Thanks [@dependabot](https://github.com/apps/dependabot)! - Dependencies: Bump alpine from `6944791` to `deacde4`.
+
+- [#492](https://github.com/osbytes/reelsaw/pull/492) [`e32e4fd`](https://github.com/osbytes/reelsaw/commit/e32e4fde5b1096047ed418aaccbfce1a303e335f) Thanks [@dillonstreator](https://github.com/dillonstreator)! - The Docker image runs Node.js 24.24.0, which carries the Node.js security fixes released on December 7.
+
 ## 0.60.2
 
 ### Patch Changes
