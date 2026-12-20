@@ -14,14 +14,15 @@ import {
 } from "../quota.js";
 import { takeTxLock, txLock } from "../locks.js";
 import { randomUUID } from "node:crypto";
-import { eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { RANGE_FETCH_GAP_SEC, RANGE_MIN_SEC, mergeSpans, planRanges, spansCover, spansSec, transcriptSpans } from "@reelsaw/shared";
 import { buildSparseSource, keptPiece, markPiece, type SourcePiece } from "./sparse.js";
-import { rangeProblemsText } from "../projects/ranges.js";
+import { rangeProblemsText, sourceShorterThanShortestClip } from "../projects/ranges.js";
 import type { Project, ProjectRange } from "../db/schema.js";
 import type { UnitOfWork } from "../uow.js";
 import type { Services } from "../services.js";
 import { schema } from "../db/index.js";
+import { t } from "../i18n.js";
 import { keys } from "../storage/index.js";
 import { QUEUES } from "../queue/boss.js";
 import { UnresolvableHostError, UnsafeUrlError, assertPublicHttpUrl } from "../lib/safe-url.js";
@@ -146,6 +147,23 @@ async function stillAsVideo(ctx: StageContext, sourcePath: string): Promise<stri
 /** Scratch MB to copy the source onto this node, on top of MIN_FREE_DISK_MB. Known size (an upload, or a stored source) is the file plus a small probe margin; a link is unknown so we reserve 2 GB. */
 export function ingestScratchMB(knownBytes?: number | null) {
   return sourceScratchMB(knownBytes);
+}
+
+/**
+ * A whole video shorter than the project's shortest clip can give no clip: fail it now, before its minutes are counted
+ * and it is transcribed, rather than at analyze. Ranges a person or a caller chose are their own (planned and admitted
+ * at the end of ingest), so a project with any is left alone.
+ */
+async function refuseShorterThanShortestClip(ctx: StageContext, project: Project, durationSec: number) {
+  const tooShort = sourceShorterThanShortestClip(durationSec, project.settings.minClipSeconds);
+  if (!tooShort) return;
+  const R = schema.projectRanges;
+  const [chosen] = await ctx.db
+    .select({ id: R.id })
+    .from(R)
+    .where(and(eq(R.projectId, project.id), ne(R.origin, "whole")))
+    .limit(1);
+  if (!chosen) throw new NonRetryableError(t(tooShort));
 }
 
 export async function ingest(ctx: StageContext) {
@@ -417,6 +435,7 @@ export async function ingest(ctx: StageContext) {
   const probe = await probeSource(svc, sourcePath);
   if (!probe.hasAudio) throw new NonRetryableError("Source has no audio track; nothing to transcribe");
   if (!probe.width || !probe.height) throw new NonRetryableError(NO_VIDEO_MESSAGE);
+  await refuseShorterThanShortestClip(ctx, project, probe.durationSec);
   const sourceBytes = (await fs.stat(sourcePath)).size;
   // the exact bytes the transcript's timestamps refer to; a stored source already hashed keeps its hash
   if (!(stored && typeof meta["sha256"] === "string")) meta = { ...meta, sha256: await sha256File(sourcePath) };

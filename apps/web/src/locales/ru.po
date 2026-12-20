@@ -12356,6 +12356,18 @@ msgstr "Этого шаблона не существует"
 msgid "This video doesn’t fit your plan’s minutes; see the note under the source"
 msgstr "Видео не укладывается в минуты вашего тарифа; см. примечание под исходником"
 
+#: src/pages/NewProject.tsx
+msgid "This video is {seconds} s long, shorter than the shortest clip allowed ({minSec} s). Set the shortest clip to {fit} s or less."
+msgstr "Это видео длится {seconds} с — меньше самого короткого допустимого клипа ({minSec} с). Укажите самый короткий клип не длиннее {fit} с."
+
+#: src/pages/NewProject.tsx
+msgid "This video is {seconds} s long, shorter than the shortest clip Reelsaw makes ({floor} s)."
+msgstr "Это видео длится {seconds} с — меньше самого короткого клипа, который делает Reelsaw ({floor} с)."
+
+#: src/pages/NewProject.tsx
+msgid "This video is shorter than the shortest clip; see the note under Clip length"
+msgstr "Видео короче самого короткого клипа; см. примечание в разделе «Длина клипа»"
+
 #: src/components/BatchBar.tsx
 msgid "Those clips were already deleted"
 msgstr "Эти клипы уже удалены"

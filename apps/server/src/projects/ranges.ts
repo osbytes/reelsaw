@@ -5,10 +5,33 @@
 import { asc, eq, inArray } from "drizzle-orm";
 import { msg } from "@lingui/core/runtime-macro";
 import type { MessageDescriptor } from "@lingui/core";
-import { formatTime, rangeCoverage, spansSec, transcriptSpans, type RangeCoverage, type RangeProblem } from "@reelsaw/shared";
+import { SHORTEST_CLIP_FLOOR_SECONDS, formatTime, rangeCoverage, spansSec, transcriptSpans, type RangeCoverage, type RangeProblem } from "@reelsaw/shared";
 import { AppError, t } from "../i18n.js";
 import { type Db, schema } from "../db/index.js";
 import type { ProjectRange } from "../db/schema.js";
+
+/**
+ * Why a whole video cannot give one clip: it is shorter than the shortest clip its settings allow. Null when it can.
+ * createProject refuses with it when the link announces its length, and ingest fails the project with it once the file
+ * is probed (an upload, or a site that does not say), before the minutes are counted or the video is transcribed. Speech
+ * shorter than the shortest clip in a longer video is analyze's check (speechFitsShortestClip).
+ */
+export function sourceShorterThanShortestClip(durationSec: number, minClipSeconds: number): MessageDescriptor | null {
+  if (!(durationSec > 0) || durationSec >= minClipSeconds) return null;
+  const seconds = Math.floor(durationSec * 10) / 10;
+  const fit = Math.floor(durationSec);
+  const floor = SHORTEST_CLIP_FLOOR_SECONDS;
+  const min = minClipSeconds;
+  if (fit < floor)
+    return msg({
+      id: "project.source_shorter_than_any_clip",
+      message: msg`This video is ${{ seconds }} s long, shorter than the shortest clip Reelsaw makes (${{ floor }} s).`,
+    });
+  return msg({
+    id: "project.source_shorter_than_clip",
+    message: msg`This video is ${{ seconds }} s long, shorter than the shortest clip allowed (${{ min }} s). Set the shortest clip to ${{ fit }} s or less.`,
+  });
+}
 
 /** A project's ranges in source order. */
 export function projectRangesOf(db: Db, projectId: string): Promise<ProjectRange[]> {

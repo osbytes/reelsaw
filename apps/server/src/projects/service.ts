@@ -77,7 +77,7 @@ import { releaseUpload } from "../storage/uploads.js";
 import { removeScratchClip } from "../storage/sweep.js";
 import { keepReason, listClips } from "../pipeline/analyze.js";
 import { coverageOf, projectNeededSpans } from "../pipeline/transcribe.js";
-import { rangeProblemsText, rangesRefused } from "./ranges.js";
+import { rangeProblemsText, rangesRefused, sourceShorterThanShortestClip } from "./ranges.js";
 import {
   finalizeProjectIfDone,
   lockProjectClips,
@@ -1258,6 +1258,9 @@ export async function createProject(
     const settings = await resolveProjectSettings(u.db, userId, input.settings, input.clear);
     if (settings.minClipSeconds >= settings.maxClipSeconds)
       throw new AppError("BAD_REQUEST", msg({ id: "project.min_below_max", message: "minClipSeconds must be below maxClipSeconds" }));
+    // a whole video shorter than the shortest clip can give none: say so now, not after downloading and transcribing it
+    const tooShort = announcedSec && !input.ranges && !input.rangesFrom ? sourceShorterThanShortestClip(announcedSec, settings.minClipSeconds) : null;
+    if (tooShort) throw new AppError("BAD_REQUEST", tooShort);
     const given = input.ranges ?? [];
     // a peak is the clip when it fits the longest clip, else a range to find moments in (the timeline's chips do the same)
     const asked = [...given, ...peakRanges.map((r) => ({ ...r, mode: peakMode({ startSec: r.startSec, endSec: r.endSec }, settings.maxClipSeconds) }))];

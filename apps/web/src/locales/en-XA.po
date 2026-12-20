@@ -12356,6 +12356,18 @@ msgstr ""
 msgid "This video doesn’t fit your plan’s minutes; see the note under the source"
 msgstr ""
 
+#: src/pages/NewProject.tsx
+msgid "This video is {seconds} s long, shorter than the shortest clip allowed ({minSec} s). Set the shortest clip to {fit} s or less."
+msgstr ""
+
+#: src/pages/NewProject.tsx
+msgid "This video is {seconds} s long, shorter than the shortest clip Reelsaw makes ({floor} s)."
+msgstr ""
+
+#: src/pages/NewProject.tsx
+msgid "This video is shorter than the shortest clip; see the note under Clip length"
+msgstr ""
+
 #: src/components/BatchBar.tsx
 msgid "Those clips were already deleted"
 msgstr ""
