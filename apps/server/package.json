@@ -94,7 +94,7 @@
     "pino-pretty": "^13.2.0",
     "pino-roll": "^4.0.0",
     "posthog-node": "^5.57.0",
-    "semver": "^7.8.5",
+    "semver": "^7.8.6",
     "standardwebhooks": "^1.1.1",
     "stripe": "23.0.0",
     "ts-extras": "3.0.0",
