@@ -3780,6 +3780,16 @@ msgstr "This video is {length} minutes and you have {rest} of your {max} minutes
 msgid "quota.video_over_first"
 msgstr "This video is {length} minutes. Your first video is free up to {free} minutes, and after that your plan covers {max} minutes a month. Try a video under {fits} minutes."
 
+#. js-lingui-explicit-id
+#: src/projects/ranges.ts
+msgid "project.source_shorter_than_clip"
+msgstr "This video is {seconds} s long, shorter than the shortest clip allowed ({min} s). Set the shortest clip to {fit} s or less."
+
+#. js-lingui-explicit-id
+#: src/projects/ranges.ts
+msgid "project.source_shorter_than_any_clip"
+msgstr "This video is {seconds} s long, shorter than the shortest clip Reelsaw makes ({floor} s)."
+
 #: src/projects/service.ts
 msgid "This video is {total, plural, one {# minute} other {# minutes}}. Reelsaw clips the first {now, plural, one {# minute} other {# minutes}} now, {why, select, first_video {free as your first video} day {as far as today's minutes go} other {as far as this period's minutes go}}."
 msgstr "This video is {total, plural, one {# minute} other {# minutes}}. Reelsaw clips the first {now, plural, one {# minute} other {# minutes}} now, {why, select, first_video {free as your first video} day {as far as today's minutes go} other {as far as this period's minutes go}}."

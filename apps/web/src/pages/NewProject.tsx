@@ -31,6 +31,7 @@ import {
   type Style,
   formatTime,
   RANGE_PAD_SEC,
+  SHORTEST_CLIP_FLOOR_SECONDS,
   upgradeLink,
 } from "@reelsaw/shared";
 import { PeakChips, RangeList, RangeTimeline, type DraftRange } from "../components/RangeTimeline";
@@ -253,7 +254,9 @@ export function NewProjectPage() {
   const lengthSec = mode === "upload" ? fileSec : (check.data?.durationSec ?? null);
   // a link still being typed has not been checked yet; neither has a file whose length is not read yet
   const fit = checkInput && (mode === "upload" || debouncedUrl === url) ? check.data : undefined;
-  const blocked = fit?.fits === false || (scope === "ranges" && !ranges.length);
+  // a whole video shorter than the shortest clip gives no clip (the server refuses it too, or fails it at ingest)
+  const shortSec = scope === "whole" && fit && lengthSec && lengthSec < s.minClipSeconds ? lengthSec : null;
+  const blocked = fit?.fits === false || (scope === "ranges" && !ranges.length) || shortSec !== null;
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -509,7 +512,7 @@ export function NewProjectPage() {
                     <input
                       className="input w-16 px-2 py-1"
                       type="number"
-                      min={5}
+                      min={SHORTEST_CLIP_FLOOR_SECONDS}
                       max={180}
                       value={s.minClipSeconds}
                       onChange={(e) => patch({ minClipSeconds: Number(e.target.value) })}
@@ -529,6 +532,7 @@ export function NewProjectPage() {
                   </Trans>
                 </div>
               )}
+              {shortSec !== null && <ShortSourceNotice lengthSec={shortSec} minSec={minSec} />}
             </section>
 
             <section className={sec}>
@@ -872,11 +876,13 @@ export function NewProjectPage() {
             title={
               scope === "ranges" && !ranges.length
                 ? t`Add a range on the timeline first`
-                : blocked
-                  ? scope === "ranges"
-                    ? t`These ranges don’t fit your plan’s minutes; see the note under them`
-                    : t`This video doesn’t fit your plan’s minutes; see the note under the source`
-                  : undefined
+                : shortSec !== null && fit?.fits !== false
+                  ? t`This video is shorter than the shortest clip; see the note under Clip length`
+                  : blocked
+                    ? scope === "ranges"
+                      ? t`These ranges don’t fit your plan’s minutes; see the note under them`
+                      : t`This video doesn’t fit your plan’s minutes; see the note under the source`
+                    : undefined
             }
           >
             {busy ? (
@@ -1039,4 +1045,19 @@ function LoopingPreview({ loop, ...props }: Omit<React.ComponentProps<typeof Ver
     return () => cancelAnimationFrame(raf);
   }, [loop]);
   return <VerticalPreview {...props} time={time} />;
+}
+
+/** Why a whole video this short gives no clip, and the length that would (the server's refusal says the same). */
+function ShortSourceNotice({ lengthSec, minSec }: { lengthSec: number; minSec: number }) {
+  const { t } = useLingui();
+  const seconds = Math.floor(lengthSec * 10) / 10;
+  const fit = Math.floor(lengthSec);
+  const floor = SHORTEST_CLIP_FLOOR_SECONDS;
+  return (
+    <p className="text-[13px] text-err" role="status">
+      {fit < floor
+        ? t`This video is ${seconds} s long, shorter than the shortest clip Reelsaw makes (${floor} s).`
+        : t`This video is ${seconds} s long, shorter than the shortest clip allowed (${minSec} s). Set the shortest clip to ${fit} s or less.`}
+    </p>
+  );
 }

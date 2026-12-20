@@ -700,6 +700,12 @@ whisper-1 on a 10-minute chunk looped `"no"` 2,270 times after a spoken "No, no,
   same way. Analyze now checks the span before asking the model (`speechFitsShortestClip`, with the slack
   `snapCandidate` can add) and fails as input: "This video has N s of speech, shorter than the shortest clip
   allowed". A shorter clip length on a new project is the fix.
+- **A whole video shorter than the shortest clip** (2026-12-20): a 13 s video with the default 20 s shortest clip
+  was still downloaded, counted against the minutes and transcribed before analyze refused it. The length is now
+  checked as soon as it is known (`sourceShorterThanShortestClip`): create_project refuses it when the link
+  announces its length, ingest fails it right after the probe (an upload, or a site that does not say), and the
+  New project page blocks Start with the length that would fit. Projects with chosen ranges are left to the range
+  planner.
 
 ## 6. Lessons: UI
 

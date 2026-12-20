@@ -463,6 +463,8 @@ export type AudioLayer = z.infer<typeof audioLayerSchema>;
 export const MAX_CLIP_LAYERS = 30;
 /** The shortest clip, seconds (a clip made from a selection, or an edit of its bounds). */
 export const MIN_CLIP_SECONDS = 3;
+/** The lowest a project's shortest clip (`minClipSeconds`) can be set to, seconds. */
+export const SHORTEST_CLIP_FLOOR_SECONDS = 5;
 /** The longest clip a user can carve out or stretch to, seconds (10 minutes). */
 export const MAX_CLIP_SECONDS = 600;
 export const isVisualLayer = (l: ClipLayer): l is AssetLayer | TextLayer => l.kind !== "audio";
@@ -1007,7 +1009,7 @@ export function rubricTotal(s: Pick<ClipScores, "hook" | "flow" | "value" | "sha
 export const projectSettingsSchema = styleSchema.extend({
   /** Upper bound on clips. Unset = the AI returns every moment that stands on its own. */
   maxClips: z.number().int().min(1).max(50).optional().describe("Most clips to pick (1-50); unset = every moment that stands on its own"),
-  minClipSeconds: z.number().int().min(5).max(180).describe("Shortest clip, seconds (5-180, default 20)").default(20),
+  minClipSeconds: z.number().int().min(SHORTEST_CLIP_FLOOR_SECONDS).max(180).describe("Shortest clip, seconds (5-180, default 20)").default(20),
   maxClipSeconds: z.number().int().min(10).max(300).describe("Longest clip, seconds (10-300, default 60; must be above minClipSeconds)").default(60),
   /** Long pauses inside clips: shortened to 0.6 s (natural) / 0.35 s (tight) with jump cuts, or kept. */
   pauses: z.enum(["off", "natural", "tight"]).describe("Long pauses inside clips: natural (cut to 0.6 s, default), tight (0.35 s) or off").default("natural"),
@@ -1127,7 +1129,7 @@ export const userProjectDefaultsSchema = z
     focus: z.string().max(300),
     pauses: z.enum(["off", "natural", "tight"]),
     sourceText: z.enum(["hide", "keep", "always"]),
-    minClipSeconds: z.number().int().min(5).max(180),
+    minClipSeconds: z.number().int().min(SHORTEST_CLIP_FLOOR_SECONDS).max(180),
     maxClipSeconds: z.number().int().min(10).max(300),
     maxClips: z.number().int().min(1).max(50),
     highlightColor: hexColor,

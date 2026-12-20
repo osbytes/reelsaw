@@ -3780,6 +3780,16 @@ msgstr ""
 msgid "quota.video_over_first"
 msgstr ""
 
+#. js-lingui-explicit-id
+#: src/projects/ranges.ts
+msgid "project.source_shorter_than_clip"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/projects/ranges.ts
+msgid "project.source_shorter_than_any_clip"
+msgstr ""
+
 #: src/projects/service.ts
 msgid "This video is {total, plural, one {# minute} other {# minutes}}. Reelsaw clips the first {now, plural, one {# minute} other {# minutes}} now, {why, select, first_video {free as your first video} day {as far as today's minutes go} other {as far as this period's minutes go}}."
 msgstr ""
