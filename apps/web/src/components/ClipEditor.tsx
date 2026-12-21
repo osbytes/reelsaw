@@ -155,6 +155,7 @@ import {
   outputSize,
   OUTPUT_SHAPES,
   punchInLevel,
+  freezeLayerIdle,
   freezeWindows,
   MIN_FREEZE_SEC,
 } from "@reelsaw/shared";
@@ -496,6 +497,7 @@ function LayerCard({
   rangeStart,
   rangeEnd,
   loading,
+  freezeIdle,
   onSelect,
   onPatch,
   onRemove,
@@ -506,6 +508,8 @@ function LayerCard({
   rangeStart: number;
   rangeEnd: number;
   loading: boolean;
+  /** why its freeze pauses nothing here (freezeLayerIdle), null when it holds the frame or is off */
+  freezeIdle: "short" | "cold-open" | null;
   onSelect: () => void;
   onPatch: (patch: LayerPatch, key?: string) => void;
   onRemove: () => void;
@@ -669,6 +673,13 @@ function LayerCard({
             <Switch checked={l.loop ?? isStickerAsset(asset!)} onChange={(v) => onPatch({ loop: v })} label={t`Repeat while it shows`} />
           )}
           <Switch checked={!!l.freeze} onChange={(v) => onPatch({ freeze: v || undefined })} label={t`Pause the video while it plays`} />
+          {freezeIdle && (
+            <p className="-mt-1 text-[11px] leading-snug text-ink3">
+              {freezeIdle === "cold-open"
+                ? t`It overlaps the cold open, which never pauses, so it shows as a plain overlay. Move it out of the cold open to pause there.`
+                : t`It is under 0.2 s inside the clip, too short to pause the video, so it shows as a plain overlay. Make it longer to pause there.`}
+            </p>
+          )}
           {asset?.kind === "video" && (
             <Switch checked={!!l.sound} onChange={(v) => onPatch({ sound: v || undefined })} label={t`Play this video\u2019s sound`} />
           )}
@@ -2814,6 +2825,7 @@ export function ClipEditor(props: Props) {
             rangeStart={range[0]}
             rangeEnd={range[1]}
             loading={assetsLoading}
+            freezeIdle={freezeLayerIdle(l, layers, { startSec: range[0], endSec: range[1] }, teaser)}
             onSelect={() => {
               setSelectedLayer(l.id);
               if (current < l.start || current > l.end) seek(l.start);

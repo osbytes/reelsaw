@@ -6296,6 +6296,10 @@ msgstr ""
 msgid "It is the default caption font: captions and the watermark go back to DejaVu Sans on their next render. Projects and clips that picked it do the same. Clips already rendered keep it. The file is deleted for good."
 msgstr ""
 
+#: src/components/ClipEditor.tsx
+msgid "It is under 0.2 s inside the clip, too short to pause the video, so it shows as a plain overlay. Make it longer to pause there."
+msgstr ""
+
 #: src/pages/TemplateEditor.tsx
 msgid "It may have been deleted (you can restore it from Deleted), or it belongs to another account."
 msgstr ""
@@ -6310,6 +6314,10 @@ msgstr ""
 
 #: src/components/NotFound.tsx
 msgid "It may have been deleted, or it belongs to another account. Links only open projects of the account you’re signed in to."
+msgstr ""
+
+#: src/components/ClipEditor.tsx
+msgid "It overlaps the cold open, which never pauses, so it shows as a plain overlay. Move it out of the cold open to pause there."
 msgstr ""
 
 #: src/components/QueueSection.tsx

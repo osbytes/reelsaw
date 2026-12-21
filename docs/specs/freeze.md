@@ -49,6 +49,9 @@ nothing skipped, nothing lost. The classic TV insert, one layer field away.
 ## What the user sees
 - **Clip editor, Layers lane**: an asset layer's inspector has a "Pause the video while it plays"
   toggle (asset layers only) and, on a video, "Play this video's sound".
+  When the switch is on but the layer pauses nothing in this clip (`freezeLayerIdle`, shared), a line
+  under it says why: its window is under 0.2 s inside the clip, or it reaches into the cold open; both
+  render as a plain overlay.
 - **Clip editor, preview**: playback holds the frame too. When it reaches a freeze window the source
   stops on the window's first frame while the layer plays (with its sound, when asked), then goes on
   from there; the music keeps playing through the hold. The windows are the render's
