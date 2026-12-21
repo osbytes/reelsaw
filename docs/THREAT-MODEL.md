@@ -57,7 +57,7 @@ elevation of privilege.
 | 7 | Secrets leak into issue reports or logs | Reports, logs | Redaction by name and by shape (`report/redact.ts`, `log.ts`) | `report.test.ts`, `log.test.ts` | controlled |
 | 8 | Stored provider keys read from a database dump | Postgres | AES-256-GCM under `BETTER_AUTH_SECRET` | `ai/crypto.ts` | controlled; rotation is all-or-nothing (open item) |
 | 9 | Forged or replayed webhook deliveries to a user's endpoint | Outbound webhooks | Standard Webhooks signature with timestamp; secret rotation | `webhooks.test.ts`, `webhooks-delivery.test.ts` | controlled |
-| 10 | A public media link outlives its purpose | Media links | Expiry (`ttlDays`), per-link revoke, `clear_media_links` | none found | controlled, not tested (open item) |
+| 10 | A public media link outlives its purpose | Media links | Expiry (`ttlDays`), per-link revoke, `clear_media_links`; every miss (expired, revoked, trashed project, banned owner, wrong extension) answers the same 404 | `media-links-expiry.test.ts` | controlled |
 | 11 | Sign-up abuse and free-compute farming (hosted) | Sign-up | `SIGNUP_MODE`, sign-up rules, abuse checks, quotas | `abuse`, `signup-rules`, `quota` tests | controlled |
 | 12 | Large media exhausts disk or CPU | Uploads, sources | `MAX_UPLOAD_MB`, `MAX_SOURCE_FILE_MB`, quotas, resource leases (disk, cores, memory) | `quota.test.ts` | controlled where the limits are set |
 | 13 | Command injection into ffmpeg or yt-dlp | Pipeline | Arguments passed as arrays, never through a shell | none (review) | controlled, not tested |
