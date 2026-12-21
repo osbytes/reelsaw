@@ -1,5 +1,11 @@
 # @reelsaw/server
 
+## 0.60.5
+
+### Patch Changes
+
+- [#501](https://github.com/osbytes/reelsaw/pull/501) [`37bc338`](https://github.com/osbytes/reelsaw/commit/37bc338ecd00d923baaf958bf200b47af285d3bc) Thanks [@dillonstreator](https://github.com/dillonstreator)! - The clip editor now says when "Pause the video while it plays" can't pause anything: the layer is under 0.2 s inside the clip, or it overlaps the cold open. Either way it shows as a plain overlay.
+
 ## 0.60.4
 
 ### Patch Changes
