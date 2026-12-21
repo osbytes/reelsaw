@@ -7,7 +7,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { freezePieces, jumpCutGraph, HOLD_SRC_SEC } from "../src/pipeline/render.js";
-import { freezeWindows, renderedSec } from "@reelsaw/shared";
+import { freezeLayerIdle, freezeWindows, renderedSec } from "@reelsaw/shared";
 
 const piece = (start: number, end: number, holdSec?: number) => ({ start, end, ...(holdSec ? { holdSec } : {}) });
 
@@ -153,6 +153,26 @@ describe("freezeWindows (shared: the render and the editor preview hold the same
   it("drops a window that reaches into the cold open", () => {
     const ws = freezeWindows([asset("a", 101, 103, true), asset("b", 120, 122, true)], clip, { startSec: 102, endSec: 108 });
     assert.deepEqual(ws, [{ start: 120, end: 122 }]);
+  });
+
+  it("says why a freeze layer pauses nothing: too short in the clip, or in the cold open", () => {
+    const teaser = { startSec: 102, endSec: 108 };
+    const holds = asset("a", 120, 122, true);
+    const short = asset("b", 125, 125.1, true);
+    const outside = asset("c", 131, 135, true);
+    const cold = asset("d", 101, 103, true);
+    const off = asset("e", 110, 112);
+    const all = [holds, short, outside, cold, off];
+    assert.equal(freezeLayerIdle(holds, all, clip, teaser), null);
+    assert.equal(freezeLayerIdle(off, all, clip, teaser), null);
+    assert.equal(freezeLayerIdle(short, all, clip, teaser), "short");
+    assert.equal(freezeLayerIdle(outside, all, clip, teaser), "short");
+    assert.equal(freezeLayerIdle(cold, all, clip, teaser), "cold-open");
+    // without a cold open the same layer holds
+    assert.equal(freezeLayerIdle(cold, all, clip, null), null);
+    // a short layer merged into a long window holds with it
+    const joined = asset("f", 121.9, 122.0, true);
+    assert.equal(freezeLayerIdle(joined, [...all, joined], clip, teaser), null);
   });
 });
 

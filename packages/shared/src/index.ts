@@ -498,6 +498,24 @@ export function freezeWindows(
 }
 
 /**
+ * Why a freeze layer pauses nothing in this clip, or null when it holds the frame (the editor's hint under its
+ * switch): "short" when its window, merged with any it overlaps, is under MIN_FREEZE_SEC inside the clip, and
+ * "cold-open" when that window reaches into the teaser. The render shows both as a plain overlay. This is the
+ * preview's rule: at render, jump cuts inside a window can still shorten its hold below the minimum.
+ */
+export function freezeLayerIdle(
+  layer: ClipLayer,
+  layers: readonly ClipLayer[],
+  clip: { startSec: number; endSec: number },
+  teaser?: { startSec: number; endSec: number } | null,
+): "short" | "cold-open" | null {
+  if (layer.kind !== "asset" || !layer.freeze) return null;
+  const holds = (ws: Array<{ start: number; end: number }>) => ws.some((w) => w.end - w.start >= MIN_FREEZE_SEC && layer.start < w.end && layer.end > w.start);
+  if (holds(freezeWindows(layers, clip, teaser))) return null;
+  return teaser && holds(freezeWindows(layers, clip)) ? "cold-open" : "short";
+}
+
+/**
  * A clip's layers whatever generation of row it is: `layers` when the clip has been saved with them,
  * otherwise its `overlays` (asset or text) and `audio` tracks read as layers. Ids are kept; a collision
  * between the two old lists (never seen; they used different prefixes) prefixes the audio id.
