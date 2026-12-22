@@ -1895,9 +1895,14 @@ export function textHeavyRuns(
 /** Auto segments show text-heavy spans whole (Whole frame) instead of cropping into the text. */
 export function fitTextHeavy(segments: ResolvedSegment[], runs: Array<[number, number]>, minPiece = 1.5): ResolvedSegment[] {
   const text = staticDecision("fit", "text fills the frame (slide or document)");
-  // a content region is already shown whole on top (the text in it is why the frame looks text-heavy)
+  // a content region is already shown whole on top (the text in it is why the frame looks text-heavy), and so is
+  // the screen above a webcam tile: the whole frame alone would only lose the speaker's pane
   const keep = (sg: ResolvedSegment) =>
-    sg.manual || sg.decision.layout === "fit" || sg.decision.layout === "none" || (!!sg.decision.content && !isFullFrame(sg.decision.content));
+    sg.manual ||
+    sg.decision.layout === "fit" ||
+    sg.decision.layout === "none" ||
+    !!sg.decision.tile ||
+    (!!sg.decision.content && !isFullFrame(sg.decision.content));
   return overrideRuns(
     segments,
     runs.map(([start, end]) => ({ start, end })),

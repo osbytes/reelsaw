@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-22T19:58:43.088Z",
+  "updatedAt": "2026-12-22T20:53:48.986Z",
   "acceptedRegressions": [
     {
       "metric": "passRate",
@@ -51,7 +51,7 @@
     "track-4x3-interview": true,
     "tile-screencast-corner-webcam": true,
     "tile-webinar-black-band": true,
-    "shots-couch-multicam-guest-story": false,
+    "shots-couch-multicam-guest-story": true,
     "shots-phone-inset-blur-bars": true,
     "shots-no-face-broll-subject": false,
     "shots-no-face-hands-product": true,
@@ -60,7 +60,8 @@
     "shots-multicam-printed-shirts": true,
     "track-sway-podcast-closeup": true,
     "track-sway-standup-mic": true,
-    "shots-set-edge-behind-speaker": true
+    "shots-set-edge-behind-speaker": true,
+    "shots-multicam-set-lettering": true
   },
   "metrics": {
     "worstSpeakerOffset": {
@@ -74,11 +75,11 @@
       "tolerance": 6
     },
     "passRate": {
-      "value": 0.93,
+      "value": 0.97,
       "better": "higher"
     },
     "worstShotAgreement": {
-      "value": 0.684,
+      "value": 0.85,
       "better": "higher",
       "tolerance": 0.05
     },

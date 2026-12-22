@@ -312,9 +312,10 @@ little smaller, and the layout should not flip for a few seconds. It runs again 
 detection, which can turn the split beside such a stack into a face crop.
 
 **Post-passes** (`render.ts`): active-speaker expansion of splits (`speakerPlan`, `followSpeakers`), then `holdFaceThroughStacks` again; `fitTextHeavy` turns auto
-segments into `fit` where text fills the frame (a slide, or a paragraph of 4+ lines) for at least 2 s,
+segments into `fit` where text fills the frame (a slide, or paragraphs of 4+ lines over at least 8% of
+the screen: `textFillsFrame`; less is lettering in the room, a sign or book spines) for at least 2 s,
 snapped to scene cuts, but never over a segment that has a content region (its text is why the frame
-looks text-heavy); only the sliver under 1.5 s left of a segment after a run folds into that run, a
+looks text-heavy) or a webcam tile (the screen is already whole above the speaker); only the sliver under 1.5 s left of a segment after a run folds into that run, a
 segment no run touches is kept however short (a one-shot piece between two cuts); a clip with several
 pieces becomes 9:16 throughout. `tripodTrack` smooths the face
 path: dead zone 0.025, capped pan speed. **Tripod.** The camera never pans across a break: a scene
