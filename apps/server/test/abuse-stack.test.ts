@@ -8,6 +8,7 @@ import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { ACCOUNT_EXISTS_MESSAGE, FLAG_GROUPS } from "@reelsaw/shared";
+import { roomInPeriod } from "./calendar.js";
 import { BASE, db, postSignUp, signUp } from "./helpers.js";
 
 const json = { "content-type": "application/json", origin: BASE };
@@ -70,6 +71,7 @@ describe("abuse guards", () => {
     made.push(u.userId);
     const set = await trpc(admin.cookie, "admin.users.setLimits", { id: u.userId, limits: { MAX_REQUESTS_PER_MINUTE: 3 } });
     assert.equal(set.error, undefined, set.error?.message);
+    await roomInPeriod(pool, "minute");
     for (let i = 0; i < 3; i++) {
       const r = await trpc(u.cookie, "me.updateProjectDefaults", { language: "en" });
       assert.equal(r.error, undefined, r.error?.message);

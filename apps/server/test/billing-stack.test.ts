@@ -11,6 +11,7 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { roomInPeriod } from "./calendar.js";
 import { BASE, db, signUp } from "./helpers.js";
 
 const MOCK = process.env.STRIPE_MOCK_URL;
@@ -129,6 +130,7 @@ describe("billing (stack + stripe mock)", { skip: !MOCK && "STRIPE_MOCK_URL not 
         String(n++),
       ]);
     };
+    await roomInPeriod(pool, "month");
     await mk("First, 45 min", 45 * 60);
     let s = await state();
     assert.equal(s.usage.MAX_SOURCE_MINUTES_PER_MONTH, 0, "the first video does not count");
@@ -151,20 +153,22 @@ describe("billing (stack + stripe mock)", { skip: !MOCK && "STRIPE_MOCK_URL not 
 
   // stack only: source_usage rows with no length (still downloading, or failed before the probe) never take the free first video
   it("the first-video allowance goes to the earliest video whose length is known", async () => {
-    const mk = (title: string, sec: number | null, ageMin: number) => {
+    // a second apart from now on, not backdated: early on the 1st a backdated row would fall in last month
+    const mk = (title: string, sec: number | null, afterSec: number) => {
       const id = `fv-${title}-${Date.now()}`;
-      return pool.query(`insert into source_usage (user_id, project_id, duration_sec, created_at) values ($1, $2, $3, now() - ($4 || ' minutes')::interval)`, [
+      return pool.query(`insert into source_usage (user_id, project_id, duration_sec, created_at) values ($1, $2, $3, now() + ($4 || ' seconds')::interval)`, [
         user.userId,
         id,
         sec,
-        String(ageMin),
+        String(afterSec),
       ]);
     };
-    await mk("pending", null, 30);
+    await roomInPeriod(pool, "month");
+    await mk("pending", null, 0);
     let s = await state();
     assert.equal(s.usage.MAX_SOURCE_MINUTES_PER_MONTH, 0);
-    await mk("first", 45 * 60, 20);
-    await mk("second", 15 * 60, 10);
+    await mk("first", 45 * 60, 1);
+    await mk("second", 15 * 60, 2);
     s = await state();
     assert.equal(s.usage.MAX_SOURCE_MINUTES_PER_MONTH, 15, "the 45-minute video is the free one, not the earlier row without a length");
     await pool.query(`delete from source_usage where user_id = $1`, [user.userId]);

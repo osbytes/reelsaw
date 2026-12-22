@@ -18,6 +18,7 @@ import {
   recordSourceDuration,
 } from "../src/quota.js";
 import { schema } from "../src/db/index.js";
+import { roomInPeriod } from "./calendar.js";
 import { db } from "./helpers.js";
 
 const pool = db();
@@ -80,6 +81,7 @@ describe("admitRanges", () => {
   it("counts the minutes other projects used, and not the project being admitted", async () => {
     const projectId = randomUUID();
     await pool.query(`insert into projects (id, user_id, title, source_type, settings) values ($1, $2, 'r', 'url', '{}')`, [projectId, userId]);
+    await roomInPeriod(pool, "month");
     await recordProjectCreated(orm, userId, projectId, new Date());
     await recordSourceDuration(orm, projectId, 25 * 60);
     // 25 of 30 used by that project: 10 more do not fit for another one, but fit when re-admitting that same project
