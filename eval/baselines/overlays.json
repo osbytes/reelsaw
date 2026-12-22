@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-22T02:32:11.272Z",
+  "updatedAt": "2026-12-22T21:20:56.967Z",
   "acceptedRegressions": [
     {
       "id": "aggregate-roblox-2640-2840",
@@ -36,7 +36,8 @@
     "aggregate-bradford-0-120": false,
     "aggregate-rpodcast-900-960": false,
     "aggregate-voa-ships-0-150": false,
-    "aggregate-roblox-2640-2840": false
+    "aggregate-roblox-2640-2840": false,
+    "aggregate-timdillon-681-842": true
   },
   "metrics": {
     "captionCoverage": {

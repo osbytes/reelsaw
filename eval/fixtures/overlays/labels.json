@@ -1,6 +1,6 @@
 {
  "video": "https://www.youtube.com/watch?v=9hSfOfgrl1I",
- "note": "Clip-channel re-upload of a podcast: burned-in captions (y\u22480.68-0.72), 'YT/APOLLO' handle under them, 'WISDOM' / 'M|W' logo bottom-left. Scene text (cap logos, wall sign) must not be treated as overlays. Boxes are [x1,y1,x2,y2] normalized, drawn by hand with some slack. The corner logo is faint and small: single-frame detection is reported but not required (the whole-video aggregation must still find it).",
+ "note": "Clip-channel re-upload of a podcast: burned-in captions (y≈0.68-0.72), 'YT/APOLLO' handle under them, 'WISDOM' / 'M|W' logo bottom-left. Scene text (cap logos, wall sign) must not be treated as overlays. Boxes are [x1,y1,x2,y2] normalized, drawn by hand with some slack. The corner logo is faint and small: single-frame detection is reported but not required (the whole-video aggregation must still find it).",
  "frames": [
   {
    "file": "frames/t30.jpg",
@@ -1505,6 +1505,44 @@
    ],
    "expectPresentation": false,
    "note": "Roblox gameplay with a facecam (Sinjin, 'NEW Total Drama Roblox With YOUTUBERS is a MESSSSS'; standard YouTube licence, referenced by URL and time only like the VOA package). From an issue report (2026-10-27): the game's interface was blurred as burned-in captions. No burned-in text at all: everything on screen is game UI pinned to the frame across shots: a menu bar top-left, a 'My Characters' button top-right, Shop / Quests / Confessional buttons down the right edge, a chat box bottom-centre and a round timer top-centre. The multi-shot rule keeps the side panels; the scan must report them as interface (splitInterface), not overlays. Cuts are the project's scene cuts for 2640-2840 s. Labels from a frame at 150 s (viewed locally, not committed)."
+  },
+  {
+   "id": "timdillon-681-842",
+   "source": {
+    "id": "timdillon-520-681-842",
+    "url": "https://www.youtube.com/watch?v=Jy0vAQBGg44",
+    "start": 681,
+    "end": 842
+   },
+   "sceneCuts": [
+    22.862,
+    30.837,
+    43.6,
+    47.754,
+    57.831,
+    67.257
+   ],
+   "expectOverlays": [],
+   "mustNotCover": [
+    {
+     "name": "sweatshirt",
+     "box": [
+      0.42,
+      0.51,
+      0.52,
+      0.66
+     ]
+    },
+    {
+     "name": "speaker-face",
+     "box": [
+      0.42,
+      0.24,
+      0.52,
+      0.42
+     ]
+    }
+   ]
   }
  ],
  "sources": {
