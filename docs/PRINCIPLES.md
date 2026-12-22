@@ -211,6 +211,14 @@ project already hit the problem it prevents.
   function that decides from plain data and `now` (which moments to keep, whether a quota is
   exceeded, the next state), then writes the result in one unit of work. New deciding code takes
   `now` as a parameter rather than calling `Date.now()`, so it is tested with plain values.
+- **A test does not care what time it runs.** Deciding code gets a fixed `now`. A test that has to use
+  the real clock (a stack test, a limit counted in SQL) keeps everything it compares inside one
+  calendar minute, day or month: usage written before the turn and read after it counts as zero.
+  Call `roomInPeriod` (`apps/server/test/calendar.ts`) before the first use, and write rows at
+  `now()` or later, never backdated. Example: "refuses the fourth change in a minute" began at
+  15:32:59.8 and nothing was refused. `test/calendar-guard.test.ts` fails on a test that uses up one
+  of today's calendar limits without it; a new calendar limit is added to its list. A red run that
+  passes on a rerun is a bug in the test: find why, then fix its class.
 - **Services depend on interfaces we own, never on an SDK's types.** Storage, email and model
   providers are drivers behind our own interface (`STORAGE_DRIVER`, `EMAIL_DRIVER`, the provider
   registry), and only the adapter imports the SDK. A wrapper with one implementation and no fake is a

@@ -4,6 +4,7 @@
  */
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { roomInPeriod } from "./calendar.js";
 import { lifecycleHarness } from "./lifecycle-harness.js";
 import {
   clipFailureStage,
@@ -247,6 +248,7 @@ describe("listFailures / retryFailures", { skip: notReady ?? false }, () => {
     // a day cap already used up: even a minute would be refused, so nothing is fetched again
     await h.pool.query(`insert into user_settings (user_id, limits) values ($1, '{"MAX_SOURCE_MINUTES_PER_DAY": 10}'::jsonb)`, [owner]);
     const used = await h.makeProject(owner, "done");
+    await roomInPeriod(h.pool, "day");
     await h.pool.query(`insert into source_usage (user_id, project_id, created_at, duration_sec) values ($1, $2, now(), 6000)`, [owner, used]);
     await handler.handle({ event: event(["MAX_SOURCE_MINUTES_PER_DAY"]), key: `quota-retry:${owner}`, svc: h.svc, signal: new AbortController().signal });
     assert.equal((await h.pool.query(`select status from projects where id = $1`, [refused])).rows[0].status, "failed");
