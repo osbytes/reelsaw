@@ -28,9 +28,15 @@ function textCells(boxes: Box[]): Set<number> {
       for (let gx = Math.floor(b.x1 * GX); gx < Math.ceil(b.x2 * GX); gx++) cells.add(gy * GX + gx);
   return cells;
 }
-export const isSlide = (boxes: Box[]) => textCells(boxes).size / (GX * GY) > SLIDE_TEXT_SHARE;
+const textShare = (boxes: Box[]) => textCells(boxes).size / (GX * GY);
+export const isSlide = (boxes: Box[]) => textShare(boxes) > SLIDE_TEXT_SHARE;
 /** a stack of this many text lines is a paragraph (slide body, document, recipe card), never a caption or logo */
 export const PARAGRAPH_LINES = 4;
+/**
+ * a paragraph covering at least this share of the screen fills the frame; a smaller one is lettering in the scene (a
+ * sign, book spines, a printed hoodie: 0.02-0.05 in the framing fixtures, against 0.11 and up for a card or a document)
+ */
+export const PARAGRAPH_TEXT_SHARE = 0.08;
 /** a video is a presentation when at least this share of frames is text-heavy */
 export const PRESENTATION_SHARE = 0.5;
 
@@ -70,6 +76,15 @@ export function splitText(boxes: Box[]): { evidence: Box[]; paragraphs: Box[]; t
     textHeavy: slide || inPara.size > 0,
     slide,
   };
+}
+
+/**
+ * Whether a frame's text fills it, so the frame is shown whole instead of cropped: a slide, or paragraphs over at least
+ * PARAGRAPH_TEXT_SHARE of the screen. `splitText`'s `textHeavy` (any paragraph) only says which text is not an overlay.
+ */
+export function textFillsFrame(boxes: Box[]): boolean {
+  const { slide, paragraphs } = splitText(boxes);
+  return slide || textShare(paragraphs) >= PARAGRAPH_TEXT_SHARE;
 }
 
 /** Merge regions that mostly overlap (the grid can split one band into two near-identical boxes). */
@@ -502,8 +517,14 @@ export async function sampleClipText(
       const frame = new Uint8Array(buf.subarray(0, frameBytes));
       buf = buf.subarray(frameBytes);
       const all = await deps.detector.detect(frame);
-      const { evidence, slide, textHeavy } = splitText(all);
-      frames.push({ t: frames.length / fps, boxes: evidence, all: all.map(({ x1, y1, x2, y2 }) => ({ x1, y1, x2, y2 })), slide, textHeavy });
+      const { evidence, slide } = splitText(all);
+      frames.push({
+        t: frames.length / fps,
+        boxes: evidence,
+        all: all.map(({ x1, y1, x2, y2 }) => ({ x1, y1, x2, y2 })),
+        slide,
+        textHeavy: textFillsFrame(all),
+      });
     }
   }
   return frames;
