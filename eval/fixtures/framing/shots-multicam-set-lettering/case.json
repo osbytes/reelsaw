@@ -1,6 +1,6 @@
 {
   "kind": "shots",
-  "note": "Bad Friends Ep 351, source 28:24.91-29:10.79: close-ups of the two hosts (faces x ~0.45-0.53, 0.22-0.24 tall) cut every 1-7 s, on a set full of lettering: a wall sign, a round logo, printed cups and a lightbox on the desk. Four of those lines stack into a 'paragraph' covering 0.03 of the frame, so the render took one host's close-ups for a slide and showed them whole over a blurred background, switching between that and a face crop 15 times in 46 s. The last 6 s are a wide shot of the desk with the crew. Labels from 1 fps contact sheets. Standard YouTube licence: no frames committed.",
+  "note": "Bad Friends Ep 351, source 28:24.91-29:10.79: close-ups of the two hosts (faces x ~0.45-0.53, 0.22-0.24 tall) cut every 1-7 s, on a set full of lettering: a wall sign, a round logo, printed cups and a lightbox on the desk. Four of those lines stack into a 'paragraph' covering 0.03 of the frame, so the render took one host's close-ups for a slide and showed them whole over a blurred background, switching between that and a face crop 15 times in 46 s. Then 6 s of a wide shot of the desk, both hosts at x 0.26 and 0.73 (0.10 tall) under pictures on the wall: whole, or split on the two hosts. Labels from 1 fps contact sheets. Standard YouTube licence: no frames committed.",
   "source": {
     "id": "badfriends-351-1700-1755",
     "url": "https://www.youtube.com/watch?v=e9QKrBmixWo",
@@ -43,7 +43,15 @@
       {
         "from": 39.59,
         "to": 45.59,
-        "layout": "fit"
+        "layout": [
+          "fit",
+          "split",
+          "stack"
+        ],
+        "faces": [
+          0.26,
+          0.73
+        ]
       },
       {
         "from": 45.59,
