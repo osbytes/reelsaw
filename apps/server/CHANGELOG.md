@@ -1,5 +1,21 @@
 # @reelsaw/server
 
+## 0.60.7
+
+### Patch Changes
+
+- [#508](https://github.com/osbytes/reelsaw/pull/508) [`4b6ebb7`](https://github.com/osbytes/reelsaw/commit/4b6ebb7c710ee73ae4fb9e8a3720ee68ac3aae34) Thanks [@dependabot](https://github.com/apps/dependabot)! - Dependencies: Bump better-auth from 1.7.12 to 1.7.16 and its plugins from 1.7.10 to 1.7.16.
+
+- [#514](https://github.com/osbytes/reelsaw/pull/514) [`006f613`](https://github.com/osbytes/reelsaw/commit/006f61372af4d561adaa81ddac3055c1bc5f811c) Thanks [@dependabot](https://github.com/apps/dependabot)! - Dependencies: Bump hono from 4.13.18 to 4.13.26.
+
+- [#511](https://github.com/osbytes/reelsaw/pull/511) [`7d2e431`](https://github.com/osbytes/reelsaw/commit/7d2e431443c0ce04f59486c4f47fc544f9711902) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Automatic framing no longer splits the screen between a speaker and a painting or photo on the wall when a show cuts between two cameras that each have a picture in nearly the same spot.
+
+- [#509](https://github.com/osbytes/reelsaw/pull/509) [`cf513f1`](https://github.com/osbytes/reelsaw/commit/cf513f1c793b3b38de2eb1366e1c841a25b5cddb) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Automatic framing no longer puts an empty strip of the room above a speaker. A straight edge behind them (a flag, a shelf) could be taken for the border of an app screen for a few seconds at a time; without any text beside the speaker, that now stays a face crop.
+
+- [#510](https://github.com/osbytes/reelsaw/pull/510) [`0fbe178`](https://github.com/osbytes/reelsaw/commit/0fbe1785dda8386f12734fc0902fe18809fd02e1) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Automatic framing no longer switches a talking head to the whole frame over a blurred background because of lettering in the room: wall signs, book spines, a printed hoodie. Text has to cover a real part of the screen to count as a slide. A screen share with a webcam tile also keeps the speaker's pane when the screen is full of text.
+
+- [#513](https://github.com/osbytes/reelsaw/pull/513) [`b8475c8`](https://github.com/osbytes/reelsaw/commit/b8475c82af28b380c030bda379316fbb899cedaa) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Hiding on-screen text no longer blurs what the speaker is wearing. In a show filmed with one fixed camera, a printed shirt could be taken for burned-in captions and pixelated for the whole video. A project scanned before this keeps its old regions until `reelsaw overlays <projectId> --store` scans it again.
+
 ## 0.60.6
 
 ### Patch Changes

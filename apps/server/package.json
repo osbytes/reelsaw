@@ -1,6 +1,6 @@
 {
   "name": "@reelsaw/server",
-  "version": "0.60.6",
+  "version": "0.60.7",
   "private": true,
   "license": "AGPL-3.0-only",
   "type": "module",
