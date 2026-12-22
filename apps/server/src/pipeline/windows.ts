@@ -123,6 +123,28 @@ export async function renderSource(ctx: StageContext, project: Project, clip: Cl
 }
 
 class WindowUnavailableError extends Error {}
+/** The site turned every exit away (a bot check, a refused page). A gateway that hands out a new IP may still get through. */
+export class WindowBlockedError extends WindowUnavailableError {}
+
+/** Walks of the proxy pool, in all, before a block counts as the answer. */
+export const BLOCKED_WALKS = 3;
+
+/**
+ * Run a window download, and again while the site blocks it and the pool can offer other exits. One walk tries each
+ * candidate once, so with a `{session}` gateway it asks through one of its many IPs: a bot check there says little
+ * about the next one, and settling for the preview would do it for every other clip of the project too (`unavailable`).
+ * With fixed exits the next walk would meet the same block, so the first answer stands.
+ */
+export async function onFreshExits<T>(attempt: () => Promise<T>, o: { rotating: boolean; signal: AbortSignal; onRetry?: (walk: number) => void }): Promise<T> {
+  for (let walk = 1; ; walk++) {
+    try {
+      return await attempt();
+    } catch (err) {
+      if (!(err instanceof WindowBlockedError) || !o.rotating || walk >= BLOCKED_WALKS || o.signal.aborted) throw err;
+      o.onRetry?.(walk + 1);
+    }
+  }
+}
 
 /**
  * Projects whose full-quality windows could not be had (gone, or blocked), with why, so the rest of their clips render
@@ -364,48 +386,56 @@ async function removeFiles(files: string[]): Promise<void> {
 async function downloadPiece(ctx: StageContext, project: Project, [start, end]: Range, dir: string): Promise<Piece> {
   const { svc } = ctx;
   const stem = `piece-${Math.round(start * 1000)}-${Math.round(end * 1000)}`;
-  for (const f of await fs.readdir(dir)) if (f.startsWith(`${stem}.`)) await fs.rm(path.join(dir, f), { force: true });
-  let stderrTail = "";
-  await svc.media
-    .ytdlp(
-      [
-        "--no-playlist",
-        "--no-warnings",
-        "--quiet",
-        "-f",
-        sourceFormat(WINDOW_HEIGHT),
-        "--merge-output-format",
-        "mp4",
-        "--download-sections",
-        `*${start.toFixed(3)}-${end.toFixed(3)}`,
-        "-o",
-        path.join(dir, `${stem}.%(ext)s`),
-        "--",
-        project.sourceUrl!,
-      ],
-      {
-        signal: ctx.signal,
-        download: { dir, maxFileBytes: svc.settings.get().MAX_SOURCE_FILE_MB * 1024 * 1024, stallMs: WINDOW_STALL_MS },
-        onStderr: (line) => {
-          stderrTail = `${stderrTail}\n${line}`.slice(-4000);
+  const attempt = async () => {
+    for (const f of await fs.readdir(dir)) if (f.startsWith(`${stem}.`)) await fs.rm(path.join(dir, f), { force: true });
+    let stderrTail = "";
+    await svc.media
+      .ytdlp(
+        [
+          "--no-playlist",
+          "--no-warnings",
+          "--quiet",
+          "-f",
+          sourceFormat(WINDOW_HEIGHT),
+          "--merge-output-format",
+          "mp4",
+          "--download-sections",
+          `*${start.toFixed(3)}-${end.toFixed(3)}`,
+          "-o",
+          path.join(dir, `${stem}.%(ext)s`),
+          "--",
+          project.sourceUrl!,
+        ],
+        {
+          signal: ctx.signal,
+          download: { dir, maxFileBytes: svc.settings.get().MAX_SOURCE_FILE_MB * 1024 * 1024, stallMs: WINDOW_STALL_MS },
+          onStderr: (line) => {
+            stderrTail = `${stderrTail}\n${line}`.slice(-4000);
+          },
         },
-      },
-    )
-    .catch((err: Error) => {
-      // a hung connection, not a refusal: the retry starts a fresh download (often through another exit)
-      if (err instanceof DownloadStalledError) {
-        ctx.log.warn({ range: [start, end], stallMs: err.stallMs }, "full-quality window download stalled; retrying");
-        throw new DownloadFailedError(`The full-quality download stopped making progress for ${Math.round(err.stallMs / 60_000)} minutes`);
-      }
-      if (err instanceof NoEligibleProxyError)
-        throw new WindowUnavailableError("no proxy in YTDLP_PROXY can fetch full-quality windows (they need an HTTP or HTTPS proxy, or direct)");
-      const message = describeDownloadFailure(err, stderrTail);
-      const text = `${err.message}\n${stderrTail}`;
-      // gone for good, or the site is turning us away (every exit already tried): render from the preview copy now
-      // rather than retry into the same block and fail the clip
-      if (isPermanentDownloadFailure(text) || isDownloadBlocked(text) || isAgeRestricted(text)) throw new WindowUnavailableError(message);
-      throw new DownloadFailedError(message);
-    });
+      )
+      .catch((err: Error) => {
+        // a hung connection, not a refusal: the retry starts a fresh download (often through another exit)
+        if (err instanceof DownloadStalledError) {
+          ctx.log.warn({ range: [start, end], stallMs: err.stallMs }, "full-quality window download stalled; retrying");
+          throw new DownloadFailedError(`The full-quality download stopped making progress for ${Math.round(err.stallMs / 60_000)} minutes`);
+        }
+        if (err instanceof NoEligibleProxyError)
+          throw new WindowUnavailableError("no proxy in YTDLP_PROXY can fetch full-quality windows (they need an HTTP or HTTPS proxy, or direct)");
+        const message = describeDownloadFailure(err, stderrTail);
+        const text = `${err.message}\n${stderrTail}`;
+        // gone for good, or the site is turning every exit away: render from the preview copy rather than retry into the
+        // same block and fail the clip
+        if (isPermanentDownloadFailure(text) || isAgeRestricted(text)) throw new WindowUnavailableError(message);
+        if (isDownloadBlocked(text)) throw new WindowBlockedError(message);
+        throw new DownloadFailedError(message);
+      });
+  };
+  await onFreshExits(attempt, {
+    rotating: svc.media.ytdlpProxies().candidates.some((c) => c.rotates),
+    signal: ctx.signal,
+    onRetry: (walk) => ctx.log.info({ range: [start, end], walk }, "every exit was blocked; trying the full-quality window on fresh ones"),
+  });
   const name = (await fs.readdir(dir)).find((f) => f.startsWith(`${stem}.`) && f.endsWith(".mp4"));
   if (!name) throw new DownloadFailedError("yt-dlp finished but no section file was produced");
   const file = path.join(dir, name);

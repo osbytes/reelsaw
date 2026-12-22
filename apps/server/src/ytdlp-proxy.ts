@@ -80,6 +80,8 @@ export interface ProxySnapshot {
   host: string;
   priority: number;
   concurrency: number;
+  /** a new exit on every download (`{session}` in the URL), so a block on one says little about the next */
+  rotates: boolean;
   inFlight: number;
   /** false while the circuit is open (cooling after consecutive faults) */
   healthy: boolean;
@@ -408,6 +410,7 @@ export function createYtdlpProxyPool(
       host: proxyHost(s.candidate.url),
       priority: s.candidate.priority,
       concurrency: s.candidate.concurrency,
+      rotates: s.candidate.url?.includes(PROXY_SESSION_TOKEN) ?? false,
       inFlight: s.bulkhead ? s.candidate.concurrency - s.bulkhead.executionSlots : 0,
       healthy: healthy(s),
       circuit: circuitOf(s.breaker.state),
