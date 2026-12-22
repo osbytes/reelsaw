@@ -77,7 +77,7 @@
     "@trpc/server": "11.19.0",
     "ai": "^7.0.150",
     "archiver": "^8.0.0",
-    "better-auth": "^1.7.12",
+    "better-auth": "^1.7.16",
     "cockatiel": "^3.2.1",
     "date-fns": "^4.4.0",
     "disposable-email-domains": "1.0.62",
