@@ -31,9 +31,6 @@ minimumReleaseAgeExclude:
 overrides:
   # GHSA-67mh-4wv8-2f99: the deprecated esbuild-kit (pulled in by drizzle-kit) pins a vulnerable esbuild
   "@esbuild-kit/core-utils>esbuild": "^0.25.0"
-  # better-auth 1.7.12 pins better-call 1.4.2 while @better-auth/core 1.7.12 wants 1.4.4; one version
-  # keeps a single core instance (two break the plugin types in auth.ts)
-  better-call: 1.4.4
   # GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249: rimraf 5 (via the OTel GCP detector), @sentry/bundler-plugins
   # and archiver's readdir-glob pin glob/minimatch majors below the fixes; their APIs are unchanged.
   # GHSA-cf2h-pxjq-68xw, GHSA-hqmv-qgp3-jx75, GHSA-c859-jr93-m5j4, GHSA-3924-r96c-gp9w: minimatch 11.0.10
