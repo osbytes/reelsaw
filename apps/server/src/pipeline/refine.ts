@@ -458,7 +458,7 @@ export async function refineDisfluency(ctx: StageContext) {
 }
 
 /** Bump when the text scan's behaviour changes: the saved text-scan step stops applying. */
-const TEXT_SCAN_VERSION = "text-scan-2";
+const TEXT_SCAN_VERSION = "text-scan-3";
 const overlayBox = z.object({
   x1: z.number(),
   y1: z.number(),

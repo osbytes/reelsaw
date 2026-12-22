@@ -119,6 +119,48 @@ export function drifts(o: Box, boxes: Box[]): boolean {
   return q(cys, 0.9) - q(cys, 0.1) > 1.8 * h && q(cxs, 0.9) - q(cxs, 0.1) > 0.05;
 }
 
+/** two lines whose centres are this close (fraction of the frame height) sit on one baseline: about the detector's jitter */
+const BASELINE_TOL = 0.012;
+/**
+ * Burned-in text has at least this share of its lines on its three commonest baselines (one line, or the two of a
+ * two-line caption). On the overlay fixtures captions, handles, logos and signs measure 0.97 and up, shirts 0.38-0.72.
+ */
+const BASELINE_SHARE = 0.85;
+/** fewer lines than this say nothing about baselines */
+const BASELINE_MIN_LINES = 10;
+
+/** Share of the text lines centred in `o` that sit on its three commonest baselines; undefined with too few lines. */
+export function baselineShare(o: Box, boxes: Box[]): number | undefined {
+  let ys = boxes
+    .filter((b) => {
+      const cx = (b.x1 + b.x2) / 2;
+      const cy = (b.y1 + b.y2) / 2;
+      return cx >= o.x1 && cx <= o.x2 && cy >= o.y1 && cy <= o.y2;
+    })
+    .map((b) => (b.y1 + b.y2) / 2);
+  const n = ys.length;
+  if (n < BASELINE_MIN_LINES) return undefined;
+  let on = 0;
+  for (let k = 0; k < 3 && ys.length; k++) {
+    const lines = ys;
+    const from = lines.map((y) => ({ y, c: lines.filter((z) => z >= y && z <= y + BASELINE_TOL).length })).reduce((a, b) => (b.c > a.c ? b : a));
+    on += from.c;
+    ys = lines.filter((z) => z < from.y || z > from.y + BASELINE_TOL);
+  }
+  return on / n;
+}
+
+/**
+ * Text with no baseline of its own: a shirt print in a fixed camera. It is in every shot, in nearly the same place, so
+ * the multi-shot test keeps it, and it moves too little for `drifts`; but it rides up and down as the wearer moves,
+ * while a caption, handle or logo is drawn at the same height every time. Judged on a region's core, before it grows:
+ * a grown region can take in a real banner under the shirt.
+ */
+export function floats(o: Box, boxes: Box[]): boolean {
+  const share = baselineShare(o, boxes);
+  return share !== undefined && share < BASELINE_SHARE;
+}
+
 /** a region this close to the left or right edge of the frame is anchored to it */
 export const EDGE_MARGIN = 0.03;
 
@@ -352,7 +394,9 @@ export async function detectOverlays(
   // the frequency grid only finds the band's core (centred subtitles are short most of the time);
   // grow each region to the long lines and second lines actually seen in it
   const allBoxes = valid.flatMap((g) => g.boxes);
-  const grown = mergeRegions(growOverlays(overlays, allBoxes, { quantile: 0.995 }));
+  const floating = overlays.filter((o) => floats(o, allBoxes));
+  const cores = overlays.filter((o) => !floating.includes(o));
+  const grown = mergeRegions(growOverlays(cores, allBoxes, { quantile: 0.995 }));
   const steady = grown.filter((o) => !drifts(o, allBoxes));
   const { kept: burned, ui } = splitInterface(steady);
   const { kept, dropped } = dropFaceOverlaps(burned, valid);
@@ -362,7 +406,7 @@ export async function detectOverlays(
     scenes: sceneIds.size,
     slides,
     faceDropped: dropped,
-    moving: grown.filter((o) => !steady.includes(o)),
+    moving: [...floating, ...grown.filter((o) => !steady.includes(o))],
     ui,
     textProfile,
   };

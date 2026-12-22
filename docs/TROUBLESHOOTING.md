@@ -759,6 +759,10 @@ whisper-1 on a 10-minute chunk looped `"no"` 2,270 times after a spoken "No, no,
 - **Burned-in text**: PP-OCRv4 detector (~35 ms/frame) over ~160 frames; overlays are text that stays put across
   shots. With no detected shot changes only the top 15% / bottom 40% are trusted (a shirt print was flagged
   otherwise). `reelsaw overlays <projectId> [--store]` re-scans an existing project.
+- **A shirt in a fixed camera passes the multi-shot test.** Picture insets give a one-camera show "shot changes" while
+  the speaker never leaves the frame, so a printed sweatshirt was blurred for a whole episode. `floats` drops a region
+  whose lines have no common baseline: a wearer moves up and down, burned-in text is drawn at the same height every
+  time (eval `overlays/aggregate-timdillon-681-842`). It judges the region's core, before it grows over a real banner.
 - **Game and app interfaces stay put too.** A Roblox gameplay video had its menu bar, player list and side
   buttons blurred as "captions" (report, 2026-10-27): a HUD passes every burned-in test (same place in every
   shot, no drift, clear of faces). `splitInterface` drops narrow off-centre text halfway down a side, and when
