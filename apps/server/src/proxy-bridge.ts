@@ -6,10 +6,12 @@
  * requests still went through the proxy, so the media URL is signed for the proxy's exit IP and the direct fetch
  * from this server is refused. Giving yt-dlp this bridge instead keeps both on the same exit.
  *
- * With an `http://` upstream the bridge is about credentials: ffmpeg sends its first CONNECT without them and adds
- * them only after a `407` challenge, so a proxy that answers an unauthenticated CONNECT with anything else (a `400`)
- * fails every section as "Server returned 400 Bad Request" against the media URL. The bridge answers ffmpeg's
- * challenge itself and sends the upstream's credentials on every request.
+ * With an `http://` upstream the bridge repairs two things ffmpeg's own CONNECT gets wrong, both of which a proxy may
+ * answer with `400`, reported as "Server returned 400 Bad Request" against the media URL:
+ *   - credentials: ffmpeg sends its first CONNECT without them and adds them only after a `407` challenge. The bridge
+ *     answers that challenge itself and sends the upstream's credentials on every request.
+ *   - `Host`: ffmpeg names the proxy there, not the target (`CONNECT media:443` with `Host: 127.0.0.1:1234`). A
+ *     CONNECT's Host is its target (RFC 9110 7.2, 9.3.6), and a strict proxy refuses a mismatch. The bridge sends the target.
  *
  * Bound to 127.0.0.1 with a random credential, open for one yt-dlp process (`withFfmpegProxy` in ytdlp-proxy.ts).
  */
@@ -80,16 +82,23 @@ export async function openProxyBridge(upstream: string, tlsOptions: tls.Connecti
         return;
       }
       const [requestLine = "", ...headers] = req.head.split("\r\n");
-      const kept = headers.filter((h) => !/^(proxy-authorization|proxy-connection|connection):/i.test(h));
+      const target = /^CONNECT\s+(\S+)/i.exec(requestLine)?.[1];
+      const dropped = target ? /^(proxy-authorization|proxy-connection|connection|host):/i : /^(proxy-authorization|proxy-connection|connection):/i;
+      const kept = headers.filter((h) => !dropped.test(h));
       const given = headers.find((h) => /^proxy-authorization:/i.test(h))?.replace(/^[^:]*:\s*/, "");
       if (given !== expected) {
         // ffmpeg asks without credentials first and answers the challenge on a new connection
         client.end('HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm="reelsaw"\r\nContent-Length: 0\r\nConnection: close\r\n\r\n');
         return;
       }
-      const isConnect = /^CONNECT\s/i.test(requestLine);
       // a plain-HTTP request carries its credential per request: one request per connection keeps every one authorised
-      const head = [requestLine, ...kept, ...(upstreamAuth ? [`Proxy-Authorization: ${upstreamAuth}`] : []), ...(isConnect ? [] : ["Connection: close"])];
+      const head = [
+        requestLine,
+        ...(target ? [`Host: ${target}`] : []),
+        ...kept,
+        ...(upstreamAuth ? [`Proxy-Authorization: ${upstreamAuth}`] : []),
+        ...(target ? [] : ["Connection: close"]),
+      ];
       const up = secure ? tls.connect({ host, port, ...(net.isIP(host) ? {} : { servername: host }), ...tlsOptions }) : net.connect({ host, port });
       track(up);
       up.once(secure ? "secureConnect" : "connect", () => {
