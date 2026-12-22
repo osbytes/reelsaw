@@ -56,10 +56,13 @@ import {
   cropMotion,
   liveFaces,
   forcedDecision,
+  textHeavyRuns,
+  fitTextHeavy,
   type FaceSample,
+  type LayoutSegment,
 } from "../../pipeline/layout.js";
 import { attachText } from "../../pipeline/content-region.js";
-import { sampleClipText } from "../../pipeline/overlays.js";
+import { sampleClipText, textFillsFrame } from "../../pipeline/overlays.js";
 import { loadFaceDetector, type FaceBox } from "../../vision/faces.js";
 import { loadTextDetector } from "../../vision/text.js";
 import { materialize, type CaseResult, type MediaSource, type Suite, type EvalContext } from "../framework.js";
@@ -329,10 +332,22 @@ async function samplesFor(ctx: EvalContext, dir: string, c: FramingCase): Promis
 const shotKind = (d: { layout: string; inset?: unknown; focus?: string | undefined }) =>
   d.layout === "fit" && d.inset ? "inset" : d.layout === "center" && d.focus === "subject" ? "subject" : d.layout;
 
+/** The render's last layout step: spans where text fills the frame are shown whole (`fitTextHeavy`). */
+function showTextWhole(segs: LayoutSegment[], c: FramingCase, samples: FaceSample[]): LayoutSegment[] {
+  const frames = samples.flatMap((s) => (s.text ? [{ t: s.t, textHeavy: textFillsFrame(s.text) }] : []));
+  const runs = textHeavyRuns(frames, 4, c.end - c.start, c.sceneCuts ?? []);
+  return runs.length
+    ? fitTextHeavy(
+        segs.map((sg) => ({ ...sg, manual: false })),
+        runs,
+      )
+    : segs;
+}
+
 /** Segment a shots case the way a render does and score it against its labelled windows. */
 function judgeShots(id: string, c: FramingCase, raw: FaceSample[], config: Parameters<typeof segmentLayouts>[1]): CaseResult {
   const samples = liveFaces(raw).samples;
-  const segs = segmentLayouts(samples, config, c.sceneCuts ?? [], c.end - c.start);
+  const segs = showTextWhole(segmentLayouts(samples, config, c.sceneCuts ?? [], c.end - c.start), c, samples);
   const fails: string[] = [];
   const faceFrames = samples.filter((s) => s.boxes.length > 0).length / Math.max(1, samples.length);
   const checks: Record<string, number | string> = {

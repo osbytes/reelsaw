@@ -1,0 +1,60 @@
+{
+  "kind": "shots",
+  "note": "Bad Friends Ep 351, source 28:24.91-29:10.79: close-ups of the two hosts (faces x ~0.45-0.53, 0.22-0.24 tall) cut every 1-7 s, on a set full of lettering: a wall sign, a round logo, printed cups and a lightbox on the desk. Four of those lines stack into a 'paragraph' covering 0.03 of the frame, so the render took one host's close-ups for a slide and showed them whole over a blurred background, switching between that and a face crop 15 times in 46 s. The last 6 s are a wide shot of the desk with the crew. Labels from 1 fps contact sheets. Standard YouTube licence: no frames committed.",
+  "source": {
+    "id": "badfriends-351-1700-1755",
+    "url": "https://www.youtube.com/watch?v=e9QKrBmixWo",
+    "start": 1700,
+    "end": 1755
+  },
+  "start": 4.91,
+  "end": 50.79,
+  "srcW": 1920,
+  "srcH": 1080,
+  "sceneCuts": [
+    0.582,
+    4.086,
+    5.587,
+    12.594,
+    14.096,
+    16.565,
+    19.067,
+    26.074,
+    27.576,
+    31.079,
+    32.581,
+    35.083,
+    36.585,
+    39.588,
+    45.594
+  ],
+  "expect": {
+    "minAgreement": 0.9,
+    "faceTol": 0.12,
+    "windows": [
+      {
+        "from": 0,
+        "to": 39.59,
+        "layout": "face",
+        "faces": [
+          0.49
+        ]
+      },
+      {
+        "from": 39.59,
+        "to": 45.59,
+        "layout": "fit"
+      },
+      {
+        "from": 45.59,
+        "to": 45.88,
+        "layout": [
+          "face",
+          "fit"
+        ],
+        "uncertain": true
+      }
+    ],
+    "maxSegmentsPerMin": 6
+  }
+}
