@@ -1,5 +1,13 @@
 # @reelsaw/server
 
+## 0.60.6
+
+### Patch Changes
+
+- [#503](https://github.com/osbytes/reelsaw/pull/503) [`3ce2847`](https://github.com/osbytes/reelsaw/commit/3ce2847e648cfc191efba354cbf3216ba72082a0) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Clips of a link render in full quality through proxies that check the tunnel request strictly. ffmpeg names the proxy instead of the video's host when it opens a tunnel, and such a proxy refused every full-quality window and range download with "Server returned 400 Bad Request".
+
+- [#504](https://github.com/osbytes/reelsaw/pull/504) [`66dfa17`](https://github.com/osbytes/reelsaw/commit/66dfa1791c93f7b9eeaaadfa44b34057798340b4) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Clips of a link are rendered from the low-resolution preview less often. When the site blocks the full-quality download and the proxy gives out a new address on every try, Reelsaw now asks up to three times. Before, one block put that clip and the rest of the project on the preview.
+
 ## 0.60.5
 
 ### Patch Changes
