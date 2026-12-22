@@ -10,7 +10,7 @@ const pickThemNoInstall = t(
 );
 
 /** These entries' facts were re-read on their own dates; the other entries keep the shared CHECKED. */
-const OPUS_CHECKED = "2026-12-08";
+const OPUS_CHECKED = "2026-12-22";
 const KLAP_CHECKED = "2026-12-09";
 const VIZARD_CHECKED = "2026-12-10";
 const SUBMAGIC_CHECKED = "2026-12-11";
@@ -46,27 +46,27 @@ export const COMPETITORS: Competitor[] = [
           name: t(msg`Free`),
           price: "$0",
           includes: t(
-            msg`Captions with watermark, clips picked from speech only, MP4 export for 3 days at up to 1080p, media expires after 3 days, 1 brand template, no B-roll, no posting, no API`,
+            msg`60 credits a month, captions with watermark, clips picked from speech only, MP4 export for 3 days at up to 1080p, media expires after 3 days, 1 brand template, no B-roll, no posting, no API`,
           ),
         },
         {
           name: t(msg`Starter`),
           price: t(msg`$15/mo`),
           includes: t(
-            msg`Watermark-free export, 30-day export window, media kept 29 days, pause and filler removal, posting to YouTube Shorts, TikTok and Instagram, 3 AI-image and 3 stock B-roll clips a month, 1 brand template`,
+            msg`150 processing minutes a month, watermark-free export, 30-day export window, media kept 29 days, pause and filler removal, posting to YouTube Shorts, TikTok and Instagram, 3 AI-image and 3 stock B-roll clips a month, 1 brand template`,
           ),
         },
         {
           name: t(msg`Pro`),
           price: t(msg`$29/mo`),
           includes: t(
-            msg`No export limit, video dubbing, bad-take removal, 50 AI-image B-roll clips a day and unlimited stock, AI video B-roll, imports from Twitch, Zoom and other links, social scheduler, Video Editing API, Scheduler API, MCP connector, Zapier (up to 300 credits/mo), 2 to 4 users, up to 4 brand templates, 100 GB storage`,
+            msg`300 processing minutes a month, no export limit, video dubbing, bad-take removal, 50 AI-image B-roll clips a day and unlimited stock, AI video B-roll, imports from Twitch, Zoom and other links, social scheduler, Video Editing API, Scheduler API, MCP connector, Zapier (up to 300 credits/mo), 2 to 4 users, up to 4 brand templates, 100 GB storage`,
           ),
         },
         { name: t(msg`Business`), price: t(msg`Custom`), includes: t(msg`Everything in Pro, CMS integration, unlimited seats and storage`) },
       ],
       note: t(
-        msg`Yearly prices and per-plan minute allowances were not shown as plain numbers on the page when checked; usage is metered in credits the page does not define. The Free plan is advertised as one posted clip a day.`,
+        msg`The pricing page shows no yearly prices and no minute allowances. The allowances here are from Opus Clip's help centre, which counts Free in credits and the paid plans in processing minutes, and says unused Free credits do not roll over.`,
       ),
     },
     glance: { openSource: "no", selfHost: "no", local: "no" },
@@ -87,7 +87,7 @@ export const COMPETITORS: Competitor[] = [
         msg`Posting to YouTube Shorts, TikTok and Instagram from Starter; on Pro also Facebook, LinkedIn, X, Pinterest, Threads and Bluesky, with a scheduler and Scheduler API`,
       ),
       agents: t(msg`Video Editing API, MCP connector and Zapier on Pro and up`),
-      cap: t(msg`Metered in plan credits; media and exports expire on Free and Starter`),
+      cap: t(msg`60 credits a month on Free, 150 processing minutes on Starter, 300 on Pro; media and exports expire on Free and Starter`),
       accounts: t(msg`2 to 4 users on Pro, unlimited on Business`),
     },
     betterAt: [
@@ -104,7 +104,9 @@ export const COMPETITORS: Competitor[] = [
     pickThem: [
       pickThemNoInstall,
       t(msg`You rely on auto B-roll, a large caption-style library, or scheduled posting to Pinterest or Bluesky.`),
-      t(msg`Your sources are short, so a per-plan credit allowance stays cheap.`),
+      t(
+        msg`You want a hosted plan with more minutes for the price: Starter is $15 for 150 processing minutes a month, against $12 for 100 source minutes on hosted Reelsaw.`,
+      ),
     ],
     pickReelsaw: [
       pickReelsawMeter,
@@ -116,7 +118,7 @@ export const COMPETITORS: Competitor[] = [
       {
         q: t(msg`Is there a free alternative to Opus Clip?`),
         a: t(
-          msg`Reelsaw is free software under the AGPL-3.0. Install it on your own machine with one command and there is no plan, no credit meter and no watermark. Your only costs are the hardware and, if you pick cloud models, their per-call price. A hosted Free plan at app.reelsaw.com runs the same code (first video up to 60 minutes, then 20 minutes a month, with a watermark); Starter is $12/mo for 100 source minutes, watermark-free, against Opus Clip Starter at $15/mo.`,
+          msg`Reelsaw is free software under the AGPL-3.0. Install it on your own machine with one command and there is no plan, no credit meter and no watermark. Your only costs are the hardware and, if you pick cloud models, their per-call price. A hosted Free plan at app.reelsaw.com runs the same code (first video up to 60 minutes, then 20 minutes a month, with a watermark); Starter is $12/mo for 100 source minutes, watermark-free, against 150 processing minutes for $15/mo on Opus Clip Starter.`,
         ),
       },
       {
@@ -140,6 +142,10 @@ export const COMPETITORS: Competitor[] = [
     ],
     sources: [
       { href: "https://www.opus.pro/pricing", label: t(msg`Opus Clip pricing, checked ${{ checked: OPUS_CHECKED }} on the vendor's public pricing page`) },
+      {
+        href: "https://help.opus.pro/docs/article/plans-and-credits",
+        label: t(msg`Opus Clip help: plans and monthly minutes, checked ${{ checked: OPUS_CHECKED }}`),
+      },
       { href: "https://github.com/osbytes/reelsaw#readme", label: t(msg`Reelsaw README and source`) },
     ],
   },

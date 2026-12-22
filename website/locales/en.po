@@ -402,6 +402,10 @@ msgstr "15 videos a month up to 2 minutes each, 2 Iris edits, Magic Clips on 5 l
 msgid "15, 40 or 100 videos a month of 2, 5 or 30 minutes; Magic Clips on 5, 15 or 37 long videos"
 msgstr "15, 40 or 100 videos a month of 2, 5 or 30 minutes; Magic Clips on 5, 15 or 37 long videos"
 
+#: content/competitors.ts
+msgid "150 processing minutes a month, watermark-free export, 30-day export window, media kept 29 days, pause and filler removal, posting to YouTube Shorts, TikTok and Instagram, 3 AI-image and 3 stock B-roll clips a month, 1 brand template"
+msgstr "150 processing minutes a month, watermark-free export, 30-day export window, media kept 29 days, pause and filler removal, posting to YouTube Shorts, TikTok and Instagram, 3 AI-image and 3 stock B-roll clips a month, 1 brand template"
+
 #: components/reframe-media.tsx
 msgid "16:9 source"
 msgstr "16:9 source"
@@ -482,6 +486,10 @@ msgstr "300 credits, scheduling to 7 platforms, AI filler and silence removal, c
 msgid "300 minutes of source video a month"
 msgstr "300 minutes of source video a month"
 
+#: content/competitors.ts
+msgid "300 processing minutes a month, no export limit, video dubbing, bad-take removal, 50 AI-image B-roll clips a day and unlimited stock, AI video B-roll, imports from Twitch, Zoom and other links, social scheduler, Video Editing API, Scheduler API, MCP connector, Zapier (up to 300 credits/mo), 2 to 4 users, up to 4 brand templates, 100 GB storage"
+msgstr "300 processing minutes a month, no export limit, video dubbing, bad-take removal, 50 AI-image B-roll clips a day and unlimited stock, AI video B-roll, imports from Twitch, Zoom and other links, social scheduler, Video Editing API, Scheduler API, MCP connector, Zapier (up to 300 credits/mo), 2 to 4 users, up to 4 brand templates, 100 GB storage"
+
 #: content/pricing.ts
 msgid "4 jobs at once"
 msgstr "4 jobs at once"
@@ -505,6 +513,14 @@ msgstr "50 hours of analysis, priority support, beta features"
 #: content/pricing.ts
 msgid "6 jobs at once"
 msgstr "6 jobs at once"
+
+#: content/competitors.ts
+msgid "60 credits a month on Free, 150 processing minutes on Starter, 300 on Pro; media and exports expire on Free and Starter"
+msgstr "60 credits a month on Free, 150 processing minutes on Starter, 300 on Pro; media and exports expire on Free and Starter"
+
+#: content/competitors.ts
+msgid "60 credits a month, captions with watermark, clips picked from speech only, MP4 export for 3 days at up to 1080p, media expires after 3 days, 1 brand template, no B-roll, no posting, no API"
+msgstr "60 credits a month, captions with watermark, clips picked from speech only, MP4 export for 3 days at up to 1080p, media expires after 3 days, 1 brand template, no B-roll, no posting, no API"
 
 #: content/competitors.ts
 msgid "60 credits a month, videos up to 60 minutes and 1 GB, 720p export up to 10 minutes long, 3-day video storage, 1 social account without scheduling"
@@ -1265,10 +1281,6 @@ msgstr "Captions people read with the sound off"
 #: components/feature-tabs.tsx
 msgid "Captions that read"
 msgstr "Captions that read"
-
-#: content/competitors.ts
-msgid "Captions with watermark, clips picked from speech only, MP4 export for 3 days at up to 1080p, media expires after 3 days, 1 brand template, no B-roll, no posting, no API"
-msgstr "Captions with watermark, clips picked from speech only, MP4 export for 3 days at up to 1080p, media expires after 3 days, 1 brand template, no B-roll, no posting, no API"
 
 #: content/guides.ts
 msgid "Captions with watermark, exports expire after 3 days"
@@ -2967,10 +2979,6 @@ msgstr "MCP server and CLI on every install, including hosted Free"
 msgid "MCP server, REST API with webhooks, CLI, agent skill"
 msgstr "MCP server, REST API with webhooks, CLI, agent skill"
 
-#: content/competitors.ts
-msgid "Metered in plan credits; media and exports expire on Free and Starter"
-msgstr "Metered in plan credits; media and exports expire on Free and Starter"
-
 #: content/guides.ts
 msgid "Metered per minute or per credit; some cap export length"
 msgstr "Metered per minute or per credit; some cap export length"
@@ -3099,10 +3107,6 @@ msgstr "No API key, ever: the one-command installer sets up Ollama and a local W
 #: app/pricing/page.tsx
 msgid "No card needed"
 msgstr "No card needed"
-
-#: content/competitors.ts
-msgid "No export limit, video dubbing, bad-take removal, 50 AI-image B-roll clips a day and unlimited stock, AI video B-roll, imports from Twitch, Zoom and other links, social scheduler, Video Editing API, Scheduler API, MCP connector, Zapier (up to 300 credits/mo), 2 to 4 users, up to 4 brand templates, 100 GB storage"
-msgstr "No export limit, video dubbing, bad-take removal, 50 AI-image B-roll clips a day and unlimited stock, AI video B-roll, imports from Twitch, Zoom and other links, social scheduler, Video Editing API, Scheduler API, MCP connector, Zapier (up to 300 credits/mo), 2 to 4 users, up to 4 brand templates, 100 GB storage"
 
 #: content/guides.ts
 msgid "No face, one moving subject: b-roll of a ship, a car or a product in the hand gets a 9:16 crop that follows what moves, held still when it stays put."
@@ -3485,6 +3489,10 @@ msgid "Opus Clip"
 msgstr "Opus Clip"
 
 #: content/competitors.ts
+msgid "Opus Clip help: plans and monthly minutes, checked {checked}"
+msgstr "Opus Clip help: plans and monthly minutes, checked {checked}"
+
+#: content/competitors.ts
 msgid "Opus Clip is the best-known AI clipping service: paste a link, get vertical clips with captions and B-roll, and pay by plan. Reelsaw does the clipping part of that job as software you install, so the questions are what you give up, what you gain, and what each actually costs."
 msgstr "Opus Clip is the best-known AI clipping service: paste a link, get vertical clips with captions and B-roll, and pay by plan. Reelsaw does the clipping part of that job as software you install, so the questions are what you give up, what you gain, and what each actually costs."
 
@@ -3497,8 +3505,8 @@ msgid "Opus Clip pricing, checked {checked} on the vendor's public pricing page"
 msgstr "Opus Clip pricing, checked {checked} on the vendor's public pricing page"
 
 #: app/page.tsx
-msgid "Opus Clip, Klap, Vizard, Submagic, 2short.ai and quso.ai meter clips, minutes or credits and watermark or expire their free tiers. The other open-source clipper still needs Gemini for layout picking and silent videos. Reelsaw is AGPL-3.0 software on your own machine, fully local or with any provider you choose: no plan, no cap, no watermark. If you would rather not run a machine, hosted Reelsaw is $12 a month for 100 source minutes — the same list prices as OpenShorts Cloud, and cheaper than Opus Clip Starter at $15. Each comparison says what the other tool does better. Pricing checked {checked}."
-msgstr "Opus Clip, Klap, Vizard, Submagic, 2short.ai and quso.ai meter clips, minutes or credits and watermark or expire their free tiers. The other open-source clipper still needs Gemini for layout picking and silent videos. Reelsaw is AGPL-3.0 software on your own machine, fully local or with any provider you choose: no plan, no cap, no watermark. If you would rather not run a machine, hosted Reelsaw is $12 a month for 100 source minutes — the same list prices as OpenShorts Cloud, and cheaper than Opus Clip Starter at $15. Each comparison says what the other tool does better. Pricing checked {checked}."
+msgid "Opus Clip, Klap, Vizard, Submagic, 2short.ai and quso.ai meter clips, minutes or credits and watermark or expire their free tiers. The other open-source clipper still needs Gemini for layout picking and silent videos. Reelsaw is AGPL-3.0 software on your own machine, fully local or with any provider you choose: no plan, no cap, no watermark. If you would rather not run a machine, hosted Reelsaw is $12 a month for 100 source minutes — the same list prices as OpenShorts Cloud. Opus Clip Starter is $15 with 150 minutes. Each comparison says what the other tool does better. Pricing checked {checked}."
+msgstr "Opus Clip, Klap, Vizard, Submagic, 2short.ai and quso.ai meter clips, minutes or credits and watermark or expire their free tiers. The other open-source clipper still needs Gemini for layout picking and silent videos. Reelsaw is AGPL-3.0 software on your own machine, fully local or with any provider you choose: no plan, no cap, no watermark. If you would rather not run a machine, hosted Reelsaw is $12 a month for 100 source minutes — the same list prices as OpenShorts Cloud. Opus Clip Starter is $15 with 150 minutes. Each comparison says what the other tool does better. Pricing checked {checked}."
 
 #: content/competitors.ts
 msgid "Opus Clip's own models; not configurable"
@@ -4073,8 +4081,8 @@ msgid "Reelsaw is free software released under the GNU AGPL-3.0. Run it anywhere
 msgstr "Reelsaw is free software released under the GNU AGPL-3.0. Run it anywhere; share your changes."
 
 #: content/competitors.ts
-msgid "Reelsaw is free software under the AGPL-3.0. Install it on your own machine with one command and there is no plan, no credit meter and no watermark. Your only costs are the hardware and, if you pick cloud models, their per-call price. A hosted Free plan at app.reelsaw.com runs the same code (first video up to 60 minutes, then 20 minutes a month, with a watermark); Starter is $12/mo for 100 source minutes, watermark-free, against Opus Clip Starter at $15/mo."
-msgstr "Reelsaw is free software under the AGPL-3.0. Install it on your own machine with one command and there is no plan, no credit meter and no watermark. Your only costs are the hardware and, if you pick cloud models, their per-call price. A hosted Free plan at app.reelsaw.com runs the same code (first video up to 60 minutes, then 20 minutes a month, with a watermark); Starter is $12/mo for 100 source minutes, watermark-free, against Opus Clip Starter at $15/mo."
+msgid "Reelsaw is free software under the AGPL-3.0. Install it on your own machine with one command and there is no plan, no credit meter and no watermark. Your only costs are the hardware and, if you pick cloud models, their per-call price. A hosted Free plan at app.reelsaw.com runs the same code (first video up to 60 minutes, then 20 minutes a month, with a watermark); Starter is $12/mo for 100 source minutes, watermark-free, against 150 processing minutes for $15/mo on Opus Clip Starter."
+msgstr "Reelsaw is free software under the AGPL-3.0. Install it on your own machine with one command and there is no plan, no credit meter and no watermark. Your only costs are the hardware and, if you pick cloud models, their per-call price. A hosted Free plan at app.reelsaw.com runs the same code (first video up to 60 minutes, then 20 minutes a month, with a watermark); Starter is $12/mo for 100 source minutes, watermark-free, against 150 processing minutes for $15/mo on Opus Clip Starter."
 
 #: content/use-cases.ts
 msgid "Reelsaw is not affiliated with Anthropic. Claude is a trademark of Anthropic."
@@ -4795,6 +4803,10 @@ msgid "The pipeline is the same for every source: transcribe, pick the moments t
 msgstr "The pipeline is the same for every source: transcribe, pick the moments that stand on their own, frame for a phone, caption word by word. What changes is the footage. Each page says how Reelsaw handles that kind of video, and where it is the wrong tool: it picks moments from speech, so footage with nobody talking is not a fit."
 
 #: content/competitors.ts
+msgid "The pricing page shows no yearly prices and no minute allowances. The allowances here are from Opus Clip's help centre, which counts Free in credits and the paid plans in processing minutes, and says unused Free credits do not roll over."
+msgstr "The pricing page shows no yearly prices and no minute allowances. The allowances here are from Opus Clip's help centre, which counts Free in credits and the paid plans in processing minutes, and says unused Free credits do not roll over."
+
+#: content/competitors.ts
 msgid "The pricing page's plan comparison marks watermark removal as included on Creator and Business and not on Free, which implies the free plan carries one. It also caps free exports at 720p and 10 minutes, with 3-day storage, as of {checked}."
 msgstr "The pricing page's plan comparison marks watermark removal as included on Creator and Business and not on Free, which implies the free plan carries one. It also caps free exports at 720p and 10 minutes, with 3-day storage, as of {checked}."
 
@@ -5170,10 +5182,6 @@ msgstr "Want a tighter crop? Right-click the picture in the editor and set a cro
 msgid "Watermark"
 msgstr "Watermark"
 
-#: content/competitors.ts
-msgid "Watermark-free export, 30-day export window, media kept 29 days, pause and filler removal, posting to YouTube Shorts, TikTok and Instagram, 3 AI-image and 3 stock B-roll clips a month, 1 brand template"
-msgstr "Watermark-free export, 30-day export window, media kept 29 days, pause and filler removal, posting to YouTube Shorts, TikTok and Instagram, 3 AI-image and 3 stock B-roll clips a month, 1 brand template"
-
 #: content/use-cases.ts
 msgid "Watermarks: hosted Free clips carry a Reelsaw watermark, which campaigns may reject. Self-hosted and paid plans have none."
 msgstr "Watermarks: hosted Free clips carry a Reelsaw watermark, which campaigns may reject. Self-hosted and paid plans have none."
@@ -5531,10 +5539,6 @@ msgid "written by the model"
 msgstr "written by the model"
 
 #: content/competitors.ts
-msgid "Yearly prices and per-plan minute allowances were not shown as plain numbers on the page when checked; usage is metered in credits the page does not define. The Free plan is advertised as one posted clip a day."
-msgstr "Yearly prices and per-plan minute allowances were not shown as plain numbers on the page when checked; usage is metered in credits the page does not define. The Free plan is advertised as one posted clip a day."
-
-#: content/competitors.ts
 msgid "Yearly prices were not listed. The page says 'goodbye to watermarks' as a general feature without tying it to a plan."
 msgstr "Yearly prices were not listed. The page says 'goodbye to watermarks' as a general feature without tying it to a plan."
 
@@ -5840,6 +5844,10 @@ msgid "You upload under an hour a month and the free tier covers you."
 msgstr "You upload under an hour a month and the free tier covers you."
 
 #: content/competitors.ts
+msgid "You want a hosted plan with more minutes for the price: Starter is $15 for 150 processing minutes a month, against $12 for 100 source minutes on hosted Reelsaw."
+msgstr "You want a hosted plan with more minutes for the price: Starter is $15 for 150 processing minutes a month, against $12 for 100 source minutes on hosted Reelsaw."
+
+#: content/competitors.ts
 msgid "You want a large caption-style library, or posting and scheduling with no developer app to register on each platform, in a product you don't install."
 msgstr "You want a large caption-style library, or posting and scheduling with no developer app to register on each platform, in a product you don't install."
 
@@ -5934,10 +5942,6 @@ msgstr "Your machine (self-hosted) or Reelsaw's hosted service"
 #: content/legal.ts
 msgid "Your rights"
 msgstr "Your rights"
-
-#: content/competitors.ts
-msgid "Your sources are short, so a per-plan credit allowance stays cheap."
-msgstr "Your sources are short, so a per-plan credit allowance stays cheap."
 
 #: content/competitors.ts
 msgid "Your sources run past the 60-credit monthly free budget, or one video runs past Free's 60 minutes."

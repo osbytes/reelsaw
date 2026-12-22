@@ -484,7 +484,7 @@ export default async function HomePage() {
               eyebrow={t(msg`How it compares`)}
               title={t(msg`Hosted clippers charge by the minute. Self-hosted Reelsaw charges nothing.`)}
               body={t(
-                msg`Opus Clip, Klap, Vizard, Submagic, 2short.ai and quso.ai meter clips, minutes or credits and watermark or expire their free tiers. The other open-source clipper still needs Gemini for layout picking and silent videos. Reelsaw is AGPL-3.0 software on your own machine, fully local or with any provider you choose: no plan, no cap, no watermark. If you would rather not run a machine, hosted Reelsaw is $12 a month for 100 source minutes — the same list prices as OpenShorts Cloud, and cheaper than Opus Clip Starter at $15. Each comparison says what the other tool does better. Pricing checked ${{ checked: CHECKED }}.`,
+                msg`Opus Clip, Klap, Vizard, Submagic, 2short.ai and quso.ai meter clips, minutes or credits and watermark or expire their free tiers. The other open-source clipper still needs Gemini for layout picking and silent videos. Reelsaw is AGPL-3.0 software on your own machine, fully local or with any provider you choose: no plan, no cap, no watermark. If you would rather not run a machine, hosted Reelsaw is $12 a month for 100 source minutes — the same list prices as OpenShorts Cloud. Opus Clip Starter is $15 with 150 minutes. Each comparison says what the other tool does better. Pricing checked ${{ checked: CHECKED }}.`,
               )}
             />
             <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
