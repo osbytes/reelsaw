@@ -59,11 +59,11 @@ function listen(server: net.Server): Promise<number> {
 }
 
 /** Send one CONNECT through `proxyUrl` to `target`, then `payload`; resolves with the status line and what came back. */
-function connectThrough(proxyUrl: string, target: string, payload: string, withAuth = true): Promise<{ status: string; body: string }> {
+function connectThrough(proxyUrl: string, target: string, payload: string, withAuth = true, hostHeader = target): Promise<{ status: string; body: string }> {
   const u = new URL(proxyUrl);
   const auth = withAuth && u.username ? `Proxy-Authorization: Basic ${Buffer.from(`${u.username}:${u.password}`).toString("base64")}\r\n` : "";
   return new Promise((resolve, reject) => {
-    const s = net.connect(Number(u.port), u.hostname, () => s.write(`CONNECT ${target} HTTP/1.1\r\nHost: ${target}\r\n${auth}\r\n`));
+    const s = net.connect(Number(u.port), u.hostname, () => s.write(`CONNECT ${target} HTTP/1.1\r\nHost: ${hostHeader}\r\n${auth}\r\n`));
     let buf = "";
     let sent = false;
     s.setEncoding("latin1");
@@ -98,10 +98,10 @@ describe("section downloads go through the same exit as yt-dlp", () => {
     assert.equal(ffmpegCanUse({ url: "socks5h://pi.lan:1080" }), false);
   });
 
-  it("withFfmpegProxy passes direct and credential-less http:// through, refuses SOCKS, and bridges the rest for the call only", async () => {
+  it("withFfmpegProxy passes direct through, refuses SOCKS, and bridges every HTTP(S) proxy for the call only", async () => {
     assert.equal(await withFfmpegProxy(null, async (p) => p), null);
-    assert.equal(await withFfmpegProxy("http://gw.example:823", async (p) => p), "http://gw.example:823");
-    // ffmpeg sends credentials only after a 407, so a credentialed http:// proxy is bridged like an https:// one
+    // ffmpeg's own CONNECT names the proxy as its Host, credentials or not, so a plain http:// proxy is bridged too
+    assert.match((await withFfmpegProxy("http://gw.example:823", async (p) => p)) ?? "", /^http:\/\/reelsaw:[0-9a-f]+@127\.0\.0\.1:\d+$/);
     assert.match((await withFfmpegProxy("http://u:p@gw.example:823", async (p) => p)) ?? "", /^http:\/\/reelsaw:[0-9a-f]+@127\.0\.0\.1:\d+$/);
     await assert.rejects(
       withFfmpegProxy("socks5h://pi.lan:1080", async (p) => p),
@@ -269,6 +269,59 @@ describe("http proxy bridge", () => {
     assert.equal(bridged.body, "hello through the http bridge");
     assert.equal(seenAuth.at(-1), want);
   });
+});
+
+describe("a proxy that refuses a CONNECT whose Host is not its target", () => {
+  // ffmpeg writes the proxy's own address there (`CONNECT media:443`, `Host: 127.0.0.1:1234`), unlike yt-dlp
+  let echoPort = 0;
+  let upstreamPort = 0;
+  const heads: string[] = [];
+  const echo = net.createServer((s) => s.pipe(s));
+  const upstream = net.createServer((c) => {
+    let head = "";
+    c.setEncoding("latin1");
+    const onData = (d: string) => {
+      head += d;
+      if (!head.includes("\r\n\r\n")) return;
+      c.off("data", onData);
+      heads.push(head);
+      const target = head.split(" ")[1] ?? "";
+      const hosts = [...head.matchAll(/^host:\s*(\S+)/gim)].map((m) => m[1]);
+      if (hosts.length !== 1 || hosts[0] !== target) return void c.end("HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n");
+      const [h = "", p = ""] = target.split(":");
+      const t = net.connect(Number(p), h, () => {
+        c.write("HTTP/1.1 200 Connection established\r\n\r\n");
+        c.pipe(t).pipe(c);
+      });
+      t.on("error", () => c.destroy());
+    };
+    c.on("data", onData);
+  });
+
+  before(async () => {
+    echoPort = await listen(echo);
+    upstreamPort = await listen(upstream);
+  });
+  after(() => {
+    echo.close();
+    upstream.close();
+  });
+
+  it("refuses ffmpeg's CONNECT when it is sent as it is", async () => {
+    const got = await connectThrough(`http://127.0.0.1:${upstreamPort}`, `127.0.0.1:${echoPort}`, "x", true, `127.0.0.1:${upstreamPort}`);
+    assert.match(got.status, / 400 /);
+  });
+
+  for (const login of ["", "user:pass@"]) {
+    it(`tunnels it through the bridge, ${login ? "with" : "without"} credentials`, async () => {
+      const got = await withFfmpegProxy(`http://${login}127.0.0.1:${upstreamPort}`, (proxy) =>
+        connectThrough(proxy ?? "", `127.0.0.1:${echoPort}`, "hello", true, new URL(proxy ?? "").host),
+      );
+      assert.match(got.status, / 200 /);
+      assert.equal(got.body, "hello");
+      assert.equal(/^proxy-authorization:/im.test(heads.at(-1) ?? ""), login !== "");
+    });
+  }
 });
 
 describe("media.ytdlp picks the proxy for ffmpeg whenever the arguments ask for sections", {

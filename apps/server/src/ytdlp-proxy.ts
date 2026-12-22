@@ -121,28 +121,19 @@ export const ffmpegCanUse = (c: Pick<ProxyCandidate, "url">) => c.url === null |
 
 /**
  * Run `fn` with the `--proxy` value ffmpeg will really use for `url` (a candidate URL, `{session}` already filled):
- * direct and an `http://` proxy without credentials as they are; `https://`, and `http://` with credentials, through a
- * localhost bridge that is closed afterwards (ffmpeg can't speak TLS to a proxy, and only sends credentials after a
- * `407` challenge, which some proxies never give: proxy-bridge.ts). The one place a section download picks its
- * proxy, so ffmpeg and yt-dlp always leave through the same exit.
+ * direct as it is, any `http(s)://` proxy through a localhost bridge that is closed afterwards (ffmpeg can't speak TLS
+ * to a proxy, sends credentials only after a `407` challenge, and names the proxy instead of the target in its
+ * CONNECT's `Host`: proxy-bridge.ts). The one place a section download picks its proxy, so ffmpeg and yt-dlp always
+ * leave through the same exit.
  */
 export async function withFfmpegProxy<T>(url: string | null, fn: (proxy: string | null) => Promise<T>): Promise<T> {
   if (!ffmpegCanUse({ url })) throw new NoEligibleProxyError(NO_SECTION_PROXY);
-  if (url === null || (/^http:/i.test(url) && !hasCredentials(url))) return fn(url);
+  if (url === null) return fn(null);
   const bridge = await openProxyBridge(url);
   try {
     return await fn(bridge.url);
   } finally {
     await bridge.close();
-  }
-}
-
-function hasCredentials(url: string): boolean {
-  try {
-    const u = new URL(url);
-    return u.username !== "" || u.password !== "";
-  } catch {
-    return false;
   }
 }
 

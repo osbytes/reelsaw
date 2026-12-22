@@ -472,10 +472,12 @@ whisper-1 on a 10-minute chunk looped `"no"` 2,270 times after a spoken "No, no,
   reaches past its window fetches only the missing stretch, joined to the stored part locally (a short re-encode,
   no proxy bytes). yt-dlp
   hands those windows, and a project's ranges (`ranges`, `rangesFrom: { mostReplayed }`), to ffmpeg, which honours
-  only `http://` proxies. An `https://` candidate is reached through a localhost bridge (`src/proxy-bridge.ts`),
+  only `http://` proxies. Every HTTP(S) candidate is reached through a localhost bridge (`src/proxy-bridge.ts`),
   so ffmpeg leaves through the same exit yt-dlp resolved the media URL on; without it ffmpeg went straight out from
-  the server's IP and the site refused the signed URL ("ffmpeg exited with code 1", `Server returned 403
-  Forbidden`). SOCKS cannot be bridged, so the pool skips `socks` candidates for them and they go through the next
+  the server's IP for an `https://` one and the site refused the signed URL ("ffmpeg exited with code 1", `Server
+  returned 403 Forbidden`). The bridge also repairs ffmpeg's tunnel request, which sends no login until it is
+  challenged and names the proxy instead of the media host in `Host`; a strict gateway answers either with `Server
+  returned 400 Bad Request`. SOCKS cannot be bridged, so the pool skips `socks` candidates for them and they go through the next
   HTTP(S) candidate (often the paid gateway); with only SOCKS candidates a ranges project fails with "this server
   cannot fetch only parts of a video". Give the Pi an HTTP proxy as well
   (`tinyproxy`, or `gost -L http://100.x.x.x:8888`) and list it next to the SOCKS one, e.g.
