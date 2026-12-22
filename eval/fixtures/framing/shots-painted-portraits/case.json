@@ -1,0 +1,59 @@
+{
+  "kind": "shots",
+  "note": "Your Mom's House Ep. 890, source 2:41.81-3:07.56: two cameras on two hosts, each in front of framed oil portraits: a man (face x ~0.51, 0.35 tall) beside a portrait at x 0.18, then a woman (x ~0.48, 0.29 tall) with another portrait at x 0.20, then the man again. The tracker joins the two portraits into one track across the cuts, so its centre varies (std 0.011) and it passed the 'never moves' test: the render split the screen between each host and a portrait for the whole range. `printed` lists the two portraits and one at the right edge of the man's shot: no pane may sit on one. Known gap, not covered by `printed`: the woman's 4 s shot is still split, onto a third portrait behind her (x 0.60, y 0.37), partly hidden and on screen too briefly to tell from a listener; that window is why the agreement is 0.84. Labels from 1 fps contact sheets. Standard YouTube licence: no frames committed.",
+  "source": {
+    "id": "ymh-890-155-190",
+    "url": "https://www.youtube.com/watch?v=-w1SsGLReUw",
+    "start": 155,
+    "end": 190
+  },
+  "start": 6.81,
+  "end": 32.56,
+  "srcW": 1920,
+  "srcH": 1080,
+  "sceneCuts": [
+    10.74,
+    14.75
+  ],
+  "expect": {
+    "minAgreement": 0.8,
+    "faceTol": 0.12,
+    "windows": [
+      {
+        "from": 0,
+        "to": 10.74,
+        "layout": "face",
+        "faces": [
+          0.51
+        ]
+      },
+      {
+        "from": 10.74,
+        "to": 14.75,
+        "layout": "face"
+      },
+      {
+        "from": 14.75,
+        "to": 25.75,
+        "layout": "face",
+        "faces": [
+          0.51
+        ]
+      }
+    ],
+    "printed": [
+      [
+        0.177,
+        0.371
+      ],
+      [
+        0.2,
+        0.33
+      ],
+      [
+        0.94,
+        0.333
+      ]
+    ]
+  }
+}

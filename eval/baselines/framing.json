@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-22T20:53:48.986Z",
+  "updatedAt": "2026-12-22T21:14:32.535Z",
   "acceptedRegressions": [
     {
       "metric": "passRate",
@@ -61,6 +61,7 @@
     "track-sway-podcast-closeup": true,
     "track-sway-standup-mic": true,
     "shots-set-edge-behind-speaker": true,
+    "shots-painted-portraits": true,
     "shots-multicam-set-lettering": true
   },
   "metrics": {
@@ -79,7 +80,7 @@
       "better": "higher"
     },
     "worstShotAgreement": {
-      "value": 0.85,
+      "value": 0.844,
       "better": "higher",
       "tolerance": 0.05
     },
