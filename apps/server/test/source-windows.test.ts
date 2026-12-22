@@ -5,9 +5,21 @@
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { MAX_WINDOW_SEC, SEAM_SEC, measureOffset, planWindow, rendersFromWindows, stitchArgs, stitchPlan, uncovered } from "../src/pipeline/windows.js";
+import {
+  BLOCKED_WALKS,
+  MAX_WINDOW_SEC,
+  SEAM_SEC,
+  WindowBlockedError,
+  measureOffset,
+  onFreshExits,
+  planWindow,
+  rendersFromWindows,
+  stitchArgs,
+  stitchPlan,
+  uncovered,
+} from "../src/pipeline/windows.js";
 import { sourceFormat } from "../src/pipeline/ingest.js";
-import { ffmpegCanUse } from "../src/ytdlp-proxy.js";
+import { createYtdlpProxyPool, ffmpegCanUse, parseYtdlpProxies } from "../src/ytdlp-proxy.js";
 import { SCENARIOS, assertLocal } from "../src/dev/scenarios.js";
 import { PLANS, FREE } from "../src/ee/billing/plans.js";
 import { grantsOf } from "../src/ee/billing/entitlements.js";
@@ -85,6 +97,80 @@ describe("source sections", () => {
     assert.equal(ffmpegCanUse({ id: "direct", url: null, priority: 0, concurrency: 0 }), true);
     assert.equal(ffmpegCanUse({ id: "di", url: "http://u:p@gw.example:823", priority: 0, concurrency: 0 }), true);
     assert.equal(ffmpegCanUse({ id: "pi", url: "socks5h://pi.lan:1080", priority: 0, concurrency: 0 }), false);
+  });
+});
+
+describe("a blocked window is asked for again through fresh exits before a clip settles for the preview", () => {
+  const signal = new AbortController().signal;
+  /** An attempt that fails with `err` until its `ok`th call, counting the calls. */
+  const attempts = (err: Error, ok = Number.POSITIVE_INFINITY) => {
+    const run = async () => {
+      run.calls++;
+      if (run.calls < ok) throw err;
+      return "window";
+    };
+    run.calls = 0;
+    return run;
+  };
+
+  it("a gateway with rotating exits gets another walk, and the window it fetches is used", async () => {
+    const run = attempts(new WindowBlockedError("bot check"), 2);
+    const walks: number[] = [];
+    assert.equal(await onFreshExits(run, { rotating: true, signal, onRetry: (w) => walks.push(w) }), "window");
+    assert.equal(run.calls, 2);
+    assert.deepEqual(walks, [2]);
+  });
+
+  it("gives up after BLOCKED_WALKS walks", async () => {
+    const run = attempts(new WindowBlockedError("bot check"));
+    await assert.rejects(onFreshExits(run, { rotating: true, signal }), WindowBlockedError);
+    assert.equal(run.calls, BLOCKED_WALKS);
+  });
+
+  it("fixed exits, any other failure and a stopped job are not asked again", async () => {
+    const stopped = AbortSignal.abort();
+    for (const [err, o] of [
+      [new WindowBlockedError("bot check"), { rotating: false, signal }],
+      [new Error("the video is private"), { rotating: true, signal }],
+      [new WindowBlockedError("bot check"), { rotating: true, signal: stopped }],
+    ] as const) {
+      const run = attempts(err);
+      await assert.rejects(onFreshExits(run, o), err);
+      assert.equal(run.calls, 1);
+    }
+  });
+
+  it("the pool says which candidates rotate, and a second walk reaches both of them again on new sessions", async () => {
+    const pool = createYtdlpProxyPool(
+      parseYtdlpProxies("a=http://u;sessid.{session}:p@a.example:823;priority=2,b=http://u-{session}:p@b.example:823;priority=1"),
+    );
+    assert.deepEqual(
+      pool.snapshot().candidates.map((c) => c.rotates),
+      [true, true],
+    );
+    assert.equal(
+      createYtdlpProxyPool(parseYtdlpProxies("pi=http://pi.lan:8888,direct"))
+        .snapshot()
+        .candidates.some((c) => c.rotates),
+      false,
+    );
+    const seen: string[] = [];
+    const walk = () =>
+      pool
+        .run(async (choice) => {
+          seen.push(`${choice.id} ${choice.url}`);
+          if (seen.length < 4) throw new Error("ERROR: [youtube] x: Sign in to confirm you're not a bot");
+          return "window";
+        }, signal)
+        .catch((err: Error) => {
+          throw new WindowBlockedError(err.message);
+        });
+    assert.equal((await onFreshExits(walk, { rotating: true, signal })).id, "b");
+    assert.deepEqual(
+      seen.map((s) => s.split(" ")[0]),
+      ["a", "b", "a", "b"],
+    );
+    assert.equal(new Set(seen).size, 4, "every try left through a session of its own");
   });
 });
 

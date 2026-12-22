@@ -486,7 +486,9 @@ whisper-1 on a 10-minute chunk looped `"no"` 2,270 times after a spoken "No, no,
   `reelsaw.source.section_bytes` metric show what the windows cost;
   `aligned: nominal` means the window's sound could not be matched to the preview (silence) and the requested
   start was used. A window that cannot be had for good (the video was removed) renders from the preview and logs
-  `clip.preview_source`.
+  `clip.preview_source`. When every exit is bot-checked and a candidate has `{session}` in its URL, the pool is walked
+  again on fresh exits, up to three times in all, before the clip settles for the preview; with fixed exits only the
+  first walk is made.
 
   A ranges project downloads each padded range (ranges closer than a few seconds are merged) as its own yt-dlp
   process, one after another, and one refusal fails the attempt. A finished piece is kept in the project folder with a
