@@ -357,13 +357,15 @@ function subjectDecision(
 /**
  * The stack decision for one stretch where the content region was on screen. The aggregate rule decides on
  * the whole stretch; when a bridged gap (OCR lost the title for a few seconds) pulls its share under
- * the threshold, the frames that did show the region decide, with the stretch's own face track.
+ * the threshold, the frames that did show the region decide, with the stretch's own face track. Only text
+ * goes missing that way: an edge is measured in every frame, so a stretch where most frames do not see one
+ * strong enough to stand on its own (the side of a flag or a shelf behind the speaker) is a room, not a panel.
  */
 function contentDecision(inside: FaceSample[], config: LayoutConfig, cuts: number[]): LayoutDecision {
   const d = decideLayout(inside, config, cuts);
   if (d.content || d.layout !== "face") return d;
   const found = detectContentRegion(inside.filter((s) => frameVote(s)));
-  if (!found.content) return d;
+  if (!found.content || found.evidence === "divider") return d;
   const { content, ...signals } = found;
   return { ...d, layout: "stack", content, contentSignals: signals, reason: `${contentReason(content, signals)}; held through a gap in the evidence` };
 }

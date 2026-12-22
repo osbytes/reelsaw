@@ -298,7 +298,10 @@ was decided inside them with `fit` showing the inset (`overrideRuns`, the same f
 `fitTextHeavy` below).
 Content regions are segmented separately (`contentRuns`, `content-runs.ts`): runs of frames that voted for a
 panel (holes up to 0.75 s closed; gaps up to 4 s bridged when the divider stays at the same x),
-trimmed to the last voting frame plus one sample and snapped to a scene cut within 0.25 s. A run under
+trimmed to the last voting frame plus one sample and snapped to a scene cut within 0.25 s. A run that shows the
+panel in under 60% of its frames is still a stack when text backs it (the scan lost the title for a while); one
+with only a divider is not, since an edge is measured in every frame (the side of a flag or a shelf in the room
+is now and then strong enough to count alone). A run under
 2.5 s, or with the speaker in under 60% of its frames, is dropped. A panel stack only exists inside a
 run, so a short tail or lead-in next to a panel is the plain face crop, never folded into the stack.
 A short one-face stretch beside a split that is one of its speakers is held as split. A whole-frame
