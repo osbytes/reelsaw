@@ -58,6 +58,49 @@ describe("faces that are not people", () => {
   });
 });
 
+describe("a picture under a drifting camera", () => {
+  /** eyes, nose and mouth corners at fixed places in the box, each shifted by `jitter` of its size */
+  const withLandmarks = (b: FaceBox, jitter: (k: number) => number): FaceBox => ({
+    ...b,
+    landmarks: [0.3, 0.4, 0.7, 0.4, 0.5, 0.6, 0.35, 0.8, 0.65, 0.8].map((v, k) =>
+      k % 2 === 0 ? b.x1 + (v + jitter(k)) * (b.x2 - b.x1) : b.y1 + (v + jitter(k)) * (b.y2 - b.y1),
+    ),
+  });
+  /** a speaker beside a portrait; both slide with the camera, only the speaker's features move */
+  const shot = (sec: number, live: number) => {
+    const s = Array.from({ length: sec * 4 }, (_, i) => {
+      const pan = 0.02 * Math.sin(i / 8);
+      return frame(i / 4, [
+        withLandmarks(box(0.51 + pan, 0.37, 0.35), (k) => 0.05 * Math.sin(i * 1.3 + k)),
+        withLandmarks(box(0.18 + pan, 0.37, 0.22), (k) => live * Math.sin(i * 1.7 + k)),
+      ]);
+    });
+    trackFaces(s);
+    return liveFaces(s);
+  };
+
+  it("is dropped, so the shot is the speaker's close-up", () => {
+    const { samples, dropped } = shot(10, 0.001);
+    assert.equal(dropped.length, 1);
+    assert.ok(samples.every((f) => f.boxes.length === 1 && (f.box?.x1 ?? 0) > 0.3));
+    assert.deepEqual(
+      segmentLayouts(samples, config, [], 10).map((sg) => sg.decision.layout),
+      ["face"],
+    );
+  });
+
+  it("a quiet listener in the same place stays a person", () => {
+    // spread ~0.011 of the box: the stillest live faces in the framing fixtures measure 0.0076 over 5 s
+    const { samples, dropped } = shot(10, 0.016);
+    assert.equal(dropped.length, 0);
+    assert.ok(samples.every((f) => f.boxes.length === 2));
+  });
+
+  it("needs five seconds of evidence", () => {
+    assert.equal(shot(4, 0.001).dropped.length, 0);
+  });
+});
+
 describe("layout hysteresis across short shots", () => {
   /** close-ups 3 s each, with a 1 s couch shot between every two */
   const cutaways = () => {

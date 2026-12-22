@@ -194,7 +194,10 @@ never become the crop target and never count toward the number of people that pi
   (`landmarkSpread` under 0.007 of the box), whose height wobbles under 3%. A painting at a low detector
   score wobbles by ~1.5% of its height while its eyes and mouth stay put (spread 0.004); a person sitting
   still moves theirs (0.011 for a 0.10 face in a wide shot, 0.026-0.06 in a close-up). Seen for 2 s of the
-  clip, or 1 s when the landmarks are still (a painting in two 1 s cutaways).
+  clip, or 1 s when the landmarks are still (a painting in two 1 s cutaways). A track whose centre does vary is
+  still a picture when most of it lies in 5 s windows with a landmark spread under 0.005 and a steady height
+  (`rigidBoxes`): portraits in two cameras joined into one track across the cuts, or a camera move. The stillest
+  5 s of a live face in the framing fixtures measure 0.0076.
 - *on clothes* (`dropPrintedFaces`, `onTorso`): a box whose centre is 1-3 face heights below a bigger face,
   within 1.25 of that face's widths across, and at most 0.85 of its height: a shirt printed with faces, a
   badge photo. A face track that is on a torso in at least half of the frames it shares with a bigger face is

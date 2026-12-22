@@ -1681,7 +1681,9 @@ export function sparseTrack(track: LayoutDecision["track"], start: number, end: 
  * Face tracks (boxes without a track id each count alone) are clustered by centre across the clip; a
  * cluster seen in enough frames whose centre and size barely vary is treated as static and removed
  * from every sample. A track that moves is a person and joins no cluster, so someone walking past a
- * poster neither keeps the poster in nor gets dropped with it.
+ * poster neither keeps the poster in nor gets dropped with it. The exception is a track whose
+ * features do not move inside its box for seconds (`rigidBoxes`): a picture under a moving camera, or two
+ * pictures at nearly the same spot in two cameras that the tracker joined into one track across the cuts.
  */
 export function dropStaticFaces(
   samples: FaceSample[],
@@ -1733,6 +1735,15 @@ export function dropStaticFaces(
   }
   const isStatic = new Set<FaceBox>();
   const dropped: Array<{ x: number; y: number; frames: number }> = [];
+  // a picture whose centre moves (a camera move, or a track joined across a cut) and features do not (`rigidBoxes`)
+  for (const [key, members] of units) {
+    if (typeof key !== "number") continue;
+    const rigid = rigidBoxes(members, Math.round(RIGID_SEC * fps) + 1);
+    if (rigid.size < members.length / 2) continue;
+    for (const b of members) isStatic.add(b);
+    const mean = (f: (b: FaceBox) => number) => Number((members.reduce((a, b) => a + f(b), 0) / members.length).toFixed(3));
+    dropped.push({ x: mean((b) => (b.x1 + b.x2) / 2), y: mean((b) => (b.y1 + b.y2) / 2), frames: members.length });
+  }
   for (const c of clusters) {
     // a picture seen again after a cut needs half the footage (a painting in two 1 s cutaways)
     const isStill =
@@ -1754,6 +1765,27 @@ export function dropStaticFaces(
 const STILL_SIZE_REL = 0.03;
 /** `dropStaticFaces`: landmark spread under which a face's features do not move inside its box (a picture). */
 const STILL_LANDMARKS = 0.007;
+
+/**
+ * How long a face's features must hold still inside its box, at a steady size, to be a picture on one track alone, and
+ * the landmark spread they must stay under. In the framing fixtures the stillest 5 s of any live face, listeners
+ * included, measure 0.0076; paintings and murals 0.0014-0.0064. Over 3 s the two overlap (a listener at 0.0049).
+ */
+const RIGID_SEC = 5;
+const RIGID_LANDMARKS = 0.005;
+
+/** The boxes of one face track that lie in some window of `n` consecutive boxes whose landmarks and size hold still. */
+function rigidBoxes(members: FaceBox[], n: number): Set<FaceBox> {
+  const out = new Set<FaceBox>();
+  for (let i = 0; i + n <= members.length; i++) {
+    const w = members.slice(i, i + n);
+    const h = w.map((b) => b.y2 - b.y1);
+    const m = h.reduce((a, b) => a + b, 0) / n;
+    const wobble = Math.sqrt(h.reduce((a, b) => a + (b - m) ** 2, 0) / n) / m;
+    if (wobble < STILL_SIZE_REL && landmarkSpread(w) < RIGID_LANDMARKS) for (const b of w) out.add(b);
+  }
+  return out;
+}
 
 /**
  * How much a face's five landmarks move inside its box over a set of boxes: the mean standard deviation of
