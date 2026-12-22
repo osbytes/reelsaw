@@ -1,0 +1,46 @@
+{
+  "kind": "shots",
+  "note": "This Past Weekend #701, source 17:55.91-18:56.13: a podcast guest in a chair in front of a wooden flag, whose right edge is a straight vertical line at x ~0.36, left of the face (x ~0.50, 0.23 tall). There is no text beside the guest and nothing to show there. The edge is measured in nearly every frame at a strength of 0.30-0.43, just over `dividerAlone` in some of them; the stretches between were bridged as a gap and stacked the strip of flag and curtain over the guest three times in a minute. The host's reply (8.3-10.5 s) is a close-up too, so the whole range is one face crop. Labels from 1 fps contact sheets. Standard YouTube licence: no frames committed.",
+  "source": {
+    "id": "theovon-701-1070-1140",
+    "url": "https://www.youtube.com/watch?v=vvuQqGprMRY",
+    "start": 1070,
+    "end": 1140
+  },
+  "start": 5.91,
+  "end": 66.13,
+  "srcW": 1920,
+  "srcH": 1080,
+  "sceneCuts": [
+    8.342,
+    10.469
+  ],
+  "expect": {
+    "minAgreement": 0.95,
+    "faceTol": 0.12,
+    "windows": [
+      {
+        "from": 0,
+        "to": 8.34,
+        "layout": "face",
+        "faces": [
+          0.5
+        ]
+      },
+      {
+        "from": 8.34,
+        "to": 10.47,
+        "layout": "face"
+      },
+      {
+        "from": 10.47,
+        "to": 60.22,
+        "layout": "face",
+        "faces": [
+          0.5
+        ]
+      }
+    ],
+    "maxSegmentsPerMin": 3
+  }
+}
