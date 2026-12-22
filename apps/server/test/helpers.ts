@@ -5,7 +5,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { randomUUID, createHash } from "node:crypto";
+import { randomInt, randomUUID, createHash } from "node:crypto";
 import pg from "pg";
 import yauzl from "yauzl";
 
@@ -32,9 +32,14 @@ export function db(): pg.Pool {
 /** How long a sign-up keeps waiting out Better Auth's limit before the test fails. */
 const SIGNUP_DEADLINE_MS = 180_000;
 
+/** A random address in 10.0.0.0/8, so no two sign-ups share one (nor the 203.0.113.x and 198.51.100.x some suites name). */
+const ownAddress = () => `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}`;
+
 /**
- * One sign-up through the real endpoint, waiting out Better Auth's rate limit (3 sign-ups per 10 s for the whole
- * instance). Stack suites run in parallel and each makes a few accounts, so a burst queues: on a 429 it sleeps for
+ * One sign-up through the real endpoint. Each comes from its own address unless `headers` names one: suites run in
+ * parallel against one instance, and abuse-stack caps sign-ups per address instance-wide while the others sign up.
+ * Without TRUST_PROXY=true the app ignores the header and every sign-up shares the connection's address, so it still
+ * waits out Better Auth's rate limit (3 sign-ups per 10 s per address): on a 429 it sleeps for
  * the `X-Retry-After` the server sends, plus jitter so the waiters do not all come back in the same millisecond, until
  * a deadline rather than a fixed number of tries (a fixed count lost the race in CI). Any other status is returned
  * as it is, for tests that expect a refusal. `cookie` is the new session, empty when there is none.
@@ -44,10 +49,11 @@ export async function postSignUp(
   headers: Record<string, string> = {},
 ): Promise<{ status: number; text: string; cookie: string; userId: string | null }> {
   const deadline = Date.now() + SIGNUP_DEADLINE_MS;
+  const address = ownAddress(); // one per sign-up, not per retry
   for (;;) {
     const res = await fetch(`${BASE}/api/auth/sign-up/email`, {
       method: "POST",
-      headers: { "content-type": "application/json", origin: BASE, ...headers },
+      headers: { "content-type": "application/json", origin: BASE, "x-forwarded-for": address, ...headers },
       body: JSON.stringify(input),
     });
     const text = await res.text();
