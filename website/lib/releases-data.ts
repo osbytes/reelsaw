@@ -118,7 +118,8 @@ const KIND_HEADING: Record<string, ChangeKind> = {
 
 const FETCH_TIMEOUT_MS = 20_000;
 const MAX_RELEASE_PAGES = 3;
-const MAX_COMMIT_PAGES = 10;
+/** 4,000 commits in the window; past it the counts are partial and `truncated` says so. */
+const MAX_COMMIT_PAGES = 40;
 
 /** UTC calendar day `YYYY-MM-DD`. */
 export function utcDay(iso: string | Date): string {
@@ -381,24 +382,53 @@ export function buildActivity(opts: { until: string; windowDays?: number; commit
   return { weeks, months, commits, commitDays, releaseDays, since };
 }
 
-function nextLink(header: string | null): string | null {
-  if (!header) return null;
-  for (const part of header.split(",")) {
-    const m = /<([^>]+)>\s*;\s*rel="next"/i.exec(part.trim());
-    if (m?.[1]) return m[1];
+function pageLink(header: string | null, rel: "next" | "last"): string | null {
+  for (const part of header?.split(",") ?? []) {
+    const m = /<([^>]+)>\s*;\s*rel="([^"]+)"/i.exec(part.trim());
+    if (m?.[1] && m[2] === rel) return m[1];
   }
   return null;
 }
 
-async function getJson(
-  doFetch: FetchLike,
-  url: string,
-  headers: Record<string, string>,
-  signal: AbortSignal,
-): Promise<{ body: unknown; next: string | null; status: number }> {
-  const res = await doFetch(url, { headers, signal });
-  if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
-  return { body: await res.json(), next: nextLink(res.headers.get("link")), status: res.status };
+interface GithubPages {
+  rows: unknown[];
+  /** `maxPages` left some rows out. */
+  truncated: boolean;
+}
+
+/**
+ * Every row of a paged GitHub list, in order. The first answer names the last page, so the rest are asked for together:
+ * one after another, the 90-day commit walk took seconds. Without a last page it follows `next`.
+ */
+async function getAllPages(doFetch: FetchLike, url: string, headers: Record<string, string>, signal: AbortSignal, maxPages: number): Promise<GithubPages> {
+  const getPage = async (pageUrl: string) => {
+    const res = await doFetch(pageUrl, { headers, signal });
+    if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
+    const body = await res.json();
+    if (!Array.isArray(body)) throw new Error("GitHub's response was not a list");
+    return { rows: body as unknown[], link: res.headers.get("link") };
+  };
+
+  const first = await getPage(url);
+  const rows = [...first.rows];
+  const lastUrl = pageLink(first.link, "last");
+  if (lastUrl) {
+    const last = Number(new URL(lastUrl).searchParams.get("page"));
+    const rest = Array.from({ length: Math.max(0, Math.min(last, maxPages) - 1) }, (_, i) => {
+      const pageUrl = new URL(lastUrl);
+      pageUrl.searchParams.set("page", String(i + 2));
+      return getPage(pageUrl.href);
+    });
+    for (const page of await Promise.all(rest)) rows.push(...page.rows);
+    return { rows, truncated: last > maxPages };
+  }
+  let next = pageLink(first.link, "next");
+  for (let page = 1; next && page < maxPages; page++) {
+    const answer = await getPage(next);
+    rows.push(...answer.rows);
+    next = pageLink(answer.link, "next");
+  }
+  return { rows, truncated: next !== null };
 }
 
 export interface LoadReleasesOpts {
@@ -428,15 +458,11 @@ export async function loadReleasesFeed(opts: LoadReleasesOpts): Promise<Releases
   const signal = opts.signal ?? AbortSignal.timeout(FETCH_TIMEOUT_MS);
   const doFetch = opts.fetch;
 
-  const rawReleases: unknown[] = [];
-  let relUrl: string | null = `${GITHUB_RELEASES_API}?per_page=100`;
-  for (let page = 0; relUrl && page < MAX_RELEASE_PAGES; page++) {
-    const { body, next } = await getJson(doFetch, relUrl, headers, signal);
-    if (!Array.isArray(body)) throw new Error("GitHub releases response was not a list");
-    rawReleases.push(...body);
-    relUrl = next;
-  }
-  const releases = rawReleases
+  const [releasePages, commitPages] = await Promise.all([
+    getAllPages(doFetch, `${GITHUB_RELEASES_API}?per_page=100`, headers, signal, MAX_RELEASE_PAGES),
+    getAllPages(doFetch, `${GITHUB_COMMITS_API}?since=${encodeURIComponent(`${since}T00:00:00Z`)}&per_page=100`, headers, signal, MAX_COMMIT_PAGES),
+  ]);
+  const releases = releasePages.rows
     .map((row) => {
       const parsed = githubReleaseSchema.safeParse(row);
       return parsed.success ? toRelease(parsed.data) : null;
@@ -445,22 +471,14 @@ export async function loadReleasesFeed(opts: LoadReleasesOpts): Promise<Releases
     .sort((a, b) => (a.publishedAt < b.publishedAt ? 1 : a.publishedAt > b.publishedAt ? -1 : 0));
 
   const commitDays = new Map<string, number>();
-  let truncated = false;
-  let commitUrl: string | null = `${GITHUB_COMMITS_API}?since=${encodeURIComponent(`${since}T00:00:00Z`)}&per_page=100`;
-  for (let page = 0; commitUrl && page < MAX_COMMIT_PAGES; page++) {
-    const { body, next } = await getJson(doFetch, commitUrl, headers, signal);
-    if (!Array.isArray(body)) throw new Error("GitHub commits response was not a list");
-    for (const row of body) {
-      const parsed = githubCommitSchema.safeParse(row);
-      if (!parsed.success) continue;
-      const iso = parsed.data.commit.committer?.date ?? parsed.data.commit.author?.date;
-      if (!iso) continue;
-      const day = utcDay(iso);
-      if (!day || day < since || day > until) continue;
-      commitDays.set(day, (commitDays.get(day) ?? 0) + 1);
-    }
-    if (next && page === MAX_COMMIT_PAGES - 1) truncated = true;
-    commitUrl = next;
+  for (const row of commitPages.rows) {
+    const parsed = githubCommitSchema.safeParse(row);
+    if (!parsed.success) continue;
+    const iso = parsed.data.commit.committer?.date ?? parsed.data.commit.author?.date;
+    if (!iso) continue;
+    const day = utcDay(iso);
+    if (!day || day < since || day > until) continue;
+    commitDays.set(day, (commitDays.get(day) ?? 0) + 1);
   }
 
   const activity = buildActivity({ until, windowDays, commitDays, releases });
@@ -474,7 +492,7 @@ export async function loadReleasesFeed(opts: LoadReleasesOpts): Promise<Releases
     commits: activity.commits,
     commitDays: activity.commitDays,
     releaseDays: activity.releaseDays,
-    truncated,
+    truncated: commitPages.truncated,
     fetchedAt: now.toISOString(),
     sourceUrl: GITHUB_RELEASES_HTML,
   };

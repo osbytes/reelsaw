@@ -179,6 +179,43 @@ describe("loadReleasesFeed", () => {
     assert.ok(calls.some((u) => u.includes("/releases")));
     assert.ok(calls.some((u) => u.includes("/commits")));
   });
+
+  /** A GitHub with `pages` pages of one commit each, one day apart, that names its last page the way GitHub does. */
+  const pagedGithub = (pages: number) => {
+    const asked: number[] = [];
+    const fetch = async (url: string) => {
+      if (url.includes("/releases")) return json([]);
+      const page = Number(new URL(url).searchParams.get("page") ?? 1);
+      asked.push(page);
+      const at = (n: number, rel: string) => `<https://api.github.com/repositories/1/commits?per_page=100&page=${n}>; rel="${rel}"`;
+      const date = `${addUtcDays("2026-10-24", -(page - 1))}T12:00:00Z`;
+      return json(
+        [{ sha: String(page).padStart(40, "0"), commit: { committer: { date }, author: { date } } }],
+        page < pages ? `${at(page + 1, "next")}, ${at(pages, "last")}` : undefined,
+      );
+    };
+    return { asked, fetch };
+  };
+
+  it("counts every commit in the window, however many pages that takes", async () => {
+    const github = pagedGithub(25);
+    const feed = await loadReleasesFeed({ userAgent: "reelsaw/test", now: new Date("2026-10-24T12:00:00Z"), fetch: github.fetch });
+    assert.equal(feed.commits, 25);
+    assert.equal(feed.commitDays, 25);
+    assert.equal(feed.truncated, false);
+    assert.deepEqual(
+      github.asked.toSorted((a, b) => a - b),
+      Array.from({ length: 25 }, (_, i) => i + 1),
+    );
+  });
+
+  it("stops at the page cap and says the counts are partial", async () => {
+    const github = pagedGithub(60);
+    const feed = await loadReleasesFeed({ userAgent: "reelsaw/test", now: new Date("2026-10-24T12:00:00Z"), fetch: github.fetch });
+    assert.equal(github.asked.length, 40);
+    assert.equal(feed.commits, 40);
+    assert.equal(feed.truncated, true);
+  });
 });
 
 describe("createReleaseFeed", () => {
