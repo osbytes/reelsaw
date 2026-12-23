@@ -49,7 +49,7 @@ export default async function ReleasesPage() {
       {feed && (
         <p className="text-xs leading-snug text-ink3">
           {rich(msg`<0/> commit<1/> over <2/> days, <3/> day<4/> with a release.`, {
-            0: feed.commits,
+            0: feed.truncated ? `${feed.commits}+` : feed.commits,
             1: feed.commits === 1 ? "" : "s",
             2: feed.windowDays,
             3: feed.releaseDays,
