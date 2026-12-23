@@ -15,6 +15,10 @@
  * one still frame (`heldDiff`, mean absolute difference over 32×32 gray frames, ≤ 1) and silent (`holdRms` ≤ 0.01), and
  * the pieces after it stay in step with their sound, shifted by the holds.
  *
+ * `range-*` cases are about the download, not the clip: a piece whose picture and sound were cut off together, or whose
+ * picture alone was (`cut`, seconds of each that arrived), must be refused by the join instead of leaving the rest of
+ * its range black or silent; a whole piece, and one whose sound ends a little before the video does, must be joined.
+ *
  * Cases: `open-gop-after-filler` and `freeze-around-cuts` are synthetic (an open-GOP High profile piece with recovery-point keyframes after the
  * filler's Baseline parameters, the shape of a YouTube range) and runs offline. The others are the clips of the
  * 2026-12-02 report whose renders came out with picture and sound 1.5–2.7 s apart: YouTube links, standard licence, so
@@ -28,7 +32,7 @@ import { probeInfo, seekVideoArgs } from "../../media.js";
 import { buildSparseSource } from "../../pipeline/sparse.js";
 import { freezePieces, jumpCutGraph } from "../../pipeline/render.js";
 import { cutPlan } from "../../pipeline/disfluency.js";
-import type { StageContext } from "../../pipeline/common.js";
+import { DownloadFailedError, type StageContext } from "../../pipeline/common.js";
 import type { CaseResult, EvalContext, Suite } from "../framework.js";
 
 interface Case {
@@ -74,6 +78,22 @@ const SYNTHETIC_FREEZE: Case = {
     [SYN_AT + 13, SYN_AT + 15],
   ],
 };
+/** What arrived of the synthetic 40 s piece's picture and sound, and whether the join may take it. */
+interface RangeCase {
+  id: string;
+  cut: { video: number; audio: number };
+  /** the video's length on the source clock: SYN_AT + 40 when the range is the video's last */
+  videoSec: number;
+  refuse: boolean;
+}
+const RANGE_CASES: RangeCase[] = [
+  // the shape of a dropped connection: both streams stop, not at the same time (a 301 s range came with 126 s and 156 s)
+  { id: "range-cut-off", cut: { video: 17, audio: 21 }, videoSec: SYN_AT + 60, refuse: true },
+  { id: "range-picture-cut-off", cut: { video: 17, audio: 40 }, videoSec: SYN_AT + 60, refuse: true },
+  { id: "range-whole", cut: { video: 40, audio: 40 }, videoSec: SYN_AT + 60, refuse: false },
+  // a video's own last seconds: its tracks need not end together, and a fetch would answer the same every time
+  { id: "range-sound-ends-early-at-video-end", cut: { video: 40, audio: 37.9 }, videoSec: SYN_AT + 40, refuse: false },
+];
 const MAX_HELD_DIFF = 1;
 const MAX_HOLD_RMS = 0.01;
 
@@ -343,10 +363,41 @@ async function runCase(ctx: EvalContext, c: Case): Promise<CaseResult> {
   }
 }
 
+async function runRangeCase(ctx: EvalContext, c: RangeCase): Promise<CaseResult> {
+  const dir = path.join(ctx.cacheDir, "av-sync", SYNTHETIC.id);
+  await fs.mkdir(dir, { recursive: true });
+  const whole = path.join(dir, "piece.mp4");
+  if (!existsSync(whole)) await syntheticPiece(ctx, whole);
+  const joinDir = await fs.mkdtemp(path.join(dir, "range-"));
+  try {
+    const piece = path.join(joinDir, "piece-0.mp4");
+    await run(ctx, [
+      ...["-y", "-t", String(c.cut.video), "-i", whole, "-t", String(c.cut.audio), "-i", whole],
+      ...["-map", "0:v:0", "-map", "1:a:0", "-c", "copy", piece],
+    ]);
+    let refused = "";
+    try {
+      await buildSparseSource(stageContext(ctx), [{ path: piece, startSec: SYN_AT, endSec: SYN_AT + 40 }], c.videoSec, joinDir);
+    } catch (err) {
+      // only the refusal counts: any other failure is a broken case
+      if (!(err instanceof DownloadFailedError)) throw err;
+      refused = err.message;
+    }
+    return {
+      id: c.id,
+      pass: !!refused === c.refuse,
+      metrics: { videoArrivedSec: c.cut.video, audioArrivedSec: c.cut.audio, refused: refused ? 1 : 0 },
+      notes: refused || (c.refuse ? "a cut-off range was joined as if it were whole" : ""),
+    };
+  } finally {
+    await fs.rm(joinDir, { recursive: true, force: true });
+  }
+}
+
 export const avSyncSuite: Suite = {
   name: "av-sync",
   description:
-    "rendered clips from a range join keep picture and sound together: stream lengths within 0.1 s, and every piece between jump cuts in step with its sound and freeze holds still, silent and the right length (synthetic open-GOP and freeze cases offline, the reported YouTube clips with network)",
+    "rendered clips from a range join keep picture and sound together: stream lengths within 0.1 s, and every piece between jump cuts in step with its sound and freeze holds still, silent and the right length; a range whose download was cut off is refused, not joined (synthetic cases offline, the reported YouTube clips with network)",
   needs: [],
   async run(ctx) {
     const cases = JSON.parse(await fs.readFile(path.join(ctx.fixtures("av-sync"), "cases.json"), "utf8")) as { cases: Case[] };
@@ -358,10 +409,18 @@ export const avSyncSuite: Suite = {
         out.push({ id: c.id, pass: false, notes: (err as Error).message.slice(0, 300) });
       }
     }
+    for (const c of RANGE_CASES) {
+      try {
+        out.push(await runRangeCase(ctx, c));
+      } catch (err) {
+        out.push({ id: c.id, pass: false, notes: (err as Error).message.slice(0, 300) });
+      }
+    }
     return out;
   },
   summarize(results) {
-    const ran = results.filter((r) => !r.skipped);
+    // the range cases render no clip: each is its own pass or fail in the baseline
+    const ran = results.filter((r) => !r.skipped && !r.id.startsWith("range-"));
     const passed = ran.filter((r) => r.pass).length;
     const worst = (k: string) => Math.max(0, ...ran.map((r) => Number(r.metrics?.[k] ?? 0)));
     return {

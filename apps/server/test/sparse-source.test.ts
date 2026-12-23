@@ -10,7 +10,8 @@ import os from "node:os";
 import path from "node:path";
 import { probeInfo, seekVideoArgs } from "../src/media.js";
 import type { StageContext } from "../src/pipeline/common.js";
-import { buildSparseSource, concatPlan, fillerCuts, joinShape, keptPiece, markPiece, type PieceKey } from "../src/pipeline/sparse.js";
+import { DownloadFailedError } from "../src/pipeline/common.js";
+import { buildSparseSource, concatPlan, fillerCuts, joinShape, keptPiece, markPiece, missingSec, playableSec, type PieceKey } from "../src/pipeline/sparse.js";
 
 describe("concatPlan", () => {
   it("fills the gaps before, between and after the ranges, each part cut to its length", () => {
@@ -70,6 +71,39 @@ describe("fillerCuts", () => {
     assert.deepEqual(fillerCuts(100.5, 30), [30, 30, 30, 10.5]);
     assert.deepEqual(fillerCuts(60, 30), [30, 30]);
     assert.deepEqual(fillerCuts(12, 30), [12]);
+  });
+});
+
+describe("missingSec", () => {
+  const span = { startSec: 100, endSec: 400 };
+  const probe = (videoSec: number, audioSec: number) => ({ durationSec: Math.max(videoSec, audioSec), videoSec, audioSec });
+
+  it("counts from the shorter stream: a file is as long as its longer one", () => {
+    assert.equal(missingSec(probe(126, 156), span, 5000), 174);
+    assert.equal(missingSec(probe(126, 300), span, 5000), 174, "the picture alone stopped");
+    assert.equal(missingSec(probe(300, 156), span, 5000), 144, "the sound alone stopped");
+  });
+  it("takes a whole section: a few frames long, a lead-in, or a hair short", () => {
+    assert.equal(missingSec(probe(300.03, 300.01), span, 5000), 0);
+    assert.equal(missingSec(probe(307.4, 300), span, 5000), 0);
+    assert.equal(missingSec(probe(299.5, 300), span, 5000), 0);
+  });
+  it("lets a stream stop a little early at the end of the video, and only there", () => {
+    assert.equal(missingSec(probe(300, 297.9), span, 400), 0);
+    assert.ok(missingSec(probe(300, 297.9), span, 5000) > 2);
+    assert.equal(missingSec(probe(200, 210), span, 400), 100, "a cut-off last range is still cut off");
+  });
+  it("falls back on the file's length when the container does not record its streams'", () => {
+    assert.equal(missingSec({ durationSec: 300 }, span, 5000), 0);
+    assert.equal(missingSec({ durationSec: 120 }, span, 5000), 180);
+  });
+});
+
+describe("playableSec", () => {
+  it("is what a full-quality window reaches: its shorter stream, but the file's length where the video itself ends", () => {
+    assert.equal(playableSec({ durationSec: 40, videoSec: 17, audioSec: 40 }, false), 17);
+    assert.equal(playableSec({ durationSec: 40, videoSec: 17, audioSec: 40 }, true), 17);
+    assert.equal(playableSec({ durationSec: 40, videoSec: 40, audioSec: 37.9 }, true), 40);
   });
 });
 
@@ -225,34 +259,67 @@ outpoint 12
   });
 });
 
+describe("a range cut off by a dropped connection", { skip: !hasFfmpeg && "needs ffmpeg and ffprobe" }, () => {
+  it("is refused by the join, naming the part, instead of leaving the rest of the range black", async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "reelsaw-sparse-"));
+    const whole = path.join(dir, "piece-0.mp4");
+    openGopPiece(whole); // 12 s
+    const cut = path.join(dir, "piece-1.mp4");
+    run("ffmpeg", ["-v", "error", "-y", "-t", "5", "-i", whole, "-i", whole, "-map", "0:v:0", "-map", "1:a:0", "-c", "copy", cut]);
+    const pieces = [
+      { path: whole, startSec: 0, endSec: 12 },
+      { path: cut, startSec: 20, endSec: 32 },
+    ];
+    await assert.rejects(buildSparseSource(stageContext(), pieces, 60, dir), (err: unknown) => {
+      assert.ok(err instanceof DownloadFailedError, "retried, not failed for good");
+      assert.match(err.message, /part 2 of 2 stopped 7 seconds early/);
+      return true;
+    });
+  });
+});
+
 describe("keptPiece", () => {
   const key: PieceKey = { url: "https://www.youtube.com/watch?v=abc", span: [590, 720], format: "bv*[height<=1080]+ba" };
   const folder = () => fs.mkdtemp(path.join(os.tmpdir(), "reelsaw-piece-"));
+  const whole = async () => true;
 
   it("keeps a piece an earlier attempt finished, with its info line, so a retry resumes at the part that failed", async () => {
     const dir = await folder();
     await fs.writeFile(path.join(dir, "piece-0.mp4"), "video");
     await markPiece(dir, "piece-0", key, "piece-0.mp4", '{"title":"t"}');
-    assert.deepEqual(await keptPiece(dir, "piece-0", key), { path: path.join(dir, "piece-0.mp4"), info: '{"title":"t"}' });
+    assert.deepEqual(await keptPiece(dir, "piece-0", key, whole), { path: path.join(dir, "piece-0.mp4"), info: '{"title":"t"}' });
   });
 
   it("fetches again when the span, format or link changed, the mark is missing, or the file is gone or empty", async () => {
     const dir = await folder();
-    assert.equal(await keptPiece(dir, "piece-0", key), null);
+    assert.equal(await keptPiece(dir, "piece-0", key, whole), null);
     await fs.writeFile(path.join(dir, "piece-0.mp4"), "video");
     await markPiece(dir, "piece-0", key, "piece-0.mp4", null);
-    assert.equal(await keptPiece(dir, "piece-0", { ...key, span: [590, 721] }), null);
-    assert.equal(await keptPiece(dir, "piece-0", { ...key, format: "worst" }), null);
-    assert.equal(await keptPiece(dir, "piece-0", { ...key, url: "https://www.youtube.com/watch?v=other" }), null);
+    assert.equal(await keptPiece(dir, "piece-0", { ...key, span: [590, 721] }, whole), null);
+    assert.equal(await keptPiece(dir, "piece-0", { ...key, format: "worst" }, whole), null);
+    assert.equal(await keptPiece(dir, "piece-0", { ...key, url: "https://www.youtube.com/watch?v=other" }, whole), null);
     await fs.writeFile(path.join(dir, "piece-0.mp4"), "");
-    assert.equal(await keptPiece(dir, "piece-0", key), null);
+    assert.equal(await keptPiece(dir, "piece-0", key, whole), null);
     await fs.rm(path.join(dir, "piece-0.mp4"));
-    assert.equal(await keptPiece(dir, "piece-0", key), null);
+    assert.equal(await keptPiece(dir, "piece-0", key, whole), null);
+  });
+
+  it("fetches a marked piece again when it does not hold its range, or cannot be read", async () => {
+    const dir = await folder();
+    await fs.writeFile(path.join(dir, "piece-0.mp4"), "video");
+    await markPiece(dir, "piece-0", key, "piece-0.mp4", null);
+    assert.equal(await keptPiece(dir, "piece-0", key, async () => false), null);
+    assert.equal(
+      await keptPiece(dir, "piece-0", key, async () => {
+        throw new Error("moov atom not found");
+      }),
+      null,
+    );
   });
 
   it("never follows a mark out of the project folder", async () => {
     const dir = await folder();
     await fs.writeFile(path.join(dir, "piece-0.done.json"), JSON.stringify({ key, file: "../elsewhere.mp4", info: null }));
-    assert.equal(await keptPiece(dir, "piece-0", key), null);
+    assert.equal(await keptPiece(dir, "piece-0", key, whole), null);
   });
 });

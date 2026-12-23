@@ -464,6 +464,14 @@ whisper-1 on a 10-minute chunk looped `"no"` 2,270 times after a spoken "No, no,
   Each download already has its own IP, so a modest `concurrency` (2–4) is safe; `concurrency=1`
   is only required on a single home Pi.
 
+  **A part of the video that came back cut off.** A connection that drops while ffmpeg fetches a range can end the
+  download with a clean exit and a file that stops early, sometimes only its picture. Ingest measures each range's
+  picture and sound against what it asked for and fetches a short one again (worker log `a part of the source came back
+  cut off; retrying`, or `a kept part of the source was cut off; fetching it again` for one kept from an earlier
+  attempt); after the retries the project fails with "Could not download: part 2 of 5 stopped 101 seconds early". A
+  project made before this check keeps its source as it is: clips there can be missing their picture, or moments of the
+  range never found. Create the project again to fetch it whole.
+
   **Clip windows and ranges need an HTTP(S) proxy.** On a plan with a source cap (hosted Free: `sourceHeight` 240 in
   `ee/billing/plans.ts`) a link is downloaded as a small preview, and each clip renders from a 1080p window of the
   link (`--download-sections`, `pipeline/windows.ts`), stored and reused by later rerenders. Windows are fetched

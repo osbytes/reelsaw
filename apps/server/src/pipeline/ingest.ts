@@ -16,7 +16,7 @@ import { takeTxLock, txLock } from "../locks.js";
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { RANGE_FETCH_GAP_SEC, RANGE_MIN_SEC, mergeSpans, planRanges, spansCover, spansSec, transcriptSpans } from "@reelsaw/shared";
-import { buildSparseSource, keptPiece, markPiece, type SourcePiece } from "./sparse.js";
+import { buildSparseSource, cutOffMessage, keptPiece, markPiece, missingSec, type SourcePiece } from "./sparse.js";
 import { rangeProblemsText, sourceShorterThanShortestClip } from "../projects/ranges.js";
 import type { Project, ProjectRange } from "../db/schema.js";
 import type { UnitOfWork } from "../uow.js";
@@ -326,8 +326,10 @@ export async function ingest(ctx: StageContext) {
       let proxyId = "";
       let resumed = false;
       const pieces: SourcePiece[] = [];
-      if (sparseSpans) {
+      if (sparseSpans && announced) {
         const total = spansSec(sparseSpans);
+        const missingFrom = async (file: string, [startSec, endSec]: [number, number]) =>
+          missingSec(await svc.media.ffprobe(file), { startSec, endSec }, announced);
         const format = sourceFormat(cap ?? 1080, !!cap);
         let done = 0;
         let kept = 0;
@@ -335,7 +337,11 @@ export async function ingest(ctx: StageContext) {
           const stem = `piece-${i}`;
           const key = { url: project.sourceUrl ?? "", span, format };
           // a piece an earlier attempt finished is kept: a retry picks up at the part that failed, not at part 1
-          const held = await keptPiece(dir, stem, key);
+          const held = await keptPiece(dir, stem, key, async (file) => {
+            const missing = await missingFrom(file, span);
+            if (missing) ctx.log.warn({ span, missingSec: Math.round(missing) }, "a kept part of the source was cut off; fetching it again");
+            return !missing;
+          });
           if (held) {
             jsonLine ??= held.info ?? undefined;
             pieces.push({ path: held.path, startSec: span[0], endSec: span[1] });
@@ -352,6 +358,13 @@ export async function ingest(ctx: StageContext) {
           done += span[1] - span[0];
           const name = (await fs.readdir(dir)).find((f) => f.startsWith(`${stem}.`) && f.endsWith(".mp4"));
           if (!name) throw new Error("yt-dlp finished but no file was produced for a range");
+          // a dropped connection can end ffmpeg's download early with a clean exit: the part is not marked, so the retry
+          // fetches it again and keeps the others
+          const missing = await missingFrom(path.join(dir, name), span);
+          if (missing) {
+            ctx.log.warn({ span, part, missingSec: Math.round(missing), proxyId }, "a part of the source came back cut off; retrying");
+            throw new DownloadFailedError(cutOffMessage(part, missing));
+          }
           await markPiece(dir, stem, key, name, jsonLine ?? null);
           pieces.push({ path: path.join(dir, name), startSec: span[0], endSec: span[1] });
         }
