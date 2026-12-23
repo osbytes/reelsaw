@@ -1,5 +1,15 @@
 # @reelsaw/server
 
+## 0.60.8
+
+### Patch Changes
+
+- [#515](https://github.com/osbytes/reelsaw/pull/515) [`7ec9a29`](https://github.com/osbytes/reelsaw/commit/7ec9a29af02218d4e20da2edfa2e8d731d878396) Thanks [@dillonstreator](https://github.com/dillonstreator)! - A project made from parts of a video no longer accepts a part whose download was cut off. A dropped connection could leave a part minutes short without an error, so the rest of it was black or silent, clips there lost their picture, and moments were never found. Each part's picture and sound are now checked against what was asked for, and a short one is fetched again.
+
+- [#517](https://github.com/osbytes/reelsaw/pull/517) [`9c2ba31`](https://github.com/osbytes/reelsaw/commit/9c2ba31a1a0f0687765748cca97ddb0008687ef0) Thanks [@dillonstreator](https://github.com/dillonstreator)! - The release list (`list_releases`, `reelsaw releases`) counts every commit of its 90 days again. It stopped at the newest 1,000, so a busy stretch made the older weeks look empty. It also answers faster when its hourly copy has expired, because GitHub's pages are fetched together.
+
+- [#516](https://github.com/osbytes/reelsaw/pull/516) [`321b924`](https://github.com/osbytes/reelsaw/commit/321b924cb2802c240d14ca2c9767da6cb33df082) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Opening New project with a link already filled in no longer holds the rest of the page back while the link is checked. Asking the site how long the video is can take several seconds, and your intros, outros and fonts used to load only when that answer arrived.
+
 ## 0.60.7
 
 ### Patch Changes
