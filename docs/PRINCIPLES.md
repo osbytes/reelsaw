@@ -359,6 +359,9 @@ nothing below hurts yet; every rule exists because a query or screen we already 
   fields; heavy blobs (transcript words, diagnostics, settings) have their own query. An event
   invalidates the smallest query that changed (a clip event refetches clips, not the project and
   its 5 MB transcript). Estimate the bytes at 1,000 projects before adding a field to a list.
+- **A query that waits on another site travels alone.** A tRPC batch is answered when its slowest
+  call is, so a link lookup would hold back everything else the page asked for. Add such a query to
+  `WAITS_ON_ANOTHER_SITE` in `apps/web/src/lib/trpc.ts`.
 - **Anything that grows with time has a retention rule.** Event and usage tables prune what no
   screen shows (progress ticks are not history) and roll the rest up. jsonb arrays that grow
   with usage get a cap *and* an archive path (`stage_artifacts`), not `slice(-500)`. Decide the
