@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { describeDownloadFailure, ingestScratchMB, parseDownloadTick, uploadAvoids } from "../src/pipeline/ingest.js";
 import { LIVE_SOURCE_MESSAGE } from "../src/projects/peek.js";
 import { lineSplitter } from "../src/media.js";
+import { cutOffMessage } from "../src/pipeline/sparse.js";
 
 describe("ingestScratchMB", () => {
   it("sizes an upload from its bytes instead of reserving 2 GB", () => {
@@ -127,6 +128,7 @@ describe("uploadAvoids", () => {
     ])
       assert.ok(uploadAvoids(describeDownloadFailure(new Error("yt-dlp exited with code 1"), stderr)), stderr);
     assert.ok(uploadAvoids(LIVE_SOURCE_MESSAGE));
+    assert.ok(uploadAvoids(cutOffMessage("part 2 of 5", 101.4)));
     assert.ok(uploadAvoids("Download failed: an older row"));
   });
   it("leaves the failures uploading would hit too", () => {

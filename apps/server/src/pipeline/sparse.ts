@@ -18,18 +18,51 @@
  * decoded it with the filler's parameters: garbage until the next IDR, seconds later, so a render's picture began
  * late and fell out of step with its sound. So every part goes in with its own parameters on each keyframe
  * (`withInbandParams`), and any sync frame decodes on its own.
+ *
+ * ffmpeg fetches the sections, and a connection that drops half way can end its download with what had arrived and no
+ * error: a playable file, minutes short. So a clean exit is not proof of a whole piece; its picture and its sound are
+ * measured against the range (`missingSec`) before it is kept, reused or joined.
  */
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { ProbeInfo } from "../media.js";
 import { ENCODE_PASS_CPU } from "../resources.js";
-import type { StageContext } from "./common.js";
+import { DownloadFailedError, type StageContext } from "./common.js";
 
 /** One downloaded stretch of the video: the file and the source seconds it holds. */
 export interface SourcePiece {
   path: string;
   startSec: number;
   endSec: number;
+}
+
+/** A section may come this much shorter than its range: whole ones match it to a tenth of a second. */
+const MAX_MISSING_SEC = 1;
+/** At the very end of a video its tracks need not stop together, and the site's rounded length may lie past both. */
+const VIDEO_END_SLACK_SEC = 5;
+
+/**
+ * How many seconds of a downloaded section can be played from its start with picture and sound: its shorter stream,
+ * since the file's own length is its longer one. At the end of the video a stream may stop a little early; that is
+ * the video's own, not the download's, so there the file's length stands.
+ */
+export function playableSec(probe: Pick<ProbeInfo, "durationSec" | "videoSec" | "audioSec">, atVideoEnd: boolean): number {
+  const shortest = Math.min(probe.durationSec, probe.videoSec ?? probe.durationSec, probe.audioSec ?? probe.durationSec);
+  return atVideoEnd && probe.durationSec - shortest <= VIDEO_END_SLACK_SEC ? probe.durationSec : shortest;
+}
+
+/** Whether a range reaches the end of a video `videoSec` long (the site's length is rounded to a second). */
+export const reachesVideoEnd = (endSec: number, videoSec: number): boolean => endSec >= videoSec - 1;
+
+/** Seconds of its range a downloaded section lacks, or 0 when it is whole (to MAX_MISSING_SEC). */
+export function missingSec(
+  probe: Pick<ProbeInfo, "durationSec" | "videoSec" | "audioSec">,
+  span: { startSec: number; endSec: number },
+  videoSec: number,
+): number {
+  const atEnd = reachesVideoEnd(span.endSec, videoSec);
+  const missing = span.endSec - span.startSec - playableSec(probe, atEnd);
+  return missing > (atEnd ? VIDEO_END_SLACK_SEC : MAX_MISSING_SEC) ? missing : 0;
 }
 
 /**
@@ -57,9 +90,15 @@ const sameKey = (a: PieceKey, b: PieceKey) => a.url === b.url && a.format === b.
 /**
  * A piece an earlier attempt finished, when its mark matches `key` and its file is still there; null otherwise. A link
  * with many ranges is many downloads, and one refusal fails the attempt: without this every retry starts at part 1,
- * so a long list of ranges might never get through a site that turns away one request in a few.
+ * so a long list of ranges might never get through a site that turns away one request in a few. `whole` says whether
+ * the file holds its range (`missingSec`): a piece marked before that was checked may have been cut off.
  */
-export async function keptPiece(dir: string, stem: string, key: PieceKey): Promise<{ path: string; info: string | null } | null> {
+export async function keptPiece(
+  dir: string,
+  stem: string,
+  key: PieceKey,
+  whole: (file: string) => Promise<boolean>,
+): Promise<{ path: string; info: string | null } | null> {
   const mark = await fs
     .readFile(markPath(dir, stem), "utf8")
     .then((s) => JSON.parse(s) as PieceMark)
@@ -70,10 +109,11 @@ export async function keptPiece(dir: string, stem: string, key: PieceKey): Promi
     .stat(file)
     .then((s) => s.size)
     .catch(() => 0);
-  return size > 0 ? { path: file, info: mark.info } : null;
+  // a file that cannot be read is no piece either: fetch it again
+  return size > 0 && (await whole(file).catch(() => false)) ? { path: file, info: mark.info } : null;
 }
 
-/** Record that `file` holds the finished piece for `key`; written only after yt-dlp exited cleanly. */
+/** Record that `file` holds the finished piece for `key`; written only after yt-dlp exited cleanly and the piece was found whole. */
 export async function markPiece(dir: string, stem: string, key: PieceKey, file: string, info: string | null): Promise<void> {
   const mark: PieceMark = { key, file: path.basename(file), info };
   const tmp = `${markPath(dir, stem)}.tmp`;
@@ -137,12 +177,24 @@ export function concatPlan(
   return out;
 }
 
+/** Why a cut-off section was refused, as the project shows it once the retries are spent. */
+export const cutOffMessage = (part: string, missing: number): string =>
+  `Could not download: ${part} stopped ${Math.round(missing)} seconds early. Try again, or upload the file instead.`;
+
 /** Join the pieces (in source order, not overlapping) into one file `durationSec` long on the source clock. */
 export async function buildSparseSource(ctx: StageContext, pieces: SourcePiece[], durationSec: number, dir: string): Promise<string> {
   const { svc } = ctx;
   const [first] = pieces;
   if (!first) throw new Error("No pieces to join");
-  const firstShape = joinShape(await svc.media.ffprobe(first.path));
+  const probes: ProbeInfo[] = [];
+  // the last gate before the ranges become the project's source: a gap joined here is black and silent for good
+  for (const [i, p] of pieces.entries()) {
+    const probe = await svc.media.ffprobe(p.path);
+    const missing = missingSec(probe, p, durationSec);
+    if (missing) throw new DownloadFailedError(cutOffMessage(`part ${i + 1} of ${pieces.length}`, missing));
+    probes.push(probe);
+  }
+  const firstShape = probes[0] ? joinShape(probes[0]) : null;
   if (!firstShape) throw new Error("The first downloaded range has no usable video and audio");
   // the filler is H.264 and AAC, so every part is joined in those codecs (the format asked for prefers them anyway)
   const shape: Shape = { ...firstShape, videoCodec: "h264", audioCodec: "aac" };
@@ -154,7 +206,7 @@ export async function buildSparseSource(ctx: StageContext, pieces: SourcePiece[]
   // re-encoded to it
   const parts: string[] = [];
   for (const [i, p] of pieces.entries()) {
-    const s = joinShape(await svc.media.ffprobe(p.path));
+    const s = probes[i] ? joinShape(probes[i]) : null;
     if (s && sameShape(s, shape)) {
       parts.push(p.path);
       continue;

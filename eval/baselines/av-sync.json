@@ -1,19 +1,24 @@
 {
-  "updatedAt": "2026-12-02T17:17:34.852Z",
+  "updatedAt": "2026-12-23T10:36:04.635Z",
   "cases": {
     "open-gop-after-filler": true,
     "pauses-7-cuts-el_oC5zPJO0-5060": true,
     "pauses-2-cuts-SHT3ebi_rk-4897": true,
     "no-cuts-SHT3ebi_rk-2348": true,
-    "no-cuts-SHT3ebi_rk-4937": true
+    "no-cuts-SHT3ebi_rk-4937": true,
+    "freeze-around-cuts": true,
+    "range-cut-off": true,
+    "range-picture-cut-off": true,
+    "range-whole": true,
+    "range-sound-ends-early-at-video-end": true
   },
   "metrics": {
     "inSync": {
       "value": 1,
       "better": "higher",
       "ratio": {
-        "k": 5,
-        "n": 5
+        "k": 6,
+        "n": 6
       }
     },
     "worstLengthGapSec": {

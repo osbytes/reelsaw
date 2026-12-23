@@ -30,6 +30,7 @@ import { sessionLock, waitSessionLock } from "../locks.js";
 import { NoEligibleProxyError } from "../ytdlp-proxy.js";
 import { type StageContext, DownloadFailedError } from "./common.js";
 import { describeDownloadFailure, sourceFormat } from "./ingest.js";
+import { playableSec, reachesVideoEnd } from "./sparse.js";
 import { ENCODE_PASS_CPU } from "../resources.js";
 import { DownloadStalledError } from "../media.js";
 
@@ -459,7 +460,8 @@ async function downloadPiece(ctx: StageContext, project: Project, [start, end]: 
     file,
     offsetSec,
     start: offsetSec,
-    end: offsetSec + probe.durationSec,
+    // the shorter of its picture and sound: a cut-off download can keep one long after the other stopped
+    end: offsetSec + playableSec(probe, reachesVideoEnd(end, project.durationSec ?? Number.POSITIVE_INFINITY)),
     width: probe.width,
     height: probe.height,
     fps: probe.fps ?? 0,
