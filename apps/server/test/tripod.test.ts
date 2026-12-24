@@ -126,3 +126,36 @@ describe("tripod dead zone", () => {
     assert.deepEqual([m.panPerMin, m.movesPerMin, m.inView, m.inMargin], [0, 0, 1, 1]);
   });
 });
+
+describe("tripod chase", () => {
+  const view = cropView("face", 0.35);
+  // stands at `from`, walks to `to` at `speed` source widths a second from 5 s, then stands there
+  const walk = (from: number, to: number, speed: number) =>
+    run((t) => {
+      const gone = Math.max(0, t - 5) * speed;
+      return gone >= Math.abs(to - from) ? to : from + Math.sign(to - from) * gone;
+    }, 60).map((s) => {
+      // one person: the same face track all the way, so a step is never read as a cut
+      const boxes = s.boxes.map((b) => ({ ...b, track: 1 }));
+      return { ...s, box: boxes[0] ?? null, boxes };
+    });
+
+  for (const [from, to, speed] of [
+    [0.75, 0.25, 0.4],
+    [0.25, 0.75, 0.4],
+    [0.6, 0.3, 0.5],
+  ] as const)
+    it(`keeps someone walking from ${from} to ${to} at ${speed} widths a second in the window`, () => {
+      const s = walk(from, to, speed);
+      const m = cropMotion(tripodTrack(s, []), s, view);
+      assert.equal(m.inView, 1);
+      assert.ok(m.maxSpeed <= 0.625, `top speed ${m.maxSpeed}`);
+    });
+
+  it("does not hurry a move that keeps the face in the window", () => {
+    const s = walk(0.4, 0.55, 0.15);
+    const m = cropMotion(tripodTrack(s, []), s, view);
+    assert.equal(m.inView, 1);
+    assert.ok(m.maxSpeed <= TRIPOD.panSpeed * 1.5 + 0.01, `top speed ${m.maxSpeed}`); // a smoothstep peaks at 1.5x its average
+  });
+});

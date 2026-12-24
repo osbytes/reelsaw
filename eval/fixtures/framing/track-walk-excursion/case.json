@@ -1,0 +1,46 @@
+{
+  "kind": "track",
+  "note": "Kill Tony #798, source 1:12:48.5-1:13:14.6: a comic steps to the side just before a shot change (22.9 s) and his face left the crop. It must stay in the window throughout. Standard YouTube licence: no frames committed.",
+  "source": {
+    "id": "niQewPTY1xM-4366-4396",
+    "url": "https://www.youtube.com/watch?v=niQewPTY1xM",
+    "start": 4366,
+    "end": 4396
+  },
+  "start": 2.5,
+  "end": 28.6,
+  "srcW": 1920,
+  "srcH": 1080,
+  "sceneCuts": [
+    2.588,
+    10.963,
+    22.892
+  ],
+  "subject": [
+    {
+      "from": 0,
+      "to": 2.588,
+      "x": 0.38
+    },
+    {
+      "from": 2.588,
+      "to": 10.963,
+      "x": 0.55
+    },
+    {
+      "from": 10.963,
+      "to": 22.892,
+      "x": 0.54
+    },
+    {
+      "from": 22.892,
+      "to": 26.1,
+      "x": 0.49
+    }
+  ],
+  "walks": true,
+  "expect": {
+    "maxPanFracPerSec": 0.625,
+    "minInView": 1
+  }
+}

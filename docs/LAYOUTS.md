@@ -257,6 +257,11 @@ body sway does not pan the crop.
   0.25 source widths a second on average (`TRIPOD.panSpeed`, `minMove`, `maxMove`), started half its length
   before the face would cross the margin. No new move starts before it ends, so a sway that does reach the edge
   is one move over and, when the person comes back, one move back, not a series of small corrections.
+- Someone walking across the stage outruns that pace. When the usual move would let the face out of the window,
+  during the move or just after it, the camera takes the move that loses the face for the fewest samples instead
+  (`chaseMove`): it may start as soon as the last one ends, take 0.4 s (`TRIPOD.chaseMove`), average 0.4 source
+  widths a second (`TRIPOD.chaseSpeed`) and aim further along the walk. Between equals the slowest wins. A move
+  that keeps the face in the window is never changed, so sways are unaffected.
 - At a scene cut, or a face that steps more than 0.15 of the width between two samples with a different face
   track (a cut the detector missed, `trackBreaks`), it cuts: each stretch is planned on its own and starts at
   the position its first lookahead picks. A move that would run past a cut stops at it.
@@ -413,6 +418,7 @@ committed samples (faces, plus text boxes and divider for `panel` cases), so it 
 |---|---|
 | `face`: the crop path keeps the face inside the 9:16 window and its margin, no fast pans, no creep after small head movements (`cropMotion`: moves and window widths a minute) | `track-closeup-settle`, `track-4x3-interview`, `track-recentre-after-card` |
 | `face`: a podcast guest's head and body sways and a comic rocking at the mic do not move the crop; an excursion is one eased move | `track-sway-podcast-closeup`, `track-sway-standup-mic` (`minInView`, `minInMargin`, `maxMovesPerMin`, `maxPanPerMin`; unit tests in `apps/server/test/tripod.test.ts`) |
+| `face`: someone walking or stepping quickly across the frame stays inside the 9:16 window | `track-walk-standup-mic`, `track-walk-turnaround`, `track-walk-excursion` (`minInView`; unit tests in `apps/server/test/tripod.test.ts`) |
 | `split`: wide two-speaker shot, speakers at the edges, caption band kept out | `split-wide-two-speakers` |
 | `split`: spurious box beside a speaker must not swap crops | `split-spurious-box-beside-speaker` |
 | `stack` with panel, right (app screen, panel appears mid-range) | `panel-right-app-screen` |

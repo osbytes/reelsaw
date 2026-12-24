@@ -1,0 +1,45 @@
+{
+  "kind": "track",
+  "note": "Kill Tony #796, source 2:04:01.75-2:04:53.35: a comic crosses the frame in under a second (42 s) after standing still, with a drummer in the shot; the crop was left on an empty curtain. `subject` follows the comic, with a second label where she crosses faster than the label tracking links. Her face must stay in the window throughout. Standard YouTube licence: no frames committed.",
+  "source": {
+    "id": "H1NLpZm5zXA-7439-7496",
+    "url": "https://www.youtube.com/watch?v=H1NLpZm5zXA",
+    "start": 7439,
+    "end": 7496
+  },
+  "start": 2.75,
+  "end": 54.35,
+  "srcW": 1920,
+  "srcH": 1080,
+  "sceneCuts": [
+    18.738,
+    35.021
+  ],
+  "subject": [
+    {
+      "from": 0,
+      "to": 18.738,
+      "x": 0.51
+    },
+    {
+      "from": 18.738,
+      "to": 35.021,
+      "x": 0.58
+    },
+    {
+      "from": 35.021,
+      "to": 42.2,
+      "x": 0.58
+    },
+    {
+      "from": 42.2,
+      "to": 51.6,
+      "x": 0.47
+    }
+  ],
+  "walks": true,
+  "expect": {
+    "maxPanFracPerSec": 0.625,
+    "minInView": 1
+  }
+}

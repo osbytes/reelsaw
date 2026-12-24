@@ -12,8 +12,9 @@
  *  - track cases: the tripod camera (`tripodTrack`) on one face (the primary box, or per-shot `subject` labels
  *    when others share the shot) must keep the face box inside the 9:16 window (`minInView`) and its 10% margin
  *    (`minInMargin`), move at most `maxMovesPerMin` times and slide at most `maxPanPerMin` window widths a
- *    minute (`cropMotion`), and never pan faster than `maxPanFracPerSec` (source widths per second). With
- *    `maxErrFrac` it must also sit within that (of the source width) of the face centre after `settleSec`.
+ *    minute (`cropMotion`), and never pan faster than `maxPanFracPerSec` (source widths per second).
+ *    `walks` marks a subject who crosses the frame: the crop has to move there, so those cases are summarised apart.
+ *    With `maxErrFrac` it must also sit within that (of the source width) of the face centre after `settleSec`.
  *    Source-size independent; the legacy `maxErrPx` / `maxPanPxPerSec` keys (1920 px source) are still
  *    accepted and converted.
  *  - shots cases: any source shape (multi-camera, screencast + webcam, hands-only POV, 4:3, 9:16). The
@@ -144,6 +145,8 @@ interface FramingCase {
   };
   /** track cases: who the crop follows, per stretch (seconds from the range start, x of the person when it starts) */
   subject?: Array<{ from: number; to: number; x: number }>;
+  /** track cases: the subject walks across the frame, so the crop has to move; summarised apart from the cases that ask for stillness */
+  walks?: boolean;
 }
 
 const fmtBox = (b: { x1: number; y1: number; x2: number; y2: number }) => [b.x1, b.y1, b.x2, b.y2].map((v) => v.toFixed(2)).join(",");
@@ -285,6 +288,7 @@ function judgeTrack(id: string, c: FramingCase, raw: FaceSample[]): CaseResult {
       inView: motion.inView,
       inMargin: motion.inMargin,
       points: errs.length,
+      ...(c.walks ? { walks: 1 } : {}),
       ...(rc ? { recentreErrPx: Math.round(recentreErr * c.srcW) } : {}),
     },
     notes: fails.join("; ") || c.note || "",
@@ -573,13 +577,19 @@ export const framingSuite: Suite = {
       .filter((r) => !r.skipped)
       .map((r) => r.metrics?.["printedTargets"])
       .filter((v): v is number => typeof v === "number");
-    const tracks = results.filter((r) => !r.skipped && typeof r.metrics?.["movesPerMin"] === "number");
+    const allTracks = results.filter((r) => !r.skipped && typeof r.metrics?.["movesPerMin"] === "number");
+    // someone walking across the frame needs the crop to move: how much it moves is only a fault in the other cases
+    const tracks = allTracks.filter((r) => !r.metrics?.["walks"]);
+    const walks = allTracks.filter((r) => r.metrics?.["walks"]);
     const trackMetric = (k: string) => tracks.map((r) => r.metrics![k] as number);
+    const walkMetric = (k: string) => walks.map((r) => r.metrics?.[k] as number);
     return {
       worstMovesPerMin: { value: tracks.length ? Math.max(...trackMetric("movesPerMin")) : 0, better: "lower", tolerance: 0.5 },
       worstPanPerMin: { value: tracks.length ? Math.max(...trackMetric("panPerMin")) : 0, better: "lower", tolerance: 0.1 },
       worstFaceInView: { value: tracks.length ? Math.min(...trackMetric("inView")) : 1, better: "higher", tolerance: 0.01 },
       worstFaceInMargin: { value: tracks.length ? Math.min(...trackMetric("inMargin")) : 1, better: "higher", tolerance: 0.02 },
+      worstWalkInView: { value: walks.length ? Math.min(...walkMetric("inView")) : 1, better: "higher", tolerance: 0.01 },
+      worstWalkPanPerMin: { value: walks.length ? Math.max(...walkMetric("panPerMin")) : 0, better: "lower", tolerance: 1 },
       worstSegmentsPerMin: { value: churn.length ? Math.max(...churn) : 0, better: "lower", tolerance: 1 },
       worstPrintedTargets: { value: printed.length ? Math.max(...printed) : 0, better: "lower", tolerance: 0 },
       worstShotAgreement: { value: agree.length ? Math.min(...agree) : 1, better: "higher", tolerance: 0.05 },
