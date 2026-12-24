@@ -2,7 +2,9 @@
 // Fail when a tracked markdown file links to a repo file that does not exist, or to a heading
 // anchor (`page.md#some-heading`, `#some-heading`) that the target page does not have, and when
 // the README outgrows its budget, and when an eval command in the docs names a bench profile
-// (`--profiles a,b`) that eval/bench/models.json does not define (the runner refuses it). Docs are split into pages under docs/ and pages move; a link
+// (`--profiles a,b`) that eval/bench/models.json does not define (the runner refuses it), and when a
+// hosted model the installer writes is not the one the docs give as the example (a retired model gets
+// replaced in one place and not the other). Docs are split into pages under docs/ and pages move; a link
 // to a heading that was renamed or moved away breaks silently on GitHub, and a README that keeps
 // absorbing reference material stops being readable (it was 1,100 lines once). Reference text
 // belongs on a docs/ page; the README links to it.
@@ -80,6 +82,12 @@ for (const file of files) {
     for (const name of list.split(","))
       if (name && !profiles.includes(name)) bad.push(`${file}: --profiles ${name} (eval/bench/models.json defines no such profile)`);
 }
+
+const installerModels = [...readFileSync("deploy/install.sh", "utf8").matchAll(/LLM_DEFAULT=([a-z]+:[^\s;]+)/g)].map((m) => m[1]);
+if (!installerModels.length) bad.push("deploy/install.sh: no LLM_DEFAULT=provider:model found; update this check with the script");
+for (const file of ["docs/MODELS.md", "docs/CONFIG.md"])
+  for (const model of installerModels)
+    if (!readFileSync(file, "utf8").includes(`\`${model}\``)) bad.push(`${file}: does not name ${model}, which deploy/install.sh writes`);
 
 const readmeLines = readFileSync("README.md", "utf8").split("\n").length;
 if (readmeLines > README_MAX_LINES)
