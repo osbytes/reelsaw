@@ -475,9 +475,21 @@ export function cropView(layout: Layout, faceSize: number, srcAspect: number | u
  *  - lookahead: seconds of track the camera reads ahead when it has to move, so one move covers the whole excursion;
  *  - panSpeed: the average speed of a move (source widths a second); a move takes minMove..maxMove seconds, eased
  *    in and out, and starts half its length before the face would cross the margin;
+ *  - chaseSpeed, chaseMove: the average speed and the shortest length of a move whose usual pace would lose the face
+ *    from the window (someone walking across the stage): keeping the face in the picture comes before moving slowly;
  *  - jump: a face step between consecutive samples that is a cut, not a pan (`trackBreaks`).
  */
-export const TRIPOD = { margin: 0.1, minRoom: 0.12, lookahead: 2, panSpeed: 0.25, minMove: 0.8, maxMove: 1.6, jump: 0.15 };
+export const TRIPOD = {
+  margin: 0.1,
+  minRoom: 0.12,
+  lookahead: 2,
+  panSpeed: 0.25,
+  minMove: 0.8,
+  maxMove: 1.6,
+  chaseSpeed: 0.4,
+  chaseMove: 0.4,
+  jump: 0.15,
+};
 
 /**
  * How much a crop path moves, and how well it keeps the face, over `faces` (the face it frames per sample, null
@@ -558,7 +570,9 @@ export function trackAt(track: LayoutDecision["track"], t: number): { x: number;
  * move it. When the face is about to leave that zone the camera reads the next `TRIPOD.lookahead` seconds and makes
  * one eased move (smoothstep) to a position that keeps the face inside the zone for as long as it can, centred on
  * where the face spends that time: one move per excursion, not a series of small corrections. The move starts half
- * its length before the face would cross the margin. At a scene cut, or a face that jumps further than
+ * its length before the face would cross the margin. When that move would let the face out of the window (a walk faster
+ * than the usual pace), it starts earlier, moves faster (`TRIPOD.chaseSpeed`) or aims further along the walk, whichever
+ * loses the face for the fewest samples (`chaseMove`). At a scene cut, or a face that jumps further than
  * `TRIPOD.jump` between two samples (a cut the scene detector missed), the camera cuts instead of panning: each
  * stretch between breaks is planned on its own and starts where its face sits.
  * Points are normalized; one per sample, plus the in-between points of each move.
@@ -597,6 +611,48 @@ export function tripodTrack(
   return out;
 }
 
+type Move = { start: number; end: number; x0: number; x1: number; y0: number; y1: number };
+
+/** How far along a move is at time `t`, 0 to 1, eased in and out (smoothstep). */
+function eased(m: Move, t: number): number {
+  const u = clamp((t - m.start) / (m.end - m.start), 0, 1);
+  return u * u * (3 - 2 * u);
+}
+
+/**
+ * The usual move, unless the face would leave the window during it or right after it. Then the move, among those that
+ * start between `free` and `need` (when the face crosses the margin), take at least `TRIPOD.chaseMove` seconds, average
+ * at most `TRIPOD.chaseSpeed` and end at one of `aims`, that loses the face for the fewest samples; between equals the
+ * slowest one, so the camera only hurries as much as the face makes it.
+ */
+function chaseMove(
+  usual: Move,
+  aims: Array<{ x: number; y: number }>,
+  pts: Array<{ t: number; face?: { x: number; room: number } | undefined }>,
+  free: number,
+  need: number,
+): Move {
+  const lost = (m: Move, until: number) =>
+    pts.filter((p) => p.face && p.t >= free && p.t <= until && Math.abs(p.face.x - (m.x0 + (m.x1 - m.x0) * eased(m, p.t))) > p.face.room).length;
+  // the next move cannot start before this one ends, nor reach its pace at once
+  const after = (m: Move) => m.end + TRIPOD.chaseMove / 2;
+  if (!lost(usual, after(usual))) return usual;
+  const until = (m: Move) => Math.max(need + TRIPOD.minMove, after(m));
+  const speed = (m: Move) => Math.abs(m.x1 - m.x0) / (m.end - m.start);
+  let best = usual;
+  let fewest = lost(usual, until(usual));
+  for (const aim of aims)
+    for (let start = free; start <= need + 1e-9; start += TRIPOD.chaseMove / 4) {
+      const shortest = Math.max(TRIPOD.chaseMove, Math.abs(aim.x - usual.x0) / TRIPOD.chaseSpeed);
+      for (let len = shortest; len <= TRIPOD.maxMove; len += TRIPOD.chaseMove / 4) {
+        const m: Move = { ...usual, start, end: start + len, x1: aim.x, y1: aim.y };
+        const n = lost(m, until(m));
+        if (n < fewest || (n === fewest && best !== usual && speed(m) < speed(best))) [best, fewest] = [m, n];
+      }
+    }
+  return best;
+}
+
 /** One stretch of `tripodTrack` (no break inside): holds and eased moves, as points. */
 function planStretch(stretch: FaceSample[], view: number): Array<{ t: number; x: number; y: number }> {
   const halves = stretch.flatMap((s) => (s.box ? [(s.box.x2 - s.box.x1) / 2] : []));
@@ -608,7 +664,11 @@ function planStretch(stretch: FaceSample[], view: number): Array<{ t: number; x:
   const pts = smoothTrack(stretch, 3).map((p, i) => {
     const box = stretch[i]?.box;
     const half = box ? (box.x2 - box.x1) / 2 : typical;
-    return { ...p, room: Math.max(TRIPOD.minRoom * view, view / 2 - TRIPOD.margin * view - half) };
+    return {
+      ...p,
+      room: Math.max(TRIPOD.minRoom * view, view / 2 - TRIPOD.margin * view - half),
+      face: box ? { x: (box.x1 + box.x2) / 2, room: Math.max(0, view / 2 - half) } : undefined,
+    };
   });
   const head = pts[0];
   const tail = pts.at(-1);
@@ -633,7 +693,6 @@ function planStretch(stretch: FaceSample[], view: number): Array<{ t: number; x:
     if (!xs.length) return { x: clamp(from.x, lo, hi), y: from.y };
     return { x: clamp(median(xs), a, b), y: median(ys) };
   };
-  type Move = { start: number; end: number; x0: number; x1: number; y0: number; y1: number };
   const moves: Move[] = [];
   const first = target(0, head);
   let c = first.x;
@@ -646,8 +705,16 @@ function planStretch(stretch: FaceSample[], view: number): Array<{ t: number; x:
     if (d < 0.002) continue; // already as close as the frame allows
     const len = clamp(d / TRIPOD.panSpeed, TRIPOD.minMove, TRIPOD.maxMove);
     const start = Math.max(free, p.t - len / 2);
-    moves.push({ start, end: start + len, x0: c, x1: to.x, y0: cy, y1: to.y });
-    [c, cy, free] = [to.x, to.y, start + len];
+    const usual: Move = { start, end: start + len, x0: c, x1: to.x, y0: cy, y1: to.y };
+    // where the walk leads, and the positions that only just hold each face on the way
+    const aims = pts.slice(j).flatMap((q, k) => {
+      if (q.t > p.t + TRIPOD.lookahead) return [];
+      const just = q.face ? [q.face.x - q.face.room, q.face.x + q.face.room].map((x) => ({ x: clamp(x, lo, hi), y: q.y })) : [];
+      return [target(j + k, q), ...just];
+    });
+    const move = chaseMove(usual, aims, pts, free, p.t);
+    moves.push(move);
+    [c, cy, free] = [move.x1, move.y1, move.end];
   }
   const times = new Set(pts.map((p) => p.t));
   // the in-between points of each move, up to the stretch's last sample: what comes after it is the next stretch's
@@ -656,7 +723,6 @@ function planStretch(stretch: FaceSample[], view: number): Array<{ t: number; x:
       const t = Number((m.start + ((m.end - m.start) * k) / 6).toFixed(3));
       if (t <= tail.t) times.add(t);
     }
-  const smooth = (u: number) => u * u * (3 - 2 * u);
   const out: Array<{ t: number; x: number; y: number }> = [];
   const pending = [...moves];
   let x = first.x;
@@ -668,7 +734,7 @@ function planStretch(stretch: FaceSample[], view: number): Array<{ t: number; x:
     }
     const m = pending[0];
     if (m && t > m.start) {
-      const u = smooth((t - m.start) / (m.end - m.start));
+      const u = eased(m, t);
       out.push({ t, x: Number((m.x0 + (m.x1 - m.x0) * u).toFixed(4)), y: Number((m.y0 + (m.y1 - m.y0) * u).toFixed(4)) });
     } else out.push({ t, x: Number(x.toFixed(4)), y: Number(y.toFixed(4)) });
   }

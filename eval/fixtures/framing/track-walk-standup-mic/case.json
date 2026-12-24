@@ -1,0 +1,22 @@
+{
+  "kind": "track",
+  "note": "Kill Tony #796, source 31:39.5-31:56.94: a comic walks across the stage and back in one wide shot, at up to 0.44 source widths a second. The tripod camera's usual pace (0.25 on average, at least 0.8 s a move, no new move until the last one ends) let him walk out of the window near 3.5 s for about a second. The crop must keep his face in the window without a fast pan. He enters at the frame's edge in the first second, faster than any allowed pan; one of those frames may be lost. Standard YouTube licence: no frames committed.",
+  "source": {
+    "id": "H1NLpZm5zXA-1897-1919",
+    "url": "https://www.youtube.com/watch?v=H1NLpZm5zXA",
+    "start": 1897,
+    "end": 1919
+  },
+  "start": 2.5,
+  "end": 19.94,
+  "srcW": 1920,
+  "srcH": 1080,
+  "sceneCuts": [
+    0.236
+  ],
+  "walks": true,
+  "expect": {
+    "maxPanFracPerSec": 0.625,
+    "minInView": 0.98
+  }
+}
