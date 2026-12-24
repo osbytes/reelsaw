@@ -1,5 +1,13 @@
 # @reelsaw/server
 
+## 0.60.9
+
+### Patch Changes
+
+- [#519](https://github.com/osbytes/reelsaw/pull/519) [`c7a8bd5`](https://github.com/osbytes/reelsaw/commit/c7a8bd501efb1547d2e6fc76a23f53a903520051) Thanks [@dillonstreator](https://github.com/dillonstreator)! - The face crop keeps up with a speaker who walks quickly across the frame instead of letting them leave the picture
+
+- [#520](https://github.com/osbytes/reelsaw/pull/520) [`9b69081`](https://github.com/osbytes/reelsaw/commit/9b6908120a2b8e2fec02e9ad92c69598d3bacce6) Thanks [@dillonstreator](https://github.com/dillonstreator)! - The installers offer models their providers still serve. Anthropic retired `claude-sonnet-4-5` on November 30, 2026, and Groq and Google list `llama-3.3-70b-versatile` and `gemini-2.5-flash` as shut down, so new installs now get `claude-sonnet-5-6`, `openai/gpt-oss-120b` and `gemini-3.5-flash-lite`. Existing installs keep the model they have: if `AI_MODEL` names a retired one, change it in `.env` or under Settings → System → Models. Groq models are also asked for JSON in the mode that allows optional fields.
+
 ## 0.60.8
 
 ### Patch Changes
