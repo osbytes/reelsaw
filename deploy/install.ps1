@@ -18,7 +18,7 @@
 #            GOOGLE_GENERATIVE_AI_API_KEY, GROQ_API_KEY, AI_GATEWAY_API_KEY) or asked for, never echoed.
 #            Anthropic and Google have no speech-to-text, so those pair with local Speaches.
 #   REELSAW_LLM=<model>          local: Ollama model (default by VRAM/RAM, or a good one already pulled);
-#                                hosted: provider:model, e.g. anthropic:claude-sonnet-4-5
+#                                hosted: provider:model, e.g. anthropic:claude-sonnet-5-6
 #   REELSAW_WHISPER=<model>      Speaches model (default faster-whisper-small; medium/large-v3 on a GPU)
 #   REELSAW_PORT=3000            port for the web app (a busy port moves to the next free one)
 #   REELSAW_BIND=127.0.0.1       host address the web app listens on (0.0.0.0: every interface)
@@ -192,9 +192,9 @@ if ($Existing -and -not $Ai) {
   $Ai = Choose 'Where should the language model run?' $d @(
     @('local',     "On this machine with Ollama: private, free, slower$recLocal"),
     @('openai',    "OpenAI (gpt-6-luna + whisper-1): one key for language and speech-to-text$recHosted"),
-    @('anthropic', 'Anthropic (claude-sonnet-4-5) for language, local Speaches for speech-to-text'),
-    @('google',    'Google (gemini-2.5-flash) for language, local Speaches for speech-to-text'),
-    @('groq',      'Groq (llama-3.3-70b + whisper-large-v3-turbo): one key, very fast'),
+    @('anthropic', 'Anthropic (claude-sonnet-5-6) for language, local Speaches for speech-to-text'),
+    @('google',    'Google (gemini-3.5-flash-lite) for language, local Speaches for speech-to-text'),
+    @('groq',      'Groq (gpt-oss-120b + whisper-large-v3-turbo): one key, very fast'),
     @('gateway',   'Vercel AI Gateway (claude-sonnet-4-5 + whisper-1): one key for every vendor'))
   $AiWhy = if ($Interactive) { 'your choice' } else { 'default; REELSAW_AI picks another' }
 }
@@ -205,9 +205,9 @@ $KeyVar = ''; $Key = ''; $ProviderStt = ''; $Llm = ''
 if ($Ai -ne 'local') {
   switch ($Ai) {
     'openai'    { $KeyVar = 'OPENAI_API_KEY';               $LlmDefault = 'openai:gpt-6-luna';                   $ProviderStt = 'openai:whisper-1' }
-    'anthropic' { $KeyVar = 'ANTHROPIC_API_KEY';            $LlmDefault = 'anthropic:claude-sonnet-4-5' }
-    'google'    { $KeyVar = 'GOOGLE_GENERATIVE_AI_API_KEY'; $LlmDefault = 'google:gemini-2.5-flash' }
-    'groq'      { $KeyVar = 'GROQ_API_KEY';                 $LlmDefault = 'groq:llama-3.3-70b-versatile';        $ProviderStt = 'groq:whisper-large-v3-turbo' }
+    'anthropic' { $KeyVar = 'ANTHROPIC_API_KEY';            $LlmDefault = 'anthropic:claude-sonnet-5-6' }
+    'google'    { $KeyVar = 'GOOGLE_GENERATIVE_AI_API_KEY'; $LlmDefault = 'google:gemini-3.5-flash-lite' }
+    'groq'      { $KeyVar = 'GROQ_API_KEY';                 $LlmDefault = 'groq:openai/gpt-oss-120b';        $ProviderStt = 'groq:whisper-large-v3-turbo' }
     'gateway'   { $KeyVar = 'AI_GATEWAY_API_KEY';           $LlmDefault = 'gateway:anthropic/claude-sonnet-4-5'; $ProviderStt = 'gateway:openai/whisper-1' }
   }
   if ($Existing) {

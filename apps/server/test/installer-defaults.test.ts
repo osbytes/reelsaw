@@ -4,6 +4,8 @@
  * sign-up, so the defaults must hold on their own: sign-ups after the first account (the admin) wait for approval,
  * the web port listens on 127.0.0.1, the database password has no fallback, model prompts (transcript text) are not
  * logged, and the MinIO console is not on the LAN. Reads the scripts as text; no Docker needed.
+ * Also: both scripts and the Unraid template offer the same hosted models, so replacing a retired one in one place and
+ * not the others fails here (`scripts/check-doc-links.mjs` holds the docs to the same list).
  * node --import tsx --test test/installer-defaults.test.ts
  */
 import { describe, it } from "node:test";
@@ -58,5 +60,32 @@ describe("installer defaults", () => {
     const ports = active(minio, /^\s+- "[^"]*:900[01]"$/);
     assert.equal(ports.length, 2);
     for (const p of ports) assert.match(p, /"127\.0\.0\.1:/);
+  });
+});
+
+describe("hosted models the installers offer", () => {
+  const defaults = (text: string, re: RegExp) => Object.fromEntries([...text.matchAll(re)].map(([, provider = "", model = ""]) => [provider, model]));
+  const shDefaults = defaults(sh, /^\s+(\w+)\)\s+KEY_VAR=\w+;\s+LLM_DEFAULT=([^\s;]+)/gm);
+  const psDefaults = defaults(ps, /^\s+'(\w+)'\s+\{ \$KeyVar = '\w+';\s+\$LlmDefault = '([^']+)'/gm);
+  it("install.sh and install.ps1 write the same model for each provider", () => {
+    assert.deepEqual(Object.keys(shDefaults).sort(), ["anthropic", "gateway", "google", "groq", "openai"]);
+    assert.deepEqual(psDefaults, shDefaults);
+  });
+  for (const [provider, model] of Object.entries(shDefaults)) {
+    const name = model.slice(model.search(/[^:/]+$/));
+    it(`${provider}: the menu line names ${name}`, () => {
+      assert.ok(
+        sh.split("\n").some((l) => l.includes(`"${provider}|`) && l.includes(name)),
+        "install.sh",
+      );
+      assert.ok(
+        ps.split("\n").some((l) => l.includes(`@('${provider}',`) && l.includes(name)),
+        "install.ps1",
+      );
+    });
+  }
+  it("the Unraid template gives the same models for the direct providers", () => {
+    const xml = read("deploy/stores/unraid/reelsaw.xml");
+    for (const [provider, model] of Object.entries(shDefaults)) if (provider !== "gateway") assert.ok(xml.includes(model), model);
   });
 });

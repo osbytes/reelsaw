@@ -6,7 +6,7 @@ The language model and the transcription model are independent; mix vendors free
 
 | Env | Example values |
 |---|---|
-| `AI_MODEL` | `openai:gpt-6-luna`, `anthropic:claude-sonnet-4-5`, `google:gemini-2.5-flash`, `groq:llama-3.3-70b-versatile`, `gateway:anthropic/claude-sonnet-4-5`, `opencode:<model>`, `opencode-go:<model>`, `compat:qwen2.5:14b` |
+| `AI_MODEL` | `openai:gpt-6-luna`, `anthropic:claude-sonnet-5-6`, `google:gemini-3.5-flash-lite`, `groq:openai/gpt-oss-120b`, `gateway:anthropic/claude-sonnet-4-5`, `opencode:<model>`, `opencode-go:<model>`, `compat:qwen2.5:14b` |
 | `TRANSCRIPTION_MODEL` | `openai:whisper-1`, `deepgram:nova-3`, `assemblyai:best`, `groq:whisper-large-v3-turbo`, `openrouter:openai/whisper-large-v3-turbo` |
 
 The transcription model must return word timestamps (captions and cuts need them). Reelsaw does not
@@ -14,6 +14,12 @@ guess which models do from their names: the first time it meets a model it trans
 5-second clip and checks the answer, then remembers the result for 30 days (Test under Settings →
 Models checks again). A model that returns none, such as `openai:gpt-4o-transcribe`, is refused with
 that reason.
+
+Providers retire models, and a retired one fails when a project reaches Finding moments, not at boot: only
+self-hosted servers are asked at boot whether the language model is there. Test under Settings → System → Models
+makes a real call. Where the provider publishes the date (OpenAI, Anthropic, the AI Gateway, OpenRouter) admins see
+it there; Google and Groq publish theirs only on their deprecation pages
+([Google](https://aistudio.google.com/docs/deprecations), [Groq](https://console.groq.com/docs/deprecations)).
 
 ## Fully local (no API keys)
 

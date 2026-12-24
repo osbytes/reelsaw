@@ -22,7 +22,7 @@ import { plural, providerOf } from "@reelsaw/shared";
 
 /**
  * Models are addressed as "<provider>:<model>" and the two roles are independent, e.g.
- *   AI_MODEL=anthropic:claude-sonnet-4-5   TRANSCRIPTION_MODEL=deepgram:nova-3
+ *   AI_MODEL=anthropic:claude-sonnet-5-6   TRANSCRIPTION_MODEL=deepgram:nova-3
  * Language: openai, anthropic, google, groq, gateway, opencode, opencode-go, <compat>   Transcription: openai, groq, deepgram, assemblyai, gateway, <compat>
  */
 export interface AiService {
@@ -129,7 +129,8 @@ export function underlyingProvider(id: string): string {
  * `confidence` / `relevance` are optional so weaker models can omit them). Ask for the lenient
  * json_schema mode instead: the model still gets the schema, the pipeline keeps its own salvage
  * and validation. @ai-sdk/openai-compatible (the compat server, OpenCode) defaults to strict too and
- * reads `openaiCompatible`, so both keys carry it. Other providers ignore the option.
+ * reads `openaiCompatible`; @ai-sdk/groq defaults to strict and reads `groq`, and Groq's strict mode takes no optional
+ * property. So all three keys carry it. Other providers ignore the option.
  */
 const lenientJsonSchema: LanguageModelMiddleware = {
   transformParams: async ({ params }) => ({
@@ -138,6 +139,7 @@ const lenientJsonSchema: LanguageModelMiddleware = {
       ...params.providerOptions,
       openai: { strictJsonSchema: false, ...(params.providerOptions?.["openai"] ?? {}) },
       openaiCompatible: { strictJsonSchema: false, ...(params.providerOptions?.["openaiCompatible"] ?? {}) },
+      groq: { strictJsonSchema: false, ...(params.providerOptions?.["groq"] ?? {}) },
     },
   }),
 };

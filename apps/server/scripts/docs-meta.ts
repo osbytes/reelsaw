@@ -185,7 +185,7 @@ export const DOCS: Record<string, [GroupId, string]> = {
 
   AI_MODEL: [
     "models",
-    "Default language model as `provider:model` (`openai:gpt-6-luna`, `anthropic:claude-sonnet-4-5`, `google:gemini-2.5-flash`, `groq:llama-3.3-70b-versatile`, `gateway:anthropic/claude-sonnet-4-5`, `opencode:<model>`, `opencode-go:<model>`, `compat:<model>`). Admins can override it at runtime under Settings -> System -> Models.",
+    "Default language model as `provider:model` (`openai:gpt-6-luna`, `anthropic:claude-sonnet-5-6`, `google:gemini-3.5-flash-lite`, `groq:openai/gpt-oss-120b`, `gateway:anthropic/claude-sonnet-4-5`, `opencode:<model>`, `opencode-go:<model>`, `compat:<model>`). Admins can override it at runtime under Settings -> System -> Models.",
   ],
   TRANSCRIPTION_MODEL: [
     "models",
@@ -271,7 +271,7 @@ export const DOCS: Record<string, [GroupId, string]> = {
   ANALYZE_SCORE_MAD_K: ["pipeline", "With the relative rule: how many median absolute deviations below the median still count as a keeper."],
   ANALYZE_JUDGE_MODEL: [
     "pipeline",
-    "Model that scores and compares candidates, as `provider:model` (e.g. `anthropic:claude-sonnet-4-5`). Unset: the language model.",
+    "Model that scores and compares candidates, as `provider:model` (e.g. `anthropic:claude-sonnet-5-6`). Unset: the language model.",
   ],
   TRANSCRIPT_BIAS: [
     "pipeline",

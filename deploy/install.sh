@@ -19,7 +19,7 @@
 #            AI_GATEWAY_API_KEY) or asked for, never echoed. Anthropic and Google have no speech-to-text,
 #            so those pair with local Speaches; OpenAI, Groq and the gateway transcribe at the provider.
 #   REELSAW_LLM=<model>          local: Ollama model (default by VRAM/RAM, or a good one already pulled);
-#                                hosted: provider:model, e.g. anthropic:claude-sonnet-4-5
+#                                hosted: provider:model, e.g. anthropic:claude-sonnet-5-6
 #   REELSAW_WHISPER=<model>      Speaches model (default faster-whisper-small; medium/large-v3 on a GPU)
 #   REELSAW_PORT=3000            port for the web app (a busy port moves to the next free one)
 #   REELSAW_BIND=127.0.0.1       host address the web app listens on (0.0.0.0: every interface)
@@ -186,9 +186,9 @@ else
   choose AI "Where should the language model run?" "$d" \
     "local|On this machine with Ollama: private, free, slower$rec_local" \
     "openai|OpenAI (gpt-6-luna + whisper-1): one key for language and speech-to-text$rec_hosted" \
-    "anthropic|Anthropic (claude-sonnet-4-5) for language, local Speaches for speech-to-text" \
-    "google|Google (gemini-2.5-flash) for language, local Speaches for speech-to-text" \
-    "groq|Groq (llama-3.3-70b + whisper-large-v3-turbo): one key, very fast" \
+    "anthropic|Anthropic (claude-sonnet-5-6) for language, local Speaches for speech-to-text" \
+    "google|Google (gemini-3.5-flash-lite) for language, local Speaches for speech-to-text" \
+    "groq|Groq (gpt-oss-120b + whisper-large-v3-turbo): one key, very fast" \
     "gateway|Vercel AI Gateway (claude-sonnet-4-5 + whisper-1): one key for every vendor"
   AI_WHY="your choice"; [ -z "$INTERACTIVE" ] && AI_WHY="default; REELSAW_AI picks another"
 fi
@@ -199,9 +199,9 @@ KEY_VAR=""; KEY=""; PROVIDER_STT=""
 if [ "$AI" != local ]; then
   case "$AI" in
     openai)    KEY_VAR=OPENAI_API_KEY;               LLM_DEFAULT=openai:gpt-6-luna;                     PROVIDER_STT=openai:whisper-1 ;;
-    anthropic) KEY_VAR=ANTHROPIC_API_KEY;            LLM_DEFAULT=anthropic:claude-sonnet-4-5 ;;
-    google)    KEY_VAR=GOOGLE_GENERATIVE_AI_API_KEY; LLM_DEFAULT=google:gemini-2.5-flash ;;
-    groq)      KEY_VAR=GROQ_API_KEY;                 LLM_DEFAULT=groq:llama-3.3-70b-versatile;          PROVIDER_STT=groq:whisper-large-v3-turbo ;;
+    anthropic) KEY_VAR=ANTHROPIC_API_KEY;            LLM_DEFAULT=anthropic:claude-sonnet-5-6 ;;
+    google)    KEY_VAR=GOOGLE_GENERATIVE_AI_API_KEY; LLM_DEFAULT=google:gemini-3.5-flash-lite ;;
+    groq)      KEY_VAR=GROQ_API_KEY;                 LLM_DEFAULT=groq:openai/gpt-oss-120b;          PROVIDER_STT=groq:whisper-large-v3-turbo ;;
     gateway)   KEY_VAR=AI_GATEWAY_API_KEY;           LLM_DEFAULT=gateway:anthropic/claude-sonnet-4-5;   PROVIDER_STT=gateway:openai/whisper-1 ;;
   esac
   if [ -n "$EXISTING" ]; then
