@@ -12,7 +12,7 @@ const pickThemNoInstall = t(
 /** These entries' facts were re-read on their own dates; the other entries keep the shared CHECKED. */
 const OPUS_CHECKED = "2026-12-22";
 const KLAP_CHECKED = "2026-12-09";
-const VIZARD_CHECKED = "2026-12-10";
+const VIZARD_CHECKED = "2026-12-24";
 const SUBMAGIC_CHECKED = "2026-12-11";
 const QUSO_CHECKED = "2026-12-13";
 const OPENSHORTS_CHECKED = "2026-12-14";
@@ -269,7 +269,7 @@ export const COMPETITORS: Competitor[] = [
     ],
     pricing: {
       summary: t(
-        msg`A free plan metered in credits (one credit per upload minute) and two paid tiers that remove the watermark and raise export quality to 4K.`,
+        msg`A free plan metered in credits (from one credit per upload minute) and three paid tiers that remove the watermark and raise export quality to 4K. The third, Studio, is $800 a month.`,
       ),
       plans: [
         {
@@ -290,25 +290,32 @@ export const COMPETITORS: Competitor[] = [
           name: t(msg`Business`),
           price: t(msg`$39/mo, or $19.50/mo billed yearly ($234/yr)`),
           includes: t(
-            msg`Everything in Creator, invited team members at $5/mo a seat, projects shared with visitors, brand kit, 20 social accounts, unlimited storage`,
+            msg`Everything in Creator, invited team members at $10/mo a seat ($5/mo billed yearly), projects shared with visitors, brand kit, 20 social accounts, unlimited storage`,
+          ),
+        },
+        {
+          name: t(msg`Studio`),
+          price: t(msg`$800/mo, billed monthly only`),
+          includes: t(
+            msg`10,000 credits a month, Vizard Agent's Ultra model on every project with 4K export and GPU rendering, private invite-only files, 20 social accounts, unlimited storage; inviting team members is listed as coming soon`,
           ),
         },
       ],
       note: t(
-        msg`Paid credits start at 600 a month and go up to 6,200 at higher prices; the figures above are the entry Creator and Business prices when checked.`,
+        msg`Creator and Business credits start at 600 a month and go up to 6,200 at higher prices; the figures above are their entry prices when checked. Vizard's API page gives the clipping rate as 1 or 1.25 credits a minute depending on the clip model, or 1 a minute plus 10 per clip with its clip_v3 model.`,
       ),
     },
     glance: { openSource: "no", selfHost: "no", local: "no" },
     them: {
       entry: t(msg`$29/mo, or $14.50/mo billed yearly (Creator)`),
-      free: t(msg`Yes: 60 upload minutes a month, 720p export, 3-day storage`),
+      free: t(msg`Yes: 60 credits a month (up to 60 upload minutes), 720p export, 3-day storage`),
       watermark: t(msg`Removed on Creator and up ('No watermark' is listed as a Creator feature)`),
       openSource: t(msg`No`),
       selfHost: t(msg`No, cloud only`),
       local: t(msg`No, the video is uploaded to the vendor`),
       providers: t(msg`Vizard's own models; not configurable`),
       moments: t(msg`Yes`),
-      reframe: t(msg`Yes`),
+      reframe: t(msg`Yes; face tracking is listed on the paid plans only`),
       captions: t(msg`Yes`),
       fillers: notStated,
       dubbing: t(msg`Subtitle translation on paid plans; dubbing not listed`),
@@ -316,8 +323,8 @@ export const COMPETITORS: Competitor[] = [
       agents: t(
         msg`Clipping API and an MCP connector (ChatGPT, Codex, Claude, Gemini, Cursor) on every plan, rate-limited by plan from 1 request a minute (10 an hour) on Free to 10 a minute (60 an hour) on Business; Vizard Agent, an AI editing assistant, on every plan (Flash model only on Free)`,
       ),
-      cap: t(msg`Credits: 60 a month free, 600 to 6,200 paid; videos up to 60 minutes free, 10 hours paid`),
-      accounts: t(msg`Business: invited team members ($5/mo a seat), projects shared with visitors, brand kit`),
+      cap: t(msg`Credits: 60 a month free, 600 to 6,200 on Creator and Business, 10,000 on Studio; videos up to 60 minutes free, 10 hours paid`),
+      accounts: t(msg`Business: invited team members ($10/mo a seat, $5/mo billed yearly), projects shared with visitors, brand kit`),
     },
     betterAt: [
       t(msg`Free plan that works today for 60 credits a month with nothing to install.`),
@@ -354,7 +361,7 @@ export const COMPETITORS: Competitor[] = [
       {
         q: t(msg`How much does Vizard cost per month?`),
         a: t(
-          msg`When checked on ${{ checked: VIZARD_CHECKED }}, Creator was $29 a month or $14.50 a month billed yearly ($174/yr), and Business was $39 a month or $19.50 a month billed yearly ($234/yr), each for 600 credits a month; more credits cost more. Verify on vizard.ai before buying.`,
+          msg`When checked on ${{ checked: VIZARD_CHECKED }}, Creator was $29 a month or $14.50 a month billed yearly ($174/yr), and Business was $39 a month or $19.50 a month billed yearly ($234/yr), each for 600 credits a month; more credits cost more. Studio, with 10,000 credits, was $800 a month. Verify on vizard.ai before buying.`,
         ),
       },
       {
