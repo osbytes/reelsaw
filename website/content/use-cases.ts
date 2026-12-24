@@ -189,7 +189,7 @@ export const USE_CASES: UseCase[] = [
         heading: t(msg`Eight hours, read end to end`),
         paragraphs: [
           t(
-            msg`Language models rank what they see at the start and end of a long prompt better than what sits in the middle. Reelsaw chunks the transcript at long pauses with 20% overlap, collects every standalone moment per chunk in parallel, then pools and ranks them, so a scene in hour six competes on equal terms with the opening. There is no fixed clip count: a stream yields as many clips as it earns.`,
+            msg`Language models rank what they see at the start and end of a long prompt better than what sits in the middle. Reelsaw chunks the transcript at long pauses with up to a minute of overlap, collects every standalone moment per chunk in parallel, then pools and ranks them, so a scene in hour six competes on equal terms with the opening. There is no fixed clip count: a stream yields as many clips as it earns.`,
           ),
         ],
       },

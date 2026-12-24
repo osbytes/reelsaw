@@ -383,7 +383,7 @@ export const GUIDES: Guide[] = [
         heading: t(msg`Long episodes without losing the middle`),
         paragraphs: [
           t(
-            msg`Language models rank what they see at the start and end of a long prompt better than what is in the middle. Reelsaw chunks the transcript at long pauses with 20% overlap, collects every standalone moment per chunk in parallel, then pools and ranks them. Weak picks are dropped relative to the run, not by a fixed count, so a two-hour episode yields as many clips as it earns.`,
+            msg`Language models rank what they see at the start and end of a long prompt better than what is in the middle. Reelsaw chunks the transcript at long pauses with up to a minute of overlap, collects every standalone moment per chunk in parallel, then pools and ranks them. Weak picks are dropped relative to the run, not by a fixed count, so a two-hour episode yields as many clips as it earns.`,
           ),
         ],
       },
