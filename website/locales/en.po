@@ -335,6 +335,10 @@ msgid "$69/mo, or $41/mo yearly"
 msgstr "$69/mo, or $41/mo yearly"
 
 #: content/competitors.ts
+msgid "$800/mo, billed monthly only"
+msgstr "$800/mo, billed monthly only"
+
+#: content/competitors.ts
 msgid "$9.90/mo"
 msgstr "$9.90/mo"
 
@@ -353,6 +357,10 @@ msgstr "1,000 clips a month, same features"
 #: content/pricing.ts
 msgid "10 GB of storage, 50 projects"
 msgstr "10 GB of storage, 50 projects"
+
+#: content/competitors.ts
+msgid "10,000 credits a month, Vizard Agent's Ultra model on every project with 4K export and GPU rendering, private invite-only files, 20 social accounts, unlimited storage; inviting team members is listed as coming soon"
+msgstr "10,000 credits a month, Vizard Agent's Ultra model on every project with 4K export and GPU rendering, private invite-only files, 20 social accounts, unlimited storage; inviting team members is listed as coming soon"
 
 #: content/competitors.ts
 msgid "100 clips a month from sources up to 3 hours, virality scores, active-speaker reframing, captions in 99+ languages, scheduling to TikTok, YouTube, Instagram, LinkedIn and Facebook with unlimited accounts, analytics, no watermark"
@@ -607,8 +615,8 @@ msgid "A free plan and three paid tiers measured in credits a month. Yearly bill
 msgstr "A free plan and three paid tiers measured in credits a month. Yearly billing costs twelve months at the monthly price."
 
 #: content/competitors.ts
-msgid "A free plan metered in credits (one credit per upload minute) and two paid tiers that remove the watermark and raise export quality to 4K."
-msgstr "A free plan metered in credits (one credit per upload minute) and two paid tiers that remove the watermark and raise export quality to 4K."
+msgid "A free plan metered in credits (from one credit per upload minute) and three paid tiers that remove the watermark and raise export quality to 4K. The third, Studio, is $800 a month."
+msgstr "A free plan metered in credits (from one credit per upload minute) and three paid tiers that remove the watermark and raise export quality to 4K. The third, Studio, is $800 a month."
 
 #: content/competitors.ts
 msgid "A free Starter plan and three paid tiers measured in hours of AI analysis per month."
@@ -1146,8 +1154,8 @@ msgid "Business"
 msgstr "Business"
 
 #: content/competitors.ts
-msgid "Business: invited team members ($5/mo a seat), projects shared with visitors, brand kit"
-msgstr "Business: invited team members ($5/mo a seat), projects shared with visitors, brand kit"
+msgid "Business: invited team members ($10/mo a seat, $5/mo billed yearly), projects shared with visitors, brand kit"
+msgstr "Business: invited team members ($10/mo a seat, $5/mo billed yearly), projects shared with visitors, brand kit"
 
 #: content/guides.ts
 msgid "Buy credits or spread it over months"
@@ -1537,13 +1545,17 @@ msgstr "create_webhook subscribes a URL to project.done and clip.done, signed wi
 msgid "Creator"
 msgstr "Creator"
 
+#: content/competitors.ts
+msgid "Creator and Business credits start at 600 a month and go up to 6,200 at higher prices; the figures above are their entry prices when checked. Vizard's API page gives the clipping rate as 1 or 1.25 credits a minute depending on the clip model, or 1 a minute plus 10 per clip with its clip_v3 model."
+msgstr "Creator and Business credits start at 600 a month and go up to 6,200 at higher prices; the figures above are their entry prices when checked. Vizard's API page gives the clipping rate as 1 or 1.25 credits a minute depending on the clip model, or 1 a minute plus 10 per clip with its clip_v3 model."
+
 #: content/guides.ts
 msgid "Creator, $29/mo or $14.50/mo billed yearly"
 msgstr "Creator, $29/mo or $14.50/mo billed yearly"
 
 #: content/competitors.ts
-msgid "Credits: 60 a month free, 600 to 6,200 paid; videos up to 60 minutes free, 10 hours paid"
-msgstr "Credits: 60 a month free, 600 to 6,200 paid; videos up to 60 minutes free, 10 hours paid"
+msgid "Credits: 60 a month free, 600 to 6,200 on Creator and Business, 10,000 on Studio; videos up to 60 minutes free, 10 hours paid"
+msgstr "Credits: 60 a month free, 600 to 6,200 on Creator and Business, 10,000 on Studio; videos up to 60 minutes free, 10 hours paid"
 
 #: content/competitors.ts
 msgid "Custom"
@@ -1864,8 +1876,8 @@ msgid "Everything between the link and the upload"
 msgstr "Everything between the link and the upload"
 
 #: content/competitors.ts
-msgid "Everything in Creator, invited team members at $5/mo a seat, projects shared with visitors, brand kit, 20 social accounts, unlimited storage"
-msgstr "Everything in Creator, invited team members at $5/mo a seat, projects shared with visitors, brand kit, 20 social accounts, unlimited storage"
+msgid "Everything in Creator, invited team members at $10/mo a seat ($5/mo billed yearly), projects shared with visitors, brand kit, 20 social accounts, unlimited storage"
+msgstr "Everything in Creator, invited team members at $10/mo a seat ($5/mo billed yearly), projects shared with visitors, brand kit, 20 social accounts, unlimited storage"
 
 #: content/competitors.ts
 msgid "Everything in Pro, CMS integration, unlimited seats and storage"
@@ -2744,12 +2756,12 @@ msgid "Language model"
 msgstr "Language model"
 
 #: content/guides.ts
-msgid "Language models rank what they see at the start and end of a long prompt better than what is in the middle. Reelsaw chunks the transcript at long pauses with 20% overlap, collects every standalone moment per chunk in parallel, then pools and ranks them. Weak picks are dropped relative to the run, not by a fixed count, so a two-hour episode yields as many clips as it earns."
-msgstr "Language models rank what they see at the start and end of a long prompt better than what is in the middle. Reelsaw chunks the transcript at long pauses with 20% overlap, collects every standalone moment per chunk in parallel, then pools and ranks them. Weak picks are dropped relative to the run, not by a fixed count, so a two-hour episode yields as many clips as it earns."
+msgid "Language models rank what they see at the start and end of a long prompt better than what is in the middle. Reelsaw chunks the transcript at long pauses with up to a minute of overlap, collects every standalone moment per chunk in parallel, then pools and ranks them. Weak picks are dropped relative to the run, not by a fixed count, so a two-hour episode yields as many clips as it earns."
+msgstr "Language models rank what they see at the start and end of a long prompt better than what is in the middle. Reelsaw chunks the transcript at long pauses with up to a minute of overlap, collects every standalone moment per chunk in parallel, then pools and ranks them. Weak picks are dropped relative to the run, not by a fixed count, so a two-hour episode yields as many clips as it earns."
 
 #: content/use-cases.ts
-msgid "Language models rank what they see at the start and end of a long prompt better than what sits in the middle. Reelsaw chunks the transcript at long pauses with 20% overlap, collects every standalone moment per chunk in parallel, then pools and ranks them, so a scene in hour six competes on equal terms with the opening. There is no fixed clip count: a stream yields as many clips as it earns."
-msgstr "Language models rank what they see at the start and end of a long prompt better than what sits in the middle. Reelsaw chunks the transcript at long pauses with 20% overlap, collects every standalone moment per chunk in parallel, then pools and ranks them, so a scene in hour six competes on equal terms with the opening. There is no fixed clip count: a stream yields as many clips as it earns."
+msgid "Language models rank what they see at the start and end of a long prompt better than what sits in the middle. Reelsaw chunks the transcript at long pauses with up to a minute of overlap, collects every standalone moment per chunk in parallel, then pools and ranks them, so a scene in hour six competes on equal terms with the opening. There is no fixed clip count: a stream yields as many clips as it earns."
+msgstr "Language models rank what they see at the start and end of a long prompt better than what sits in the middle. Reelsaw chunks the transcript at long pauses with up to a minute of overlap, collects every standalone moment per chunk in parallel, then pools and ranks them, so a scene in hour six competes on equal terms with the opening. There is no fixed clip count: a stream yields as many clips as it earns."
 
 #: components/pipeline-film.tsx
 msgid "last save: captions"
@@ -3547,10 +3559,6 @@ msgstr "Page not found"
 #: content/guides.ts
 msgid "Page says 'goodbye to watermarks' without a plan; Lite is $9.90/mo"
 msgstr "Page says 'goodbye to watermarks' without a plan; Lite is $9.90/mo"
-
-#: content/competitors.ts
-msgid "Paid credits start at 600 a month and go up to 6,200 at higher prices; the figures above are the entry Creator and Business prices when checked."
-msgstr "Paid credits start at 600 a month and go up to 6,200 at higher prices; the figures above are the entry Creator and Business prices when checked."
 
 #: content/use-cases.ts
 msgid "paid per view"
@@ -4648,6 +4656,10 @@ msgstr "Stream"
 msgid "Stream VODs: a Twitch, YouTube or Kick broadcast with your voice and usually a facecam. The best source: you were reacting out loud, and the link is all Reelsaw needs."
 msgstr "Stream VODs: a Twitch, YouTube or Kick broadcast with your voice and usually a facecam. The best source: you were reacting out loud, and the link is all Reelsaw needs."
 
+#: content/competitors.ts
+msgid "Studio"
+msgstr "Studio"
+
 #: content/guides.ts
 msgid "Submagic"
 msgstr "Submagic"
@@ -5387,8 +5399,8 @@ msgid "What you trade for the self-hosted zero"
 msgstr "What you trade for the self-hosted zero"
 
 #: content/competitors.ts
-msgid "When checked on {checked}, Creator was $29 a month or $14.50 a month billed yearly ($174/yr), and Business was $39 a month or $19.50 a month billed yearly ($234/yr), each for 600 credits a month; more credits cost more. Verify on vizard.ai before buying."
-msgstr "When checked on {checked}, Creator was $29 a month or $14.50 a month billed yearly ($174/yr), and Business was $39 a month or $19.50 a month billed yearly ($234/yr), each for 600 credits a month; more credits cost more. Verify on vizard.ai before buying."
+msgid "When checked on {checked}, Creator was $29 a month or $14.50 a month billed yearly ($174/yr), and Business was $39 a month or $19.50 a month billed yearly ($234/yr), each for 600 credits a month; more credits cost more. Studio, with 10,000 credits, was $800 a month. Verify on vizard.ai before buying."
+msgstr "When checked on {checked}, Creator was $29 a month or $14.50 a month billed yearly ($174/yr), and Business was $39 a month or $19.50 a month billed yearly ($234/yr), each for 600 credits a month; more credits cost more. Studio, with 10,000 credits, was $800 a month. Verify on vizard.ai before buying."
 
 #: content/guides.ts
 msgid "When the software runs on your machine, there is no vendor paying for compute, so there is no reason to watermark. Reelsaw transcribes, picks moments, reframes to 9:16 and burns in captions using your CPU and either local models (Ollama, Whisper) or cloud models you hold the keys for."
@@ -5632,6 +5644,10 @@ msgid "Yes, with the post_clip tool, where the server has each platform's develo
 msgstr "Yes, with the post_clip tool, where the server has each platform's developer app set up: it posts or schedules a rendered clip to the YouTube, TikTok, Instagram, Facebook, X, LinkedIn or Threads accounts you connected. Without those apps, the export has a TikTok post body and a YouTube Data API body per clip and share links Buffer or Metricool can fetch, so an n8n or Make flow can post them."
 
 #: content/competitors.ts
+msgid "Yes; face tracking is listed on the paid plans only"
+msgstr "Yes; face tracking is listed on the paid plans only"
+
+#: content/competitors.ts
 msgid "Yes: 1 account on Free without scheduling, 6 on Creator and 20 on Business with scheduling"
 msgstr "Yes: 1 account on Free without scheduling, 6 on Creator and 20 on Business with scheduling"
 
@@ -5640,8 +5656,8 @@ msgid "Yes: 30 minutes of analysis a month"
 msgstr "Yes: 30 minutes of analysis a month"
 
 #: content/competitors.ts
-msgid "Yes: 60 upload minutes a month, 720p export, 3-day storage"
-msgstr "Yes: 60 upload minutes a month, 720p export, 3-day storage"
+msgid "Yes: 60 credits a month (up to 60 upload minutes), 720p export, 3-day storage"
+msgstr "Yes: 60 credits a month (up to 60 upload minutes), 720p export, 3-day storage"
 
 #: content/competitors.ts
 msgid "Yes: 75 credits a month at 720p with a watermark, 7-day retention"
