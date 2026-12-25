@@ -232,13 +232,14 @@ Known issues recorded in the baselines today:
   (recall 0.70); the verifier keeps them, which is the safe direction. One comma-separated quotative
   repeat ("he's like, he's like, son") is still proposed, for review only.
 - `disfluency` (caption-diff cases 51-98, rules only): the repetition rule **auto-applies** cuts to
-  grammatical or literal repeats the human captioner kept: "had had llamas", "thresholds that that
-  allows for", "you'll see that that was", "dot dot" (the directory) and "run which which" (5 auto
-  false positives, the costliest kind). Misses: "your way way around", "configures configuring", "why
+  literal repeats the human captioner kept: "dot dot" (the directory) and "run which which" (2 auto
+  false positives, the costliest kind). It also flags the grammatical "had had llamas", "thresholds
+  that that allows for" and "you'll see that that was", for review only. Misses: "your way way around", "configures configuring", "why
   doesn't why don't", the false start "I think we I don't know" and "like, you know,". On these 44
   scored cases alone the rules reach precision 0.80 (20/25) and recall 0.80 (20/25); with the model
-  (qwen2.5:14b) "like, you know," is caught, giving precision 0.81 (21/26) and recall 0.84 (21/25), and
-  the five auto-applied false positives remain (the rule fires before the model sees them).
+  (qwen2.5:14b) "like, you know," is caught, giving precision 0.81 (21/26) and recall 0.84 (21/25).
+  That model run predates sending "had had" and "that that" to the verifier; the two auto-applied
+  ones above are cut before the model sees them.
 - `transcription` real cases (faster-whisper-small + qwen2.5:14b correction, 2026-10-18): Whisper
   writes the Tlaxcalans as "Lashkarlands" and the Totonacs as "Totonax"; with only the real title as
   metadata, entity recall is 0.36 (`real-dwarkesh-tlaxcalans` fails) and the project vocabulary lifts
