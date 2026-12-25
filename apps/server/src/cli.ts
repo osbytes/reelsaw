@@ -323,6 +323,7 @@ import { storageReport } from "./storage/usage.js";
 import { schema } from "./db/index.js";
 import { planClipCuts } from "./pipeline/render.js";
 import { detectOverlays } from "./pipeline/overlays.js";
+import { sparseSpans } from "./pipeline/sparse.js";
 import { toWords } from "./pipeline/transcript.js";
 import { readLogLines, LEVEL_NUM, LEVEL_LABEL } from "./log-read.js";
 import { parseDuration, mergeLogLevels, DEFAULT_LOG_OVERRIDE_MS } from "./log-level.js";
@@ -3523,6 +3524,7 @@ ${usage}`);
       await sourcePath(svc, id),
       p.durationSec,
       tr?.sceneCuts ?? [],
+      { spans: sparseSpans(p.sourceMeta) },
     );
     console.log(
       t(

@@ -373,6 +373,8 @@ conclusions about the prompt; these numbers describe the default local setup.
   never found: with no cuts, only the top 15% and bottom 40% of the frame are trusted.
 - `overlays/aggregate-voa-ships-0-150`: news lower thirds (2 of about 40 shots) are not found; the VOA
   bug is.
+- `overlays/aggregate-2bears-mask-sparse-jersey`: a team name on a jersey that rests against a desk moves too little
+  for `floats` (0.96 of its lines on three baselines) and becomes a `caption` region, as in a fully downloaded episode.
 - `speakers/oxford-*`: an off-camera interviewer cannot be attributed: with one face on screen the
   timeline stays on the visible person (agreement equals her share of the talking).
 - `speakers/sistercircle-couch-smiling-listener` passes with confidence 0: no frame had a clear

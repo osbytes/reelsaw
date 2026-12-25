@@ -29,6 +29,11 @@ import type { ProbeInfo } from "../media.js";
 import { ENCODE_PASS_CPU } from "../resources.js";
 import { DownloadFailedError, type StageContext } from "./common.js";
 
+/** The downloaded ranges of a project's sparse source, in source seconds; undefined when the whole video is there. */
+export function sparseSpans(sourceMeta: Record<string, unknown> | null | undefined): Array<[number, number]> | undefined {
+  return (sourceMeta?.["sparse"] as { spans?: Array<[number, number]> } | undefined)?.spans;
+}
+
 /** One downloaded stretch of the video: the file and the source seconds it holds. */
 export interface SourcePiece {
   path: string;

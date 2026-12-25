@@ -16,7 +16,7 @@ import { takeTxLock, txLock } from "../locks.js";
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, ne, sql } from "drizzle-orm";
 import { RANGE_FETCH_GAP_SEC, RANGE_MIN_SEC, mergeSpans, planRanges, spansCover, spansSec, transcriptSpans } from "@reelsaw/shared";
-import { buildSparseSource, cutOffMessage, keptPiece, markPiece, missingSec, type SourcePiece } from "./sparse.js";
+import { buildSparseSource, cutOffMessage, keptPiece, markPiece, missingSec, sparseSpans, type SourcePiece } from "./sparse.js";
 import { rangeProblemsText, sourceShorterThanShortestClip } from "../projects/ranges.js";
 import type { Project, ProjectRange } from "../db/schema.js";
 import type { UnitOfWork } from "../uow.js";
@@ -183,7 +183,7 @@ export async function ingest(ctx: StageContext) {
           .where(eq(schema.projectRanges.projectId, projectId))
       : [];
   const chosenRanges = linkRanges.filter((r) => r.origin !== "whole");
-  const sparseHeld = (project.sourceMeta?.["sparse"] as { spans?: [number, number][] } | undefined)?.spans;
+  const sparseHeld = sparseSpans(project.sourceMeta);
   const sparseShort = !!sparseHeld && project.durationSec !== null && !spansCover(sparseHeld, transcriptSpans(linkRanges, project.durationSec));
   const stored = !sparseShort && project.sourceKey && (await svc.storage.exists(project.sourceKey));
   const upload =
@@ -474,7 +474,7 @@ export async function ingest(ctx: StageContext) {
     // its own name: an upload's source path can sit in a folder other ingests share
     const posterPath = path.join(os.tmpdir(), `reelsaw-poster-${projectId}.jpg`);
     try {
-      const firstSpan = (meta["sparse"] as { spans?: [number, number][] } | undefined)?.spans?.[0];
+      const firstSpan = sparseSpans(meta)?.[0];
       const at = firstSpan ? Math.min(firstSpan[1], firstSpan[0] + 20) : Math.min(30, Math.max(0, (probe.durationSec ?? 0) * 0.1));
       await svc.media.ffmpeg(["-y", "-ss", at.toFixed(2), "-i", sourcePath, "-frames:v", "1", "-vf", "scale='min(960,iw)':-2", "-q:v", "4", posterPath], {
         threads: "light",

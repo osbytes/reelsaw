@@ -95,6 +95,7 @@ import { syncProjectRefs } from "../library/refs.js";
 import { assetVisibleTo } from "../library/visible.js";
 import { UnusableSourceError, announcedDuration, announcedHeatmap, peekUrlMeta } from "./peek.js";
 import { describeDownloadFailure } from "../pipeline/ingest.js";
+import { sparseSpans } from "../pipeline/sparse.js";
 import { CommandError } from "../media.js";
 import { isAgeRestricted, isPermanentDownloadFailure } from "../ytdlp-errors.js";
 import { failedRow, runFacts } from "../pipeline/common.js";
@@ -1768,7 +1769,7 @@ async function addRanges(svc: Services, actor: Actor, projectId: string, input: 
         })),
     );
     // a sparse source (a link that downloaded only its ranges) holds none of the new time: download again first
-    const held = (p.sourceMeta?.["sparse"] as { spans?: [number, number][] } | undefined)?.spans;
+    const held = sparseSpans(p.sourceMeta);
     const all = [...existing, ...plan.ranges.map((r) => ({ ...r, origin }))];
     const fetch = !!p.sourceExpiredAt || !p.sourceKey || (!!held && !spansCover(held, transcriptSpans(all, p.durationSec)));
     for (const q of STAGE_QUEUES) await u.cancelLiveJobs(q, p.id);
