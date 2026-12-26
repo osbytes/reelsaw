@@ -1,5 +1,15 @@
 # @reelsaw/server
 
+## 0.60.11
+
+### Patch Changes
+
+- [#528](https://github.com/osbytes/reelsaw/pull/528) [`a42bd37`](https://github.com/osbytes/reelsaw/commit/a42bd37fa7868619977334bbb537cbb056a9292d) Thanks [@dillonstreator](https://github.com/dillonstreator)! - One blocked download no longer makes every clip of a project soft. On a plan that keeps only a small preview of a link, each clip renders from a full-quality part fetched when it is needed. When the site blocked one of those, every other clip of the project was rendered from the preview for the next 30 minutes without trying. With a proxy that changes its exit IP (`{session}` in `YTDLP_PROXY`), the other clips now ask for their own part, and only three blocks in a row stop them.
+
+- [#527](https://github.com/osbytes/reelsaw/pull/527) [`650156a`](https://github.com/osbytes/reelsaw/commit/650156ad6a114b48c2ec02d6e384c71d8ac4a8de) Thanks [@dillonstreator](https://github.com/dillonstreator)! - A split no longer has a pane without a person in it. When a video shows its hosts in small camera windows one above the other, next to a photo or a web page, the clip now shows the whole frame. Before, one half of the clip sat on the middle of the photo or page. When the second face is a picture right beside the speaker's head, the clip now follows the speaker.
+
+- [#529](https://github.com/osbytes/reelsaw/pull/529) [`357d81a`](https://github.com/osbytes/reelsaw/commit/357d81a1768d1626369f6bea50e16b99ca8995a3) Thanks [@dillonstreator](https://github.com/dillonstreator)! - A project that failed because of its video or settings (no speech, no sound, shorter than the shortest clip) now offers New project as the way on, with the link already filled in when other settings could help. Before, the main button was Retry, which failed the same way every time. "Transcription returned no words. Is the audio silent?" now says what the video needs: someone talking. `get_project` and `wait_for_project` give agents the same hint, and `reelsaw status` prints it.
+
 ## 0.60.10
 
 ### Patch Changes
