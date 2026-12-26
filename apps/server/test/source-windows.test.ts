@@ -9,7 +9,10 @@ import {
   BLOCKED_WALKS,
   MAX_WINDOW_SEC,
   SEAM_SEC,
+  BLOCKED_WINDOWS,
+  UnavailableWindows,
   WindowBlockedError,
+  WindowUnavailableError,
   measureOffset,
   onFreshExits,
   planWindow,
@@ -171,6 +174,38 @@ describe("a blocked window is asked for again through fresh exits before a clip 
       ["a", "b", "a", "b"],
     );
     assert.equal(new Set(seen).size, 4, "every try left through a session of its own");
+  });
+});
+
+describe("which failed window stops a project's other clips from asking for theirs", () => {
+  const block = new WindowBlockedError("the site blocked the download");
+  const gone = new WindowUnavailableError("the link no longer exists");
+
+  it("rotating exits: the other clips keep asking until BLOCKED_WINDOWS in a row were blocked", () => {
+    const u = new UnavailableWindows();
+    for (let i = 1; i < BLOCKED_WINDOWS; i++) {
+      u.failed("p", block, true);
+      assert.equal(u.reason("p"), null, `asks again after ${i}`);
+    }
+    u.failed("p", block, true);
+    assert.equal(u.reason("p"), block.message);
+    assert.equal(u.reason("other"), null, "another project is not held back");
+  });
+
+  it("a window that gets through starts the count again", () => {
+    const u = new UnavailableWindows();
+    for (let i = 1; i < BLOCKED_WINDOWS; i++) u.failed("p", block, true);
+    u.fetched("p");
+    u.failed("p", block, true);
+    assert.equal(u.reason("p"), null);
+  });
+
+  it("a video that is gone, and a block on fixed exits, answer for every clip at once", () => {
+    const u = new UnavailableWindows();
+    u.failed("gone", gone, true);
+    u.failed("fixed", block, false);
+    assert.equal(u.reason("gone"), gone.message);
+    assert.equal(u.reason("fixed"), block.message);
   });
 });
 
