@@ -7593,6 +7593,7 @@ msgstr ""
 
 #: src/components/CommandPaletteDialog.tsx
 #: src/pages/NewProject.tsx
+#: src/pages/Project.tsx
 #: src/pages/Projects.tsx
 msgid "New project"
 msgstr ""
@@ -10113,6 +10114,10 @@ msgstr ""
 msgid "Retry up to {PAGE} platform failures that match this filter (a bad source or a plan refusal would fail the same way, so they are left out). Each one uses the same path as the owner Retry button, so live-job limits still apply."
 msgstr ""
 
+#: src/pages/Project.tsx
+msgid "Retry would fail the same way. Start a new project with another video or other settings."
+msgstr ""
+
 #: src/components/ProjectsBar.tsx
 msgid "Retry…"
 msgstr ""
@@ -10127,10 +10132,6 @@ msgstr ""
 
 #: src/lib/activity.ts
 msgid "Retrying {step} (attempt {attempt} of {max}) after: {reason}"
-msgstr ""
-
-#: src/pages/Project.tsx
-msgid "Retrying the same video fails the same way: change the source or settings first."
 msgstr ""
 
 #: src/components/TranscriptPanel.tsx
@@ -12334,6 +12335,10 @@ msgstr ""
 
 #: src/components/NotFound.tsx
 msgid "This project doesn’t exist"
+msgstr ""
+
+#: src/pages/Project.tsx
+msgid "This project has no transcript, because its video could not be used. The notice above says why."
 msgstr ""
 
 #: src/lib/auth.ts

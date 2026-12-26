@@ -20,6 +20,10 @@ msgid "  (truncated)"
 msgstr "  (обрезано)"
 
 #: src/cli.ts
+msgid "  a retry would fail the same way: start a new project with another video or other settings"
+msgstr ""
+
+#: src/cli.ts
 msgid "  also matches {rule} ({action})"
 msgstr "  также подходит под {rule} ({action})"
 
@@ -2918,6 +2922,10 @@ msgstr "повторено {retried, plural, one {# проект} few {# про�
 #: src/cli.ts
 msgid "retried {retried}, skipped {skipped}"
 msgstr "повторено {retried}, пропущено {skipped}"
+
+#: src/mcp.ts
+msgid "retry_project would fail the same way: this video, with these settings, cannot give clips. Use create_project with another video or other settings."
+msgstr ""
 
 #: src/email.ts
 msgid "Review sign-ups"

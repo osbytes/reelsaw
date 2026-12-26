@@ -50,6 +50,18 @@ function uploadInsteadHint(): string {
   return tr(msg`The link's video could not be downloaded. Get the video file, POST it to /api/upload, then create_project with the uploadId it returns.`);
 }
 
+/** What to do about a failed project, when it is known; the reason itself is in `error`. */
+function failureHint(failure: { cause: string; uploadInstead: boolean } | null): { hint?: string } {
+  if (failure?.uploadInstead) return { hint: uploadInsteadHint() };
+  if (failure?.cause === "input")
+    return {
+      hint: tr(
+        msg`retry_project would fail the same way: this video, with these settings, cannot give clips. Use create_project with another video or other settings.`,
+      ),
+    };
+  return {};
+}
+
 /** The follow-up for a settings change that re-renders: `skipped` clips were still preparing or rendering and finish with the old settings. */
 function rerenderHint(rerendered: number, skipped: number): string {
   const base = rerendered
@@ -206,7 +218,7 @@ export function createMcpServer(
         exportZipUrl: abs(`/api/projects/${p.id}/export.zip`),
         transcript,
         clips: clips.map((c) => ({ ...clipSummary(c), bumpers: effectiveBumpers(p.settings, c, assets) })),
-        ...(p.failure?.uploadInstead ? { hint: uploadInsteadHint() } : {}),
+        ...failureHint(p.failure),
       };
     }),
   );
@@ -266,7 +278,7 @@ export function createMcpServer(
             failure: p.failure,
             clips: p.clips.map((c) => ({ id: c.id, title: c.title, status: c.status })),
             ...(finished ? {} : { hint: tr(msg`Still running. Call wait_for_project again.`) }),
-            ...(p.failure?.uploadInstead ? { hint: uploadInsteadHint() } : {}),
+            ...failureHint(p.failure),
           };
         }
         await new Promise((r) => setTimeout(r, 2000));

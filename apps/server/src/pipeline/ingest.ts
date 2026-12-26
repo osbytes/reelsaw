@@ -57,6 +57,9 @@ const FILTER_CONTRADICTION_MESSAGE =
  */
 const INGEST_STALL_MS = 10 * 60 * 1000;
 
+/** A video with no sound at all: clips are picked from what is said. */
+export const NO_AUDIO_MESSAGE = "This video has no sound. Clips are picked from what people say, so the video needs someone talking.";
+
 /** A source with sound and no picture at all: every clip's render needs a video stream to frame. */
 export const NO_VIDEO_MESSAGE =
   "This file has sound but no video, and clips are made from video. Upload the video itself, or an audio file with cover art (the art becomes the picture).";
@@ -446,7 +449,7 @@ export async function ingest(ctx: StageContext) {
 
   await ctx.progress(0.9, "Probing media");
   const probe = await probeSource(svc, sourcePath);
-  if (!probe.hasAudio) throw new NonRetryableError("Source has no audio track; nothing to transcribe");
+  if (!probe.hasAudio) throw new NonRetryableError(NO_AUDIO_MESSAGE);
   if (!probe.width || !probe.height) throw new NonRetryableError(NO_VIDEO_MESSAGE);
   await refuseShorterThanShortestClip(ctx, project, probe.durationSec);
   const sourceBytes = (await fs.stat(sourcePath)).size;
