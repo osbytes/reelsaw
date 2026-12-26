@@ -111,6 +111,8 @@ const NEVER_CLAUSE_FINAL = new Set(
     " ",
   ),
 );
+/** Words English doubles by grammar ("if they had had time", "the limits that that allows"): the text alone can't tell it from a stutter. */
+const GRAMMATICAL_DOUBLES = new Set(["had", "that"]);
 const DISCOURSE = new Set(["like", "you know", "i mean", "you know like", "like you know"]);
 const classOf = (w: string) => (PREPOSITIONS.has(w) ? "prep" : DETERMINERS.has(w) ? "det" : null);
 /** Letters and digits of any script plus apostrophes; diacritics are kept ("über" stays "über"). */
@@ -229,7 +231,7 @@ export function findRuleCandidates(words: Word[], reserved = new Set<number>()):
       const comma = endsClause(words[i]);
       const emphatic = EMPHATIC.has(w);
       // a comma only creates doubt when the first copy could end a clause on its own
-      const certain = !emphatic && (!comma || NEVER_CLAUSE_FINAL.has(w));
+      const certain = !emphatic && !GRAMMATICAL_DOUBLES.has(w) && (!comma || NEVER_CLAUSE_FINAL.has(w));
       if (emphatic) {
         // "very, very", "blah, blah": said on purpose; leave it alone (and skip the other copies too)
         let j = i;
