@@ -1,5 +1,13 @@
 # @reelsaw/server
 
+## 0.60.10
+
+### Patch Changes
+
+- [#524](https://github.com/osbytes/reelsaw/pull/524) [`29174bc`](https://github.com/osbytes/reelsaw/commit/29174bcce1c912f1a8999a927154e90e2738841b) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Repeats that can be correct English ("had had", "that that") are suggested for review instead of being cut from clips automatically
+
+- [#525](https://github.com/osbytes/reelsaw/pull/525) [`4292929`](https://github.com/osbytes/reelsaw/commit/4292929ef498a0588bd113d9cb29df5860c392f3) Thanks [@dillonstreator](https://github.com/dillonstreator)! - With only parts of a video downloaded, the search for on-screen text looks at those parts and no longer at the empty time between them, so it finds captions and logos it missed and stops blurring a printed cap
+
 ## 0.60.9
 
 ### Patch Changes
