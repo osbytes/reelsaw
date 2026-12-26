@@ -34,6 +34,31 @@ describe("decideLayout with three or more people", () => {
   });
 });
 
+describe("two faces that share one side of the frame", () => {
+  const at = (cx: number, cy: number, h: number): FaceBox => ({ x1: cx - h * 0.2, x2: cx + h * 0.2, y1: cy - h / 2, y2: cy + h / 2, score: 0.99 });
+
+  it("shows a column of camera tiles beside a photo or a page whole: a split would leave one pane without a person", () => {
+    const d = decideLayout(shot(0, 6, [at(0.85, 0.18, 0.18), at(0.85, 0.67, 0.16)]), config);
+    assert.equal(d.layout, "fit");
+    assert.match(d.reason, /camera tiles/);
+    // the same column on the left
+    assert.equal(decideLayout(shot(0, 6, [at(0.15, 0.22, 0.14), at(0.14, 0.5, 0.14)]), config).layout, "fit");
+  });
+  it("crops to the speaker when the second face is a picture right beside their head", () => {
+    const d = decideLayout(shot(0, 6, [at(0.53, 0.44, 0.29), at(0.63, 0.37, 0.18)]), config);
+    assert.equal(d.layout, "face");
+    assert.equal(d.track2, undefined);
+    assert.ok(Math.abs((d.track[0]?.x ?? 0) - 0.53) < 0.05);
+  });
+  it("still splits two people on either side, level or one higher than the other", () => {
+    for (const cy of [0.4, 0.75]) {
+      const d = decideLayout(shot(0, 6, [at(0.25, 0.35, 0.2), at(0.75, cy, 0.18)]), config);
+      assert.equal(d.layout, "split");
+      assert.ok(d.speakerSizes?.every((size) => size > 0));
+    }
+  });
+});
+
 describe("segmentLayouts at scene cuts", () => {
   // close-up 0-3, wide couch 3-4.2, close-up 4.2-8, hosts two-shot 8-9.1, close-up 9.1-12
   const samples = [...shot(0, 3, closeUp), ...shot(3, 4.25, couch), ...shot(4.25, 8, closeUp), ...shot(8, 9.25, twoShot), ...shot(9.25, 12, closeUp)];

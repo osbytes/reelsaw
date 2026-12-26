@@ -1,0 +1,48 @@
+{
+  "kind": "shots",
+  "note": "Your Mom's House with Dr. Drew, source 56:20-56:42: one woman at x 0.53 in front of a framed portrait whose face shows right beside her head (x 0.63, 0.6 of her face's height, half hidden, so it is not still enough to be dropped), between close-ups of a man. The two faces are 0.10 of the width apart: one 9:16 crop holds both, and the split gave her one pane and the other to nobody. Labels from 1 fps contact sheets. Standard YouTube licence: no frames committed.",
+  "source": {
+    "id": "ymh-drdrew-3380",
+    "url": "https://www.youtube.com/watch?v=mbIdoZYnW6Y",
+    "start": 3380,
+    "end": 3402
+  },
+  "start": 0,
+  "end": 22,
+  "srcW": 1920,
+  "srcH": 1080,
+  "sceneCuts": [
+    1.7,
+    7.44
+  ],
+  "expect": {
+    "minAgreement": 0.95,
+    "faceTol": 0.12,
+    "windows": [
+      {
+        "from": 0,
+        "to": 1.7,
+        "layout": "face",
+        "faces": [
+          0.5
+        ]
+      },
+      {
+        "from": 1.7,
+        "to": 7.44,
+        "layout": "face",
+        "faces": [
+          0.53
+        ]
+      },
+      {
+        "from": 7.44,
+        "to": 22,
+        "layout": "face",
+        "faces": [
+          0.5
+        ]
+      }
+    ]
+  }
+}

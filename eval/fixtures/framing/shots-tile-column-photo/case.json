@@ -1,0 +1,36 @@
+{
+  "kind": "shots",
+  "note": "Bad Friends Ep. 351, source 9:34.8-9:50.5: a host's close-up, then a photo of three people filling the left two thirds beside a column of three small camera tiles on the right (hosts at x 0.86 and 0.84, y 0.50 and 0.22). The faces in the photo are dropped as still. The two hosts share one side of the frame, so a left/right split left one pane without a person, on the middle of the photo. The whole frame is the only layout that shows both the photo and the people talking about it. Labels from 1 fps contact sheets. Standard YouTube licence: no frames committed.",
+  "source": {
+    "id": "badfriends-351-574",
+    "url": "https://www.youtube.com/watch?v=e9QKrBmixWo",
+    "start": 574.75,
+    "end": 590.5
+  },
+  "start": 0,
+  "end": 15.75,
+  "srcW": 1920,
+  "srcH": 1080,
+  "sceneCuts": [
+    7.44
+  ],
+  "expect": {
+    "minAgreement": 0.95,
+    "faceTol": 0.12,
+    "windows": [
+      {
+        "from": 0,
+        "to": 7.44,
+        "layout": "face",
+        "faces": [
+          0.52
+        ]
+      },
+      {
+        "from": 7.44,
+        "to": 15.75,
+        "layout": "fit"
+      }
+    ]
+  }
+}
