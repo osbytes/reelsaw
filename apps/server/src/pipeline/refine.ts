@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { detectOverlays } from "./overlays.js";
+import { sparseSpans } from "./sparse.js";
 import { ensureSceneCuts } from "./analyze.js";
 import type { SourceOverlay, TextProfile } from "@reelsaw/shared";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
@@ -458,7 +459,7 @@ export async function refineDisfluency(ctx: StageContext) {
 }
 
 /** Bump when the text scan's behaviour changes: the saved text-scan step stops applying. */
-const TEXT_SCAN_VERSION = "text-scan-3";
+const TEXT_SCAN_VERSION = "text-scan-4";
 const overlayBox = z.object({
   x1: z.number(),
   y1: z.number(),
@@ -496,13 +497,16 @@ export async function refineScenes(ctx: StageContext) {
   if (svc.text && project.width && project.durationSec) {
     const detector = svc.text;
     const durationSec = project.durationSec;
+    const spans = sparseSpans(project.sourceMeta);
     try {
       const scan = await ctx.step(
         "text-scan",
-        { input: { source: project.sourceKey, cuts: sceneCuts }, model: "text-detector", promptVersion: TEXT_SCAN_VERSION, params: { durationSec } },
+        { input: { source: project.sourceKey, cuts: sceneCuts }, model: "text-detector", promptVersion: TEXT_SCAN_VERSION, params: { durationSec, spans } },
         async (signal) => {
           const sourcePath = await ctx.wholeSource(project);
-          const r = await detectOverlays({ detector, ffmpegPath: svc.config.FFMPEG_PATH, signal, faces: svc.faces }, sourcePath, durationSec, sceneCuts);
+          const r = await detectOverlays({ detector, ffmpegPath: svc.config.FFMPEG_PATH, signal, faces: svc.faces }, sourcePath, durationSec, sceneCuts, {
+            spans,
+          });
           return {
             overlays: r.overlays,
             textProfile: r.textProfile,

@@ -301,16 +301,62 @@ export interface OverlayScan {
   textProfile: TextProfile;
 }
 
+/** a scene cut this close to the edge of a downloaded range is the filler starting or ending, not a shot change */
+const SPAN_EDGE_SEC = 0.5;
+
+/**
+ * The stretches of a source that hold footage: the downloaded ranges of a sparse source (pipeline/sparse.ts), in order,
+ * joined where they touch and cut to the video's length; the whole video when there are none.
+ */
+export function heldSpans(durationSec: number, spans?: Array<[number, number]>): Array<[number, number]> {
+  const out: Array<[number, number]> = [];
+  for (const [from, to] of [...(spans ?? [])].sort((a, b) => a[0] - b[0])) {
+    const start = Math.max(0, from);
+    const end = Math.min(durationSec, to);
+    if (end <= start) continue;
+    const last = out.at(-1);
+    if (last && start <= last[1]) last[1] = Math.max(last[1], end);
+    else out.push([start, end]);
+  }
+  return out.length ? out : [[0, durationSec]];
+}
+
+/** Frame times spread evenly over the footage in `held`: one every 6 s, at least 12 and at most 160. */
+export function sampleTimes(held: Array<[number, number]>, samples?: number): number[] {
+  const total = held.reduce((a, [from, to]) => a + (to - from), 0);
+  const n = Math.max(12, Math.min(samples ?? Math.round(total / 6), 160));
+  return Array.from({ length: n }, (_, i) => {
+    let left = ((i + 0.5) / n) * total;
+    for (const [from, to] of held) {
+      if (left < to - from) return from + left;
+      left -= to - from;
+    }
+    return held.at(-1)?.[1] ?? total;
+  });
+}
+
+/**
+ * The cuts that are shot changes. Between two downloaded ranges the picture goes to the black filler and back: counted
+ * as cuts, those would make one fixed camera look like several shots, and text in the scene look burned in.
+ */
+export function cutsInFootage(cuts: number[], held: Array<[number, number]>, durationSec: number): number[] {
+  return cuts.filter((c) => held.some(([from, to]) => c >= from + (from > 0 ? SPAN_EDGE_SEC : 0) && c <= to - (to < durationSec ? SPAN_EDGE_SEC : 0)));
+}
+
 export async function detectOverlays(
   deps: { detector: TextDetector; ffmpegPath: string; signal?: AbortSignal; faces?: FaceDetector | null },
   source: string,
   durationSec: number,
   sceneCuts: number[],
-  opts: { samples?: number; concurrency?: number } = {},
+  opts: {
+    samples?: number;
+    concurrency?: number /** the downloaded ranges of a sparse source; the rest is black filler */;
+    spans?: Array<[number, number]> | undefined;
+  } = {},
 ): Promise<OverlayScan> {
-  const n = Math.max(12, Math.min(opts.samples ?? Math.round(durationSec / 6), 160));
-  const times = Array.from({ length: n }, (_, i) => ((i + 0.5) / n) * durationSec);
-  const cuts = [...sceneCuts].sort((a, b) => a - b);
+  const held = heldSpans(durationSec, opts.spans);
+  const times = sampleTimes(held, opts.samples);
+  const cuts = cutsInFootage(sceneCuts, held, durationSec).sort((a, b) => a - b);
   const sceneOf = (t: number) => cuts.filter((c) => c <= t).length;
 
   const grids = await mapLimit(times, opts.concurrency ?? 3, async (t) => {

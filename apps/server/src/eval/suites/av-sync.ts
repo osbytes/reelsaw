@@ -28,12 +28,13 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { existsSync } from "node:fs";
-import { probeInfo, seekVideoArgs } from "../../media.js";
+import { seekVideoArgs } from "../../media.js";
 import { buildSparseSource } from "../../pipeline/sparse.js";
 import { freezePieces, jumpCutGraph } from "../../pipeline/render.js";
 import { cutPlan } from "../../pipeline/disfluency.js";
-import { DownloadFailedError, type StageContext } from "../../pipeline/common.js";
+import { DownloadFailedError } from "../../pipeline/common.js";
 import type { CaseResult, EvalContext, Suite } from "../framework.js";
+import { stageContext } from "../stage.js";
 
 interface Case {
   id: string;
@@ -98,25 +99,6 @@ const MAX_HELD_DIFF = 1;
 const MAX_HOLD_RMS = 0.01;
 
 const run = (ctx: EvalContext, args: string[]) => ctx.exec(ctx.config().FFMPEG_PATH, ["-hide_banner", "-v", "error", ...args]);
-const probe = async (ctx: EvalContext, file: string) =>
-  probeInfo(
-    JSON.parse(
-      (await ctx.exec(ctx.config().FFPROBE_PATH, ["-v", "error", "-print_format", "json", "-show_format", "-show_streams", file])).toString(),
-    ) as Parameters<typeof probeInfo>[0],
-  );
-
-/** the services `buildSparseSource` uses, on this machine's ffmpeg */
-const stageContext = (ctx: EvalContext): StageContext =>
-  ({
-    projectId: "eval",
-    signal: new AbortController().signal,
-    log: ctx.log,
-    svc: {
-      media: { ffprobe: (file: string) => probe(ctx, file), ffmpeg: (argv: string[]) => run(ctx, argv) },
-      resources: { withCpu: (_: unknown, fn: (threads: number) => unknown) => fn(2) },
-    },
-  }) as unknown as StageContext;
-
 /** 32×32 gray frames at FPS of `[at, at + dur)` of `file` */
 async function frames(ctx: EvalContext, file: string, at: number, dur: number): Promise<Uint8Array[]> {
   const raw = await run(ctx, [

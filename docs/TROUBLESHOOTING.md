@@ -771,6 +771,11 @@ whisper-1 on a 10-minute chunk looped `"no"` 2,270 times after a spoken "No, no,
   the speaker never leaves the frame, so a printed sweatshirt was blurred for a whole episode. `floats` drops a region
   whose lines have no common baseline: a wearer moves up and down, burned-in text is drawn at the same height every
   time (eval `overlays/aggregate-timdillon-681-842`). It judges the region's core, before it grows over a real banner.
+- **Scan the footage, not the filler.** A link with ranges is one long file, black between its ranges. Spread over the
+  whole length, four in five sampled frames of a 79-minute episode with six ranges were black: a cap logo gave too few
+  lines for `floats` to judge and was blurred, a real logo's coverage read 0.11 instead of 0.53, and each range's edges
+  counted as shot changes. `detectOverlays` takes the `spans` and samples only those (eval
+  `overlays/aggregate-2bears-mask-sparse`). Any other pass that samples a source by its length needs the same.
 - **Game and app interfaces stay put too.** A Roblox gameplay video had its menu bar, player list and side
   buttons blurred as "captions" (report, 2026-10-27): a HUD passes every burned-in test (same place in every
   shot, no drift, clear of faces). `splitInterface` drops narrow off-centre text halfway down a side, and when
