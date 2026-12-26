@@ -38,7 +38,18 @@ import { usePlayback } from "../lib/playback";
 import { openReport } from "../lib/report";
 import { useMe } from "../lib/account";
 import { stageTimes, useNow } from "../lib/timing";
-import { DELETED_PATH, formatDay, formatLocale, formatNumber, formatTime, masksSourceText, newUploadPath, type ProjectEvent } from "@reelsaw/shared";
+import {
+  DELETED_PATH,
+  formatDay,
+  formatLocale,
+  formatNumber,
+  formatTime,
+  masksSourceText,
+  NEW_PROJECT_PATH,
+  newProjectPath,
+  newUploadPath,
+  type ProjectEvent,
+} from "@reelsaw/shared";
 import { useDeletedToast } from "../lib/deletedToast";
 import { retentionApplies, useRestoreWindow } from "../lib/retention";
 import { describeStageDetail, type StageDetail } from "../lib/stage-detail";
@@ -835,6 +846,10 @@ export function ProjectPage() {
   const failStage = failLabel ? i18n._(failLabel) : t`Processing`;
   /** the link's video could not be downloaded: the way past it is the same video as a file */
   const uploadInstead = !!fail && !!p.failure?.uploadInstead;
+  /** the video or its settings cannot give clips, so Retry ends the same way: the way on is a new project */
+  const startOver = !!fail && !uploadInstead && p.failure?.cause === "input";
+  // the same link again, to pick other settings for it; one with no speech needs another video
+  const startOverPath = p.sourceType === "upload" ? newUploadPath() : p.sourceUrl && p.stage !== "transcribe" ? newProjectPath(p.sourceUrl) : NEW_PROJECT_PATH;
   const alert = p.stopped ? (
     <div role="status" className="mx-4 mt-3 flex shrink-0 flex-wrap items-start gap-3 rounded-[14px] border border-warn/50 bg-warn-soft px-4 py-3 sm:mx-5">
       <span className="mt-0.5 font-mono text-sm leading-none text-warn" aria-hidden>
@@ -888,8 +903,8 @@ export function ProjectPage() {
         <p className="mt-1.5 text-xs text-ink3">
           {uploadInstead ? (
             <Trans>Uploading the video file skips the download. Retry tries the link again.</Trans>
-          ) : p.failure?.cause === "input" ? (
-            <Trans>Retrying the same video fails the same way: change the source or settings first.</Trans>
+          ) : startOver ? (
+            <Trans>Retry would fail the same way. Start a new project with another video or other settings.</Trans>
           ) : (
             <Trans>Earlier results are kept. Retry picks up from this step.</Trans>
           )}
@@ -897,7 +912,7 @@ export function ProjectPage() {
       </div>
       <div className="flex shrink-0 gap-2">
         <button
-          className={uploadInstead ? "btn-ghost" : "btn-ink"}
+          className={uploadInstead || startOver ? "btn-ghost" : "btn-ink"}
           disabled={retry.isPending}
           onClick={() => orToast(retry.mutateAsync({ id }).then(invalidate), t`Couldn’t retry`)}
         >
@@ -906,6 +921,11 @@ export function ProjectPage() {
         {uploadInstead && (
           <Link to={newUploadPath(p.title)} className="btn-ink no-underline">
             <Trans>Upload the file</Trans>
+          </Link>
+        )}
+        {startOver && (
+          <Link to={startOverPath} className="btn-ink no-underline">
+            <Trans>New project</Trans>
           </Link>
         )}
       </div>
@@ -1119,9 +1139,11 @@ export function ProjectPage() {
       <div className="flex w-full max-w-[560px] flex-col gap-3">
         <b className="text-base">{waitingHeading}</b>
         <span className="text-[13px] leading-relaxed text-ink2">
-          {p.status === "failed"
-            ? t`Retry from the notice above when you’re ready. The transcript will show up here after transcription finishes.`
-            : t`The transcript appears here when transcription finishes. Fixes, then clips, follow. You can leave; this keeps running on the server.`}
+          {startOver
+            ? t`This project has no transcript, because its video could not be used. The notice above says why.`
+            : p.status === "failed"
+              ? t`Retry from the notice above when you’re ready. The transcript will show up here after transcription finishes.`
+              : t`The transcript appears here when transcription finishes. Fixes, then clips, follow. You can leave; this keeps running on the server.`}
         </span>
         {p.status !== "failed" && (
           <>

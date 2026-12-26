@@ -7593,6 +7593,7 @@ msgstr "new project"
 
 #: src/components/CommandPaletteDialog.tsx
 #: src/pages/NewProject.tsx
+#: src/pages/Project.tsx
 #: src/pages/Projects.tsx
 msgid "New project"
 msgstr "New project"
@@ -10113,6 +10114,10 @@ msgstr "Retry up to {PAGE} failures that match this filter. Each one uses the sa
 msgid "Retry up to {PAGE} platform failures that match this filter (a bad source or a plan refusal would fail the same way, so they are left out). Each one uses the same path as the owner Retry button, so live-job limits still apply."
 msgstr "Retry up to {PAGE} platform failures that match this filter (a bad source or a plan refusal would fail the same way, so they are left out). Each one uses the same path as the owner Retry button, so live-job limits still apply."
 
+#: src/pages/Project.tsx
+msgid "Retry would fail the same way. Start a new project with another video or other settings."
+msgstr "Retry would fail the same way. Start a new project with another video or other settings."
+
 #: src/components/ProjectsBar.tsx
 msgid "Retry…"
 msgstr "Retry…"
@@ -10128,10 +10133,6 @@ msgstr "Retrying {count, plural, one {# clip} other {# clips}}"
 #: src/lib/activity.ts
 msgid "Retrying {step} (attempt {attempt} of {max}) after: {reason}"
 msgstr "Retrying {step} (attempt {attempt} of {max}) after: {reason}"
-
-#: src/pages/Project.tsx
-msgid "Retrying the same video fails the same way: change the source or settings first."
-msgstr "Retrying the same video fails the same way: change the source or settings first."
 
 #: src/components/TranscriptPanel.tsx
 msgid "review"
@@ -12335,6 +12336,10 @@ msgstr "This project couldn't finish because the server ran out of memory."
 #: src/components/NotFound.tsx
 msgid "This project doesn’t exist"
 msgstr "This project doesn’t exist"
+
+#: src/pages/Project.tsx
+msgid "This project has no transcript, because its video could not be used. The notice above says why."
+msgstr "This project has no transcript, because its video could not be used. The notice above says why."
 
 #: src/lib/auth.ts
 msgid "This reset link has expired. Send a new one and we will email it. It works for 24 hours."

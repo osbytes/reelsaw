@@ -2380,6 +2380,8 @@ ${usage}`);
     if (p.error) console.log(t(msg`  error: ${{ error: p.error }}`));
     if (p.status === "failed" && p.sourceType === "url" && uploadAvoids(p.error))
       console.log(t(msg`  the link's video could not be downloaded: upload the file instead (New project → Upload)`));
+    else if (p.status === "failed" && p.failureCause === "input")
+      console.log(t(msg`  a retry would fail the same way: start a new project with another video or other settings`));
     if (p.deletedAt) console.log(t(msg`  DELETED ${{ at: p.deletedAt.toISOString() }} (reelsaw restore ${{ id: p.id }})`));
     // the same dates as get_project's retention (retention.ts)
     const kept = await projectRetention(svc, p.id);

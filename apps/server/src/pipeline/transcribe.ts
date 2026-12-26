@@ -74,6 +74,8 @@ export function legacyCoveredSec(covered: readonly Span[], durationSec: number |
 
 /** A chunk shorter than this is the segment muxer's leftover past the last cut (a few frames), not audio to transcribe. */
 export const MIN_CHUNK_SEC = 1;
+/** A video with sound and no words in it (music, gameplay, silence). */
+const NO_SPEECH_MESSAGE = "No speech was found in this video. Clips are picked from what people say, so the video needs someone talking.";
 
 /**
  * The chunks of one stretch of audio cut from source second `startSec`, from the chunk files' real durations (the
@@ -377,7 +379,7 @@ export async function transcribe(ctx: StageContext) {
     return mergeRest(ctx, { coveredBefore, targets, durationSec: project.durationSec, rawWords, flags, chunks: chunks.length, loopDropped: dropped });
   const words = applyFlags(rawWords, flags);
   // every chunk is a saved step, so another attempt replays the same empty answer: fail the run now
-  if (!words.length) throw new NonRetryableError("Transcription returned no words. Is the audio silent?");
+  if (!words.length) throw new NonRetryableError(NO_SPEECH_MESSAGE);
   const language = spoken ?? languageCode(rows.find((c) => c.language)?.language) ?? null;
   const sentences = toSentences(words, undefined, language);
   // what will work less well for this language, said once now, before anything renders (refine reports its own skips)

@@ -20,6 +20,10 @@ msgid "  (truncated)"
 msgstr ""
 
 #: src/cli.ts
+msgid "  a retry would fail the same way: start a new project with another video or other settings"
+msgstr ""
+
+#: src/cli.ts
 msgid "  also matches {rule} ({action})"
 msgstr ""
 
@@ -2917,6 +2921,10 @@ msgstr ""
 
 #: src/cli.ts
 msgid "retried {retried}, skipped {skipped}"
+msgstr ""
+
+#: src/mcp.ts
+msgid "retry_project would fail the same way: this video, with these settings, cannot give clips. Use create_project with another video or other settings."
 msgstr ""
 
 #: src/email.ts
