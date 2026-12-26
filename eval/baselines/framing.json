@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-24T09:33:51.924Z",
+  "updatedAt": "2026-12-26T11:27:10.401Z",
   "acceptedRegressions": [
     {
       "metric": "passRate",
@@ -65,7 +65,10 @@
     "shots-multicam-set-lettering": true,
     "track-walk-excursion": true,
     "track-walk-standup-mic": true,
-    "track-walk-turnaround": true
+    "track-walk-turnaround": true,
+    "shots-portrait-beside-head": true,
+    "shots-tile-column-photo": true,
+    "shots-tile-column-screen": true
   },
   "metrics": {
     "worstSpeakerOffset": {

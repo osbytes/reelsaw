@@ -301,8 +301,12 @@ export function decideLayout(samples: FaceSample[], config: LayoutConfig, sceneC
     return { ...base, layout: "fit", reason: `${Math.round(faceCount)} people across the frame in ${Math.round(crowd * 100)}% of frames, shown whole` };
   // two people on screen most of the time (interview / podcast wide shot) → one crop per speaker
   const twoFaces = samples.filter((s) => secondPerson(s, config)).length / Math.max(1, samples.length);
-  if (twoFaces >= 0.5) {
-    const pair = assignPair(samples);
+  const pair = twoFaces >= 0.5 ? assignPair(samples) : undefined;
+  // two faces that share one side of the frame leave the other pane empty: no split. People one above the other
+  // are camera tiles in a column beside something else on screen, which only the whole frame shows
+  if (pair && !seatsFilled(pair)) {
+    if (inColumn(samples, config)) return { ...base, layout: "fit", reason: "camera tiles one above the other, shown whole" };
+  } else if (pair) {
     const t1 = tripodTrack(pair.a, sceneCuts, { srcAspect, layout: "split" });
     const t2 = tripodTrack(pair.b, sceneCuts, { srcAspect, layout: "split" });
     return { ...base, track: t1, track2: t2, speakerSizes: pairSizes(pair), layout: "split", reason: `two faces in ${Math.round(twoFaces * 100)}% of frames` };
@@ -435,6 +439,32 @@ export function assignPair(samples: FaceSample[]): { a: FaceSample[]; b: FaceSam
   }
   return { a, b };
 }
+
+/** Whether both speakers of a pair (`assignPair`) were seen in enough of the shot (SEAT_SEEN) to have a pane each. */
+function seatsFilled(pair: { a: FaceSample[]; b: FaceSample[] }): boolean {
+  return [pair.a, pair.b].every((seat) => seat.filter((s) => s.box).length >= SEAT_SEEN * seat.length);
+}
+
+/**
+ * Two faces of similar size one above the other in most of the frames that hold two: camera tiles in a column. Their
+ * centres are at least COLUMN_GAP face heights apart (2.0 and 2.9 in the framing fixtures) and within a face width
+ * across. A face on a picture or prop right behind the speaker is beside their head, under half a height lower or higher.
+ */
+function inColumn(samples: FaceSample[], config: LayoutConfig): boolean {
+  let two = 0;
+  let column = 0;
+  for (const s of samples) {
+    const other = secondPerson(s, config);
+    const main = s.boxes.find((b) => b !== other);
+    if (!other || !main) continue;
+    two++;
+    const apart = Math.abs(main.y1 + main.y2 - other.y1 - other.y2) / 2;
+    const across = Math.abs(main.x1 + main.x2 - other.x1 - other.x2) / 2;
+    if (apart >= COLUMN_GAP * Math.max(main.y2 - main.y1, other.y2 - other.y1) && across <= Math.max(main.x2 - main.x1, other.x2 - other.x1)) column++;
+  }
+  return two > 0 && column >= two / 2;
+}
+const COLUMN_GAP = 1.5;
 
 /** How long each face track lasts (seconds from its first to its last sighting), by track id. */
 export function trackSpans(samples: FaceSample[]): Map<number, number> {
