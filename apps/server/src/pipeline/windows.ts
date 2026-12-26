@@ -104,16 +104,22 @@ export async function renderSource(ctx: StageContext, project: Project, clip: Cl
       async () => {
         const covered = await coveringWindow(ctx, project.id, clip);
         if (covered) return covered;
-        // a sibling clip just learned the windows cannot be had: do not walk every proxy into the same wall again
-        const known = unavailable.get(project.id);
+        // sibling clips just learned the windows cannot be had: do not walk every proxy into the same wall again
+        const known = unavailable.reason(project.id);
         if (known) throw new WindowUnavailableError(known);
-        return await fetchWindow(ctx, project, clip);
+        try {
+          const window = await fetchWindow(ctx, project, clip);
+          unavailable.fetched(project.id);
+          return window;
+        } catch (err) {
+          if (err instanceof WindowUnavailableError && !ctx.signal.aborted) unavailable.failed(project.id, err, exitsRotate(svc));
+          throw err;
+        }
       },
       { signal: ctx.signal },
     );
   } catch (err) {
     if (ctx.signal.aborted || !(err instanceof WindowUnavailableError)) throw err;
-    unavailable.set(project.id, err.message);
     // the video is gone (deleted, private) or the site blocks us: the clip can still be made, softly, from the copy we have
     ctx.log.warn({ clipId: clip.id, err }, "full-quality window unavailable; rendering from the preview copy");
     await svc.events
@@ -123,7 +129,7 @@ export async function renderSource(ctx: StageContext, project: Project, clip: Cl
   }
 }
 
-class WindowUnavailableError extends Error {}
+export class WindowUnavailableError extends Error {}
 /** The site turned every exit away (a bot check, a refused page). A gateway that hands out a new IP may still get through. */
 export class WindowBlockedError extends WindowUnavailableError {}
 
@@ -133,7 +139,7 @@ export const BLOCKED_WALKS = 3;
 /**
  * Run a window download, and again while the site blocks it and the pool can offer other exits. One walk tries each
  * candidate once, so with a `{session}` gateway it asks through one of its many IPs: a bot check there says little
- * about the next one, and settling for the preview would do it for every other clip of the project too (`unavailable`).
+ * about the next one.
  * With fixed exits the next walk would meet the same block, so the first answer stands.
  */
 export async function onFreshExits<T>(attempt: () => Promise<T>, o: { rotating: boolean; signal: AbortSignal; onRetry?: (walk: number) => void }): Promise<T> {
@@ -147,12 +153,41 @@ export async function onFreshExits<T>(attempt: () => Promise<T>, o: { rotating: 
   }
 }
 
+/** Whether the pool can offer exits it has not tried yet (a gateway with `{session}` in its URL). */
+function exitsRotate(svc: Services): boolean {
+  return svc.media.ytdlpProxies().candidates.some((c) => c.rotates);
+}
+
+/** Windows in a row the site may block for one project before its other clips stop asking. */
+export const BLOCKED_WINDOWS = 3;
+
 /**
- * Projects whose full-quality windows could not be had (gone, or blocked), with why, so the rest of their clips render
- * from the preview copy without another download each. Per process and short-lived: a block can lift, and a re-render
- * after it expires tries again.
+ * Projects whose full-quality windows could not be had, with why, so the rest of their clips render from the preview
+ * copy without another download each. A video that is gone, or a block on fixed exits, is the answer for every clip. A
+ * block on rotating exits is one draw of a few IPs, so the next clip asks for its own window until BLOCKED_WINDOWS in a
+ * row were blocked: a project with thirty clips is not made soft by its first. Per process and short-lived, counted
+ * from the last download that was tried: a block can lift, and a re-render after it expires tries again.
  */
-const unavailable = new LRUCache<string, string>({ max: 1000, ttl: 30 * 60 * 1000 });
+export class UnavailableWindows {
+  private readonly seen = new LRUCache<string, { reason: string; blocked: number; final: boolean }>({ max: 1000, ttl: 30 * 60 * 1000 });
+
+  /** Why this project's windows are not worth asking for now; null = ask. */
+  reason(projectId: string): string | null {
+    const s = this.seen.get(projectId);
+    return s?.final ? s.reason : null;
+  }
+
+  failed(projectId: string, err: WindowUnavailableError, rotating: boolean): void {
+    const blocked = (this.seen.get(projectId)?.blocked ?? 0) + 1;
+    const mayPass = err instanceof WindowBlockedError && rotating && blocked < BLOCKED_WINDOWS;
+    this.seen.set(projectId, { reason: err.message, blocked, final: !mayPass });
+  }
+
+  fetched(projectId: string): void {
+    this.seen.delete(projectId);
+  }
+}
+const unavailable = new UnavailableWindows();
 
 /**
  * The window lock's own small pool. The holder keeps its client for the whole download, and `fetchWindow` needs the
@@ -433,7 +468,7 @@ async function downloadPiece(ctx: StageContext, project: Project, [start, end]: 
       });
   };
   await onFreshExits(attempt, {
-    rotating: svc.media.ytdlpProxies().candidates.some((c) => c.rotates),
+    rotating: exitsRotate(svc),
     signal: ctx.signal,
     onRetry: (walk) => ctx.log.info({ range: [start, end], walk }, "every exit was blocked; trying the full-quality window on fresh ones"),
   });
