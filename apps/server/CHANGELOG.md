@@ -1,5 +1,13 @@
 # @reelsaw/server
 
+## 0.60.12
+
+### Patch Changes
+
+- [#532](https://github.com/osbytes/reelsaw/pull/532) [`6e31c39`](https://github.com/osbytes/reelsaw/commit/6e31c3955edca6de9d9a5b73a8ae15287613382e) Thanks [@dillonstreator](https://github.com/dillonstreator)! - The installers set up the Vercel AI Gateway with `openai/gpt-6-luna` instead of Claude Sonnet 4.5, which Anthropic retired on November 30, 2026. Existing installs keep their model: if `AI_MODEL` is `gateway:anthropic/claude-sonnet-4-5`, pick another one under Settings → System → Models.
+
+- [#531](https://github.com/osbytes/reelsaw/pull/531) [`4a77fd6`](https://github.com/osbytes/reelsaw/commit/4a77fd62956c156e8461cbe6b0cfdbf1b3e5447e) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Titles, hooks and captions no longer credit a story to a person the clip doesn't name. The video title often names a host and a guest, but the transcript doesn't say who is talking, so the model guessed, and sometimes put the guest's story under the host's name. It now leaves out names from the video title that aren't spoken in the clip. This applies to clips Reelsaw finds and to clips you cut yourself, from the next analysis on; existing titles stay as they are.
+
 ## 0.60.11
 
 ### Patch Changes
