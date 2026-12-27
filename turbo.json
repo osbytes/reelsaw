@@ -35,6 +35,7 @@
       "dependsOn": ["^build"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/desktop/src/**",
         "$TURBO_ROOT$/apps/web/**",
         "!$TURBO_ROOT$/apps/web/e2e/**",
         "$TURBO_ROOT$/deploy/**",
