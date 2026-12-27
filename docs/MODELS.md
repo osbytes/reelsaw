@@ -6,7 +6,7 @@ The language model and the transcription model are independent; mix vendors free
 
 | Env | Example values |
 |---|---|
-| `AI_MODEL` | `openai:gpt-6-luna`, `anthropic:claude-sonnet-5-6`, `google:gemini-3.5-flash-lite`, `groq:openai/gpt-oss-120b`, `gateway:anthropic/claude-sonnet-4-5`, `opencode:<model>`, `opencode-go:<model>`, `compat:qwen2.5:14b` |
+| `AI_MODEL` | `openai:gpt-6-luna`, `anthropic:claude-sonnet-5-6`, `google:gemini-3.5-flash-lite`, `groq:openai/gpt-oss-120b`, `gateway:openai/gpt-6-luna`, `opencode:<model>`, `opencode-go:<model>`, `compat:qwen2.5:14b` |
 | `TRANSCRIPTION_MODEL` | `openai:whisper-1`, `deepgram:nova-3`, `assemblyai:best`, `groq:whisper-large-v3-turbo`, `openrouter:openai/whisper-large-v3-turbo` |
 
 The transcription model must return word timestamps (captions and cuts need them). Reelsaw does not

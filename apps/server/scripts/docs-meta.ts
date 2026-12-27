@@ -185,7 +185,7 @@ export const DOCS: Record<string, [GroupId, string]> = {
 
   AI_MODEL: [
     "models",
-    "Default language model as `provider:model` (`openai:gpt-6-luna`, `anthropic:claude-sonnet-5-6`, `google:gemini-3.5-flash-lite`, `groq:openai/gpt-oss-120b`, `gateway:anthropic/claude-sonnet-4-5`, `opencode:<model>`, `opencode-go:<model>`, `compat:<model>`). Admins can override it at runtime under Settings -> System -> Models.",
+    "Default language model as `provider:model` (`openai:gpt-6-luna`, `anthropic:claude-sonnet-5-6`, `google:gemini-3.5-flash-lite`, `groq:openai/gpt-oss-120b`, `gateway:openai/gpt-6-luna`, `opencode:<model>`, `opencode-go:<model>`, `compat:<model>`). Admins can override it at runtime under Settings -> System -> Models.",
   ],
   TRANSCRIPTION_MODEL: [
     "models",

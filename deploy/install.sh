@@ -189,7 +189,7 @@ else
     "anthropic|Anthropic (claude-sonnet-5-6) for language, local Speaches for speech-to-text" \
     "google|Google (gemini-3.5-flash-lite) for language, local Speaches for speech-to-text" \
     "groq|Groq (gpt-oss-120b + whisper-large-v3-turbo): one key, very fast" \
-    "gateway|Vercel AI Gateway (claude-sonnet-4-5 + whisper-1): one key for every vendor"
+    "gateway|Vercel AI Gateway (gpt-6-luna + whisper-1): one key for every vendor"
   AI_WHY="your choice"; [ -z "$INTERACTIVE" ] && AI_WHY="default; REELSAW_AI picks another"
 fi
 case "$AI" in local|openai|anthropic|google|groq|gateway) ;; *) die "REELSAW_AI must be local, openai, anthropic, google, groq or gateway (got '$AI')" ;; esac
@@ -202,7 +202,7 @@ if [ "$AI" != local ]; then
     anthropic) KEY_VAR=ANTHROPIC_API_KEY;            LLM_DEFAULT=anthropic:claude-sonnet-5-6 ;;
     google)    KEY_VAR=GOOGLE_GENERATIVE_AI_API_KEY; LLM_DEFAULT=google:gemini-3.5-flash-lite ;;
     groq)      KEY_VAR=GROQ_API_KEY;                 LLM_DEFAULT=groq:openai/gpt-oss-120b;          PROVIDER_STT=groq:whisper-large-v3-turbo ;;
-    gateway)   KEY_VAR=AI_GATEWAY_API_KEY;           LLM_DEFAULT=gateway:anthropic/claude-sonnet-4-5;   PROVIDER_STT=gateway:openai/whisper-1 ;;
+    gateway)   KEY_VAR=AI_GATEWAY_API_KEY;           LLM_DEFAULT=gateway:openai/gpt-6-luna;             PROVIDER_STT=gateway:openai/whisper-1 ;;
   esac
   if [ -n "$EXISTING" ]; then
     LLM=$(envget AI_MODEL); LLM=${REELSAW_LLM:-$LLM}
