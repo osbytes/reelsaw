@@ -29,6 +29,7 @@ import {
   excludeRanges,
   MAP_CHUNK_CHARS,
   MAP_CHUNK_SECONDS,
+  MAP_PROMPT_VERSION,
   mapChunk,
   needsSecondLook,
   repairTimestamps,
@@ -516,7 +517,7 @@ async function runPicker(ctx: EvalContext, t: TranscriptFixture & { windows: Arr
   const perChunk: ClipCandidate[][] = [];
   for (const ch of chunks) {
     // same key as `selection-model`, so the two share recorded calls
-    const found = await cached(["map", cfg.AI_MODEL, ch.lines, sc], async () => mapChunk((await models()).o, ch, sc));
+    const found = await cached(["map", cfg.AI_MODEL, MAP_PROMPT_VERSION, ch.lines, sc], async () => mapChunk((await models()).o, ch, sc));
     if (needsSecondLook(ch, found, sc.minSec)) {
       const exclude = excludeRanges(found);
       found.push(
@@ -814,7 +815,7 @@ export const selectionModelSuite: Suite = {
         };
         const t0 = Date.now();
         try {
-          const found = await ctx.cached(["map", cfg.AI_MODEL, ch.lines, sc], () => mapChunk(o, ch, sc));
+          const found = await ctx.cached(["map", cfg.AI_MODEL, MAP_PROMPT_VERSION, ch.lines, sc], () => mapChunk(o, ch, sc));
           const outside = found.filter((c) => c.startSec < ch.start - 5 || c.endSec > ch.end + 5);
           const snapped = found.map((c) => snapCandidate(c, t.segments, [], defaultProjectSettings, t.durationSec)).filter(Boolean);
           // model-free quality proxies, comparable across models: how many proposals already respect the

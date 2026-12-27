@@ -27,6 +27,7 @@ import { snapCandidate } from "./analyze.js";
 import { abortOpt, callSignal, isAbortError } from "./steps.js";
 import {
   MAP_PROMPT_VERSION,
+  supportedNamesRule,
   SCORE_PROMPT_VERSION,
   aggregateScores,
   chunkTranscript,
@@ -60,14 +61,15 @@ const describeSchema = z.object({
 });
 
 /** Bump when the describe prompt changes: saved describe steps (job_steps) are keyed on it. */
-export const DESCRIBE_PROMPT_VERSION = "describe-1";
+export const DESCRIBE_PROMPT_VERSION = "describe-2";
 
 function segmentsIn(segments: TranscriptSegment[], start: number, end: number) {
   return segments.filter((s) => s.end > start + 0.05 && s.start < end - 0.05);
 }
 
-async function describe(o: LlmOpts, title: string, text: string, language?: string | null): Promise<z.infer<typeof describeSchema>> {
-  const prompt = `You write packaging for short-form clips (TikTok / Shorts / Reels) cut from a longer video titled "${title}".
+/** The prompt that writes a title, hook, caption and hashtags for a clip the user cut themselves. */
+export function buildDescribePrompt(title: string, text: string, language?: string | null): string {
+  return `You write packaging for short-form clips (TikTok / Shorts / Reels) cut from a longer video titled "${title}".
 
 Clip transcript:
 ${text}
@@ -77,8 +79,12 @@ Write:
 - "hook": a 3-8 word on-screen text overlay in the voice of a creator, not a summary
 - "caption": the post text, 1-2 sentences that make people watch, no hashtags
 - "hashtags": up to 6, without the # symbol
-${outputLanguageRule(language, "all four")}
+${supportedNamesRule('"title", "hook" and "caption"', title, text)}${outputLanguageRule(language, "all four")}
 Respond with JSON only: {"title":"...","hook":"...","caption":"...","hashtags":["..."]}`;
+}
+
+export async function describe(o: LlmOpts, title: string, text: string, language?: string | null): Promise<z.infer<typeof describeSchema>> {
+  const prompt = buildDescribePrompt(title, text, language);
   try {
     const { output } = await generateText({
       model: o.model,

@@ -37,6 +37,16 @@ candidate ranks below every scored one. With several samples (`ANALYZE_SCORE_SAM
 rotated by k places, because a judge scores the last place of a batch about 2 points lower. Measured in the
 selection eval's creator picks (docs/EVALS.md): `creatorTiedShare` and `creatorMatchPercentile`.
 
+## Names in titles, hooks and captions
+
+The transcript doesn't say who is talking, but the video title names people, so a model credits a guest's story to the
+host. Both prompts that write this text (the map step, and `describe` in `manual.ts` for a clip the user cut) carry
+`supportedNamesRule` (`select.ts`): no person's name unless the transcript says it, followed by the capitalised words of
+the video title that the transcript never says (`unsaidTitleWords`). The list matters: with the rule alone
+`qwen2.5:7b` still used the name in most samples of some cases. In a script without capitals only the rule applies. A
+person who is never named in the clip is left out even when the title makes it obvious who it is: a missing name
+costs less than a wrong one. The `claims` eval measures it (docs/EVALS.md).
+
 ## Cold open suggestions
 
 After the pairwise ranking, each pick gets one more prompt (`pipeline/teaser.ts`, docs/specs/cold-open.md): should

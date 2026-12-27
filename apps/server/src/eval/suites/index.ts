@@ -13,6 +13,7 @@ import { selectionSuite, selectionModelSuite } from "./selection.js";
 import { disfluencySuite } from "./disfluency.js";
 import { asrLoopsSuite } from "./asr-loops.js";
 import { decisionsSuite } from "./decisions.js";
+import { claimsSuite } from "./claims.js";
 import { teaserSuite } from "./teaser.js";
 export const suites: Suite[] = [
   selectionSuite,
@@ -29,5 +30,6 @@ export const suites: Suite[] = [
   disfluencySuite,
   decisionsSuite,
   selectionModelSuite,
+  claimsSuite,
   teaserSuite,
 ];

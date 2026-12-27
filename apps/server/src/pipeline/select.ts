@@ -173,7 +173,7 @@ export interface LlmOpts {
 }
 
 /** Bump a prompt's version whenever its text changes: saved steps (job_steps) are keyed on it, so they stop applying. */
-export const MAP_PROMPT_VERSION = "map-1";
+export const MAP_PROMPT_VERSION = "map-2";
 export const SCORE_PROMPT_VERSION = "score-2";
 
 /**
@@ -316,6 +316,27 @@ export interface SelectContext {
   language?: string | undefined;
 }
 
+/** Capitalised words of the video title that the transcript never says ("Dana's" counts as "Dana"), in title order. */
+export function unsaidTitleWords(title: string, transcript: string): string[] {
+  const words = (text: string) => (text.match(/[\p{L}\p{M}\p{N}]+(?:[’'][\p{L}\p{M}]+)*/gu) ?? []).map((w) => w.replace(/[’']s$/iu, ""));
+  const said = new Set(words(transcript).map((w) => w.toLowerCase()));
+  return [...new Set(words(title).filter((w) => /^\p{Lu}/u.test(w) && !said.has(w.toLowerCase())))];
+}
+
+/**
+ * Titles, hooks and captions name a person only when the clip does. Transcripts carry no speaker labels, but the video
+ * title names people, so without this a model credits a guest's story to the host. The rule alone is not enough for a
+ * small model, so the words at stake are listed. Shared by every prompt that writes this text. Eval: `claims`.
+ */
+export function supportedNamesRule(fields: string, title: string, transcript: string): string {
+  const unsaid = unsaidTitleWords(title, transcript);
+  const list = unsaid.length
+    ? ` The transcript never says these words of the video title, so leave out any that is a person's name: ${unsaid.join(", ")}.`
+    : "";
+  return `- Never write a person's name in ${fields} unless the transcript says that name. The video title names people, but the transcript does not say which of them is talking.${list}
+`;
+}
+
 const mapSchema = z.object({ clips: z.array(clipCandidateSchema) });
 
 export function buildMapPrompt(chunk: Chunk, c: SelectContext, opts: { exclude?: string | undefined } = {}) {
@@ -339,7 +360,7 @@ Rules:
 - "hook" is a short on-screen text overlay (3-8 words) in the voice of a creator, not a summary.
 - "caption" is the post text for TikTok/Reels/Shorts: 1-2 punchy sentences that make people watch, no hashtags, no emoji spam.
 - Titles must be specific, never generic.
-${outputLanguageRule(c.language, '"title", "hook", "caption" and "hashtags"')}${opts.exclude ? `\nAlready selected, do NOT overlap these: ${opts.exclude}. Return only additional strong moments, or {"clips":[]} if there are none.\n` : ""}
+${supportedNamesRule('"title", "hook" and "caption"', c.title, chunk.lines.join("\n"))}${outputLanguageRule(c.language, '"title", "hook", "caption" and "hashtags"')}${opts.exclude ? `\nAlready selected, do NOT overlap these: ${opts.exclude}. Return only additional strong moments, or {"clips":[]} if there are none.\n` : ""}
 Respond with JSON only, exactly this shape (numbers in seconds, not mm:ss):
 {"clips":[{"title":"...","hook":"...","startSec":12.3,"endSec":41.0,"score":70,"reasoning":"...","caption":"...","hashtags":["tag1","tag2"]}]}
 
