@@ -195,7 +195,7 @@ if ($Existing -and -not $Ai) {
     @('anthropic', 'Anthropic (claude-sonnet-5-6) for language, local Speaches for speech-to-text'),
     @('google',    'Google (gemini-3.5-flash-lite) for language, local Speaches for speech-to-text'),
     @('groq',      'Groq (gpt-oss-120b + whisper-large-v3-turbo): one key, very fast'),
-    @('gateway',   'Vercel AI Gateway (claude-sonnet-4-5 + whisper-1): one key for every vendor'))
+    @('gateway',   'Vercel AI Gateway (gpt-6-luna + whisper-1): one key for every vendor'))
   $AiWhy = if ($Interactive) { 'your choice' } else { 'default; REELSAW_AI picks another' }
 }
 if ($Ai -notin @('local', 'openai', 'anthropic', 'google', 'groq', 'gateway')) { Die "REELSAW_AI must be local, openai, anthropic, google, groq or gateway (got '$Ai')" }
@@ -208,7 +208,7 @@ if ($Ai -ne 'local') {
     'anthropic' { $KeyVar = 'ANTHROPIC_API_KEY';            $LlmDefault = 'anthropic:claude-sonnet-5-6' }
     'google'    { $KeyVar = 'GOOGLE_GENERATIVE_AI_API_KEY'; $LlmDefault = 'google:gemini-3.5-flash-lite' }
     'groq'      { $KeyVar = 'GROQ_API_KEY';                 $LlmDefault = 'groq:openai/gpt-oss-120b';        $ProviderStt = 'groq:whisper-large-v3-turbo' }
-    'gateway'   { $KeyVar = 'AI_GATEWAY_API_KEY';           $LlmDefault = 'gateway:anthropic/claude-sonnet-4-5'; $ProviderStt = 'gateway:openai/whisper-1' }
+    'gateway'   { $KeyVar = 'AI_GATEWAY_API_KEY';           $LlmDefault = 'gateway:openai/gpt-6-luna'; $ProviderStt = 'gateway:openai/whisper-1' }
   }
   if ($Existing) {
     $Llm = Opt 'REELSAW_LLM' (EnvGet 'AI_MODEL')
