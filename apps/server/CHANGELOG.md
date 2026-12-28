@@ -1,5 +1,15 @@
 # @reelsaw/server
 
+## 0.60.13
+
+### Patch Changes
+
+- [#535](https://github.com/osbytes/reelsaw/pull/535) [`fbdab3a`](https://github.com/osbytes/reelsaw/commit/fbdab3a44e8d20c9bfb071a2d4f3a01491d61c9d) Thanks [@dillonstreator](https://github.com/dillonstreator)! - The hook no longer covers the speaker's eyes. In a split it always sat on the upper speaker's face, and in some close-ups too. Left at its default place, it now moves down to the first spot that is clear of the faces and the captions on screen with it. A hook you placed yourself stays where you put it. The editor preview shows the same place the render uses. Existing clips change when they are rendered again.
+
+- [#536](https://github.com/osbytes/reelsaw/pull/536) [`aee5acb`](https://github.com/osbytes/reelsaw/commit/aee5acb6796bb7ee969c745fc8ccd92770c26e04) Thanks [@dillonstreator](https://github.com/dillonstreator)! - New project knows a YouTube video's length more often. When YouTube answered the link check with a bot check, Reelsaw read it as "this site does not say how long the video is": a video longer than your remaining minutes was accepted, downloaded and only then failed. The check now tries the next download proxy, like the download itself does, so you see what your minutes cover before the project is created. Private and removed videos are also refused when you add the link instead of failing later.
+
+- [#537](https://github.com/osbytes/reelsaw/pull/537) [`c10194e`](https://github.com/osbytes/reelsaw/commit/c10194ebd65afc53ffc5fb3250b76347740cf1a7) Thanks [@dillonstreator](https://github.com/dillonstreator)! - On a phone, a failed or stopped project's notice no longer covers the Transcript, Clips and Activity tabs. It sits under them, so you can still open the activity log or the clips that were made before it failed.
+
 ## 0.60.12
 
 ### Patch Changes
