@@ -187,6 +187,7 @@ export const styleSchema = z.object({
   punchInScale: z.number().min(1.05).max(1.3).describe("How far a punch-in zooms (1.05-1.3x, default 1.12)").default(1.12),
   showHook: z.boolean().describe("Show the hook text at the start").default(true),
   hookX: frac("Hook centre, horizontal").default(0.5),
+  /** Left at the default it moves down when it would cover a face (`hookYAt`). */
   hookY: frac("Hook centre, vertical (default 0.16)").default(0.16),
   hookSeconds: z.number().min(0).max(15).describe("How long the hook shows, seconds").default(3.5),
   /**
@@ -2087,6 +2088,7 @@ export * from "./ranges.js";
 export * from "./punch-in.js";
 export * from "./teaser.js";
 export * from "./layer-surfaces.js";
+export * from "./hook-place.js";
 export * from "./shape.js";
 export * from "./fuzzy.js";
 export * from "./fix-pairs.js";

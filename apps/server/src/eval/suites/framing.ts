@@ -39,13 +39,30 @@
  *    inside it, and the top pane must be the labelled `content` region (the frame without the
  *    tile's flat band) or the whole frame. Samples carry the per-frame tile probe. A shots case may
  *    give `tile` too: every stack piece must then frame it.
+ *  - hook cases: the clip opens on the range with `hook` over it, framed automatically (or with `reframe: "face"`). The hook
+ *    is placed as a render does (`hookYAt`) and checked against the face boxes the detector saw in each sampled frame, not
+ *    the medians it was placed with: it may cover the eyes or anything below them in at most 10% of the frames. With
+ *    `stays` it must also be left at the default spot. `samplesFrom` reads another case's samples.
  * Face samples are committed (samples.json, derived from the video); when missing they are
  * regenerated from the materialised media with the face detector (delete them after changing it).
  */
 import fs from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { speakerCrop, cropX, isFullFrame, contentSide, verticalCrop } from "@reelsaw/shared";
+import {
+  speakerCrop,
+  cropX,
+  isFullFrame,
+  contentSide,
+  verticalCrop,
+  defaultStyle,
+  drawnFaces,
+  hookHalfHeight,
+  hookYAt,
+  layoutSeamY,
+  mergeSeamRuns,
+  outputSize,
+} from "@reelsaw/shared";
 import {
   decideLayout,
   segmentLayouts,
@@ -85,7 +102,11 @@ interface ShotWindow {
 }
 
 interface FramingCase {
-  kind: "split" | "track" | "content" | "shots" | "tile";
+  kind: "split" | "track" | "content" | "shots" | "tile" | "hook";
+  /** hook cases: the text, whose samples to read, and the project's reframe setting */
+  hook?: string;
+  samplesFrom?: string;
+  reframe?: "face";
   note?: string;
   source: MediaSource;
   /** seconds inside the materialised media */
@@ -97,6 +118,8 @@ interface FramingCase {
   /** content cases: scene cuts inside the range (seconds from its start), as the render passes them */
   sceneCuts?: number[];
   expect: {
+    /** hook cases: nothing is in the way, so the hook is left where the style puts it */
+    stays?: boolean;
     layout?: string;
     maxOffset?: number;
     maxDrift?: number;
@@ -458,6 +481,55 @@ function judgeShots(id: string, c: FramingCase, raw: FaceSample[], config: Param
   return { id, pass: !fails.length, metrics: checks, notes: fails.join("; ") || c.note || "" };
 }
 
+/** A hook case: where the hook lands over the clip's first seconds, against the faces each frame really had. */
+function judgeHook(id: string, c: FramingCase, raw: FaceSample[], config: Parameters<typeof segmentLayouts>[1]): CaseResult {
+  const samples = liveFaces(raw).samples;
+  const cuts = c.sceneCuts ?? [];
+  const dur = c.end - c.start;
+  const auto = segmentLayouts(samples, config, cuts, dur);
+  const segs = c.reframe ? [{ start: 0, end: dur, decision: forcedDecision(samples, c.reframe, config, cuts) }] : auto;
+  const out = outputSize("9:16");
+  const hook = c.hook ?? "";
+  const panes = (d: LayoutSegment["decision"]) => ({
+    layout: d.layout,
+    content: d.content,
+    tile: d.tile,
+    cy: trackCenter(d.track).y,
+    size: d.speakerSizes?.[0] ?? d.faceSize,
+    ...(d.track2?.length ? { cy2: trackCenter(d.track2).y, size2: d.speakerSizes?.[1] } : {}),
+  });
+  const runs = segs.map((sg) => ({ start: sg.start, end: sg.end, faces: drawnFaces(panes(sg.decision), c.srcW, c.srcH, out) }));
+  const seams = mergeSeamRuns(
+    segs.map((sg) => ({ start: sg.start, end: sg.end, y: layoutSeamY(sg.decision.layout, sg.decision.content, c.srcW, c.srcH, out) })),
+  );
+  const y = hookYAt(defaultStyle, hook, runs, seams, out);
+  const half = hookHalfHeight(hook, out);
+  // the face each frame shows in the pane under the hook: the box nearest that pane's crop, through the same crop
+  let frames = 0;
+  let covered = 0;
+  for (const s of samples.filter((x) => x.t < defaultStyle.hookSeconds)) {
+    const sg = segs.find((x) => s.t >= x.start && s.t < x.end);
+    if (!sg || (sg.decision.layout !== "face" && sg.decision.layout !== "split")) continue;
+    const at = trackAt(sg.decision.track, s.t).x;
+    const near = s.boxes.map((b) => ({ b, d: Math.abs((b.x1 + b.x2) / 2 - at) })).sort((p, q) => p.d - q.d)[0];
+    if (!near || near.d > 0.1) continue;
+    const p = panes(sg.decision);
+    const crop = p.layout === "split" ? speakerCrop(c.srcW, c.srcH, (2 * out.w) / out.h, { cy: p.cy, size: p.size }) : { y: 0, h: c.srcH };
+    const to = (v: number) => ((v * c.srcH - crop.y) / crop.h) * (p.layout === "split" ? 0.5 : 1);
+    const [top, chin] = [to(near.b.y1), to(near.b.y2)];
+    frames++;
+    if (y + half > top + 0.4 * (chin - top) && y - half < chin) covered++;
+  }
+  const share = frames ? covered / frames : 1;
+  const fails: string[] = [];
+  if (!frames) fails.push("no frame with a face under the hook to judge");
+  if (share > 0.1) fails.push(`the hook covers the speaker's eyes in ${(share * 100).toFixed(0)}% of the frames it is on`);
+  if (c.expect.stays && y !== defaultStyle.hookY) fails.push(`the hook moved to ${y} with nothing in its way`);
+  if (y > 0.5) fails.push(`the hook is at ${y}, in the lower half`);
+  const metrics = { layout: segs.map((sg) => sg.decision.layout).join(","), hookY: y, hookOnFace: Number(share.toFixed(3)), frames };
+  return { id, pass: !fails.length, metrics, notes: fails.join("; ") || c.note || "" };
+}
+
 export const framingSuite: Suite = {
   name: "framing",
   description: "speaker crops centre faces and avoid burned-in text; the crop holds still through sways and keeps the face in the 9:16 window",
@@ -474,7 +546,7 @@ export const framingSuite: Suite = {
       const lcfg = { ...cfg, srcAspect: c.srcW / c.srcH };
       let samples: FaceSample[];
       try {
-        samples = await samplesFor(ctx, dir, c);
+        samples = await samplesFor(ctx, c.samplesFrom ? path.join(root, c.samplesFrom) : dir, c);
       } catch (err) {
         out.push({ id: name, pass: false, skipped: `no samples and cannot generate: ${(err as Error).message.slice(0, 120)}` });
         continue;
@@ -550,6 +622,8 @@ export const framingSuite: Suite = {
         out.push({ id: name, pass: !fails.length, metrics: checks, notes: fails.join("; ") || c.note || "" });
       } else if (c.kind === "shots") {
         out.push(judgeShots(name, c, samples, lcfg));
+      } else if (c.kind === "hook") {
+        out.push(judgeHook(name, c, samples, lcfg));
       } else if (c.kind === "tile") {
         out.push(judgeTile(name, c, samples, lcfg));
       } else {
@@ -577,6 +651,10 @@ export const framingSuite: Suite = {
       .filter((r) => !r.skipped)
       .map((r) => r.metrics?.["printedTargets"])
       .filter((v): v is number => typeof v === "number");
+    const hooks = results
+      .filter((r) => !r.skipped)
+      .map((r) => r.metrics?.["hookOnFace"])
+      .filter((v): v is number => typeof v === "number");
     const allTracks = results.filter((r) => !r.skipped && typeof r.metrics?.["movesPerMin"] === "number");
     // someone walking across the frame needs the crop to move: how much it moves is only a fault in the other cases
     const tracks = allTracks.filter((r) => !r.metrics?.["walks"]);
@@ -591,6 +669,7 @@ export const framingSuite: Suite = {
       worstWalkInView: { value: walks.length ? Math.min(...walkMetric("inView")) : 1, better: "higher", tolerance: 0.01 },
       worstWalkPanPerMin: { value: walks.length ? Math.max(...walkMetric("panPerMin")) : 0, better: "lower", tolerance: 1 },
       worstSegmentsPerMin: { value: churn.length ? Math.max(...churn) : 0, better: "lower", tolerance: 1 },
+      worstHookOnFace: { value: hooks.length ? Math.max(...hooks) : 0, better: "lower", tolerance: 0.05 },
       worstPrintedTargets: { value: printed.length ? Math.max(...printed) : 0, better: "lower", tolerance: 0 },
       worstShotAgreement: { value: agree.length ? Math.min(...agree) : 1, better: "higher", tolerance: 0.05 },
       worstTileErr: { value: tileErrs.length ? Math.max(...tileErrs) : 0, better: "lower", tolerance: 0.01 },

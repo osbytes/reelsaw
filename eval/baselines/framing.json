@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-26T11:27:10.401Z",
+  "updatedAt": "2026-12-28T09:41:51.496Z",
   "acceptedRegressions": [
     {
       "metric": "passRate",
@@ -68,7 +68,14 @@
     "track-walk-turnaround": true,
     "shots-portrait-beside-head": true,
     "shots-tile-column-photo": true,
-    "shots-tile-column-screen": true
+    "shots-tile-column-screen": true,
+    "hook-closeup-big-face-stays": true,
+    "hook-closeup-high-big-face": true,
+    "hook-closeup-high-face": true,
+    "hook-closeup-low-face-stays": true,
+    "hook-split-beside-box": true,
+    "hook-split-couch": true,
+    "hook-split-wide": true
   },
   "metrics": {
     "worstSpeakerOffset": {
@@ -82,7 +89,7 @@
       "tolerance": 6
     },
     "passRate": {
-      "value": 0.97,
+      "value": 0.98,
       "better": "higher"
     },
     "worstShotAgreement": {
@@ -134,6 +141,11 @@
       "value": 9.89,
       "better": "lower",
       "tolerance": 1
+    },
+    "worstHookOnFace": {
+      "value": 0.071,
+      "better": "lower",
+      "tolerance": 0.05
     }
   }
 }

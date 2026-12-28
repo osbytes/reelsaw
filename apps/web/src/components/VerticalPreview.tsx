@@ -192,6 +192,8 @@ interface Props {
   language?: string | null;
   /** split / stack stretches on the words' clock: caption lines there sit on the seam, as the renderer places them */
   seams?: SeamRun[];
+  /** the hook's vertical centre, kept off the faces on screen as the renderer keeps it (`hookYAt`); absent = the style's */
+  hookY?: number;
   /** clip-relative playback time (drives karaoke + hook visibility) */
   time: number;
   hook?: string;
@@ -400,6 +402,7 @@ export function VerticalPreview({
   words,
   language,
   seams,
+  hookY,
   time,
   hook,
   emphasis,
@@ -874,7 +877,7 @@ export function VerticalPreview({
               className={`absolute -translate-x-1/2 -translate-y-1/2 text-center font-bold leading-tight ${editingHook ? "cursor-text" : draggable ? "cursor-grab active:cursor-grabbing" : ""} ${drag === "hook" || editingHook ? "outline-1 outline-dashed outline-white/60" : draggable ? "hover:outline-1 hover:outline-dashed hover:outline-white/50" : ""}`}
               style={{
                 left: `${style.hookX * 100}%`,
-                top: `${style.hookY * 100}%`,
+                top: `${(hookY ?? style.hookY) * 100}%`,
                 fontFamily: FONT,
                 fontSize: hookPx,
                 maxWidth: width * 0.88,

@@ -64,6 +64,8 @@ import {
   OVERLAY_PAD_Y,
   frameCrop,
   outputSize,
+  drawnFaces,
+  hookYAt,
   layoutForShape,
   resolveStyle,
   resolveFraming,
@@ -973,6 +975,29 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
       y: layoutSeamY(sg.decision.layout, sg.decision.content, srcW, srcH, frame),
     })),
   );
+  // the hook keeps off the faces on screen with it, on the clock of whichever part it opens (the cold open, else the body)
+  const facesOf = (sg: (typeof segments)[number]) => {
+    const { layout, track, track2 } = sg.decision;
+    const cy2 = track2?.length ? trackCenter(track2).y : undefined;
+    const panes = { ...geoOf(sg.decision, sg.adjust), layout, cy: trackCenter(track).y, cy2, offsetY: sg.adjust?.offsetY, offsetY2: sg.adjust?.offsetY2 };
+    return drawnFaces(panes, srcW, srcH, frame, avoid);
+  };
+  const hookY = tzPieces.length
+    ? hookYAt(
+        style,
+        clip.hook,
+        tzPieces.map((pc) => ({ start: teaserTime(pc.start), end: teaserTime(pc.end), faces: facesOf(pc.seg) })),
+        [],
+        frame,
+      )
+    : hookYAt(
+        style,
+        clip.hook,
+        segments.map((sg) => ({ start: bodyTime(sg.start), end: bodyTime(sg.end), faces: facesOf(sg) })),
+        seams,
+        frame,
+      );
+  if (hookY !== style.hookY) log.debug({ hookY }, "hook moved off a face");
   const textLayers = layers.filter((l): l is TextLayer => l.kind === "text");
   const missingFontChars = await fontGapEvent(svc, {
     projectId,
@@ -1000,6 +1025,7 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
       watermarkFont: instanceFont,
       style,
       seams,
+      hookY,
       // with a cold open the hook is on it, at the start of the video
       hook: tzPieces.length ? "" : clip.hook,
       emphasis: clip.emphasis ?? [],
@@ -1022,6 +1048,7 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
         watermarkFont: instanceFont,
         style,
         seams: [],
+        hookY,
         hook: clip.hook,
         emphasis: clip.emphasis ?? [],
         texts: [],

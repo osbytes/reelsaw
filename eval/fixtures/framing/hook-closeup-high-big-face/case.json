@@ -1,0 +1,17 @@
+{
+  "kind": "hook",
+  "note": "Kill Tony #789, source 1:32:28.65-1:32:36.65: a tight close-up, high in the frame; the hook touched the glasses.",
+  "source": {
+    "id": "hook-closeup-high-big-face",
+    "url": "https://www.youtube.com/watch?v=ntTShp2YNlo",
+    "start": 5548.65,
+    "end": 5556.65
+  },
+  "start": 0,
+  "end": 8,
+  "srcW": 1920,
+  "srcH": 1080,
+  "hook": "Who I feel worst for here",
+  "reframe": "face",
+  "expect": {}
+}
