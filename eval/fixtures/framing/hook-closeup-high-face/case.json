@@ -1,0 +1,17 @@
+{
+  "kind": "hook",
+  "note": "Kill Tony #791, source 1:49:16.76-1:49:22.26: a comic whose head is near the top of the frame; the rendered clip had the hook over the eyes for all its 3.5 s.",
+  "source": {
+    "id": "hook-closeup-high-face",
+    "url": "https://www.youtube.com/watch?v=1MJir9VHriw",
+    "start": 6556.76,
+    "end": 6562.26
+  },
+  "start": 0,
+  "end": 5.5,
+  "srcW": 1920,
+  "srcH": 1080,
+  "hook": "Papa John's had one requirement",
+  "reframe": "face",
+  "expect": {}
+}

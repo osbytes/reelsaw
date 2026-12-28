@@ -40,6 +40,8 @@ export interface CaptionOptions {
   texts?: TextOverlayEvent[];
   /** split / stack stretches in the body's own seconds: caption lines there sit on the seam (`captionYAt`) */
   seams?: SeamRun[];
+  /** the hook's vertical centre, kept off the faces on screen (`hookYAt`); absent = the style's hookY */
+  hookY?: number;
 }
 
 /** One text overlay as the ASS file draws it: centre position and size as fractions of the frame. */
@@ -198,7 +200,7 @@ export function buildAss(input: Word[], opts: CaptionOptions): string {
   const pos = (x: number, y: number) => `{\\an5\\pos(${Math.round(x * width)},${Math.round(y * height)})}`;
   // each line is placed once, at its midpoint, so a line never moves while it is on screen
   const capPosAt = (start: number, end: number) => pos(style.captionX, captionYAt(style, opts.seams ?? [], (start + end) / 2));
-  const hookPos = pos(style.hookX, style.hookY);
+  const hookPos = pos(style.hookX, opts.hookY ?? style.hookY);
   const hi = assColor(style.highlightColor);
   // the language's own capitals (Turkish "i" → "İ"); a script without case is drawn as written
   const lang = opts.language ?? undefined;

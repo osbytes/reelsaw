@@ -151,6 +151,9 @@ import {
   fadeLevel,
   planPunchIns,
   punchInAnchor,
+  drawnFaces,
+  hookYAt,
+  type FaceRun,
   layoutForShape,
   outputSize,
   OUTPUT_SHAPES,
@@ -1336,6 +1339,20 @@ export function ClipEditor(props: Props) {
     }
     return mergeSeamRuns(runs);
   }, [framingAt, range, srcW, srcH]);
+  // the hook keeps off the faces on screen with it, over the part it opens: the cold open, else the clip's start
+  const hookY = useMemo(() => {
+    const [a, b] = teaser ? [teaser.startSec, teaser.endSec] : range;
+    const runs: FaceRun[] = [];
+    const step = 0.1;
+    const avoid = overlays.map((o) => ({ y1: o.y1, y2: o.y2 }));
+    for (let t = a; t < Math.min(b, a + style.hookSeconds); t += step) {
+      const sec = sections.find((s) => t >= s.start && t < s.end) ?? sections[0];
+      const f = framingAt(t);
+      const panes = sec ? { ...f, offsetY: paneOf(sec, 0).offsetY, offsetY2: paneOf(sec, 1).offsetY } : f;
+      runs.push({ start: t - a, end: Math.min(b, t + step) - a, faces: drawnFaces(panes, srcW, srcH, f.out, avoid) });
+    }
+    return hookYAt(style, hook, runs, teaser ? [] : seams, outputSize(style.shape));
+  }, [framingAt, range, teaser, style, hook, seams, overlays, sections, srcW, srcH]);
   const autoChoiceFor = (s: EditorSection) =>
     [...new Set(clip.layoutSegments.filter((d) => !d.manual && d.end > s.start && d.start < s.end).map(layoutLabel))].join(" / ");
 
@@ -3109,6 +3126,7 @@ export function ClipEditor(props: Props) {
           words={clipWords}
           language={language ?? null}
           seams={seams}
+          hookY={hookY}
           // with a cold open the hook is on the cold open, not the clip's first seconds
           hook={!teaser || teaserPlaying || (activeTab === "captions" && !playing) ? hook : ""}
           emphasis={emphasis}

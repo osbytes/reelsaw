@@ -1,0 +1,26 @@
+{
+  "kind": "hook",
+  "note": "One speaker, the face well under the hook: it must not move.",
+  "source": {
+    "id": "stavvy-203-491-561",
+    "url": "https://www.youtube.com/watch?v=oAh31pNeKaA",
+    "start": 491.81,
+    "end": 561.81
+  },
+  "start": 10,
+  "end": 58.44,
+  "srcW": 1920,
+  "srcH": 1080,
+  "samplesFrom": "track-sway-podcast-closeup",
+  "hook": "She set up her own surprise party",
+  "sceneCuts": [
+    0.252,
+    33.018,
+    35.187,
+    43.395
+  ],
+  "reframe": "face",
+  "expect": {
+    "stays": true
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "kind": "hook",
+  "note": "As hook-split-couch, on a third source.",
+  "source": {
+    "id": "power-of-one-day",
+    "url": "https://www.youtube.com/watch?v=siNNCI6JAjk",
+    "start": 24.84,
+    "end": 31.05
+  },
+  "start": 0,
+  "end": 6.21,
+  "srcW": 1920,
+  "srcH": 1080,
+  "samplesFrom": "split-spurious-box-beside-speaker",
+  "hook": "She set up her own surprise party",
+  "expect": {}
+}

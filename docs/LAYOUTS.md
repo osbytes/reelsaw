@@ -111,6 +111,9 @@ renderer (`layoutFilter` with `geo.out`) and the editor preview (`Framing.out`) 
 | `stack` | the content (or whole frame) on top at the frame's width, the speaker below; the seam moves with it (`layoutSeamY` with the frame) | the whole frame, as split |
 | `none` | the source's own aspect, as before | the same |
 
+A hook at its default place moves down when it would cover a face (`hookYAt` in `packages/shared/src/hook-place.ts`, used by the
+render and the editor preview): the default, 0.16 down the frame, is where a split's upper speaker always has their eyes.
+
 Captions, the hook and text layers keep their positions as fractions of the frame; font sizes, outlines and the
 watermark are pixels of the short side (`frameScale`), so text reads the same size on every shape. The platform
 safe zones (TikTok, Shorts, Reels) are 9:16 overlays and are hidden for other shapes. Intro and outro files are
