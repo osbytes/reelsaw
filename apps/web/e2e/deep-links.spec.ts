@@ -4,33 +4,13 @@
  * before it is read. Seeds a finished project through the operator CLI, so it needs the compose stack (CI's stack
  * job, or `docker compose up` locally with COMPOSE_FILE as the stack job sets it).
  */
-import { execFileSync } from "node:child_process";
-import fs from "node:fs";
-import path from "node:path";
 import { expect, test } from "@playwright/test";
-
-const ROOT = path.resolve(import.meta.dirname, "../../..");
-const { email } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, ".auth", "user.json"), "utf8")) as { email: string };
-
-/** A done project with clips for the e2e account; null when there is no compose stack to seed (local runs only). */
-function seed(): string | null {
-  try {
-    const out = execFileSync("docker", ["compose", "exec", "-T", "app", "reelsaw", "scenario", "full-done", "--user", email], {
-      cwd: ROOT,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    return /→ ([0-9a-f-]{36})/.exec(out)?.[1] ?? null;
-  } catch (e) {
-    if (process.env["CI"]) throw e;
-    return null;
-  }
-}
+import { seedProject } from "./seed";
 
 test.describe.configure({ mode: "serial" });
 let projectId: string | null = null;
 test.beforeAll(() => {
-  projectId = seed();
+  projectId = seedProject("full-done");
 });
 
 test("a clip editor link with #t opens at that time and keeps it", async ({ page }) => {
