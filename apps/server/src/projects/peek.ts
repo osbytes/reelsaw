@@ -1,7 +1,7 @@
 import { msg } from "@lingui/core/runtime-macro";
 import { LRUCache } from "lru-cache";
 import { z } from "zod";
-import type { MediaTools } from "../media.js";
+import { CommandError, type MediaTools } from "../media.js";
 import type { HeatBin } from "@reelsaw/shared";
 import { t } from "../i18n.js";
 
@@ -112,7 +112,7 @@ export const NOT_LIVE_FILTER = ["!is_live", ...[...UNFINISHED].filter((s) => s !
  *
  * Those three ask about the same link within seconds of each other, and each lookup is a yt-dlp run of a few seconds
  * (through the download proxies, when set), so an answer is reused for `LENGTH_REUSE_MS`. A failed lookup is not kept:
- * the next caller tries again.
+ * the next caller tries again. A video that came back with nothing to download is a failed lookup too (`refusedLookup`).
  */
 export async function announcedDuration(media: Pick<MediaTools, "ytdlp">, url: string, signal?: AbortSignal): Promise<number | null> {
   const known = lengths.get(url) ?? (await lookUp(media, url, signal));
@@ -121,16 +121,17 @@ export async function announcedDuration(media: Pick<MediaTools, "ytdlp">, url: s
 }
 
 async function lookUp(media: Pick<MediaTools, "ytdlp">, url: string, signal?: AbortSignal): Promise<Announced> {
-  const { stdout } = await media.ytdlp(["--no-playlist", "--no-warnings", "--no-download", "--ignore-no-formats-error", "--dump-single-json", "--", url], {
+  // warnings stay on: with --ignore-no-formats-error (which a scheduled stream needs, to say it is one) they carry the
+  // reason a video could not be read
+  const { stdout } = await media.ytdlp(["--no-playlist", "--no-download", "--ignore-no-formats-error", "--dump-single-json", "--", url], {
     signal,
     download: "none",
+    check: (r) => {
+      const refused = refusedLookup(readInfo(r.stdout), r.stderr);
+      if (refused) throw refused;
+    },
   });
-  const jsonLine = stdout
-    .split("\n")
-    .reverse()
-    .find((l) => l.trim().startsWith("{"));
-  const parsed = jsonLine ? announcedSchema.safeParse(JSON.parse(jsonLine)) : null;
-  const info = parsed?.success ? parsed.data : {};
+  const info = readInfo(stdout);
   const heatmap = (info.heatmap ?? []).flatMap((b) =>
     typeof b.start_time === "number" && typeof b.end_time === "number" && typeof b.value === "number"
       ? [{ startSec: b.start_time, endSec: b.end_time, value: b.value }]
@@ -141,11 +142,38 @@ async function lookUp(media: Pick<MediaTools, "ytdlp">, url: string, signal?: Ab
   return answer;
 }
 
+function readInfo(stdout: string): z.infer<typeof announcedSchema> {
+  const jsonLine = stdout
+    .split("\n")
+    .reverse()
+    .find((l) => l.trim().startsWith("{"));
+  const parsed = jsonLine ? announcedSchema.safeParse(JSON.parse(jsonLine)) : null;
+  return parsed?.success ? parsed.data : {};
+}
+
+/**
+ * The failure behind a lookup that exited 0 with nothing in it. `--ignore-no-formats-error` turns YouTube's bot check,
+ * and a private or removed video, into a warning and an info dict with no formats and no length. Read as "the site does
+ * not say", that skipped the other proxies and the minutes check, and was remembered. The warning becomes yt-dlp's
+ * `ERROR:` line again, so the pool, the block check and the user's message read it as they read a failed download.
+ * Null for an answer worth keeping: a length, a live status, or formats without a length (some sites never say).
+ */
+function refusedLookup(info: z.infer<typeof announcedSchema>, stderr: string): CommandError | null {
+  if (info.duration || info.formats?.length !== 0 || isUnfinishedStream(info)) return null;
+  const reason = stderr
+    .split(/\r?\n/)
+    .filter((l) => /^WARNING: \[/.test(l))
+    .at(-1);
+  return new CommandError("yt-dlp", 0, reason ? reason.replace(/^WARNING:/, "ERROR:") : "ERROR: No video formats found!");
+}
+
 /** The fields of a yt-dlp info dict the lookup reads; anything malformed counts as not said. */
 const announcedSchema = z.object({
   duration: z.number().positive().nullish().catch(null),
   is_live: z.boolean().nullish().catch(null),
   live_status: z.string().nullish().catch(null),
+  /** only how many: an empty list is a video nothing can be downloaded from */
+  formats: z.array(z.unknown()).nullish().catch(null),
   /** YouTube's Most replayed: how often each stretch is watched (docs/specs/range-clipping.md) */
   heatmap: z
     .array(z.object({ start_time: z.number().optional(), end_time: z.number().optional(), value: z.number().optional() }))
