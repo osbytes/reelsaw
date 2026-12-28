@@ -178,6 +178,9 @@ export function ProjectPage() {
   const width = useWidth();
   const compact = width < 900;
   const [mtab, setMtab] = useState<"transcript" | "clips" | "activity">("transcript");
+  // phones: the failed / stopped notice has its own place under the tabs when it was there before what is on screen (the
+  // page opened on it, or a tab was picked since); one that arrives later is laid over, so nothing being read moves
+  const [noticeInFlow, setNoticeInFlow] = useState<boolean | null>(null);
   const sourceRef = useRef<HTMLVideoElement>(null);
   const previewRef = useRef<HTMLVideoElement>(null);
   // one owner for what's audible: Space, the Play button and the transcript's play-in-context share it
@@ -1368,14 +1371,20 @@ export function ProjectPage() {
     </div>
   );
 
+  if (noticeInFlow === null) setNoticeInFlow(!!alert);
+  else if (noticeInFlow && !alert) setNoticeInFlow(false);
+  // overlaid under the header (the tabs, on a phone): a banner arriving mid-session must not push the source and transcript down
+  const overlaidAlert = (
+    <div className="relative z-20 h-0 shrink-0">
+      <div className="absolute inset-x-0 top-0">{alert}</div>
+    </div>
+  );
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <LiveStatusPill status={stream} />
       {header}
-      {/* overlaid under the header: a banner arriving mid-session must not push the source and transcript down */}
-      <div className="relative z-20 h-0 shrink-0">
-        <div className="absolute inset-x-0 top-0">{alert}</div>
-      </div>
+      {!compact && overlaidAlert}
       {compact ? (
         <>
           <ScrollArea fadeEdges className="shrink-0 border-b border-line">
@@ -1389,7 +1398,10 @@ export function ProjectPage() {
               ).map(([k, l]) => (
                 <button
                   key={k}
-                  onClick={() => setMtab(k)}
+                  onClick={() => {
+                    setMtab(k);
+                    setNoticeInFlow(!!alert);
+                  }}
                   className={`rounded-full px-3 py-1.5 text-[13px] font-semibold whitespace-nowrap ${mtab === k ? "bg-ink text-bg" : "text-ink2"}`}
                 >
                   {l}
@@ -1397,6 +1409,7 @@ export function ProjectPage() {
               ))}
             </div>
           </ScrollArea>
+          {noticeInFlow ? alert : overlaidAlert}
           {mtab === "transcript" && (
             <div className="flex min-h-0 flex-1 flex-col">
               {source}
