@@ -1,5 +1,12 @@
 import { beforeEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createLogger } from "../src/log.js";
+import { createMediaTools } from "../src/media.js";
+import { createYtdlpProxyPool, type ProxyCandidate } from "../src/ytdlp-proxy.js";
+import { isAgeRestricted, isPermanentDownloadFailure } from "../src/ytdlp-errors.js";
 import { LiveSourceError, NOT_LIVE_FILTER, announcedDuration, forgetAnnouncedDurations } from "../src/projects/peek.js";
 
 describe("NOT_LIVE_FILTER", () => {
@@ -88,5 +95,107 @@ describe("announcedDuration", () => {
   it("accepts the recording of a stream that has ended", async () => {
     const y = fakeYtdlp(() => ({ is_live: false, live_status: "was_live", was_live: true, duration: 5400 }));
     assert.equal(await announcedDuration(y.media as never, LINK), 5400);
+  });
+});
+
+/**
+ * What yt-dlp 2026.12.12 answers with `--ignore-no-formats-error` when YouTube hands over nothing: exit 0, an info dict
+ * with no formats and no length, and the reason only as a warning.
+ */
+const nothing = (reason: string, info: Record<string, unknown> = {}) => ({
+  stdout: `${JSON.stringify({ id: "x", title: "youtube video #x", formats: [], ...info })}\n`,
+  stderr: [
+    `WARNING: [youtube] ${reason}`,
+    'WARNING: Extractor failed to obtain "title". Creating a generic title instead',
+    "WARNING: No video formats found!",
+    "WARNING: Requested format is not available",
+  ].join("\n"),
+});
+const BOT = "Sign in to confirm you\u2019re not a bot. Use --cookies-from-browser or --cookies for the authentication.";
+const found = (sec: number) => ({ stdout: `${JSON.stringify({ id: "x", duration: sec, formats: [{}] })}\n`, stderr: "" });
+
+describe("a lookup that exits 0 with nothing in it", () => {
+  beforeEach(() => forgetAnnouncedDurations());
+  const exit = (id: string, priority: number): ProxyCandidate => ({ id, url: null, priority, concurrency: 0 });
+
+  /** The real proxy pool over scripted yt-dlp runs, one answer per attempt. */
+  function pooled(answers: Array<{ stdout: string; stderr: string }>) {
+    const pool = createYtdlpProxyPool([exit("a", 2), exit("b", 1)]);
+    const tried: string[] = [];
+    const media = {
+      ytdlp: async (_args: string[], opts: { check?: (r: { stdout: string; stderr: string }) => void }) => {
+        const { value, id } = await pool.run(async (choice) => {
+          tried.push(choice.id);
+          const r = answers.shift() ?? nothing(BOT);
+          opts.check?.(r);
+          return r;
+        });
+        return { ...value, proxyId: id };
+      },
+    };
+    return { media: media as never, tried };
+  }
+
+  it("asks the next exit after a bot check, and keeps that answer", async () => {
+    const y = pooled([nothing(BOT), found(754)]);
+    assert.equal(await announcedDuration(y.media, LINK), 754);
+    assert.equal(await announcedDuration(y.media, LINK), 754);
+    assert.deepEqual(y.tried, ["a", "b"]);
+  });
+
+  it("fails when every exit is checked, and is not remembered as a link with no length", async () => {
+    const y = pooled([nothing(BOT), nothing(BOT), found(754)]);
+    await assert.rejects(announcedDuration(y.media, LINK), /not a bot/);
+    assert.equal(await announcedDuration(y.media, LINK), 754);
+  });
+
+  it("says a private video is private, without asking another exit", async () => {
+    const y = pooled([nothing("Private video. Sign in if you've been granted access to this video")]);
+    const err = await announcedDuration(y.media, LINK).catch((e: unknown) => e);
+    assert.ok(err instanceof Error && isPermanentDownloadFailure(err.message));
+    assert.deepEqual(y.tried, ["a"]);
+  });
+
+  it("says an age-restricted video is one", async () => {
+    const y = pooled([nothing("Sign in to confirm your age. This video may be inappropriate for some users.")]);
+    const err = await announcedDuration(y.media, LINK).catch((e: unknown) => e);
+    assert.ok(err instanceof Error && isAgeRestricted(err.message));
+  });
+
+  it("still reads a scheduled stream as one, and a file with no length as unknown", async () => {
+    const upcoming = pooled([nothing("This live event will begin in 3 hours.", { live_status: "is_upcoming" })]);
+    await assert.rejects(announcedDuration(upcoming.media, LINK), LiveSourceError);
+    const quiet = pooled([{ stdout: JSON.stringify({ id: "x", formats: [{}] }), stderr: "" }]);
+    assert.equal(await announcedDuration(quiet.media, `${LINK}0`), null);
+    assert.deepEqual(quiet.tried, ["a"]);
+  });
+
+  it("reaches the pool through the media tools", { skip: process.platform === "win32" ? "the stub is a shell script" : false }, async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "reelsaw-peek-"));
+    try {
+      const write = (name: string, r: { stdout: string; stderr: string }) => {
+        fs.writeFileSync(path.join(dir, `${name}.out`), r.stdout);
+        fs.writeFileSync(path.join(dir, `${name}.err`), r.stderr);
+      };
+      write("first", nothing(BOT));
+      write("second", found(754));
+      const bin = path.join(dir, "yt-dlp");
+      fs.writeFileSync(bin, `#!/bin/sh\ncd "${dir}"\nif [ -e ran ]; then n=second; else n=first; fi\necho x >> ran\ncat $n.err >&2\ncat $n.out\n`, {
+        mode: 0o755,
+      });
+      const media = createMediaTools(
+        {
+          FFMPEG_ENCODER: "libx264",
+          FFMPEG_PATH: "ffmpeg",
+          YTDLP_PATH: bin,
+          YTDLP_PROXY: "a=http://127.0.0.1:1;priority=2,b=http://127.0.0.1:2;priority=1",
+        } as never,
+        createLogger({ LOG_LEVEL: "fatal", LOG_FORMAT: "json" }),
+      );
+      assert.equal(await announcedDuration(media, LINK), 754);
+      assert.equal(fs.readFileSync(path.join(dir, "ran"), "utf8").trim().split("\n").length, 2);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

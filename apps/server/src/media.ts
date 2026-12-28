@@ -56,6 +56,8 @@ export class DownloadStalledError extends Error {
 export type YtdlpOptions = RunOptions & {
   /** `stallMs`: stop the download (DownloadStalledError) once the folder's bytes have not changed for that long */
   download: { dir: string; maxFileBytes: number; stallMs?: number } | "none";
+  /** Judges a run that exited 0: a throw counts as that exit's failure, read like yt-dlp's own, so the pool tries the next. */
+  check?: (result: RunResult) => void;
 };
 
 /** How often a download's files are measured: a fast link writes ~100 MB a second, so the overshoot stays small. */
@@ -578,7 +580,7 @@ export function createMediaTools(config: Config, log: Logger): MediaTools {
     encoder: () => encoder,
     videoEncodeArgs: (enc = encoder.name) => videoEncodeArgs(enc),
     ytdlpProxies: () => ytdlpPool.snapshot(),
-    async ytdlp(args, { download, ...opts }) {
+    async ytdlp(args, { download, check, ...opts }) {
       const sections = args.includes("--download-sections");
       const cookies = config.YTDLP_COOKIES_FILE ? ["--cookies", config.YTDLP_COOKIES_FILE] : [];
       // YouTube n-sig / PO tokens: eval already passes this; ingest and issue-report must too
@@ -616,17 +618,20 @@ export function createMediaTools(config: Config, log: Logger): MediaTools {
               });
             }, DOWNLOAD_POLL_MS);
       const signal = opts.signal ? AbortSignal.any([opts.signal, over.signal]) : over.signal;
+      const checked = async (argv: string[], s: AbortSignal) => {
+        const result = await run(config.YTDLP_PATH, argv, { ...opts, signal: s });
+        check?.(result);
+        return result;
+      };
       try {
         if (args.includes("--proxy") || ytdlpPool.size === 0) {
-          return { ...(await run(config.YTDLP_PATH, [...prefix, ...args], { ...opts, signal })), proxyId: args.includes("--proxy") ? "explicit" : "direct" };
+          return { ...(await checked([...prefix, ...args], signal)), proxyId: args.includes("--proxy") ? "explicit" : "direct" };
         }
         const { value, id } = await ytdlpPool.run(
           (choice, s) =>
             sections
-              ? withFfmpegProxy(choice.url, (proxy) =>
-                  run(config.YTDLP_PATH, [...(proxy === null ? [] : ["--proxy", proxy]), ...prefix, ...args], { ...opts, signal: s }),
-                )
-              : run(config.YTDLP_PATH, [...choice.args, ...prefix, ...args], { ...opts, signal: s }),
+              ? withFfmpegProxy(choice.url, (proxy) => checked([...(proxy === null ? [] : ["--proxy", proxy]), ...prefix, ...args], s))
+              : checked([...choice.args, ...prefix, ...args], s),
           signal,
           sections ? { accept: ffmpegCanUse } : undefined,
         );
