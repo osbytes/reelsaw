@@ -1313,7 +1313,7 @@ export type SocialPostOrigin = (typeof SOCIAL_POST_ORIGINS)[number];
 
 /**
  * One clip posted (or to be posted) to one connected account: the words, when, and how it went. Posted by the
- * `social.publish` job (social/publish.ts), which carries `seq` and exits when a cancel or retry moved it on.
+ * `social.publish` job (social/publish.ts), which carries `seq` and exits when a cancel, a retry or the sweep moved it on.
  * The provider's progress (an upload session, a publish id) is `checkpoint_sealed`, so a retry resumes the upload and
  * never posts twice. Kept when the account is disconnected (account_id null, its name stays) as the record.
  */

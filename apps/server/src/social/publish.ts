@@ -31,7 +31,7 @@ interface PublishJob {
   seq: number;
 }
 
-/** The post moved on (cancelled, retried) while this attempt ran: it stops without writing. */
+/** The post moved on (cancelled, retried, swept) while this attempt ran: it stops without writing. */
 class Superseded extends Error {}
 
 interface PublishOptions {
@@ -309,10 +309,12 @@ async function record(svc: Services, post: SocialPostRow, o: Outcome, now: Date,
 
 /**
  * Posts whose job was lost: a `posting` row whose process died (no heartbeat for 15 minutes) goes back to queued, and
- * a due row gets a job. Bounded batches, `skip locked` so two processes' sweeps never take the same rows; a job for a
- * post that a live job will claim first finds nothing to do (the claim is conditional).
+ * a due row gets a job. A `posting` row also gets a new `seq`: its process may only have been asleep, and the old attempt
+ * must find itself superseded, not go on uploading beside the new one. Bounded batches, `skip locked` so two processes'
+ * sweeps never take the same rows; a job for a post that a live job will claim first finds nothing to do (the claim is
+ * conditional).
  */
-async function requeueStuckPosts(svc: Services): Promise<number> {
+export async function requeueStuckPosts(svc: Services): Promise<number> {
   const rows = await svc.tx(async (u) => {
     const { rows } = await u.db.execute<{ id: string; seq: number }>(sql`
       with stuck as (
@@ -321,7 +323,8 @@ async function requeueStuckPosts(svc: Services): Promise<number> {
            or (status in ('scheduled', 'queued') and next_attempt_at < now() - ${`${STUCK_MS / 1000} seconds`}::interval)
         order by id limit 200
         for update skip locked)
-      update social_posts p set status = case when p.status = 'posting' then 'queued' else p.status end, next_attempt_at = now()
+      update social_posts p set status = case when p.status = 'posting' then 'queued' else p.status end,
+        seq = case when p.status = 'posting' then p.seq + 1 else p.seq end, next_attempt_at = now()
       from stuck where p.id = stuck.id
       returning p.id, p.seq`);
     for (const r of rows) await u.send(SOCIAL_QUEUE, { postId: r.id, seq: Number(r.seq) }, { singletonKey: `post:${r.id}:${r.seq}:sweep` });

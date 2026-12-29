@@ -1,7 +1,7 @@
 /**
  * Social posting against Postgres (lifecycle-harness.ts) with every platform call mocked: listing pages, refused dates
  * and privacies, what a retry resumes, re-renders, the wait limit after a retry, disconnecting an account whose tokens
- * cannot be opened, and auto-post taking only new clips.
+ * cannot be opened, the sweep for posts whose attempt stopped, and auto-post taking only new clips.
  * TEST_DATABASE_URL=postgres://… node --import tsx --test test/social-posts.test.ts
  */
 import { randomUUID } from "node:crypto";
@@ -14,7 +14,7 @@ import { createSecretBox } from "../src/ai/crypto.js";
 import { disconnectAccount, tokenBox } from "../src/social/accounts.js";
 import { autoPost } from "../src/social/auto-post.js";
 import { listPosts, MAX_WAIT_MS, postClip, retryPost } from "../src/social/posts.js";
-import { publishOnce } from "../src/social/publish.js";
+import { publishOnce, requeueStuckPosts } from "../src/social/publish.js";
 import { parseCheckpoint } from "../src/social/providers/http.js";
 import type { VideoSource } from "../src/social/providers/types.js";
 
@@ -195,6 +195,68 @@ describe("social posts", { skip: notReady ?? false }, () => {
     } finally {
       await db.update(schema.clips).set({ status: "done" }).where(eq(schema.clips.id, clipId));
     }
+  });
+
+  const agoMin = (min: number) => new Date(Date.now() - min * 60_000);
+  /** The sequence numbers the sweep queued a job with, for one post. */
+  const sweptJobs = async (postId: string) => {
+    const r = await h.svc.database.pool.query<{ seq: number }>(
+      `select (data->>'seq')::int as seq from pgboss.job where name = 'social.publish' and data->>'postId' = $1 and singleton_key like '%:sweep'`,
+      [postId],
+    );
+    return r.rows.map((j) => j.seq);
+  };
+
+  it("sweeps a post whose attempt stopped back to the queue with a job, and leaves a live one alone", async () => {
+    const dead = await post({ status: "posting", heartbeatAt: agoMin(20), nextAttemptAt: null });
+    const live = await post({ status: "posting", heartbeatAt: agoMin(5), nextAttemptAt: null });
+    const lostJob = await post({ status: "scheduled", nextAttemptAt: agoMin(20) });
+    const later = await post({ status: "scheduled", nextAttemptAt: new Date(Date.now() + 3_600_000) });
+    await requeueStuckPosts(h.svc);
+    const d = await row(dead.id);
+    assert.equal(d.status, "queued");
+    assert.deepEqual(await sweptJobs(dead.id), [d.seq], "its job carries the row's seq");
+    assert.equal((await row(live.id)).status, "posting");
+    assert.deepEqual(await sweptJobs(live.id), []);
+    const l = await row(lostJob.id);
+    assert.equal(l.status, "scheduled");
+    assert.deepEqual(await sweptJobs(lostJob.id), [l.seq]);
+    assert.deepEqual(await sweptJobs(later.id), []);
+  });
+
+  it("uploads once when an attempt the sweep gave up on goes on (the machine slept)", async () => {
+    const p = await post();
+    /** YouTube, stopped at one request until the test lets it answer. */
+    const stopAt = (isStop: (url: string) => boolean, id: string) => {
+      const reached = Promise.withResolvers<void>();
+      const go = Promise.withResolvers<void>();
+      const y = youtubeFetch((url) => newSession(url) ?? videoDone(id));
+      const f: typeof fetch = async (u, init) => {
+        if (isStop(String(u))) {
+          reached.resolve();
+          await go.promise;
+        }
+        return y.fetch(u, init);
+      };
+      return { fetch: f, calls: y.calls, reached: reached.promise, go: go.resolve };
+    };
+    const slept = stopAt((url) => url.includes("uploadType=resumable"), "v-slept");
+    const first = publishOnce(h.svc, { postId: p.id, seq: p.seq }, { fetch: slept.fetch, video });
+    await slept.reached;
+    await db
+      .update(schema.socialPosts)
+      .set({ heartbeatAt: agoMin(20) })
+      .where(eq(schema.socialPosts.id, p.id));
+    await requeueStuckPosts(h.svc);
+    const next = stopAt((url) => url === SESSION2, "v-next");
+    const second = publishOnce(h.svc, { postId: p.id, seq: (await row(p.id)).seq }, { fetch: next.fetch, video });
+    await next.reached;
+    slept.go();
+    assert.equal(await first, null, "the first attempt stops without writing");
+    assert.ok(!slept.calls.includes(SESSION2), "and sends no video");
+    next.go();
+    assert.equal((await second)?.platformPostId, "v-next");
+    assert.equal((await row(p.id)).platformPostId, "v-next");
   });
 
   it("disconnects an account whose tokens cannot be opened, cancelling its waiting posts", async () => {
