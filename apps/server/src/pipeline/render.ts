@@ -736,8 +736,8 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
     first.decision.layout,
     srcW,
     srcH,
-    first.decision.track,
-    first.decision.track2 ?? [],
+    localTrack(first.decision.track, 0, duration),
+    localTrack(first.decision.track2 ?? [], 0, duration),
     geoOf(first.decision, first.adjust),
   );
 
@@ -1196,7 +1196,7 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
       const src = sourceVideo(overlays, srcW, srcH, 1);
       const zoom = punchInOf(0, duration);
       const body = zoom.punchIn
-        ? layoutFilter(first.decision.layout, srcW, srcH, first.decision.track, first.decision.track2 ?? [], {
+        ? layoutFilter(first.decision.layout, srcW, srcH, localTrack(first.decision.track, 0, duration), localTrack(first.decision.track2 ?? [], 0, duration), {
             ...geoOf(first.decision, first.adjust),
             ...zoom,
           }).chain

@@ -315,6 +315,16 @@ export function seekVideoArgs(startSec: number, durationSec?: number): string[] 
   ];
 }
 
+/** The frame rate of a rendered clip. */
+export const CLIP_FPS = 30;
+
+/**
+ * The filter that takes `fps` frames a second for a sampler that times frame i at `i / fps`: the picture on screen at
+ * that moment. With ffmpeg's default rounding frame i is the last one before `(i + 0.5) / fps`: at 4 fps a sample showed
+ * the picture up to 125 ms later than its time says, and the last sample before a cut could be of the next shot.
+ */
+export const samplerFps = (fps: number) => `fps=${fps}:round=up:start_time=0`;
+
 /**
  * The output half of every frame sampler: RGB24 frames on stdout. Frame-threaded rawvideo fails to open
  * (`ff_frame_thread_encoder_init`), so the encoder gets one thread. `-threads` is per file and binds to the file that

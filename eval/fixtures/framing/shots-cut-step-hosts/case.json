@@ -1,0 +1,36 @@
+{
+  "kind": "shots",
+  "note": "Bad Friends Ep. 336, source 1:04:31.7-1:04:45.7. A multi-camera show cutting between close-ups, all inside one face crop, so the crop has to change place at the cuts: on the first frame of the new shot, not a few frames before or after it. Cuts are media.detectScenes on the range. Standard YouTube licence: no frames committed.",
+  "source": {
+    "id": "badfriends-336-3865-3895",
+    "url": "https://www.youtube.com/watch?v=b_f4GJjfcFw",
+    "start": 3865,
+    "end": 3895,
+    "sha256": "d825223c9da88a393b31a2dd7ef0a1e960d3932798940adde8c31e253f6fc6ad"
+  },
+  "start": 6.7,
+  "end": 20.7,
+  "srcW": 1920,
+  "srcH": 1080,
+  "sceneCuts": [
+    0.708,
+    3.21,
+    4.211,
+    5.713,
+    8.215,
+    9.717,
+    10.718,
+    12.219
+  ],
+  "expect": {
+    "windows": [
+      {
+        "from": 0,
+        "to": 14.0,
+        "layout": "face"
+      }
+    ],
+    "minAgreement": 0.9,
+    "minCutSteps": 4
+  }
+}
