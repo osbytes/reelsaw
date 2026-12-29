@@ -5,7 +5,19 @@
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { tripodTrack, trackBreaks, localTrack, piecewiseExpr, cropView, cropMotion, trackAt, TRIPOD, type FaceSample } from "../src/pipeline/layout.js";
+import {
+  tripodTrack,
+  trackBreaks,
+  localTrack,
+  segmentLayouts,
+  sparseTrack,
+  piecewiseExpr,
+  cropView,
+  cropMotion,
+  trackAt,
+  TRIPOD,
+  type FaceSample,
+} from "../src/pipeline/layout.js";
 
 const at = (t: number, cx: number): FaceSample => {
   const box = { x1: cx - 0.08, x2: cx + 0.08, y1: 0.2, y2: 0.55, score: 0.9 };
@@ -64,6 +76,72 @@ describe("tripod", () => {
     );
     assert.match(expr, /600/);
     assert.match(expr, /1\.99/);
+  });
+});
+
+describe("tripod at a cut", () => {
+  const cutAt = (cut: number) => run((t) => (t < cut ? 0.3 : 0.7), 24);
+
+  it("steps at the scene cut, not at the first sample after it", () => {
+    for (const cut of [2.02, 2.1, 2.249, 2.25]) {
+      const tr = tripodTrack(cutAt(cut), [cut]);
+      assert.ok(Math.abs(trackAt(tr, cut - 0.01).x - 0.3) < 0.02, `before ${cut}`);
+      assert.ok(Math.abs(trackAt(tr, cut).x - 0.7) < 0.02, `at ${cut}`);
+    }
+  });
+
+  it("takes a face jump right before a scene cut as that cut", () => {
+    // the sample at 2.0 already shows the next shot: the detector timed the cut 30 ms late
+    const s = cutAt(2);
+    assert.deepEqual(trackBreaks(s, [2.03]), [{ from: 2, cut: 2.03 }]);
+    assert.ok(Math.abs(trackAt(tripodTrack(s, [2.03]), 2.02).x - 0.3) < 0.02);
+    // with no scene cut near, the cut is somewhere between the two samples
+    assert.deepEqual(trackBreaks(s, [4]).at(0), { from: 2, cut: 1.875 });
+  });
+
+  it("draws the step between output frames, on the clip's clock and on a piece's", () => {
+    const tr = tripodTrack(cutAt(2.24), [2.24]);
+    // the source frame at 2.24 s goes to output frame 67 (2.2333 s)
+    for (const start of [0, 1.013]) {
+      const zero = Math.round(start * 30) / 30;
+      const local = localTrack(tr, start, 5);
+      assert.ok(Math.abs(trackAt(local, 66 / 30 - zero).x - 0.3) < 0.02, `frame 66 from ${start}`);
+      assert.ok(Math.abs(trackAt(local, 67 / 30 - zero).x - 0.7) < 0.02, `frame 67 from ${start}`);
+    }
+  });
+
+  it("joins shots of one layout with a step, not a slide", () => {
+    const s = cutAt(3.1);
+    const segs = segmentLayouts(s, { LAYOUT_MIN_FACE_RATIO: 0.35, LAYOUT_MIN_FACE_SIZE: 0.12 }, [3.1], 6);
+    assert.equal(segs.length, 1);
+    const track = segs[0]!.decision.track;
+    assert.ok(Math.abs(trackAt(track, 3.09).x - 0.3) < 0.02);
+    assert.ok(Math.abs(trackAt(track, 3.1).x - 0.7) < 0.02);
+  });
+
+  it("keeps every step in the editor preview's track", () => {
+    const tr = tripodTrack(cutAt(3.1), [3.1]);
+    const preview = sparseTrack(tr, 0, 6, 100).map(([t, x]) => ({ t, x, y: 0 }));
+    assert.ok(Math.abs(trackAt(preview, 103.09).x - 0.3) < 0.02);
+    assert.ok(Math.abs(trackAt(preview, 103.1).x - 0.7) < 0.02);
+  });
+
+  it("never thins a hard cut out of a long crop expression, nor nests past what ffmpeg parses", () => {
+    // 80 cuts, a point every quarter second in between
+    const pts = Array.from({ length: 80 }, (_, k) => [0, 0.25, 0.5, 0.75, 0.997].map((d) => ({ t: k + d, v: k % 2 ? 600 : 100 + d * 20 }))).flat();
+    const expr = piecewiseExpr(pts, 2).replaceAll("\\,", ",");
+    let depth = 0;
+    let deepest = 0;
+    for (const ch of expr) {
+      if (ch === "(") deepest = Math.max(deepest, ++depth);
+      if (ch === ")") depth--;
+    }
+    assert.ok(deepest < 40, `${deepest} deep`);
+    const at = new Function("t", `const lt=(a,b)=>a<b?1:0, iff=(c,a,b)=>c?a:b; return ${expr.replaceAll("if(", "iff(")}`) as (t: number) => number;
+    for (let k = 1; k < 80; k++) {
+      assert.ok(Math.abs(at(k - 0.004) - pts[k * 5 - 1]!.v) < 1, `before cut ${k}`);
+      assert.ok(Math.abs(at(k) - pts[k * 5]!.v) < 1, `at cut ${k}`);
+    }
   });
 });
 

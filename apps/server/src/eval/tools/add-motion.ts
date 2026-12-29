@@ -10,7 +10,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import pino from "pino";
 import { loadConfig } from "../../config.js";
-import { rgbFramesToPipe } from "../../media.js";
+import { rgbFramesToPipe, samplerFps } from "../../media.js";
 import { FACE_INPUT_W, FACE_INPUT_H } from "../../vision/faces.js";
 import { motionProber } from "../../pipeline/saliency.js";
 import type { FaceSample } from "../../pipeline/layout.js";
@@ -53,7 +53,7 @@ for (const dir of process.argv.slice(2).filter((a) => !a.startsWith("--"))) {
       "-i",
       media,
       "-vf",
-      `fps=4,scale=${FACE_INPUT_W}:${FACE_INPUT_H}`,
+      `${samplerFps(4)},scale=${FACE_INPUT_W}:${FACE_INPUT_H}`,
       ...rgbFramesToPipe,
     ],
     { stdio: ["ignore", "pipe", "inherit"] },

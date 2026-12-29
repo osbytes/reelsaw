@@ -61,7 +61,10 @@ describe("track ids in layout", () => {
     for (const f of s) f.boxes[0]!.track = 1;
     assert.deepEqual(trackBreaks(s, []), []);
     for (const f of s.slice(3)) f.boxes[0]!.track = 2;
-    assert.deepEqual(trackBreaks(s, []), [0.75]);
+    assert.deepEqual(
+      trackBreaks(s, []).map((b) => b.from),
+      [0.75],
+    );
   });
 
   it("dropStaticFaces drops a poster but keeps a person who walks past it", () => {

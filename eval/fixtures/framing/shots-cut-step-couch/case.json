@@ -1,0 +1,47 @@
+{
+  "kind": "shots",
+  "note": "Stavvy's World #195, source 1:30:50.4-1:31:41. A multi-camera show cutting between close-ups, all inside one face crop, so the crop has to change place at the cuts: on the first frame of the new shot, not a few frames before or after it. Cuts are media.detectScenes on the range. Standard YouTube licence: no frames committed.",
+  "source": {
+    "id": "stavvy-195-5448-5502",
+    "url": "https://www.youtube.com/watch?v=wA1iajoCa1c",
+    "start": 5448,
+    "end": 5502,
+    "sha256": "cd50341232dc7f22b0d8bea271bf042c3fd91a064c2b05509a7f33682eb733a0"
+  },
+  "start": 2.43,
+  "end": 53,
+  "srcW": 1920,
+  "srcH": 1080,
+  "sceneCuts": [
+    0.84,
+    2.108,
+    3.576,
+    6.046,
+    7.113,
+    8.982,
+    11.451,
+    18.258,
+    20.393,
+    22.062,
+    25.632,
+    30.17,
+    31.471,
+    32.605,
+    36.876,
+    38.011,
+    38.878,
+    40.38,
+    49.055
+  ],
+  "expect": {
+    "windows": [
+      {
+        "from": 0,
+        "to": 50.57,
+        "layout": "face"
+      }
+    ],
+    "minAgreement": 0.9,
+    "minCutSteps": 4
+  }
+}

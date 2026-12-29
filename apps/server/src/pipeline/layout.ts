@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import type { Config } from "../config.js";
-import { decodeThreadArgs, rgbFramesToPipe, seekVideoArgs, CommandError } from "../media.js";
+import { decodeThreadArgs, rgbFramesToPipe, samplerFps, seekVideoArgs, CLIP_FPS, CommandError } from "../media.js";
 import { FULL_FRAME, isFullFrame, contentSide, verticalCrop, type ContentRegion } from "@reelsaw/shared";
 import { FACE_INPUT_W, FACE_INPUT_H, faceRaster, type FaceDetector, type FaceBox } from "../vision/faces.js";
 import { createFaceTracker } from "../vision/tracker.js";
@@ -197,7 +197,7 @@ export async function sampleFaces(det: FaceDetector, opts: LayoutOptions): Promi
       "-i",
       opts.source,
       "-vf",
-      `fps=${fps},split[p][d];[p]scale=${FACE_INPUT_W}:${FACE_INPUT_H},format=rgb24,pad=${stackW}:${FACE_INPUT_H}[pp];` +
+      `${samplerFps(fps)},split[p][d];[p]scale=${FACE_INPUT_W}:${FACE_INPUT_H},format=rgb24,pad=${stackW}:${FACE_INPUT_H}[pp];` +
         `[d]scale=${dr.w}:${dr.h},format=rgb24,pad=${stackW}:${dr.h}[dd];[pp][dd]vstack`,
       ...rgbFramesToPipe,
     ],
@@ -604,7 +604,8 @@ export function trackAt(track: LayoutDecision["track"], t: number): { x: number;
  * than the usual pace), it starts earlier, moves faster (`TRIPOD.chaseSpeed`) or aims further along the walk, whichever
  * loses the face for the fewest samples (`chaseMove`). At a scene cut, or a face that jumps further than
  * `TRIPOD.jump` between two samples (a cut the scene detector missed), the camera cuts instead of panning: each
- * stretch between breaks is planned on its own and starts where its face sits.
+ * stretch between breaks is planned on its own, starts where its face sits, and takes over at the cut
+ * (`joinAtCut`).
  * Points are normalized; one per sample, plus the in-between points of each move.
  */
 export function tripodTrack(
@@ -616,30 +617,52 @@ export function tripodTrack(
   const sizes = samples.flatMap((s) => (s.box ? [s.box.y2 - s.box.y1] : []));
   const view = opts.view ?? cropView(opts.layout ?? "face", sizes.length ? median(sizes) : 0.3, opts.srcAspect);
   const breaks = trackBreaks(samples, sceneCuts, TRIPOD.jump);
-  const stretches: FaceSample[][] = [];
-  let stretch: FaceSample[] = [];
+  const stretches: Array<{ cut: number; samples: FaceSample[] }> = [];
   let bi = 0;
   for (const s of samples) {
-    let crossed = false;
-    for (let b = breaks[bi]; b !== undefined && s.t >= b - 1e-9; b = breaks[++bi]) crossed = true;
-    if (crossed && stretch.length) {
-      stretches.push(stretch);
-      stretch = [];
-    }
-    stretch.push(s);
+    let cut: number | undefined;
+    // several breaks between two samples: the last one starts the shot this sample is in
+    for (let b = breaks[bi]; b && s.t >= b.from - 1e-9; b = breaks[++bi]) cut = b.cut;
+    const stretch = stretches.at(-1);
+    if (!stretch || cut !== undefined) stretches.push({ cut: cut ?? s.t, samples: [s] });
+    else stretch.samples.push(s);
   }
-  stretches.push(stretch);
-  const out: Array<{ t: number; x: number; y: number }> = [];
-  for (const part of stretches) {
-    const planned = planStretch(part, view);
-    const last = out.at(-1);
-    const start = planned[0];
-    // hold the old position to the instant before the break, then jump: a hard cut, not a lerp between two samples
-    if (last && start) out.push({ t: Number(Math.max(last.t, start.t - 0.003).toFixed(3)), x: last.x, y: last.y });
-    out.push(...planned);
+  return stretches.reduce<LayoutDecision["track"]>((track, part) => joinAtCut(track, planStretch(part.samples, view), part.cut), []);
+}
+
+/** Two crop paths either side of a cut as one: the first holds its place until the cut, the second takes over there. */
+function joinAtCut(before: LayoutDecision["track"], after: LayoutDecision["track"], cut: number): LayoutDecision["track"] {
+  if (!before.length || !after.length) return before.length ? before : after;
+  const point = (track: LayoutDecision["track"], t: number) => ({ ...trackAt(track, t), t: Number(t.toFixed(4)) });
+  const hold = cut - STEP_SEC;
+  return [...before.filter((p) => p.t < hold), point(before, hold), point(after, cut), ...after.filter((p) => p.t > cut)];
+}
+
+/**
+ * A path with every step (`joinAtCut`) put between two output frames, right before the one that first shows the new
+ * shot, so no frame is drawn with the other shot's crop: a source frame goes to the nearest output frame (`fps`), which
+ * may be up to half a frame before the cut.
+ */
+function stepsBetweenFrames(track: LayoutDecision["track"]): LayoutDecision["track"] {
+  const out: LayoutDecision["track"] = [];
+  for (const [i, p] of track.entries()) {
+    const next = track[i + 1];
+    const prev = track[i - 1];
+    if (next && next.t - p.t < STEP_MAX_SEC) {
+      const at = (Math.round(next.t * CLIP_FPS) - 0.5) / CLIP_FPS;
+      while ((out.at(-1)?.t ?? Number.NEGATIVE_INFINITY) >= at - STEP_SEC) out.pop();
+      out.push({ ...p, t: at - STEP_SEC }, { ...next, t: at });
+    } else if (!prev || p.t - prev.t >= STEP_MAX_SEC) out.push(p);
   }
   return out;
 }
+/** How far apart the two points of a step in a crop path are; anything under 10 ms reads as a hard cut (`piecewiseExpr`, `cropMotion`). */
+const STEP_SEC = 0.003;
+const STEP_MAX_SEC = 0.01;
+const isStep = (points: ReadonlyArray<{ t: number }>, i: number) => {
+  const t = points[i]?.t ?? Number.NaN;
+  return [points[i - 1], points[i + 1]].some((q) => q && Math.abs(q.t - t) < STEP_MAX_SEC);
+};
 
 type Move = { start: number; end: number; x0: number; x1: number; y0: number; y1: number };
 
@@ -772,15 +795,17 @@ function planStretch(stretch: FaceSample[], view: number): Array<{ t: number; x:
 }
 
 /**
- * Times where the tripod camera must cut instead of pan: scene cuts, and face jumps over `jump` of the
- * width between consecutive samples. A step within one face track is the face moving, never a cut (the
- * tracker's gate does not link a jump a face cannot make between two samples).
+ * Where the tripod camera must cut instead of pan: `cut` is the time it does, `from` the first sample time of the new
+ * shot. Scene cuts, and face jumps over `jump` of the width between consecutive samples: one beside a scene cut (up to
+ * half a sample after it: the detector timed the cut a little late) is that cut, any other is a cut the detector
+ * missed, somewhere between the two samples, so halfway. A step within one face track is the face moving, never a cut
+ * (the tracker's gate does not link a jump a face cannot make between two samples).
  */
-export function trackBreaks(samples: FaceSample[], sceneCuts: number[], jump = 0.15): number[] {
-  const out = new Set<number>();
+export function trackBreaks(samples: FaceSample[], sceneCuts: number[], jump = 0.15): Array<{ from: number; cut: number }> {
+  const out = new Map<number, number>();
   const t0 = samples[0]?.t ?? 0;
   const t1 = samples.at(-1)?.t ?? 0;
-  for (const c of sceneCuts) if (c > t0 && c <= t1) out.add(c);
+  for (const c of sceneCuts) if (c > t0 && c <= t1) out.set(c, c);
   for (let i = 1; i < samples.length; i++) {
     const a = samples[i - 1]!;
     const b = samples[i]!;
@@ -792,9 +817,11 @@ export function trackBreaks(samples: FaceSample[], sceneCuts: number[], jump = 0
     const before = samples[i - 2]?.box;
     if (before && Math.abs(cx(before) - cx(b.box)) <= 0.08) continue; // coming back from a one-frame flip
     const after = samples.slice(i + 1, i + 3).flatMap((q) => (q.box ? [cx(q.box)] : []));
-    if (after.every((x) => Math.abs(x - cx(b.box!)) <= 0.08)) out.add(b.t);
+    if (!after.every((x) => Math.abs(x - cx(b.box!)) <= 0.08)) continue;
+    const near = sceneCuts.find((c) => c > a.t && c <= b.t + (b.t - a.t) / 2);
+    out.set(near ?? (a.t + b.t) / 2, Math.min(near ?? b.t, b.t));
   }
-  return [...out].sort((p, q) => p - q);
+  return [...out].map(([cut, from]) => ({ from, cut })).sort((p, q) => p.from - q.from);
 }
 
 /** One (x, y) per sample, holes filled from neighbours, then a moving average so the crop glides instead of jittering. */
@@ -825,9 +852,8 @@ export function smoothTrack(samples: FaceSample[], window = 5): Array<{ t: numbe
  * Keeps the expression short by keeping only every `step`th point.
  */
 export function piecewiseExpr(points: Array<{ t: number; v: number }>, step = 1, maxPoints = 48): string {
-  // points a few ms apart are a hard cut (see tripodTrack): both ends stay, whatever the stride
-  const cut = (i: number) => (i > 0 && points[i]!.t - points[i - 1]!.t < 0.01) || (i + 1 < points.length && points[i + 1]!.t - points[i]!.t < 0.01);
-  let pts = points.filter((_, i) => i % step === 0 || i === points.length - 1 || cut(i));
+  // points a few ms apart are a hard cut (see joinAtCut): both ends stay, whatever the stride
+  let pts = points.filter((_, i) => i % step === 0 || i === points.length - 1 || isStep(points, i));
   // The tripod keeps the value constant most of the time: collapse runs of (nearly) equal values to
   // their endpoints so a 60 s clip becomes a handful of segments instead of hundreds of nested if()s,
   // which ffmpeg's expression parser rejects.
@@ -841,23 +867,29 @@ export function piecewiseExpr(points: Array<{ t: number; v: number }>, step = 1,
     else collapsed.push(p);
   }
   pts = collapsed;
-  // hard cap: keep the expression within what ffmpeg parses comfortably
+  // keep the filter graph short: thin the points of the moves, never the two ends of a hard cut (that would make it a slide)
   if (pts.length > maxPoints) {
-    const stride = Math.ceil(pts.length / maxPoints);
-    pts = pts.filter((_, i) => i % stride === 0 || i === pts.length - 1);
+    const all = pts;
+    const steps = all.filter((_, i) => isStep(all, i)).length;
+    const stride = Math.ceil((all.length - steps) / Math.max(1, maxPoints - steps));
+    let k = 0;
+    pts = all.filter((_, i) => isStep(all, i) || i === all.length - 1 || k++ % stride === 0);
   }
   if (pts.length === 0) return "0";
-  if (pts.length === 1) return pts[0]!.v.toFixed(2);
-  // build from the end: if(lt(t,t1), lerp(p0,p1), if(lt(t,t2), lerp(p1,p2), ... vN))
-  let expr = pts[pts.length - 1]!.v.toFixed(2);
-  for (let i = pts.length - 2; i >= 0; i--) {
+  // one leaf per stretch between two points, then the last value; picked by a balanced tree of if()s, since ffmpeg's
+  // parser gives up at about a hundred nested ones and a fast-cut clip has two points per cut
+  const leaf = (i: number): string => {
     const a = pts[i]!;
-    const b = pts[i + 1]!;
-    const dt = Math.max(0.001, b.t - a.t);
-    const lerp = `(${a.v.toFixed(2)}+(${(b.v - a.v).toFixed(2)})*(t-${a.t.toFixed(2)})/${dt.toFixed(3)})`;
-    expr = `if(lt(t\\,${b.t.toFixed(2)})\\,${lerp}\\,${expr})`;
-  }
-  return expr;
+    const b = pts[i + 1];
+    if (!b) return a.v.toFixed(2);
+    return `(${a.v.toFixed(2)}+(${(b.v - a.v).toFixed(2)})*(t-${a.t.toFixed(4)})/${Math.max(0.001, b.t - a.t).toFixed(4)})`;
+  };
+  const tree = (lo: number, hi: number): string => {
+    if (lo === hi) return leaf(lo);
+    const mid = Math.ceil((lo + hi) / 2);
+    return `if(lt(t\\,${pts[mid]!.t.toFixed(4)})\\,${tree(lo, mid - 1)}\\,${tree(mid, hi)})`;
+  };
+  return tree(0, pts.length - 1);
 }
 
 // ---------- per-segment layouts ----------
@@ -957,7 +989,7 @@ export function segmentLayouts(
     for (const p of pieces) {
       const inside = samples.filter((s) => s.t >= p.a && s.t < p.b);
       const near = inside.length ? inside : [samples.reduce((best, s) => (Math.abs(s.t - p.a) < Math.abs(best.t - p.a) ? s : best))];
-      const cutsIn = cuts.filter((c) => c > p.a && c < p.b);
+      const cutsIn = cuts.filter((c) => c > p.a && c <= p.b); // with the one it ends on: a last sample already past it is no jump of its own (`trackBreaks`)
       if (p.run) {
         const d = contentDecision(
           samples.filter((s) => s.t >= p.run!.start && s.t < p.run!.end),
@@ -999,7 +1031,7 @@ export function segmentLayouts(
     };
   }
   // merge neighbours with the same layout, then give a shot too short for a layout of its own its neighbour's
-  const merged = settleLayouts(mergeFramings(holdFaceThroughStacks(segs, cuts)), samples, config, cuts);
+  const merged = settleLayouts(mergeFramings(holdFaceThroughStacks(segs, cuts), cuts), samples, config, cuts);
   // a merged stack keeps its first piece's decision; when that piece alone had too few tile probes
   // (the detector lost the webcam face for a while) the webcam tile is looked for over the whole span
   for (const seg of merged) {
@@ -1021,18 +1053,21 @@ export function segmentLayouts(
   }, []);
 }
 
+/** `b` appended to `a` as one decision, its tracks joined: with a step when `at` is a scene cut, as they come within one shot. */
+function joinDecisions(a: LayoutDecision, b: LayoutDecision, at: number, cuts: number[]): LayoutDecision {
+  const cut = cuts.find((c) => Math.abs(c - at) < 0.002);
+  const join = (p: LayoutDecision["track"], q: LayoutDecision["track"]) => (cut === undefined ? [...p, ...q] : joinAtCut(p, q, cut));
+  return { ...a, track: join(a.track, b.track), track2: a.track2 && b.track2 ? join(a.track2, b.track2) : a.track2 };
+}
+
 /** Neighbours with the same framing (`sameFraming`) as one segment, their tracks joined. */
-function mergeFramings(segs: LayoutSegment[]): LayoutSegment[] {
+function mergeFramings(segs: LayoutSegment[], cuts: number[]): LayoutSegment[] {
   const merged: LayoutSegment[] = [];
   for (const seg of segs) {
     const last = merged[merged.length - 1];
     if (last && sameFraming(last.decision, seg.decision)) {
       last.end = seg.end;
-      last.decision = {
-        ...last.decision,
-        track: [...last.decision.track, ...seg.decision.track],
-        track2: last.decision.track2 && seg.decision.track2 ? [...last.decision.track2, ...seg.decision.track2] : last.decision.track2,
-      };
+      last.decision = joinDecisions(last.decision, seg.decision, seg.start, cuts);
     } else merged.push({ ...seg, decision: { ...seg.decision } });
   }
   return merged;
@@ -1108,7 +1143,10 @@ function settleLayouts(segs: LayoutSegment[], samples: FaceSample[], config: Lay
     if (!best) break;
     const { i: at, sg, into } = best;
     const d = held(into.decision, sg, samples, config, cuts);
-    out = mergeFramings(out.map((s, i) => (i === at ? { ...s, decision: d } : s)));
+    out = mergeFramings(
+      out.map((s, i) => (i === at ? { ...s, decision: d } : s)),
+      cuts,
+    );
   }
   return out;
 }
@@ -1123,7 +1161,7 @@ function held(target: LayoutDecision, sg: LayoutSegment, samples: FaceSample[], 
     inside,
     target.layout,
     config,
-    cuts.filter((c) => c > sg.start && c < sg.end),
+    cuts.filter((c) => c > sg.start && c <= sg.end),
   );
   // the seats are for a forced face crop's active speaker detection; an automatic face crop shows the lead seat
   return { ...d, seats: undefined, reason: note };
@@ -1227,9 +1265,15 @@ export function sameFraming(a: LayoutDecision, b: LayoutDecision): boolean {
   return !a.inset || !b.inset || (["x1", "y1", "x2", "y2"] as const).every((k) => Math.abs(a.inset![k] - b.inset![k]) <= 0.02);
 }
 
-/** Re-base track points to a segment's own clock (t = 0 at segment start). */
+/**
+ * A track as a render draws it over one piece: on the piece's own clock, t = 0 on its first frame (the output frame
+ * nearest its start, as ffmpeg's `trim` takes it), with the steps between frames.
+ */
 export function localTrack(track: LayoutDecision["track"], start: number, end: number): LayoutDecision["track"] {
-  const pts = track.filter((p) => p.t >= start - 0.001 && p.t <= end + 0.01).map((p) => ({ ...p, t: Math.max(0, p.t - start) }));
+  const zero = Math.round(start * CLIP_FPS) / CLIP_FPS;
+  const pts = stepsBetweenFrames(track)
+    .filter((p) => p.t >= zero - 0.001 && p.t <= end + 0.01)
+    .map((p) => ({ ...p, t: Math.max(0, p.t - zero) }));
   // the piece's own clock starts at 0: hold the first position back to it (no extrapolating before the first sample)
   if (pts.length && pts[0]!.t > 0.001) pts.unshift({ t: 0, x: pts[0]!.x, y: pts[0]!.y });
   if (!pts.length) {
@@ -1727,11 +1771,7 @@ export function resolveSegments(
       last.subject2 === seg.subject2
     ) {
       last.end = seg.end;
-      last.decision = {
-        ...last.decision,
-        track: [...last.decision.track, ...seg.decision.track],
-        track2: last.decision.track2 && seg.decision.track2 ? [...last.decision.track2, ...seg.decision.track2] : last.decision.track2,
-      };
+      last.decision = joinDecisions(last.decision, seg.decision, seg.start, sceneCuts);
     } else merged.push({ ...seg, decision: { ...seg.decision } });
   }
   return merged;
@@ -1761,13 +1801,13 @@ export function trackCenter(track: LayoutDecision["track"] | undefined): { x: nu
   return { x: xs[Math.floor(xs.length / 2)]!, y: ys[Math.floor(ys.length / 2)]! };
 }
 
-/** ~1 point per second of a track, for the editor preview: [t, x]. */
+/** ~1 point per second of a track, and both ends of each hard cut, for the editor preview: [t, x]. */
 export function sparseTrack(track: LayoutDecision["track"], start: number, end: number, base: number): Array<[number, number]> {
   const out: Array<[number, number]> = [];
   let last = -Infinity;
-  for (const p of track) {
-    if (p.t < start - 0.01 || p.t > end + 0.01 || p.t - last < 1) continue;
-    out.push([Number((p.t + base).toFixed(2)), Number(p.x.toFixed(3))]);
+  for (const [i, p] of track.entries()) {
+    if (p.t < start - 0.01 || p.t > end + 0.01 || (p.t - last < 1 && !isStep(track, i))) continue;
+    out.push([Number((p.t + base).toFixed(3)), Number(p.x.toFixed(3))]);
     last = p.t;
   }
   return out.slice(0, 400);

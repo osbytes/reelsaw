@@ -32,7 +32,8 @@
  *    (`center` with `focus: "subject"`; a plain centre crop is "center"); its `subject` gives the x the
  *    crop must sit on (median of the window's track, within `faceTol`). `printed` lists faces that are not people
  *    (printed on a shirt, a painting): no pane may sit on one. `maxSegmentsPerMin` / `minSegmentSec` bound layout
- *    churn (pieces a minute, the shortest inner piece).
+ *    churn (pieces a minute, the shortest inner piece). `minCutSteps`: at least this many cuts
+ *    inside a face crop move it, each on the first frame of the new shot (`cutSteps` below).
  *  - tile cases: a webcam tile (picture-in-picture box) over a screen share or in a meeting layout.
  *    The range must segment as a stack whose decision carries the tile at the labelled bounds
  *    (+-`tol`), a forced "Screen + speaker" must find the same tile, the detected faces must lie
@@ -70,6 +71,7 @@ import {
   tripodTrack,
   trackCenter,
   trackAt,
+  localTrack,
   cropView,
   cropMotion,
   liveFaces,
@@ -81,6 +83,7 @@ import {
 } from "../../pipeline/layout.js";
 import { attachText } from "../../pipeline/content-region.js";
 import { sampleClipText, textFillsFrame } from "../../pipeline/overlays.js";
+import { CLIP_FPS } from "../../media.js";
 import { loadFaceDetector, type FaceBox } from "../../vision/faces.js";
 import { loadTextDetector } from "../../vision/text.js";
 import { materialize, type CaseResult, type MediaSource, type Suite, type EvalContext } from "../framework.js";
@@ -157,6 +160,8 @@ interface FramingCase {
     printed?: Array<[number, number]>;
     /** shots cases: the auto layout may change at most this often (segments per minute of the range) */
     maxSegmentsPerMin?: number;
+    /** shots cases: at least this many cuts inside a face crop move it, every one on the first output frame of the new shot */
+    minCutSteps?: number;
     /** shots cases: no segment but the first and the last may be shorter than this (seconds) */
     minSegmentSec?: number;
     /** track cases: the share of frames whose face box lies inside the 9:16 window (`cropMotion`), and inside its margin */
@@ -455,6 +460,15 @@ function judgeShots(id: string, c: FramingCase, raw: FaceSample[], config: Param
     fails.push(`${segs.length} layout segments (${perMin.toFixed(1)} a minute), expected at most ${c.expect.maxSegmentsPerMin} a minute`);
   if (c.expect.minSegmentSec !== undefined && shortest < c.expect.minSegmentSec)
     fails.push(`a ${shortest.toFixed(1)} s segment, expected none under ${c.expect.minSegmentSec} s`);
+  if (c.expect.minCutSteps !== undefined) {
+    const steps = cutSteps(segs, c.sceneCuts ?? []);
+    const off = steps.filter((n) => n !== 0).length;
+    const worst = Math.max(0, ...steps.map(Math.abs));
+    checks["cutSteps"] = steps.join(",");
+    checks["cutStepFrames"] = worst;
+    if (off) fails.push(`the crop changes place away from the cut at ${off} of ${steps.length} cuts, by up to ${worst} frames`);
+    if (steps.length < c.expect.minCutSteps) fails.push(`the crop moves at ${steps.length} cuts, expected at least ${c.expect.minCutSteps}`);
+  }
   if (c.expect.printed?.length) {
     // every pane's crop point, against the faces that are not people
     let points = 0;
@@ -479,6 +493,28 @@ function judgeShots(id: string, c: FramingCase, raw: FaceSample[], config: Param
     if (wide.length) fails.push(`${wide.map((sg) => sg.decision.layout).join(",")} on a source that already fits the output`);
   }
   return { id, pass: !fails.length, metrics: checks, notes: fails.join("; ") || c.note || "" };
+}
+
+/**
+ * How many output frames away from each scene cut inside a face crop the crop changes place (negative = early): the first
+ * frame of a render (30 a second, a source frame goes to the nearest one) whose crop is nearer to where it sits 0.35 s
+ * after the cut than to where it sat 0.35 s before, against the first frame that shows the new shot. Cuts the crop
+ * does not move at (under 0.05 of the width) and cuts with another one that near are left out.
+ */
+function cutSteps(segs: LayoutSegment[], cuts: number[]): number[] {
+  const around = 0.35;
+  return cuts.flatMap((cut) => {
+    const sg = segs.find((x) => x.decision.layout === "face" && cut - around > x.start && cut + around < x.end);
+    if (!sg || cuts.some((c) => c !== cut && Math.abs(c - cut) < 2 * around)) return [];
+    const drawn = localTrack(sg.decision.track, 0, sg.end);
+    const x = (t: number) => trackAt(drawn, t).x;
+    const [from, to] = [x(cut - around), x(cut + around)];
+    if (Math.abs(to - from) < 0.05) return [];
+    const shown = Math.round(cut * CLIP_FPS);
+    for (let n = Math.ceil((cut - around) * CLIP_FPS); n <= (cut + around) * CLIP_FPS; n++)
+      if ((x(n / CLIP_FPS) - from) / (to - from) >= 0.5) return [n - shown];
+    return [];
+  });
 }
 
 /** A hook case: where the hook lands over the clip's first seconds, against the faces each frame really had. */
@@ -655,6 +691,10 @@ export const framingSuite: Suite = {
       .filter((r) => !r.skipped)
       .map((r) => r.metrics?.["hookOnFace"])
       .filter((v): v is number => typeof v === "number");
+    const steps = results
+      .filter((r) => !r.skipped)
+      .map((r) => r.metrics?.["cutStepFrames"])
+      .filter((v): v is number => typeof v === "number");
     const allTracks = results.filter((r) => !r.skipped && typeof r.metrics?.["movesPerMin"] === "number");
     // someone walking across the frame needs the crop to move: how much it moves is only a fault in the other cases
     const tracks = allTracks.filter((r) => !r.metrics?.["walks"]);
@@ -671,6 +711,7 @@ export const framingSuite: Suite = {
       worstSegmentsPerMin: { value: churn.length ? Math.max(...churn) : 0, better: "lower", tolerance: 1 },
       worstHookOnFace: { value: hooks.length ? Math.max(...hooks) : 0, better: "lower", tolerance: 0.05 },
       worstPrintedTargets: { value: printed.length ? Math.max(...printed) : 0, better: "lower", tolerance: 0 },
+      worstCutStepFrames: { value: steps.length ? Math.max(...steps) : 0, better: "lower", tolerance: 0 },
       worstShotAgreement: { value: agree.length ? Math.min(...agree) : 1, better: "higher", tolerance: 0.05 },
       worstTileErr: { value: tileErrs.length ? Math.max(...tileErrs) : 0, better: "lower", tolerance: 0.01 },
       worstSpeakerOffset: { value: offs.length ? Math.max(...offs) : 0, better: "lower", tolerance: 0.03 },

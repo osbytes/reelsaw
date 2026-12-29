@@ -1,0 +1,65 @@
+{
+  "kind": "shots",
+  "note": "Bad Friends Ep. 334, source 45:41.1-46:36.5. A multi-camera show cutting between close-ups, all inside one face crop, so the crop has to change place at the cuts: on the first frame of the new shot, not a few frames before or after it. Cuts are media.detectScenes on the range. Standard YouTube licence: no frames committed. Two shots of the crew at 24.7 s and 53.2 s are shown whole.",
+  "source": {
+    "id": "badfriends-334-2740-2797",
+    "url": "https://www.youtube.com/watch?v=IqmOu809C6w",
+    "start": 2740,
+    "end": 2797,
+    "sha256": "1e0b40a0a43681c16fa6c678035313b14bafbe2af02d0e4bd1792f9b2a0744d3"
+  },
+  "start": 1.07,
+  "end": 56.5,
+  "srcW": 1920,
+  "srcH": 1080,
+  "sceneCuts": [
+    0.231,
+    2.233,
+    5.737,
+    7.238,
+    9.24,
+    13.745,
+    24.722,
+    26.224,
+    33.231,
+    34.732,
+    37.735,
+    39.737,
+    40.738,
+    41.739,
+    43.241,
+    44.742,
+    46.244,
+    48.746,
+    50.215,
+    53.218
+  ],
+  "expect": {
+    "windows": [
+      {
+        "from": 0,
+        "to": 24.72,
+        "layout": "face"
+      },
+      {
+        "from": 24.72,
+        "to": 26.22,
+        "layout": "fit",
+        "uncertain": true
+      },
+      {
+        "from": 26.22,
+        "to": 53.2,
+        "layout": "face"
+      },
+      {
+        "from": 53.2,
+        "to": 55.43,
+        "layout": "fit",
+        "uncertain": true
+      }
+    ],
+    "minAgreement": 0.9,
+    "minCutSteps": 4
+  }
+}

@@ -12,7 +12,7 @@ import { DEFAULT_IMAGE_BUMPER_SEC, fitFades } from "@reelsaw/shared";
 import { keys, type Storage } from "../storage/index.js";
 import { rasterizeSvgBounded, SvgTooComplexError } from "./raster.js";
 import { NonRetryableError } from "./common.js";
-import { videoEncodeArgs, type ProbeInfo } from "../media.js";
+import { CLIP_FPS, videoEncodeArgs, type ProbeInfo } from "../media.js";
 import type { Logger } from "../log.js";
 
 export const BUMPER_MAX_SEC = 10;
@@ -71,7 +71,7 @@ export const ASSET_MIME: Record<string, string> = {
   ".flac": "audio/flac",
 };
 export const assetMime = (ext: string): string | null => ASSET_MIME[ext.toLowerCase()] ?? null;
-export const BUMPER_FPS = 30;
+export const BUMPER_FPS = CLIP_FPS;
 /** Seconds of the body's audio faded out when an outro follows. */
 export const OUTRO_FADE_SEC = 0.2;
 

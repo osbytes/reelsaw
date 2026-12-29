@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-28T09:41:51.496Z",
+  "updatedAt": "2026-12-29T10:59:14.777Z",
   "acceptedRegressions": [
     {
       "metric": "passRate",
@@ -75,7 +75,11 @@
     "hook-closeup-low-face-stays": true,
     "hook-split-beside-box": true,
     "hook-split-couch": true,
-    "hook-split-wide": true
+    "hook-split-wide": true,
+    "shots-cut-step-between-samples": true,
+    "shots-cut-step-couch": true,
+    "shots-cut-step-guest": true,
+    "shots-cut-step-hosts": true
   },
   "metrics": {
     "worstSpeakerOffset": {
@@ -146,6 +150,11 @@
       "value": 0.071,
       "better": "lower",
       "tolerance": 0.05
+    },
+    "worstCutStepFrames": {
+      "value": 0,
+      "better": "lower",
+      "tolerance": 0
     }
   }
 }
