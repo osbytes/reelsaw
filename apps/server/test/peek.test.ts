@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { setImmediate } from "node:timers/promises";
 import { createLogger } from "../src/log.js";
 import { createMediaTools } from "../src/media.js";
 import { createYtdlpProxyPool, type ProxyCandidate } from "../src/ytdlp-proxy.js";
@@ -72,6 +73,67 @@ describe("announcedDuration", () => {
     fail = false;
     assert.equal(await announcedDuration(y.media as never, LINK), 90);
     assert.equal(y.runs.length, 2);
+  });
+
+  /** A yt-dlp whose runs end when the test says so, or when their own signal aborts. */
+  function slowYtdlp() {
+    const runs: Array<{ finish: (sec: number) => void; fail: (err: Error) => void; signal: AbortSignal }> = [];
+    const media = {
+      ytdlp: (_args: string[], opts: { signal: AbortSignal }) =>
+        new Promise((resolve, reject) => {
+          opts.signal.addEventListener("abort", () => reject(opts.signal.reason as Error), { once: true });
+          const finish = (sec: number) => resolve({ stdout: JSON.stringify({ id: "x", duration: sec }), stderr: "", proxyId: "direct" });
+          runs.push({ finish, fail: reject, signal: opts.signal });
+        }),
+    };
+    const run = (n: number) => {
+      const r = runs[n];
+      assert.ok(r, `yt-dlp run ${n} started`);
+      return r;
+    };
+    return { media: media as never, runs, run };
+  }
+
+  it("lets the lookup go on for the next caller when one stops waiting", async () => {
+    const y = slowYtdlp();
+    const wait = new AbortController();
+    const check = announcedDuration(y.media, LINK, wait.signal);
+    wait.abort(new Error("waited long enough"));
+    await assert.rejects(check, /waited long enough/);
+    assert.equal(y.run(0).signal.aborted, false);
+    const create = announcedDuration(y.media, LINK);
+    y.run(0).finish(754);
+    assert.equal(await create, 754);
+    assert.equal(y.runs.length, 1);
+  });
+
+  it("keeps the answer of a lookup nobody waited for", async () => {
+    const y = slowYtdlp();
+    const wait = new AbortController();
+    const check = announcedDuration(y.media, LINK, wait.signal);
+    wait.abort(new Error("waited long enough"));
+    await assert.rejects(check);
+    y.run(0).finish(754);
+    await setImmediate();
+    assert.equal(await announcedDuration(y.media, LINK), 754);
+    assert.equal(y.runs.length, 1);
+  });
+
+  it("fails every caller waiting for a lookup that fails, then looks again", async () => {
+    const y = slowYtdlp();
+    const both = [announcedDuration(y.media, LINK), announcedDuration(y.media, LINK, new AbortController().signal)];
+    y.run(0).fail(new Error("yt-dlp exited with 1"));
+    for (const r of await Promise.allSettled(both)) assert.equal(r.status, "rejected");
+    const again = announcedDuration(y.media, LINK);
+    assert.equal(y.runs.length, 2);
+    y.run(1).finish(90);
+    assert.equal(await again, 90);
+  });
+
+  it("starts no lookup for a caller that has already stopped", async () => {
+    const y = slowYtdlp();
+    await assert.rejects(announcedDuration(y.media, LINK, AbortSignal.abort(new Error("cancelled"))), /cancelled/);
+    assert.equal(y.runs.length, 0);
   });
 
   it("refuses a live stream, remembered like any other answer", async () => {
