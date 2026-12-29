@@ -1,5 +1,15 @@
 # @reelsaw/server
 
+## 0.60.14
+
+### Patch Changes
+
+- [#539](https://github.com/osbytes/reelsaw/pull/539) [`ac2d284`](https://github.com/osbytes/reelsaw/commit/ac2d284bc01761e312340bbec4b78681e9a7d2b0) Thanks [@dillonstreator](https://github.com/dillonstreator)! - In clips cut between several cameras, the crop now changes place on the first frame of the new shot. It used to move up to four frames before or after the cut, so half a person or an empty wall flashed by. Render a clip again to get the change.
+
+- [#540](https://github.com/osbytes/reelsaw/pull/540) [`793cccf`](https://github.com/osbytes/reelsaw/commit/793cccfd07755f2805f23ce8ae4bd5e70e6a58a4) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Checking a link gives up less often. When YouTube blocks the first download proxy, asking the next one could take longer than the 12 seconds the check allowed, so New project could not say what your minutes cover, and creating the project started the same slow lookup again. The check now waits up to 25 seconds, and a lookup that is still running is shared: creating the project and downloading the video use its answer instead of asking again.
+
+- [#541](https://github.com/osbytes/reelsaw/pull/541) [`eb39c5a`](https://github.com/osbytes/reelsaw/commit/eb39c5affccc82bb42d1b0f6cfe8ed8aabfbc9c6) Thanks [@dillonstreator](https://github.com/dillonstreator)! - A scheduled or automatic post is not uploaded a second time when the machine sleeps during the upload. After 15 minutes without progress Reelsaw starts the post again, and if the first upload then woke up, both could finish. The first one now stops at its next step.
+
 ## 0.60.13
 
 ### Patch Changes
