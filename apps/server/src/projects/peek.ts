@@ -111,16 +111,45 @@ export const NOT_LIVE_FILTER = ["!is_live", ...[...UNFINISHED].filter((s) => s !
  * the binding check still runs on the probed file.
  *
  * Those three ask about the same link within seconds of each other, and each lookup is a yt-dlp run of a few seconds
- * (through the download proxies, when set), so an answer is reused for `LENGTH_REUSE_MS`. A failed lookup is not kept:
- * the next caller tries again. A video that came back with nothing to download is a failed lookup too (`refusedLookup`).
+ * (through the download proxies, when set), so an answer is reused for `LENGTH_REUSE_MS`, and a caller that asks while
+ * the lookup is still running waits for that one. `signal` ends the caller's wait, not the lookup. A failed lookup is not
+ * kept: the next caller tries again. A video that came back with nothing to download is a failed lookup too
+ * (`refusedLookup`).
  */
 export async function announcedDuration(media: Pick<MediaTools, "ytdlp">, url: string, signal?: AbortSignal): Promise<number | null> {
-  const known = lengths.get(url) ?? (await lookUp(media, url, signal));
+  const known = await announced(media, url, signal);
   if (known.live) throw new LiveSourceError();
   return known.sec;
 }
 
-async function lookUp(media: Pick<MediaTools, "ytdlp">, url: string, signal?: AbortSignal): Promise<Announced> {
+/**
+ * The remembered answer, else the running lookup's, else a new lookup's. The lookup outlives a caller that stops waiting:
+ * a blocked proxy takes a few seconds to say so and the next one a few more, and stopping there made creating the project
+ * and ingest each start again at the blocked one.
+ */
+async function announced(media: Pick<MediaTools, "ytdlp">, url: string, signal?: AbortSignal): Promise<Announced> {
+  signal?.throwIfAborted();
+  const known = lengths.get(url);
+  if (known) return known;
+  let lookup = running.get(url);
+  if (!lookup) {
+    lookup = lookUp(media, url, AbortSignal.timeout(LOOKUP_LIMIT_MS)).finally(() => running.delete(url));
+    lookup.catch(() => undefined); // every caller may have stopped waiting by the time it fails
+    running.set(url, lookup);
+  }
+  return signal ? await untilAborted(lookup, signal) : await lookup;
+}
+
+/** `work`'s result, or `signal`'s reason if it aborts first; `work` itself goes on. */
+function untilAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const stop = () => reject(signal.reason as Error);
+    signal.addEventListener("abort", stop, { once: true });
+    work.then(resolve, reject).finally(() => signal.removeEventListener("abort", stop));
+  });
+}
+
+async function lookUp(media: Pick<MediaTools, "ytdlp">, url: string, signal: AbortSignal): Promise<Announced> {
   // warnings stay on: with --ignore-no-formats-error (which a scheduled stream needs, to say it is one) they carry the
   // reason a video could not be read
   const { stdout } = await media.ytdlp(["--no-playlist", "--no-download", "--ignore-no-formats-error", "--dump-single-json", "--", url], {
@@ -193,7 +222,7 @@ interface Announced {
  * when the site has none (new or small videos, most other sites).
  */
 export async function announcedHeatmap(media: Pick<MediaTools, "ytdlp">, url: string, signal?: AbortSignal): Promise<HeatBin[]> {
-  const known = lengths.get(url) ?? (await lookUp(media, url, signal));
+  const known = await announced(media, url, signal);
   if (known.live) throw new LiveSourceError();
   return known.heatmap;
 }
@@ -202,8 +231,13 @@ export async function announcedHeatmap(media: Pick<MediaTools, "ytdlp">, url: st
 const LENGTH_REUSE_MS = 10 * 60_000;
 /** Each link's answer, boxed so a link that announces no length is kept too (`sec: null`); least recently used goes first. */
 const lengths = new LRUCache<string, Announced>({ max: 500, ttl: LENGTH_REUSE_MS });
+/** How long one lookup may run, whoever still waits for it: room for every proxy to answer, and an end for a hung one. */
+const LOOKUP_LIMIT_MS = 60_000;
+/** The lookups running now, by link. */
+const running = new Map<string, Promise<Announced>>();
 
 /** Drop every remembered length (tests). */
 export function forgetAnnouncedDurations() {
   lengths.clear();
+  running.clear();
 }

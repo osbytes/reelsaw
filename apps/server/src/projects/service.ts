@@ -1324,9 +1324,9 @@ export async function createProject(
  * ingest checks again before downloading and on the file itself. Throws `UnusableSourceError` for a live or scheduled
  * stream, and for a video the lookup found age-restricted, private or removed.
  */
-async function announcedMinutesFor(svc: Services, userId: string, url: string, log: Services["log"]): Promise<number | null> {
+async function announcedMinutesFor(svc: Services, userId: string, url: string, log: Services["log"], waitMs = CREATE_WAIT_MS): Promise<number | null> {
   if (!(await hasMinuteLimits(svc.database.db, svc.settings.get(), userId, svc.entitlements))) return null;
-  return announcedLengthFor(svc, url, log);
+  return announcedLengthFor(svc, url, log, waitMs);
 }
 
 /** The length a link announces, looked up whatever the account's limits (ranges are planned against it); as above. */
@@ -1337,16 +1337,16 @@ async function announcedMinutesFor(svc: Services, userId: string, url: string, l
 async function announcedHeatmapFor(svc: Services, url: string): Promise<HeatBin[]> {
   try {
     await assertPublicHttpUrl(url, { allowPrivate: svc.settings.get().ALLOW_PRIVATE_SOURCE_URLS });
-    return await announcedHeatmap(svc.media, url, AbortSignal.timeout(ANNOUNCED_LOOKUP_MS));
+    return await announcedHeatmap(svc.media, url, AbortSignal.timeout(CREATE_WAIT_MS));
   } catch {
     return [];
   }
 }
 
-async function announcedLengthFor(svc: Services, url: string, log: Services["log"]): Promise<number | null> {
+async function announcedLengthFor(svc: Services, url: string, log: Services["log"], waitMs = CREATE_WAIT_MS): Promise<number | null> {
   try {
     await assertPublicHttpUrl(url, { allowPrivate: svc.settings.get().ALLOW_PRIVATE_SOURCE_URLS });
-    return await announcedDuration(svc.media, url, AbortSignal.timeout(ANNOUNCED_LOOKUP_MS));
+    return await announcedDuration(svc.media, url, AbortSignal.timeout(waitMs));
   } catch (err) {
     if (err instanceof UnusableSourceError) throw err;
     // the video, not the lookup: an age check, or a private or removed video, fails the download the same way
@@ -1359,7 +1359,9 @@ async function announcedLengthFor(svc: Services, url: string, log: Services["log
   }
 }
 /** How long creating a project from a link may wait for the site to say how long the video is. */
-const ANNOUNCED_LOOKUP_MS = 12_000;
+const CREATE_WAIT_MS = 12_000;
+/** How long checking a link may wait for the same: nothing is held up by it, and a second proxy needs the time. */
+const CHECK_WAIT_MS = 25_000;
 
 export const checkSourceInput = z
   .object({
@@ -1429,12 +1431,13 @@ export async function checkSource(svc: Services, userId: string, input: z.infer<
     minutesAllowance(db, s, userId, svc.entitlements),
     input.durationSec ??
       (input.sourceUrl
-        ? (input.ranges || input.lookupLength ? announcedLengthFor(svc, input.sourceUrl, log) : announcedMinutesFor(svc, userId, input.sourceUrl, log)).catch(
-            (err: unknown) => {
-              if (err instanceof UnusableSourceError) return err;
-              throw err;
-            },
-          )
+        ? (input.ranges || input.lookupLength
+            ? announcedLengthFor(svc, input.sourceUrl, log, CHECK_WAIT_MS)
+            : announcedMinutesFor(svc, userId, input.sourceUrl, log, CHECK_WAIT_MS)
+          ).catch((err: unknown) => {
+            if (err instanceof UnusableSourceError) return err;
+            throw err;
+          })
         : null),
   ]);
   if (durationSec instanceof UnusableSourceError)
@@ -1451,8 +1454,9 @@ export async function checkSource(svc: Services, userId: string, input: z.infer<
     };
   const minutes = durationSec ? Math.round((durationSec / 60) * 10) / 10 : null;
   const lengthSec = durationSec || null;
-  // the peaks come with the length lookup (the same yt-dlp answer, remembered): only when it ran for ranges
-  const mostReplayed = input.sourceUrl && (input.ranges || input.lookupLength) ? replayPeaks(await announcedHeatmapFor(svc, input.sourceUrl)) : [];
+  // the peaks come with the length lookup (the same yt-dlp answer, remembered): only when it ran for ranges, and not
+  // waited for again when it gave no length
+  const mostReplayed = input.sourceUrl && lengthSec && (input.ranges || input.lookupLength) ? replayPeaks(await announcedHeatmapFor(svc, input.sourceUrl)) : [];
   const refused = (err: QuotaError): SourceCheck => {
     svc.telemetry.capture("quota.warned", userId, refusalEvent(err.limit, surface, err.quota, err.props));
     return {
