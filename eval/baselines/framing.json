@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29T10:59:14.777Z",
+  "updatedAt": "2026-12-30T11:09:47.213Z",
   "acceptedRegressions": [
     {
       "metric": "passRate",
@@ -79,7 +79,13 @@
     "shots-cut-step-between-samples": true,
     "shots-cut-step-couch": true,
     "shots-cut-step-guest": true,
-    "shots-cut-step-hosts": true
+    "shots-cut-step-hosts": true,
+    "shots-panes-call-side-by-side": true,
+    "shots-panes-couch-close-pair": true,
+    "shots-panes-mural-behind": true,
+    "shots-panes-portrait-left": true,
+    "shots-panes-poster-left": true,
+    "shots-panes-print-behind": true
   },
   "metrics": {
     "worstSpeakerOffset": {
@@ -97,7 +103,7 @@
       "better": "higher"
     },
     "worstShotAgreement": {
-      "value": 0.844,
+      "value": 0.85,
       "better": "higher",
       "tolerance": 0.05
     },

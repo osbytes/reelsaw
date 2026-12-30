@@ -1,0 +1,29 @@
+{
+  "kind": "shots",
+  "note": "Bad Friends Ep. 337, source 44:54.0-45:02.5: one man (x 0.50) with a small poster of two cartoon faces on the wall to his left. The split put a poster in one pane. Labels from 1 fps contact sheets. Standard YouTube licence: no frames committed.",
+  "source": {
+    "id": "badfriends-337-2694",
+    "url": "https://www.youtube.com/watch?v=_4f0l3katQ0",
+    "start": 2694.04,
+    "end": 2702.54
+  },
+  "start": 0,
+  "end": 8.5,
+  "srcW": 1920,
+  "srcH": 1080,
+  "sceneCuts": [],
+  "expect": {
+    "minAgreement": 0.95,
+    "faceTol": 0.08,
+    "windows": [
+      {
+        "from": 0,
+        "to": 8.5,
+        "layout": "face",
+        "faces": [
+          0.5
+        ]
+      }
+    ]
+  }
+}

@@ -41,6 +41,7 @@ import { normalizeToken, upperCase } from "@reelsaw/shared";
 import { toWords } from "./transcript.js";
 import {
   textHeavyRuns,
+  dropRepeatedPanes,
   fitTextHeavy,
   sampleFaces,
   liveFaces,
@@ -647,6 +648,8 @@ export async function renderClip(ctx: StageContext, clipId: string, jobGen?: num
     }
     segments = reads.size ? followTalker(expanded, reads) : expanded;
   }
+  // a split still standing whose one pane already shows both faces is one crop
+  segments = dropRepeatedPanes(segments, samples, { ...svc.config, srcAspect: srcW / srcH }, sceneCuts);
   // a forced face crop shows one person: its seats were only for active speaker detection
   segments = segments.map((sg) => (sg.decision.seats ? { ...sg, decision: { ...sg.decision, seats: undefined } } : sg));
   // a small-face stack beside a face crop of the same person (a split that became one talker's face crop above) keeps that crop

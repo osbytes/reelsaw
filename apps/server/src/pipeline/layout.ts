@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import type { Config } from "../config.js";
 import { decodeThreadArgs, rgbFramesToPipe, samplerFps, seekVideoArgs, CLIP_FPS, CommandError } from "../media.js";
-import { FULL_FRAME, isFullFrame, contentSide, verticalCrop, type ContentRegion } from "@reelsaw/shared";
+import { FULL_FRAME, isFullFrame, contentSide, verticalCrop, speakerCrop, cropX, type ContentRegion } from "@reelsaw/shared";
 import { FACE_INPUT_W, FACE_INPUT_H, faceRaster, type FaceDetector, type FaceBox } from "../vision/faces.js";
 import { createFaceTracker } from "../vision/tracker.js";
 import { contentRunReport, type ContentRun, type RunCandidate } from "./content-runs.js";
@@ -2058,6 +2058,93 @@ export function textHeavyRuns(
   return runs
     .map(([a, b]) => [a <= 1 / fps ? 0 : snap(a), b >= duration - 1 / fps ? duration : snap(b)] as [number, number])
     .filter(([a, b]) => b - a >= minRun);
+}
+
+/**
+ * Whether one pane of a split over the shot `samples`, sized to that shot's faces, holds both people (the centres
+ * of their faces) in at least half of the frames that show two.
+ */
+function onePaneHoldsBoth(d: LayoutDecision, samples: FaceSample[], config: LayoutConfig): boolean {
+  const [srcW, srcH] = [(config.srcAspect ?? 16 / 9) * 1000, 1000];
+  const pane = (track: LayoutDecision["track"], size: number) => {
+    const c = speakerCrop(srcW, srcH, SPLIT_PANE_ASPECT, { cy: trackCenter(track).y, size });
+    return (t: number, face: FaceBox) => {
+      const left = cropX(srcW, c.w, trackAt(track, t).x);
+      const x = ((face.x1 + face.x2) / 2) * srcW;
+      const y = ((face.y1 + face.y2) / 2) * srcH;
+      return x >= left && x <= left + c.w && y >= c.y && y <= c.y + c.h;
+    };
+  };
+  const [first, second] = pairSizes(assignPair(samples));
+  const panes = [pane(d.track, first), pane(d.track2 ?? d.track, second)];
+  const frames = samples.flatMap((s) => {
+    const other = secondPerson(s, config);
+    const main = minBy(
+      s.boxes.filter((b) => b !== other),
+      (b) => b.y1 - b.y2,
+    );
+    return other && main ? [{ t: s.t, faces: [main, other] }] : [];
+  });
+  const held = frames.filter((f) => panes.some((shows) => f.faces.every((face) => shows(f.t, face))));
+  return frames.length > 0 && held.length >= frames.length / 2;
+}
+
+/**
+ * Automatic splits whose panes repeat each other become one face crop on the lead seat (`leadSeat`), shot by shot,
+ * joined to an automatic face crop beside it. When two faces are so close that one pane holds both, the second pane
+ * adds nobody: it is mostly the same picture again, often centred on a portrait behind the speaker or on a second
+ * box on their own face. Runs after active speaker detection, which still picks between two people sitting close
+ * when it can tell who talks. A split the user asked for stays.
+ */
+export function dropRepeatedPanes<S extends LayoutSegment & { manual?: boolean; adjust?: SectionAdjust | undefined }>(
+  segments: S[],
+  samples: FaceSample[],
+  config: LayoutConfig,
+  sceneCuts: number[],
+): S[] {
+  const out: S[] = [];
+  let cropped = false; // the last piece in `out` is, or holds, a crop made here
+  const add = (sg: S, crop: boolean) => {
+    const last = out.at(-1);
+    const joins = last && (crop || cropped) && !last.manual && !sg.manual && sameFraming(last.decision, sg.decision) && sameAdjust(last.adjust, sg.adjust);
+    if (joins) out[out.length - 1] = { ...last, end: sg.end, decision: joinDecisions(last.decision, sg.decision, sg.start, sceneCuts) };
+    else out.push(sg);
+    cropped = crop || (!!joins && cropped);
+  };
+  for (const sg of segments) {
+    const d = sg.decision;
+    if (d.layout !== "split" || sg.manual || !d.track2?.length) {
+      add(sg, false);
+      continue;
+    }
+    let kept: S | undefined; // the split's shots that stay split, while they follow each other
+    for (const [start, end] of shotSpans(sg.start, sg.end, sceneCuts)) {
+      const inside = samples.filter((s) => s.t >= start && s.t < end);
+      if (onePaneHoldsBoth(d, inside, config)) {
+        if (kept) add(kept, false);
+        kept = undefined;
+        const cuts = sceneCuts.filter((c) => c > start && c <= end);
+        add({ ...sg, start, end, decision: leadCrop(d, inside, cuts, config) }, true);
+      } else kept = { ...sg, start: kept?.start ?? start, end };
+    }
+    if (kept) add(kept, false);
+  }
+  return out;
+}
+
+/** A split as one face crop on its lead seat. */
+function leadCrop(d: LayoutDecision, samples: FaceSample[], cuts: number[], config: LayoutConfig): LayoutDecision {
+  const pair = assignPair(samples);
+  const seat = leadSeat(pair) === 0 ? pair.a : pair.b;
+  return {
+    ...d,
+    layout: "face",
+    track: tripodTrack(seat, cuts, { srcAspect: config.srcAspect }),
+    track2: undefined,
+    speakerSizes: undefined,
+    faceSize: pairSizes({ a: seat, b: seat })[0],
+    reason: `${d.reason}; one crop: one pane would hold both faces`,
+  };
 }
 
 /** Auto segments show text-heavy spans whole (Whole frame) instead of cropping into the text. */

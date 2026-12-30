@@ -1,0 +1,43 @@
+{
+  "kind": "shots",
+  "note": "Bad Friends Ep. 345, source 1:06:46.6-1:06:58.8: close-ups of three men cut every 2-8 s. The middle one (x 0.54) sits in front of a large print of a shouting face (x 0.69), 0.14 of the width away: both panes showed him and the print. Labels from 1 fps contact sheets. Standard YouTube licence: no frames committed.",
+  "source": {
+    "id": "badfriends-345-4006",
+    "url": "https://www.youtube.com/watch?v=Qd4zyokkdlQ",
+    "start": 4006.61,
+    "end": 4018.78
+  },
+  "start": 0,
+  "end": 12.17,
+  "srcW": 1920,
+  "srcH": 1080,
+  "sceneCuts": [
+    0.4,
+    2.0,
+    10.18
+  ],
+  "expect": {
+    "minAgreement": 0.95,
+    "faceTol": 0.08,
+    "windows": [
+      {
+        "from": 0,
+        "to": 2.0,
+        "layout": "face"
+      },
+      {
+        "from": 2.0,
+        "to": 10.18,
+        "layout": "face",
+        "faces": [
+          0.54
+        ]
+      },
+      {
+        "from": 10.18,
+        "to": 12.17,
+        "layout": "face"
+      }
+    ]
+  }
+}

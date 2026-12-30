@@ -66,6 +66,7 @@ import {
 } from "@reelsaw/shared";
 import {
   decideLayout,
+  dropRepeatedPanes,
   segmentLayouts,
   sampleFaces,
   tripodTrack,
@@ -379,7 +380,8 @@ function showTextWhole(segs: LayoutSegment[], c: FramingCase, samples: FaceSampl
 /** Segment a shots case the way a render does and score it against its labelled windows. */
 function judgeShots(id: string, c: FramingCase, raw: FaceSample[], config: Parameters<typeof segmentLayouts>[1]): CaseResult {
   const samples = liveFaces(raw).samples;
-  const segs = showTextWhole(segmentLayouts(samples, config, c.sceneCuts ?? [], c.end - c.start), c, samples);
+  const cuts = c.sceneCuts ?? [];
+  const segs = showTextWhole(dropRepeatedPanes(segmentLayouts(samples, config, cuts, c.end - c.start), samples, config, cuts), c, samples);
   const fails: string[] = [];
   const faceFrames = samples.filter((s) => s.boxes.length > 0).length / Math.max(1, samples.length);
   const checks: Record<string, number | string> = {
@@ -522,7 +524,7 @@ function judgeHook(id: string, c: FramingCase, raw: FaceSample[], config: Parame
   const samples = liveFaces(raw).samples;
   const cuts = c.sceneCuts ?? [];
   const dur = c.end - c.start;
-  const auto = segmentLayouts(samples, config, cuts, dur);
+  const auto = dropRepeatedPanes(segmentLayouts(samples, config, cuts, dur), samples, config, cuts);
   const segs = c.reframe ? [{ start: 0, end: dur, decision: forcedDecision(samples, c.reframe, config, cuts) }] : auto;
   const out = outputSize("9:16");
   const hook = c.hook ?? "";

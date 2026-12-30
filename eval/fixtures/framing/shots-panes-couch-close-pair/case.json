@@ -1,0 +1,34 @@
+{
+  "kind": "shots",
+  "note": "Bad Friends (Smoke Signal Breakup), source 1:05:50.6-1:06:00.1: a host's close-up, then two guests on one couch for 3 s (x 0.27 and 0.71), then the host again. The two guests must stay split: they are the closest seated pair found whose panes each hold only their own person. Known gap, not scored: the host's own shots are split too, onto a mural (x 0.78) just outside his pane; they should be one face crop. Labels from 1 fps contact sheets. Standard YouTube licence: no frames committed.",
+  "source": {
+    "id": "badfriends-smoke-3950",
+    "url": "https://www.youtube.com/watch?v=0svazNURrPo",
+    "start": 3950.6,
+    "end": 3960.1
+  },
+  "start": 0,
+  "end": 9.5,
+  "srcW": 1920,
+  "srcH": 1080,
+  "sceneCuts": [
+    2.47,
+    5.47,
+    8.98
+  ],
+  "expect": {
+    "minAgreement": 0.95,
+    "faceTol": 0.08,
+    "windows": [
+      {
+        "from": 2.47,
+        "to": 5.47,
+        "layout": "split",
+        "faces": [
+          0.27,
+          0.71
+        ]
+      }
+    ]
+  }
+}
