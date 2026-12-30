@@ -1,6 +1,6 @@
 {
   "kind": "shots",
-  "note": "Your Mom's House with Dr. Drew, source 38:27.9-38:47.9: one man (x 0.49) in front of framed portraits; the largest one (x 0.22, 0.65 of his face's height) never moves but is partly covered now and then, so it is not dropped as a picture. The man's own pane already holds the portrait's face, and the split gave the portrait a pane of its own for 18 s. Then a cut to a woman alone. Labels from 1 fps contact sheets. Standard YouTube licence: no frames committed.",
+  "note": "Your Mom's House with Dr. Drew, source 38:27.9-38:47.9: one man (x 0.49) in front of framed portraits; the largest one (x 0.22, 0.65 of his face's height) never moves, but the height of its face box varies by 0.0030 of the frame, just over the 0.0025 `dropStaticFaces` allows, so it is not dropped as a picture. The man's own pane already holds the portrait's face, and the split gave the portrait a pane of its own for 18 s. Then a cut to a woman alone. Labels from 1 fps contact sheets. Standard YouTube licence: no frames committed.",
   "source": {
     "id": "ymh-drdrew-2307",
     "url": "https://www.youtube.com/watch?v=mbIdoZYnW6Y",
