@@ -18,7 +18,10 @@ that reason.
 Providers retire models, and a retired one fails when a project reaches Finding moments, not at boot: only
 self-hosted servers are asked at boot whether the language model is there. Test under Settings → System → Models
 makes a real call. Where the provider publishes the date (OpenAI, Anthropic, the AI Gateway, OpenRouter) admins see
-it there; Google and Groq publish theirs only on their deprecation pages
+it there. The gateway and OpenRouter leave some dates out; for OpenAI and Anthropic models used through them, Reelsaw
+shows the date the vendor announced, and says so, because the gateway may go on serving the model from another host.
+A gateway model with neither reads "no dates published", which means unknown, not safe. Google and Groq publish theirs
+only on their deprecation pages
 ([Google](https://aistudio.google.com/docs/deprecations), [Groq](https://console.groq.com/docs/deprecations)).
 
 ## Fully local (no API keys)
