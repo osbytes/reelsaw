@@ -6,7 +6,16 @@
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { decideLayout, segmentLayouts, fitTextHeavy, staticDecision, MIN_SHOT_SEC, type FaceSample, type ResolvedSegment } from "../src/pipeline/layout.js";
+import {
+  decideLayout,
+  segmentLayouts,
+  dropRepeatedPanes,
+  fitTextHeavy,
+  staticDecision,
+  MIN_SHOT_SEC,
+  type FaceSample,
+  type ResolvedSegment,
+} from "../src/pipeline/layout.js";
 import type { FaceBox } from "../src/vision/faces.js";
 
 const config = { LAYOUT_MIN_FACE_RATIO: 0.6, LAYOUT_MIN_FACE_SIZE: 0.18, srcAspect: 16 / 9 };
@@ -112,5 +121,66 @@ describe("fitTextHeavy keeps one-shot pieces", () => {
       out.map((s) => `${s.decision.layout} ${s.start}-${s.end}`),
       ["face 0-2", "fit 2-6", "face 6-10"],
     );
+  });
+});
+
+describe("dropRepeatedPanes: a split whose one pane holds both faces", () => {
+  const at = (cx: number, h: number, cy = 0.4): FaceBox => ({ x1: cx - h * 0.2, x2: cx + h * 0.2, y1: cy - h / 2, y2: cy + h / 2, score: 0.99 });
+  const speaker = at(0.5, 0.32);
+  const portrait = at(0.24, 0.21);
+  const drop = (samples: FaceSample[], cuts: number[], end: number, manual = false) =>
+    dropRepeatedPanes(
+      segmentLayouts(samples, config, cuts, end).map((sg) => ({ ...sg, manual })),
+      samples,
+      config,
+      cuts,
+    );
+
+  it("shows a speaker beside a portrait, on either side, as one crop on the speaker", () => {
+    for (const cx of [0.24, 0.76]) {
+      const samples = shot(0, 6, [speaker, at(cx, 0.21)]);
+      assert.deepEqual(layouts(segmentLayouts(samples, config, [], 6)), ["split 0-6"]);
+      const [only, ...rest] = drop(samples, [], 6);
+      assert.equal(rest.length, 0);
+      assert.equal(only?.decision.layout, "face");
+      assert.equal(only?.decision.track2, undefined);
+      assert.equal(only?.decision.faceSize, 0.32);
+      for (const p of only?.decision.track ?? []) assert.ok(Math.abs(p.x - 0.5) < 0.05, `the crop sits at ${p.x}`);
+    }
+  });
+
+  it("keeps a split whose panes each hold one person, however big the faces", () => {
+    assert.deepEqual(layouts(drop(shot(0, 6, twoShot), [], 6)), ["split 0-6"]);
+    assert.deepEqual(layouts(drop(shot(0, 6, [at(0.3, 0.43), at(0.7, 0.42)]), [], 6)), ["split 0-6"]);
+  });
+
+  it("keeps two faces that share the width of a pane but not its height", () => {
+    const samples = shot(0, 6, [at(0.35, 0.14, 0.15), at(0.57, 0.14, 0.85)]);
+    const split = [
+      {
+        start: 0,
+        end: 6,
+        decision: {
+          ...decideLayout(shot(0, 6, [at(0.35, 0.14, 0.15), at(0.57, 0.14, 0.15)]), config),
+          track: [{ t: 0, x: 0.35, y: 0.15 }],
+          track2: [{ t: 0, x: 0.57, y: 0.85 }],
+        },
+      },
+    ];
+    assert.equal(split[0]?.decision.layout, "split");
+    assert.deepEqual(layouts(dropRepeatedPanes(split, samples, config, [])), ["split 0-6"]);
+  });
+
+  it("keeps the split the user asked for", () => {
+    assert.deepEqual(layouts(drop(shot(0, 6, [speaker, portrait]), [], 6, true)), ["split 0-6"]);
+  });
+
+  it("decides shot by shot, and joins the crop to the close-up beside it", () => {
+    const samples = [...shot(0, 4, twoShot), ...shot(4, 8, [speaker, portrait]), ...shot(8, 12, closeUp)];
+    assert.deepEqual(layouts(segmentLayouts(samples, config, [4, 8], 12)), ["split 0-8", "face 8-12"]);
+    const segs = drop(samples, [4, 8], 12);
+    assert.deepEqual(layouts(segs), ["split 0-4", "face 4-12"]);
+    const xs = segs[1]?.decision.track ?? [];
+    assert.ok(xs.some((p) => p.t < 8 && Math.abs(p.x - 0.5) < 0.02) && xs.some((p) => p.t > 8 && Math.abs(p.x - 0.47) < 0.02));
   });
 });

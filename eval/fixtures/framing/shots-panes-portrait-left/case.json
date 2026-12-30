@@ -1,0 +1,42 @@
+{
+  "kind": "shots",
+  "note": "Your Mom's House with Dr. Drew, source 38:27.9-38:47.9: one man (x 0.49) in front of framed portraits; the largest one (x 0.22, 0.65 of his face's height) never moves but is partly covered now and then, so it is not dropped as a picture. The man's own pane already holds the portrait's face, and the split gave the portrait a pane of its own for 18 s. Then a cut to a woman alone. Labels from 1 fps contact sheets. Standard YouTube licence: no frames committed.",
+  "source": {
+    "id": "ymh-drdrew-2307",
+    "url": "https://www.youtube.com/watch?v=mbIdoZYnW6Y",
+    "start": 2307.85,
+    "end": 2327.89
+  },
+  "start": 0,
+  "end": 20.04,
+  "srcW": 1920,
+  "srcH": 1080,
+  "sceneCuts": [
+    18.05
+  ],
+  "expect": {
+    "minAgreement": 0.95,
+    "faceTol": 0.08,
+    "windows": [
+      {
+        "from": 0,
+        "to": 18.05,
+        "layout": "face",
+        "faces": [
+          0.49
+        ]
+      },
+      {
+        "from": 18.05,
+        "to": 20.04,
+        "layout": "face"
+      }
+    ],
+    "printed": [
+      [
+        0.22,
+        0.39
+      ]
+    ]
+  }
+}

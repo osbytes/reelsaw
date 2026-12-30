@@ -1,0 +1,30 @@
+{
+  "kind": "shots",
+  "note": "2 Bears, 1 Cave (the Sebastian Maniscalco episode), source 55:30.1-55:35.0: a video call, two men side by side in big close-ups (x 0.32 and 0.68, 0.43 tall). Must stay a split: each pane is as wide as a pane gets, and still neither holds the other man's face. Labels from 1 fps contact sheets. Standard YouTube licence: no frames committed.",
+  "source": {
+    "id": "2bears-maniscalco-3330",
+    "url": "https://www.youtube.com/watch?v=rdfDWAoMW1M",
+    "start": 3330.1,
+    "end": 3335.0
+  },
+  "start": 0,
+  "end": 4.9,
+  "srcW": 1920,
+  "srcH": 1080,
+  "sceneCuts": [],
+  "expect": {
+    "minAgreement": 0.95,
+    "faceTol": 0.08,
+    "windows": [
+      {
+        "from": 0,
+        "to": 4.9,
+        "layout": "split",
+        "faces": [
+          0.32,
+          0.68
+        ]
+      }
+    ]
+  }
+}
