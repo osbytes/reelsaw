@@ -87,6 +87,10 @@ msgstr "  предупреждение: {warning}"
 msgid " (an account with two flags is in both)"
 msgstr " (аккаунт с двумя флагами попадает в оба)"
 
+#: src/ai/retirement.ts
+msgid " (announced by {vendor}; {provider} gives no date)"
+msgstr ""
+
 #: src/cli.ts
 msgid " (failed stage: {stage})"
 msgstr " (неудавшийся этап: {stage})"

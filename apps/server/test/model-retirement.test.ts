@@ -1,7 +1,10 @@
 /** Model retirements (ai/retirement.ts): each provider's listing fields, the status at a given day, and the in-use check. Pure; no stack needed. */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import type { CatalogProvider } from "../src/ai/catalog.js";
+import { createModelCatalog, type CatalogProvider } from "../src/ai/catalog.js";
+import type { CredentialSource } from "../src/ai/registry.js";
+import type { Config } from "../src/config.js";
+import type { Logger } from "../src/log.js";
 import {
   anthropicRetirement,
   createModelLifecycle,
@@ -13,6 +16,7 @@ import {
   listsExpiration,
   openAiRetirement,
   retirementStatus,
+  vendorRetirement,
 } from "../src/ai/retirement.js";
 
 const NOW = Date.parse("2026-11-27T12:00:00Z");
@@ -42,6 +46,15 @@ describe("provider listing fields", () => {
     assert.equal(gatewayRetirement({ id: "openai/whisper-1", deprecated_at: 1803600000000 })?.retiresAt, "2027-02-26T00:00:00.000Z");
     assert.equal(gatewayRetirement({ id: "openai/gpt-4o-mini" }), undefined);
     assert.equal(gatewayRetirement({ id: "x", deprecated_at: "not a date" }), undefined);
+  });
+
+  it("a vendor's announcement covers the models a gateway passes on without a date", () => {
+    const mini = { retiresAt: "2027-01-14T00:00:00.000Z", replacement: "openai/gpt-6-luna", announcedBy: "OpenAI" };
+    assert.deepEqual(vendorRetirement("openai/gpt-4o-mini"), mini);
+    assert.deepEqual(vendorRetirement("openai/gpt-4o-mini-batch"), mini);
+    assert.deepEqual(vendorRetirement("openai/gpt-4o-mini:batch"), mini);
+    assert.equal(vendorRetirement("openai/gpt-6-luna"), undefined);
+    assert.equal(vendorRetirement("someone/gpt-4o-mini"), undefined);
   });
 
   it("a compatible server publishes dates only when its listing has the key", () => {
@@ -142,6 +155,76 @@ describe("lifecycleOf", () => {
     const [mini] = soon.models;
     assert.ok(mini);
     assert.match(describeModelInUse(mini), /retires January 14, 2027 \(in 28 days\)/);
+  });
+});
+
+describe("models served through a gateway or router", () => {
+  const log = { info() {}, warn() {}, error() {}, debug() {}, child: () => log } as unknown as Logger;
+  /** The lifecycle of one model in use, from a stubbed provider listing. */
+  async function inUse(model: string, creds: Record<string, ReturnType<CredentialSource["get"]>>, answer: (url: string) => unknown) {
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async (input) => {
+      const url = input instanceof Request ? input.url : String(input);
+      return Response.json(answer(url) ?? {}, { status: answer(url) ? 200 : 404 });
+    };
+    try {
+      const catalog = createModelCatalog({ OPENAI_COMPATIBLE_NAME: "router" } as unknown as Config, log, { get: (p) => creds[p] ?? {}, version: () => 0 });
+      const language = await catalog.list("language");
+      const [m] = lifecycleOf([{ model, use: "language", kind: "language" }], { language, transcription: [] }, Date.parse("2026-12-30T12:00:00Z")).models;
+      assert.ok(m);
+      assert.equal(m.error, null);
+      return m;
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  }
+  const gateway = (url: string) => {
+    if (url.endsWith("/credits")) return { balance: "1", total_used: "0" };
+    const ids = ["openai/gpt-4o-mini", "openai/gpt-6-luna", "openai/whisper-1"];
+    if (url.endsWith("/config"))
+      return {
+        models: ids.map((id) => ({ id, name: id, modelType: "language", specification: { specificationVersion: "v4", provider: "gateway", modelId: id } })),
+      };
+    if (url.endsWith("/v1/models")) return { data: ids.map((id) => ({ id, ...(id === "openai/whisper-1" ? { deprecated_at: 1803600000000 } : {}) })) };
+    return undefined;
+  };
+
+  it("the gateway gives gpt-4o-mini no date: OpenAI's is shown, as OpenAI's", async () => {
+    const m = await inUse("gateway:openai/gpt-4o-mini", { gateway: { apiKey: "test" } }, gateway);
+    assert.equal(m.retirement?.status, "soon");
+    assert.equal(m.retirement?.daysLeft, 15);
+    assert.equal(m.retirement?.announcedBy, "OpenAI");
+    assert.match(
+      describeModelInUse(m),
+      /retires January 14, 2027 \(in 15 days\) \(announced by OpenAI; .+ gives no date\); OpenAI suggests openai\/gpt-6-luna/,
+    );
+  });
+
+  it("the spelling older installers wrote, which the gateway does not list, is recognised", async () => {
+    const m = await inUse("gateway:anthropic/claude-sonnet-4-5", { gateway: { apiKey: "test" } }, gateway);
+    assert.equal(m.retirement?.status, "retired");
+    assert.equal(m.retirement?.announcedBy, "Anthropic");
+  });
+
+  it("a gateway model without any date is unknown, not safe", async () => {
+    const m = await inUse("gateway:openai/gpt-6-luna", { gateway: { apiKey: "test" } }, gateway);
+    assert.equal(m.retirement, null);
+    assert.equal(m.published, false);
+    assert.match(describeModelInUse(m), /no dates published/);
+  });
+
+  it("a date in the listing wins over the vendor's", async () => {
+    const own = await inUse("gateway:openai/whisper-1", { gateway: { apiKey: "test" } }, gateway);
+    assert.equal(own.retirement?.retiresAt, "2027-02-26T00:00:00.000Z");
+    assert.equal(own.retirement?.announcedBy, undefined);
+  });
+
+  it("a router with dates gets the fallback, a self-hosted server does not", async () => {
+    const env = { router: { baseUrl: "http://router.test/v1" } };
+    const serve = (entry: object) => (url: string) => (url.includes("/v1/models") ? { data: [{ id: "openai/gpt-4o-mini", ...entry }] } : undefined);
+    assert.equal((await inUse("router:openai/gpt-4o-mini", env, serve({ expiration_date: null }))).retirement?.announcedBy, "OpenAI");
+    assert.equal((await inUse("router:openai/gpt-4o-mini", env, serve({ expiration_date: "2027-03-01" }))).retirement?.retiresAt, "2027-03-01T00:00:00.000Z");
+    assert.equal((await inUse("router:openai/gpt-4o-mini", env, serve({}))).retirement, null);
   });
 });
 

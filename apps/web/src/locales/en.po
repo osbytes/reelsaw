@@ -1687,6 +1687,14 @@ msgstr "{uses} · on the clip"
 msgid "{uses} · template"
 msgstr "{uses} · template"
 
+#: src/components/ModelRetirement.tsx
+msgid "{vendor} retired this model on {date}. {provider} may still serve it from another host, but gives no date. Pick another and Save."
+msgstr "{vendor} retired this model on {date}. {provider} may still serve it from another host, but gives no date. Pick another and Save."
+
+#: src/components/ModelRetirement.tsx
+msgid "{vendor} retires this model on {date}. {provider} gives no date of its own, so calls may fail from then on. Pick another and Save."
+msgstr "{vendor} retires this model on {date}. {provider} gives no date of its own, so calls may fail from then on. Pick another and Save."
+
 #: src/components/FleetSummary.tsx
 msgid "{waiting} waiting"
 msgstr "{waiting} waiting"

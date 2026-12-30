@@ -15,7 +15,15 @@ import { OPENCODE_PLANS, opencodeUserAgent, type OpenCodePlan } from "./opencode
 import { aliasesOf, credentialOwner, OPENCODE_DEFAULT_BASE_URL } from "./provider-ids.js";
 import { isSelfHostedProvider } from "./self-hosted.js";
 import type { WordTimestampVerdict } from "./word-timestamps.js";
-import { anthropicRetirement, expirationRetirement, gatewayRetirement, listsExpiration, openAiRetirement, type ModelRetirement } from "./retirement.js";
+import {
+  anthropicRetirement,
+  expirationRetirement,
+  gatewayRetirement,
+  listsExpiration,
+  openAiRetirement,
+  type ModelRetirement,
+  vendorRetirement,
+} from "./retirement.js";
 import { createFuzzy, formatBytes, formatNumber } from "@reelsaw/shared";
 // `get` here is the module's own fetch helper, so lodash's is named for what it is
 import { get as lodashGet, isArray, isString } from "lodash-es";
@@ -63,7 +71,10 @@ export interface CatalogProvider {
   groups?: Array<{ name: string; notice?: string }>;
   /** the listing failed; models may be a static fallback */
   error?: string;
-  /** the listing carries retirement dates (OpenAI, Anthropic, the AI Gateway, OpenRouter-style routers); absent = it says nothing */
+  /**
+   * The listing gives a date for every model it retires (OpenAI, Anthropic, OpenRouter-style routers), so a model without
+   * one is not being retired. Absent = a missing date means nothing (the AI Gateway dates only some).
+   */
   lifecycle?: boolean;
 }
 
@@ -342,14 +353,20 @@ export function createModelCatalog(
           : [];
       const seen = new Set<string>();
       // OpenRouter (and routers that copy its listing) send expiration_date on every model, null when none is set
-      if (listsExpiration([...speechListed, ...listed])) out.lifecycle = true;
+      const router = listsExpiration([...speechListed, ...listed]);
+      if (router) out.lifecycle = true;
       for (const m of [...speechListed, ...listed]) {
         if (seen.has(m.id)) continue;
         seen.add(m.id);
         const outputs = outputModalities(m);
         const speech = outputs ? outputs.includes("transcription") : looksLikeSpeechModel(m.id);
         if (kind === "transcription" ? speech : !speech && !/embed/i.test(m.id))
-          out.models.push(withRetirement({ id: `${provider}:${m.id}`, label: m.id, installed: true }, expirationRetirement(m)));
+          out.models.push(
+            withRetirement(
+              { id: `${provider}:${m.id}`, label: m.id, installed: true },
+              expirationRetirement(m) ?? (router ? vendorRetirement(m.id) : undefined),
+            ),
+          );
       }
       return out;
     } catch (err) {
@@ -426,7 +443,6 @@ export function createModelCatalog(
           );
         });
         const [{ models }, retiring] = await Promise.all([gw.getAvailableModels(), gatewayRetirements()]);
-        if (retiring) out.lifecycle = true;
         for (const m of models) {
           // the gateway types its models; untyped ones predate the field and are language models
           if ((m.modelType ?? "language") !== kind) continue;
@@ -434,7 +450,7 @@ export function createModelCatalog(
           out.models.push(
             withRetirement(
               { id: `gateway:${m.id}`, label: m.id, note: [m.name !== m.id ? m.name : "", price].filter(Boolean).join(" · ") || undefined },
-              retiring?.get(m.id),
+              retiring?.get(m.id) ?? vendorRetirement(m.id),
             ),
           );
         }

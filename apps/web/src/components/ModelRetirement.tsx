@@ -60,8 +60,12 @@ export function ModelRetirementLine({ model }: { model: string }) {
   const days = r.daysLeft ?? 0;
   const provider = m.providerTitle;
   const replacement = r.replacement;
-  const text =
-    r.status === "retired"
+  const vendor = r.announcedBy;
+  const text = vendor
+    ? r.status === "retired"
+      ? t`${vendor} retired this model on ${date}. ${provider} may still serve it from another host, but gives no date. Pick another and Save.`
+      : t`${vendor} retires this model on ${date}. ${provider} gives no date of its own, so calls may fail from then on. Pick another and Save.`
+    : r.status === "retired"
       ? t`${provider} retired this model on ${date}; calls may already fail. Pick another and Save.`
       : r.status === "deprecated"
         ? t`${provider} has deprecated this model and not set a date yet. Plan to switch.`

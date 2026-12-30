@@ -170,7 +170,7 @@ schema say what it returns, whether it runs in the background and which neighbou
 | `list_releases` | Published Reelsaw versions from GitHub (reelsaw.com/releases): tag, date, a short summary and the change notes. |
 | `get_instance_settings` | Admins only: the instance settings in force (sign-up mode, email verification, captcha, legal links, quotas, upload limits, retention, stall watchdog, update check, health details) and where each comes from. |
 | `test_model` | Admins only: check that a model id works on this instance with one real call (same as Test under Settings → Models). |
-| `check_model_retirements` | Admins only: the models in use and when their providers stop serving them, from the providers' own model lists (OpenAI, Anthropic, the AI Gateway, OpenRouter). |
+| `check_model_retirements` | Admins only: the models in use and when their providers stop serving them, from the providers' model lists. |
 | `list_models` | Admins only: the models each provider offers for language or transcription (the Settings → Models picker), a page per provider, the models in use first. |
 | `list_workers` | Admins only: every Reelsaw process that has checked in (API, worker, combined app): CPU, memory, disk (free/total MB, -1 = unmeasurable); *Leased* = claimed by jobs in flight on its host, GPU, render slots, queues it listens on, and its jobs. |
 | `get_failure` | Admins only: one failed project or clip (title, owner email, stage, full recorded reason, when). |

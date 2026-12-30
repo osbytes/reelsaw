@@ -12,13 +12,15 @@
  *    model may be removed").
  *  - Vercel AI Gateway `GET /v1/models` (public): `deprecated_at`, milliseconds since the epoch. Not in its
  *    documentation; on whisper-1 it is OpenAI's own shutdown date (2027-02-26), so it is read as that. It is
- *    set on few models: the gateway can serve a model the vendor is retiring with no date at all.
+ *    set on few models: the gateway can serve a model the vendor is retiring with no date at all (gpt-4o-mini).
+ *    So a gateway model without one counts as "no dates published", and VENDOR_RETIREMENTS fills in what the
+ *    vendor itself announced. OpenRouter leaves some of the same dates out and gets the same fallback.
  *  - Google, Groq, Deepgram, AssemblyAI, OpenCode and self-hosted servers publish nothing: a model there shows
  *    as "no dates published", never as safe.
  * A provider that names a replacement in its listing has it shown; none of the four above does today, so the
- * replacement field stays empty rather than guessed.
+ * replacement field stays empty rather than guessed, except where the vendor's page names one.
  */
-import { formatDay, providerOf } from "@reelsaw/shared";
+import { formatDay, modelOf, providerOf } from "@reelsaw/shared";
 import { utc } from "@date-fns/utc";
 import { differenceInCalendarDays, isAfter, isValid } from "date-fns";
 import { get, has, isNumber, isString } from "lodash-es";
@@ -33,6 +35,11 @@ export interface ModelRetirement {
   retiresAt: string | null;
   /** the model the provider points to instead, when its listing names one */
   replacement: string | null;
+  /**
+   * The vendor that announced the date, when the provider in use only passes the vendor's model on and gives no
+   * date itself. The provider may go on serving the model from another host after it.
+   */
+  announcedBy?: string;
 }
 
 /** Inside this many days a retirement is urgent (the chip turns red). */
@@ -84,6 +91,38 @@ export function expirationRetirement(entry: unknown): ModelRetirement | undefine
 /** Vercel AI Gateway public `/v1/models` entry: `deprecated_at` (ms; see the header). */
 export function gatewayRetirement(entry: unknown): ModelRetirement | undefined {
   return retiringOn(get(entry, "deprecated_at"));
+}
+
+/**
+ * Retirements the vendors announced, by the `vendor/model` id gateways and routers use, for listings that leave
+ * them out. Copied from the vendors' own pages (read 2026-12-30), never guessed; a date in a listing wins over
+ * this table:
+ *  - https://developers.openai.com/api/docs/deprecations
+ *  - https://platform.claude.com/docs/en/about-claude/model-deprecations
+ */
+const VENDOR_RETIREMENTS: ReadonlyArray<{ vendor: string; on: string; replacement: string; ids: readonly string[] }> = [
+  {
+    vendor: "OpenAI",
+    on: "2027-01-14",
+    replacement: "openai/gpt-6-luna",
+    ids: ["openai/gpt-4o", "openai/gpt-4o-mini", "openai/gpt-4o-mini-2024-07-18", "openai/gpt-4.1", "openai/gpt-4.1-mini"],
+  },
+  { vendor: "OpenAI", on: "2026-12-11", replacement: "openai/gpt-6.2-sol", ids: ["openai/gpt-5"] },
+  { vendor: "OpenAI", on: "2026-12-11", replacement: "openai/gpt-6.1-terra", ids: ["openai/gpt-5-mini"] },
+  { vendor: "OpenAI", on: "2026-12-11", replacement: "openai/gpt-6-luna", ids: ["openai/gpt-5-nano"] },
+  { vendor: "OpenAI", on: "2027-04-01", replacement: "openai/gpt-6-luna", ids: ["openai/gpt-5.4-nano"] },
+  { vendor: "OpenAI", on: "2027-04-01", replacement: "openai/gpt-6.2-sol", ids: ["openai/gpt-5.3-codex"] },
+  { vendor: "Anthropic", on: "2026-11-30", replacement: "anthropic/claude-sonnet-5.6", ids: ["anthropic/claude-sonnet-4.5", "anthropic/claude-sonnet-4-5"] },
+  { vendor: "Anthropic", on: "2027-01-22", replacement: "anthropic/claude-opus-5.6", ids: ["anthropic/claude-opus-4.5", "anthropic/claude-opus-4-5"] },
+];
+
+/** What the vendor announced about a `vendor/model` id, for a gateway or router whose listing gives no date. */
+export function vendorRetirement(id: string): ModelRetirement | undefined {
+  // the same model under another price: `-fast` and `-batch` on the gateway, `:batch` on OpenRouter
+  const base = id.replace(/[-:](fast|batch)$/, "");
+  const r = VENDOR_RETIREMENTS.find((v) => v.ids.includes(base));
+  const dated = r && retiringOn(r.on);
+  return dated && { ...dated, replacement: r.replacement, announcedBy: r.vendor };
 }
 
 /** Does a compatible server's listing carry retirement dates at all (OpenRouter always sends the key, often null)? */
@@ -144,7 +183,8 @@ export function lifecycleOf(
       continue;
     }
     const { provider, model: listed } = lookup(listings[kind], model);
-    const r = listed?.retirement;
+    // an id the gateway does not list still names a vendor's model (older installers wrote claude-sonnet-4-5, it lists claude-sonnet-4.5)
+    const r = listed ? listed.retirement : providerOf(model) === "gateway" ? vendorRetirement(modelOf(model)) : undefined;
     byModel.set(model, {
       model,
       uses: [use],
@@ -171,7 +211,10 @@ export function describeModelInUse(m: ModelInUse): string {
   if (!r) return m.published ? t(msg`no retirement announced`) : t(msg`no dates published by ${{ provider }}`);
   // providers give a UTC day ("2027-01-14"): shown as that day for every reader
   const date = r.retiresAt ? formatDay(r.retiresAt, { utc: true }) : "";
-  const instead = r.replacement ? t(msg`; ${{ provider }} suggests ${{ replacement: r.replacement }}`) : "";
+  const vendor = r.announcedBy ?? provider;
+  const suggests = r.replacement ? t(msg`; ${{ provider: vendor }} suggests ${{ replacement: r.replacement }}`) : "";
+  // the vendor's date, not the provider's: another host behind it may still answer
+  const instead = r.announcedBy ? `${t(msg` (announced by ${{ vendor }}; ${{ provider }} gives no date)`)}${suggests}` : suggests;
   switch (r.status) {
     case "retired":
       return t(msg`RETIRED on ${{ date }}: calls may already fail${{ instead }}`);
