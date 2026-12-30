@@ -1,5 +1,15 @@
 # @reelsaw/server
 
+## 0.60.15
+
+### Patch Changes
+
+- [#545](https://github.com/osbytes/reelsaw/pull/545) [`9972a01`](https://github.com/osbytes/reelsaw/commit/9972a017480cb78f74c10d897eedebde6f0aebc4) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Admins are warned about a model its vendor is retiring when it runs through the AI Gateway or OpenRouter and their listing leaves the date out. `gpt-4o-mini` on the gateway read "no retirement announced"; it now shows OpenAI's date, January 14, 2027, and the suggested replacement, in Settings → System → Models, `check_model_retirements` and `reelsaw models retirements`. A gateway model with no known date reads "no dates published" instead.
+
+- [#544](https://github.com/osbytes/reelsaw/pull/544) [`3f74e43`](https://github.com/osbytes/reelsaw/commit/3f74e4366245f557c4b6cf7cfd7a2328833d71a9) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Update minimatch past GHSA-p9q2-3w37-w9wr, where certain glob patterns take very long to compile.
+
+- [#543](https://github.com/osbytes/reelsaw/pull/543) [`e680219`](https://github.com/osbytes/reelsaw/commit/e6802196b928494328e75715b9c38d89e7ac738a) Thanks [@dillonstreator](https://github.com/dillonstreator)! - A speaker sitting in front of a portrait, a poster or a mural now gets one full crop instead of a split with the picture in the second pane. A split is kept only when each pane shows a different person: when one pane already holds both faces, the clip shows one crop. Render a clip again to get the change.
+
 ## 0.60.14
 
 ### Patch Changes
