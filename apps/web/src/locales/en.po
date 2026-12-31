@@ -164,11 +164,6 @@ msgstr "{0, plural, one {{done}. Collapsed # looping stretch — review them on 
 msgid "{0, plural, one {{stage}: elapsed / expected, from # finished project with these models} other {{stage}: elapsed / expected, from # finished projects with these models}}"
 msgstr "{0, plural, one {{stage}: elapsed / expected, from # finished project with these models} other {{stage}: elapsed / expected, from # finished projects with these models}}"
 
-#. placeholder {0}: alerts.length
-#: src/components/HeaderAlerts.tsx
-msgid "{0, plural, one {# alert} other {# alerts}}"
-msgstr "{0, plural, one {# alert} other {# alerts}}"
-
 #. placeholder {0}: d.attempt
 #: src/components/Webhooks.tsx
 msgid "{0, plural, one {# attempt} other {# attempts}}"
@@ -7287,7 +7282,6 @@ msgstr "Minutes this period"
 msgid "Model pass for fillers"
 msgstr "Model pass for fillers"
 
-#: src/components/HeaderAlerts.tsx
 #: src/components/ModelsSection.tsx
 #: src/pages/Settings.tsx
 msgid "Models"
@@ -8614,7 +8608,6 @@ msgid "paused"
 msgstr "paused"
 
 #: src/components/FleetSummary.tsx
-#: src/components/HeaderAlerts.tsx
 #: src/components/WorkersSection.tsx
 msgid "Paused"
 msgstr "Paused"
@@ -9488,7 +9481,6 @@ msgid "Refining: {steps}"
 msgstr "Refining: {steps}"
 
 #: src/components/ErrorBoundary.tsx
-#: src/components/HeaderAlerts.tsx
 msgid "Refresh"
 msgstr "Refresh"
 
@@ -10324,10 +10316,6 @@ msgstr "Save as template…"
 #: src/components/ProjectDefaults.tsx
 msgid "Save defaults"
 msgstr "Save defaults"
-
-#: src/components/HeaderAlerts.tsx
-msgid "Save first"
-msgstr "Save first"
 
 #: src/pages/MustChangePassword.tsx
 msgid "Save password"

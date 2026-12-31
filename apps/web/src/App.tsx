@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useRef } from "react";
 import { Trans, useLingui } from "@lingui/react/macro";
 import { Routes, Route, Navigate, Link, NavLink, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
@@ -36,6 +36,7 @@ import { useMe, useSystemStatus } from "./lib/account";
 import { AccountLocale } from "./components/LocaleSection";
 import { usePresence } from "./lib/presence";
 const ClipEditorPage = lazy(() => import("./pages/ClipEditor").then((m) => ({ default: m.ClipEditorPage })));
+import { ScrollArea } from "./components/scroll-area";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { reloadIfNewBuild } from "./lib/stale-chunk";
 import { CommandPaletteProvider, prefetchPalette, useCommandPalette } from "./components/CommandPalette";
@@ -256,7 +257,7 @@ function SearchButton() {
       onClick={() => open()}
       onPointerEnter={prefetchPalette}
       onFocus={prefetchPalette}
-      className="flex h-[34px] min-w-0 shrink items-center gap-2 rounded-[10px] border border-line bg-sunk px-2.5 text-[13px] text-ink3 hover:text-ink sm:w-[240px]"
+      className="flex h-[34px] min-w-[38px] shrink-[9999] items-center gap-2 overflow-hidden rounded-[10px] border border-line bg-sunk px-2.5 text-[13px] text-ink3 hover:text-ink sm:w-[240px]"
       // the name is the visible text (WCAG 2.5.3; on phones, where it is hidden, an sr-only one); the shortcut is
       // announced through aria-keyshortcuts
       aria-keyshortcuts={mod === "⌘" ? "Meta+K" : "Control+K"}
@@ -279,22 +280,33 @@ export function TopBar() {
   const nav = ({ isActive }: { isActive: boolean }) =>
     `rounded-[9px] px-2.5 py-[7px] whitespace-nowrap no-underline sm:px-3 ${isActive ? "bg-sunk font-semibold text-ink" : "text-ink2 hover:text-ink"}`;
   const loc = useLocation();
+  const links = useRef<HTMLElement>(null);
   const inProjects = loc.pathname === "/" || loc.pathname.startsWith("/p/") || loc.pathname === "/new";
+  const section = inProjects ? "/" : `/${loc.pathname.split("/")[1]}`;
+  // bring the page's own link into view when the strip is scrolled
+  useEffect(() => {
+    const link = [...(links.current?.querySelectorAll("a") ?? [])].find((a) => a.pathname === section || a.pathname.startsWith(`${section}/`));
+    link?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [section]);
   return (
     <header className="flex h-14 shrink-0 items-center gap-2 border-b border-line bg-panel px-3 sm:gap-5 sm:px-5">
       <Logo />
-      <nav className="flex shrink-0 gap-0.5 sm:gap-1">
-        <NavLink to="/" className={() => nav({ isActive: inProjects })}>
-          <Trans>Projects</Trans>
-        </NavLink>
-        <NavLink to="/library" className={nav}>
-          <Trans>Library</Trans>
-        </NavLink>
-        <NavLink to="/templates" className={nav}>
-          <Trans>Templates</Trans>
-        </NavLink>
-        <UsersLink nav={nav} />
-      </nav>
+      {/* short of room (an alert chip, a long language), search shrinks to its icon and then the links scroll
+          sideways, so the account menu stays on screen */}
+      <ScrollArea fadeEdges className="-mx-1 min-w-0">
+        <nav ref={links} className="flex w-max gap-0.5 p-1 sm:gap-1">
+          <NavLink to="/" className={() => nav({ isActive: inProjects })}>
+            <Trans>Projects</Trans>
+          </NavLink>
+          <NavLink to="/library" className={nav}>
+            <Trans>Library</Trans>
+          </NavLink>
+          <NavLink to="/templates" className={nav}>
+            <Trans>Templates</Trans>
+          </NavLink>
+          <UsersLink nav={nav} />
+        </nav>
+      </ScrollArea>
       <div className="flex-1" />
       <AccountLocale />
       <HeaderAlerts />

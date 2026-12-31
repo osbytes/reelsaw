@@ -32,8 +32,11 @@ overrides:
   # GHSA-67mh-4wv8-2f99: the deprecated esbuild-kit (pulled in by drizzle-kit) pins a vulnerable esbuild
   "@esbuild-kit/core-utils>esbuild": "^0.25.0"
   # GHSA-3g3m-2fjr-6pw4, GHSA-g3hv-75wg-m249: rimraf 5 (via the OTel GCP detector), @sentry/bundler-plugins
-  # and archiver's readdir-glob pin glob/minimatch majors below the fixes; their APIs are unchanged.
+  # and archiver's readdir-glob pin glob/minimatch majors below the fixes.
+  # GHSA-c2rc-mfgr-7g6v, GHSA-hp5p-9wvv-f553, GHSA-ph72-6qx5-m2gq, GHSA-w4g8-mp59-hhc3: glob 15.0.14 is the first
+  # version with all four fixed. glob 15 drops the stream functions; rimraf and bundler-plugins call only
+  # glob and globSync.
   # GHSA-cf2h-pxjq-68xw, GHSA-hqmv-qgp3-jx75, GHSA-c859-jr93-m5j4, GHSA-3924-r96c-gp9w,
   # GHSA-p9q2-3w37-w9wr: minimatch 11.0.25 is the first 11.x with all five fixed
-  "glob@>=9.0.0 <14.0.2": "^14.0.3"
+  "glob@>=9.0.0 <15.0.14": "^15.0.14"
   "minimatch@<11.0.25": "^11.0.25"

@@ -164,11 +164,6 @@ msgstr "{0, plural, one {{done}. Свернут # повторяющийся ф�
 msgid "{0, plural, one {{stage}: elapsed / expected, from # finished project with these models} other {{stage}: elapsed / expected, from # finished projects with these models}}"
 msgstr "{0, plural, one {{stage}: прошло / ожидается, по # завершённому проекту с этими моделями} few {{stage}: прошло / ожидается, по # завершённым проектам с этими моделями} many {{stage}: прошло / ожидается, по # завершённым проектам с этими моделями} other {{stage}: прошло / ожидается, по # завершённым проектам с этими моделями}}"
 
-#. placeholder {0}: alerts.length
-#: src/components/HeaderAlerts.tsx
-msgid "{0, plural, one {# alert} other {# alerts}}"
-msgstr "{0, plural, one {# оповещение} few {# оповещения} many {# оповещений} other {# оповещений}}"
-
 #. placeholder {0}: d.attempt
 #: src/components/Webhooks.tsx
 msgid "{0, plural, one {# attempt} other {# attempts}}"
@@ -7287,7 +7282,6 @@ msgstr "Минут за этот период"
 msgid "Model pass for fillers"
 msgstr "Обработка слов-паразитов моделью"
 
-#: src/components/HeaderAlerts.tsx
 #: src/components/ModelsSection.tsx
 #: src/pages/Settings.tsx
 msgid "Models"
@@ -8614,7 +8608,6 @@ msgid "paused"
 msgstr "приостановлено"
 
 #: src/components/FleetSummary.tsx
-#: src/components/HeaderAlerts.tsx
 #: src/components/WorkersSection.tsx
 msgid "Paused"
 msgstr "Приостановлено"
@@ -9488,7 +9481,6 @@ msgid "Refining: {steps}"
 msgstr "Дообработка: {steps}"
 
 #: src/components/ErrorBoundary.tsx
-#: src/components/HeaderAlerts.tsx
 msgid "Refresh"
 msgstr "Обновить"
 
@@ -10324,10 +10316,6 @@ msgstr "Сохранить как шаблон…"
 #: src/components/ProjectDefaults.tsx
 msgid "Save defaults"
 msgstr "Сохранить значения по умолчанию"
-
-#: src/components/HeaderAlerts.tsx
-msgid "Save first"
-msgstr "Сначала сохраните"
 
 #: src/pages/MustChangePassword.tsx
 msgid "Save password"
