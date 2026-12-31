@@ -1,0 +1,2321 @@
+{
+ "note": "Synthetic: original text; gaps drawn from those measured after commas and full stops in real podcast transcripts, four long pauses after a comma written in. Regenerate with src/eval/tools/synth-comma-pauses.ts.",
+ "title": "The ferry and the goat (synthetic, long pauses after commas)",
+ "language": "en",
+ "durationSec": 107.933,
+ "cases": [
+  {
+   "id": "pause-after-comma-list",
+   "propose": [
+    0.8,
+    22.536
+   ],
+   "expectEnd": 24.995,
+   "tolerance": 0.25,
+   "windowStart": 0.8,
+   "note": "the speaker stops after \"hat,\" and then finishes the sentence, on \"sing.\""
+  },
+  {
+   "id": "pause-after-comma-punchline",
+   "propose": [
+    12.44,
+    42.958
+   ],
+   "expectEnd": 45.258,
+   "tolerance": 0.25,
+   "windowStart": 12.44,
+   "note": "the speaker stops after \"pencil,\" and then finishes the sentence, on \"fine.\""
+  },
+  {
+   "id": "pause-after-comma-spot",
+   "propose": [
+    35.831,
+    68.704
+   ],
+   "expectEnd": 70.643,
+   "tolerance": 0.25,
+   "windowStart": 35.831,
+   "note": "the speaker stops after \"spot,\" and then finishes the sentence, on \"rock.\""
+  },
+  {
+   "id": "pause-after-comma-answer",
+   "propose": [
+    59.977,
+    88.811
+   ],
+   "expectEnd": 92.444,
+   "tolerance": 0.25,
+   "windowStart": 59.977,
+   "note": "the speaker stops after \"long,\" and then finishes the sentence, on \"goat.\""
+  }
+ ],
+ "segments": [
+  {
+   "text": "My uncle ran the only ferry on that lake for thirty one years.",
+   "start": 0.8,
+   "end": 3.347
+  },
+  {
+   "text": "He never once learned how to swim.",
+   "start": 3.427,
+   "end": 4.954
+  },
+  {
+   "text": "People would ask him about it every single summer.",
+   "start": 4.954,
+   "end": 7.014
+  },
+  {
+   "text": "He would tell them the boat was the part that floats.",
+   "start": 8.194,
+   "end": 10.504
+  },
+  {
+   "text": "That was his whole safety talk.",
+   "start": 11.104,
+   "end": 12.42
+  },
+  {
+   "text": "One morning the engine quit about halfway across with nine people on board and a goat.",
+   "start": 12.44,
+   "end": 16.067
+  },
+  {
+   "text": "The goat was not his idea.",
+   "start": 18.027,
+   "end": 19.104
+  },
+  {
+   "text": "He looked at everybody, he looked at the engine, and then he put on his hat,",
+   "start": 19.244,
+   "end": 22.436
+  },
+  {
+   "text": "and he started to sing.",
+   "start": 23.836,
+   "end": 24.795
+  },
+  {
+   "text": "Nobody knew the song.",
+   "start": 25.095,
+   "end": 25.902
+  },
+  {
+   "text": "The goat seemed to know it a little.",
+   "start": 26.022,
+   "end": 27.627
+  },
+  {
+   "text": "After ten minutes a fishing boat came by to see what the noise was.",
+   "start": 27.847,
+   "end": 30.576
+  },
+  {
+   "text": "They threw us a rope and pulled us in.",
+   "start": 30.576,
+   "end": 32.198
+  },
+  {
+   "text": "My uncle charged them for the concert.",
+   "start": 32.358,
+   "end": 34.011
+  },
+  {
+   "text": "That is the kind of man he was.",
+   "start": 34.311,
+   "end": 35.671
+  },
+  {
+   "text": "He kept a notebook of everything that ever broke on that boat, and if you opened it to any page at all you would find the same three",
+   "start": 35.831,
+   "end": 41.736
+  },
+  {
+   "text": "words written in pencil,",
+   "start": 41.736,
+   "end": 42.858
+  },
+  {
+   "text": "it was fine.",
+   "start": 44.558,
+   "end": 45.058
+  },
+  {
+   "text": "It was never fine.",
+   "start": 45.398,
+   "end": 46.166
+  },
+  {
+   "text": "I have the notebook at home now.",
+   "start": 46.506,
+   "end": 47.888
+  },
+  {
+   "text": "My aunt gave it to me after he retired.",
+   "start": 48.488,
+   "end": 50.232
+  },
+  {
+   "text": "She said to keep it away from the insurance people.",
+   "start": 50.532,
+   "end": 52.636
+  },
+  {
+   "text": "The last page has a drawing of the goat.",
+   "start": 52.896,
+   "end": 54.533
+  },
+  {
+   "text": "He wrote the date under it and the price of the rope.",
+   "start": 54.793,
+   "end": 56.974
+  },
+  {
+   "text": "When the new owners took over they asked him for a manual.",
+   "start": 57.194,
+   "end": 59.677
+  },
+  {
+   "text": "He gave them the hat.",
+   "start": 59.977,
+   "end": 60.805
+  },
+  {
+   "text": "They thought he was joking.",
+   "start": 60.825,
+   "end": 62.046
+  },
+  {
+   "text": "So the first week they were out there with a brand new engine and a radio and a map, and of course the thing died in exactly the",
+   "start": 62.166,
+   "end": 68.096
+  },
+  {
+   "text": "same spot, right by the big rock.",
+   "start": 68.096,
+   "end": 70.443
+  },
+  {
+   "text": "They called him on the radio.",
+   "start": 70.563,
+   "end": 71.751
+  },
+  {
+   "text": "He asked them if anybody on board could sing.",
+   "start": 71.831,
+   "end": 73.774
+  },
+  {
+   "text": "Nobody could.",
+   "start": 75.734,
+   "end": 76.345
+  },
+  {
+   "text": "He told them that was their first mistake.",
+   "start": 77.045,
+   "end": 78.859
+  },
+  {
+   "text": "Then he drove down to the shore and waited with a sandwich.",
+   "start": 79.559,
+   "end": 81.946
+  },
+  {
+   "text": "It took them two hours to paddle back.",
+   "start": 81.946,
+   "end": 83.465
+  },
+  {
+   "text": "He had saved them half of it.",
+   "start": 84.165,
+   "end": 85.406
+  },
+  {
+   "text": "When they finally climbed out they asked him how he had done it for so long,",
+   "start": 85.746,
+   "end": 88.711
+  },
+  {
+   "text": "and he pointed at the goat.",
+   "start": 91.011,
+   "end": 92.244
+  },
+  {
+   "text": "It was standing on the dock the whole time.",
+   "start": 92.944,
+   "end": 94.636
+  },
+  {
+   "text": "Nobody had seen it arrive.",
+   "start": 94.796,
+   "end": 95.898
+  },
+  {
+   "text": "I still think about that goat.",
+   "start": 95.978,
+   "end": 97.283
+  },
+  {
+   "text": "It lived to be nineteen years old.",
+   "start": 98.163,
+   "end": 99.562
+  },
+  {
+   "text": "They named the new boat after it.",
+   "start": 101.522,
+   "end": 102.938
+  },
+  {
+   "text": "My uncle said it was the least they could do.",
+   "start": 103.198,
+   "end": 105.025
+  },
+  {
+   "text": "He still will not go in the water.",
+   "start": 105.245,
+   "end": 106.713
+  }
+ ],
+ "words": [
+  {
+   "text": "My",
+   "start": 0.8,
+   "end": 0.92
+  },
+  {
+   "text": "uncle",
+   "start": 0.92,
+   "end": 1.168
+  },
+  {
+   "text": "ran",
+   "start": 1.168,
+   "end": 1.29
+  },
+  {
+   "text": "the",
+   "start": 1.29,
+   "end": 1.449
+  },
+  {
+   "text": "only",
+   "start": 1.449,
+   "end": 1.627
+  },
+  {
+   "text": "ferry",
+   "start": 1.627,
+   "end": 1.86
+  },
+  {
+   "text": "on",
+   "start": 1.86,
+   "end": 1.98
+  },
+  {
+   "text": "that",
+   "start": 1.98,
+   "end": 2.194
+  },
+  {
+   "text": "lake",
+   "start": 2.194,
+   "end": 2.358
+  },
+  {
+   "text": "for",
+   "start": 2.358,
+   "end": 2.54
+  },
+  {
+   "text": "thirty",
+   "start": 2.54,
+   "end": 2.871
+  },
+  {
+   "text": "one",
+   "start": 2.871,
+   "end": 3.008
+  },
+  {
+   "text": "years.",
+   "start": 3.008,
+   "end": 3.347
+  },
+  {
+   "text": "He",
+   "start": 3.427,
+   "end": 3.551
+  },
+  {
+   "text": "never",
+   "start": 3.551,
+   "end": 3.813
+  },
+  {
+   "text": "once",
+   "start": 3.813,
+   "end": 4.028
+  },
+  {
+   "text": "learned",
+   "start": 4.028,
+   "end": 4.416
+  },
+  {
+   "text": "how",
+   "start": 4.416,
+   "end": 4.586
+  },
+  {
+   "text": "to",
+   "start": 4.586,
+   "end": 4.722
+  },
+  {
+   "text": "swim.",
+   "start": 4.722,
+   "end": 4.954
+  },
+  {
+   "text": "People",
+   "start": 4.954,
+   "end": 5.247
+  },
+  {
+   "text": "would",
+   "start": 5.247,
+   "end": 5.503
+  },
+  {
+   "text": "ask",
+   "start": 5.503,
+   "end": 5.63
+  },
+  {
+   "text": "him",
+   "start": 5.63,
+   "end": 5.789
+  },
+  {
+   "text": "about",
+   "start": 5.789,
+   "end": 6.05
+  },
+  {
+   "text": "it",
+   "start": 6.05,
+   "end": 6.17
+  },
+  {
+   "text": "every",
+   "start": 6.17,
+   "end": 6.434
+  },
+  {
+   "text": "single",
+   "start": 6.434,
+   "end": 6.697
+  },
+  {
+   "text": "summer.",
+   "start": 6.697,
+   "end": 7.014
+  },
+  {
+   "text": "He",
+   "start": 8.194,
+   "end": 8.314
+  },
+  {
+   "text": "would",
+   "start": 8.314,
+   "end": 8.599
+  },
+  {
+   "text": "tell",
+   "start": 8.599,
+   "end": 8.793
+  },
+  {
+   "text": "them",
+   "start": 8.793,
+   "end": 9.012
+  },
+  {
+   "text": "the",
+   "start": 9.012,
+   "end": 9.183
+  },
+  {
+   "text": "boat",
+   "start": 9.183,
+   "end": 9.373
+  },
+  {
+   "text": "was",
+   "start": 9.373,
+   "end": 9.538
+  },
+  {
+   "text": "the",
+   "start": 9.538,
+   "end": 9.674
+  },
+  {
+   "text": "part",
+   "start": 9.674,
+   "end": 9.89
+  },
+  {
+   "text": "that",
+   "start": 9.89,
+   "end": 10.126
+  },
+  {
+   "text": "floats.",
+   "start": 10.126,
+   "end": 10.504
+  },
+  {
+   "text": "That",
+   "start": 11.104,
+   "end": 11.326
+  },
+  {
+   "text": "was",
+   "start": 11.326,
+   "end": 11.451
+  },
+  {
+   "text": "his",
+   "start": 11.451,
+   "end": 11.576
+  },
+  {
+   "text": "whole",
+   "start": 11.576,
+   "end": 11.8
+  },
+  {
+   "text": "safety",
+   "start": 11.8,
+   "end": 12.132
+  },
+  {
+   "text": "talk.",
+   "start": 12.132,
+   "end": 12.42
+  },
+  {
+   "text": "One",
+   "start": 12.44,
+   "end": 12.612
+  },
+  {
+   "text": "morning",
+   "start": 12.612,
+   "end": 12.923
+  },
+  {
+   "text": "the",
+   "start": 12.923,
+   "end": 13.065
+  },
+  {
+   "text": "engine",
+   "start": 13.065,
+   "end": 13.335
+  },
+  {
+   "text": "quit",
+   "start": 13.335,
+   "end": 13.5
+  },
+  {
+   "text": "about",
+   "start": 13.5,
+   "end": 13.789
+  },
+  {
+   "text": "halfway",
+   "start": 13.789,
+   "end": 14.163
+  },
+  {
+   "text": "across",
+   "start": 14.163,
+   "end": 14.487
+  },
+  {
+   "text": "with",
+   "start": 14.487,
+   "end": 14.725
+  },
+  {
+   "text": "nine",
+   "start": 14.725,
+   "end": 14.963
+  },
+  {
+   "text": "people",
+   "start": 14.963,
+   "end": 15.253
+  },
+  {
+   "text": "on",
+   "start": 15.253,
+   "end": 15.387
+  },
+  {
+   "text": "board",
+   "start": 15.387,
+   "end": 15.604
+  },
+  {
+   "text": "and",
+   "start": 15.604,
+   "end": 15.731
+  },
+  {
+   "text": "a",
+   "start": 15.731,
+   "end": 15.851
+  },
+  {
+   "text": "goat.",
+   "start": 15.851,
+   "end": 16.067
+  },
+  {
+   "text": "The",
+   "start": 18.027,
+   "end": 18.197
+  },
+  {
+   "text": "goat",
+   "start": 18.197,
+   "end": 18.381
+  },
+  {
+   "text": "was",
+   "start": 18.381,
+   "end": 18.559
+  },
+  {
+   "text": "not",
+   "start": 18.559,
+   "end": 18.691
+  },
+  {
+   "text": "his",
+   "start": 18.691,
+   "end": 18.853
+  },
+  {
+   "text": "idea.",
+   "start": 18.853,
+   "end": 19.104
+  },
+  {
+   "text": "He",
+   "start": 19.244,
+   "end": 19.364
+  },
+  {
+   "text": "looked",
+   "start": 19.364,
+   "end": 19.628
+  },
+  {
+   "text": "at",
+   "start": 19.628,
+   "end": 19.748
+  },
+  {
+   "text": "everybody,",
+   "start": 19.748,
+   "end": 20.209
+  },
+  {
+   "text": "he",
+   "start": 20.209,
+   "end": 20.329
+  },
+  {
+   "text": "looked",
+   "start": 20.329,
+   "end": 20.626
+  },
+  {
+   "text": "at",
+   "start": 20.626,
+   "end": 20.746
+  },
+  {
+   "text": "the",
+   "start": 20.746,
+   "end": 20.893
+  },
+  {
+   "text": "engine,",
+   "start": 20.893,
+   "end": 21.247
+  },
+  {
+   "text": "and",
+   "start": 21.267,
+   "end": 21.423
+  },
+  {
+   "text": "then",
+   "start": 21.423,
+   "end": 21.645
+  },
+  {
+   "text": "he",
+   "start": 21.645,
+   "end": 21.773
+  },
+  {
+   "text": "put",
+   "start": 21.773,
+   "end": 21.949
+  },
+  {
+   "text": "on",
+   "start": 21.949,
+   "end": 22.069
+  },
+  {
+   "text": "his",
+   "start": 22.069,
+   "end": 22.229
+  },
+  {
+   "text": "hat,",
+   "start": 22.229,
+   "end": 22.436
+  },
+  {
+   "text": "and",
+   "start": 23.836,
+   "end": 23.956
+  },
+  {
+   "text": "he",
+   "start": 23.956,
+   "end": 24.076
+  },
+  {
+   "text": "started",
+   "start": 24.076,
+   "end": 24.418
+  },
+  {
+   "text": "to",
+   "start": 24.418,
+   "end": 24.545
+  },
+  {
+   "text": "sing.",
+   "start": 24.545,
+   "end": 24.795
+  },
+  {
+   "text": "Nobody",
+   "start": 25.095,
+   "end": 25.359
+  },
+  {
+   "text": "knew",
+   "start": 25.359,
+   "end": 25.531
+  },
+  {
+   "text": "the",
+   "start": 25.531,
+   "end": 25.652
+  },
+  {
+   "text": "song.",
+   "start": 25.652,
+   "end": 25.902
+  },
+  {
+   "text": "The",
+   "start": 26.022,
+   "end": 26.208
+  },
+  {
+   "text": "goat",
+   "start": 26.208,
+   "end": 26.429
+  },
+  {
+   "text": "seemed",
+   "start": 26.429,
+   "end": 26.744
+  },
+  {
+   "text": "to",
+   "start": 26.744,
+   "end": 26.866
+  },
+  {
+   "text": "know",
+   "start": 26.866,
+   "end": 27.049
+  },
+  {
+   "text": "it",
+   "start": 27.049,
+   "end": 27.169
+  },
+  {
+   "text": "a",
+   "start": 27.169,
+   "end": 27.289
+  },
+  {
+   "text": "little.",
+   "start": 27.289,
+   "end": 27.627
+  },
+  {
+   "text": "After",
+   "start": 27.847,
+   "end": 28.063
+  },
+  {
+   "text": "ten",
+   "start": 28.063,
+   "end": 28.183
+  },
+  {
+   "text": "minutes",
+   "start": 28.183,
+   "end": 28.501
+  },
+  {
+   "text": "a",
+   "start": 28.501,
+   "end": 28.621
+  },
+  {
+   "text": "fishing",
+   "start": 28.621,
+   "end": 28.984
+  },
+  {
+   "text": "boat",
+   "start": 28.984,
+   "end": 29.203
+  },
+  {
+   "text": "came",
+   "start": 29.203,
+   "end": 29.408
+  },
+  {
+   "text": "by",
+   "start": 29.408,
+   "end": 29.528
+  },
+  {
+   "text": "to",
+   "start": 29.528,
+   "end": 29.648
+  },
+  {
+   "text": "see",
+   "start": 29.648,
+   "end": 29.768
+  },
+  {
+   "text": "what",
+   "start": 29.768,
+   "end": 29.975
+  },
+  {
+   "text": "the",
+   "start": 29.975,
+   "end": 30.099
+  },
+  {
+   "text": "noise",
+   "start": 30.099,
+   "end": 30.344
+  },
+  {
+   "text": "was.",
+   "start": 30.344,
+   "end": 30.576
+  },
+  {
+   "text": "They",
+   "start": 30.576,
+   "end": 30.754
+  },
+  {
+   "text": "threw",
+   "start": 30.754,
+   "end": 31.036
+  },
+  {
+   "text": "us",
+   "start": 31.036,
+   "end": 31.156
+  },
+  {
+   "text": "a",
+   "start": 31.156,
+   "end": 31.276
+  },
+  {
+   "text": "rope",
+   "start": 31.276,
+   "end": 31.491
+  },
+  {
+   "text": "and",
+   "start": 31.491,
+   "end": 31.643
+  },
+  {
+   "text": "pulled",
+   "start": 31.643,
+   "end": 31.904
+  },
+  {
+   "text": "us",
+   "start": 31.904,
+   "end": 32.024
+  },
+  {
+   "text": "in.",
+   "start": 32.024,
+   "end": 32.198
+  },
+  {
+   "text": "My",
+   "start": 32.358,
+   "end": 32.478
+  },
+  {
+   "text": "uncle",
+   "start": 32.478,
+   "end": 32.735
+  },
+  {
+   "text": "charged",
+   "start": 32.735,
+   "end": 33.12
+  },
+  {
+   "text": "them",
+   "start": 33.12,
+   "end": 33.333
+  },
+  {
+   "text": "for",
+   "start": 33.333,
+   "end": 33.456
+  },
+  {
+   "text": "the",
+   "start": 33.456,
+   "end": 33.582
+  },
+  {
+   "text": "concert.",
+   "start": 33.582,
+   "end": 34.011
+  },
+  {
+   "text": "That",
+   "start": 34.311,
+   "end": 34.537
+  },
+  {
+   "text": "is",
+   "start": 34.537,
+   "end": 34.657
+  },
+  {
+   "text": "the",
+   "start": 34.657,
+   "end": 34.817
+  },
+  {
+   "text": "kind",
+   "start": 34.817,
+   "end": 35.047
+  },
+  {
+   "text": "of",
+   "start": 35.047,
+   "end": 35.167
+  },
+  {
+   "text": "man",
+   "start": 35.167,
+   "end": 35.339
+  },
+  {
+   "text": "he",
+   "start": 35.339,
+   "end": 35.459
+  },
+  {
+   "text": "was.",
+   "start": 35.459,
+   "end": 35.671
+  },
+  {
+   "text": "He",
+   "start": 35.831,
+   "end": 35.951
+  },
+  {
+   "text": "kept",
+   "start": 35.951,
+   "end": 36.182
+  },
+  {
+   "text": "a",
+   "start": 36.182,
+   "end": 36.302
+  },
+  {
+   "text": "notebook",
+   "start": 36.302,
+   "end": 36.707
+  },
+  {
+   "text": "of",
+   "start": 36.707,
+   "end": 36.827
+  },
+  {
+   "text": "everything",
+   "start": 36.827,
+   "end": 37.357
+  },
+  {
+   "text": "that",
+   "start": 37.357,
+   "end": 37.582
+  },
+  {
+   "text": "ever",
+   "start": 37.582,
+   "end": 37.81
+  },
+  {
+   "text": "broke",
+   "start": 37.81,
+   "end": 38.048
+  },
+  {
+   "text": "on",
+   "start": 38.048,
+   "end": 38.168
+  },
+  {
+   "text": "that",
+   "start": 38.168,
+   "end": 38.361
+  },
+  {
+   "text": "boat,",
+   "start": 38.361,
+   "end": 38.626
+  },
+  {
+   "text": "and",
+   "start": 38.906,
+   "end": 39.061
+  },
+  {
+   "text": "if",
+   "start": 39.061,
+   "end": 39.181
+  },
+  {
+   "text": "you",
+   "start": 39.181,
+   "end": 39.341
+  },
+  {
+   "text": "opened",
+   "start": 39.341,
+   "end": 39.635
+  },
+  {
+   "text": "it",
+   "start": 39.635,
+   "end": 39.755
+  },
+  {
+   "text": "to",
+   "start": 39.755,
+   "end": 39.878
+  },
+  {
+   "text": "any",
+   "start": 39.878,
+   "end": 40.042
+  },
+  {
+   "text": "page",
+   "start": 40.042,
+   "end": 40.263
+  },
+  {
+   "text": "at",
+   "start": 40.263,
+   "end": 40.393
+  },
+  {
+   "text": "all",
+   "start": 40.393,
+   "end": 40.582
+  },
+  {
+   "text": "you",
+   "start": 40.582,
+   "end": 40.724
+  },
+  {
+   "text": "would",
+   "start": 40.724,
+   "end": 40.948
+  },
+  {
+   "text": "find",
+   "start": 40.948,
+   "end": 41.141
+  },
+  {
+   "text": "the",
+   "start": 41.141,
+   "end": 41.262
+  },
+  {
+   "text": "same",
+   "start": 41.262,
+   "end": 41.469
+  },
+  {
+   "text": "three",
+   "start": 41.469,
+   "end": 41.736
+  },
+  {
+   "text": "words",
+   "start": 41.736,
+   "end": 41.993
+  },
+  {
+   "text": "written",
+   "start": 41.993,
+   "end": 42.359
+  },
+  {
+   "text": "in",
+   "start": 42.359,
+   "end": 42.479
+  },
+  {
+   "text": "pencil,",
+   "start": 42.479,
+   "end": 42.858
+  },
+  {
+   "text": "it",
+   "start": 44.558,
+   "end": 44.678
+  },
+  {
+   "text": "was",
+   "start": 44.678,
+   "end": 44.802
+  },
+  {
+   "text": "fine.",
+   "start": 44.802,
+   "end": 45.058
+  },
+  {
+   "text": "It",
+   "start": 45.398,
+   "end": 45.518
+  },
+  {
+   "text": "was",
+   "start": 45.518,
+   "end": 45.689
+  },
+  {
+   "text": "never",
+   "start": 45.689,
+   "end": 45.941
+  },
+  {
+   "text": "fine.",
+   "start": 45.941,
+   "end": 46.166
+  },
+  {
+   "text": "I",
+   "start": 46.506,
+   "end": 46.626
+  },
+  {
+   "text": "have",
+   "start": 46.626,
+   "end": 46.8
+  },
+  {
+   "text": "the",
+   "start": 46.8,
+   "end": 46.983
+  },
+  {
+   "text": "notebook",
+   "start": 46.983,
+   "end": 47.369
+  },
+  {
+   "text": "at",
+   "start": 47.369,
+   "end": 47.489
+  },
+  {
+   "text": "home",
+   "start": 47.489,
+   "end": 47.695
+  },
+  {
+   "text": "now.",
+   "start": 47.695,
+   "end": 47.888
+  },
+  {
+   "text": "My",
+   "start": 48.488,
+   "end": 48.608
+  },
+  {
+   "text": "aunt",
+   "start": 48.608,
+   "end": 48.8
+  },
+  {
+   "text": "gave",
+   "start": 48.8,
+   "end": 49.02
+  },
+  {
+   "text": "it",
+   "start": 49.02,
+   "end": 49.14
+  },
+  {
+   "text": "to",
+   "start": 49.14,
+   "end": 49.26
+  },
+  {
+   "text": "me",
+   "start": 49.26,
+   "end": 49.39
+  },
+  {
+   "text": "after",
+   "start": 49.39,
+   "end": 49.672
+  },
+  {
+   "text": "he",
+   "start": 49.672,
+   "end": 49.8
+  },
+  {
+   "text": "retired.",
+   "start": 49.8,
+   "end": 50.232
+  },
+  {
+   "text": "She",
+   "start": 50.532,
+   "end": 50.708
+  },
+  {
+   "text": "said",
+   "start": 50.708,
+   "end": 50.942
+  },
+  {
+   "text": "to",
+   "start": 50.942,
+   "end": 51.062
+  },
+  {
+   "text": "keep",
+   "start": 51.062,
+   "end": 51.222
+  },
+  {
+   "text": "it",
+   "start": 51.222,
+   "end": 51.342
+  },
+  {
+   "text": "away",
+   "start": 51.342,
+   "end": 51.511
+  },
+  {
+   "text": "from",
+   "start": 51.511,
+   "end": 51.723
+  },
+  {
+   "text": "the",
+   "start": 51.723,
+   "end": 51.854
+  },
+  {
+   "text": "insurance",
+   "start": 51.854,
+   "end": 52.274
+  },
+  {
+   "text": "people.",
+   "start": 52.274,
+   "end": 52.636
+  },
+  {
+   "text": "The",
+   "start": 52.896,
+   "end": 53.061
+  },
+  {
+   "text": "last",
+   "start": 53.061,
+   "end": 53.249
+  },
+  {
+   "text": "page",
+   "start": 53.249,
+   "end": 53.417
+  },
+  {
+   "text": "has",
+   "start": 53.417,
+   "end": 53.537
+  },
+  {
+   "text": "a",
+   "start": 53.537,
+   "end": 53.657
+  },
+  {
+   "text": "drawing",
+   "start": 53.657,
+   "end": 54.033
+  },
+  {
+   "text": "of",
+   "start": 54.033,
+   "end": 54.153
+  },
+  {
+   "text": "the",
+   "start": 54.153,
+   "end": 54.297
+  },
+  {
+   "text": "goat.",
+   "start": 54.297,
+   "end": 54.533
+  },
+  {
+   "text": "He",
+   "start": 54.793,
+   "end": 54.913
+  },
+  {
+   "text": "wrote",
+   "start": 54.913,
+   "end": 55.16
+  },
+  {
+   "text": "the",
+   "start": 55.16,
+   "end": 55.301
+  },
+  {
+   "text": "date",
+   "start": 55.301,
+   "end": 55.527
+  },
+  {
+   "text": "under",
+   "start": 55.527,
+   "end": 55.739
+  },
+  {
+   "text": "it",
+   "start": 55.739,
+   "end": 55.859
+  },
+  {
+   "text": "and",
+   "start": 55.859,
+   "end": 56.033
+  },
+  {
+   "text": "the",
+   "start": 56.033,
+   "end": 56.222
+  },
+  {
+   "text": "price",
+   "start": 56.222,
+   "end": 56.462
+  },
+  {
+   "text": "of",
+   "start": 56.462,
+   "end": 56.582
+  },
+  {
+   "text": "the",
+   "start": 56.582,
+   "end": 56.718
+  },
+  {
+   "text": "rope.",
+   "start": 56.718,
+   "end": 56.974
+  },
+  {
+   "text": "When",
+   "start": 57.194,
+   "end": 57.417
+  },
+  {
+   "text": "the",
+   "start": 57.417,
+   "end": 57.585
+  },
+  {
+   "text": "new",
+   "start": 57.585,
+   "end": 57.743
+  },
+  {
+   "text": "owners",
+   "start": 57.743,
+   "end": 58.02
+  },
+  {
+   "text": "took",
+   "start": 58.02,
+   "end": 58.259
+  },
+  {
+   "text": "over",
+   "start": 58.259,
+   "end": 58.485
+  },
+  {
+   "text": "they",
+   "start": 58.485,
+   "end": 58.671
+  },
+  {
+   "text": "asked",
+   "start": 58.671,
+   "end": 58.93
+  },
+  {
+   "text": "him",
+   "start": 58.93,
+   "end": 59.072
+  },
+  {
+   "text": "for",
+   "start": 59.072,
+   "end": 59.206
+  },
+  {
+   "text": "a",
+   "start": 59.206,
+   "end": 59.326
+  },
+  {
+   "text": "manual.",
+   "start": 59.326,
+   "end": 59.677
+  },
+  {
+   "text": "He",
+   "start": 59.977,
+   "end": 60.097
+  },
+  {
+   "text": "gave",
+   "start": 60.097,
+   "end": 60.299
+  },
+  {
+   "text": "them",
+   "start": 60.299,
+   "end": 60.486
+  },
+  {
+   "text": "the",
+   "start": 60.486,
+   "end": 60.634
+  },
+  {
+   "text": "hat.",
+   "start": 60.634,
+   "end": 60.805
+  },
+  {
+   "text": "They",
+   "start": 60.825,
+   "end": 61.037
+  },
+  {
+   "text": "thought",
+   "start": 61.037,
+   "end": 61.396
+  },
+  {
+   "text": "he",
+   "start": 61.396,
+   "end": 61.516
+  },
+  {
+   "text": "was",
+   "start": 61.516,
+   "end": 61.667
+  },
+  {
+   "text": "joking.",
+   "start": 61.667,
+   "end": 62.046
+  },
+  {
+   "text": "So",
+   "start": 62.166,
+   "end": 62.286
+  },
+  {
+   "text": "the",
+   "start": 62.286,
+   "end": 62.475
+  },
+  {
+   "text": "first",
+   "start": 62.475,
+   "end": 62.729
+  },
+  {
+   "text": "week",
+   "start": 62.729,
+   "end": 62.936
+  },
+  {
+   "text": "they",
+   "start": 62.936,
+   "end": 63.134
+  },
+  {
+   "text": "were",
+   "start": 63.134,
+   "end": 63.35
+  },
+  {
+   "text": "out",
+   "start": 63.35,
+   "end": 63.494
+  },
+  {
+   "text": "there",
+   "start": 63.494,
+   "end": 63.769
+  },
+  {
+   "text": "with",
+   "start": 63.769,
+   "end": 63.997
+  },
+  {
+   "text": "a",
+   "start": 63.997,
+   "end": 64.117
+  },
+  {
+   "text": "brand",
+   "start": 64.117,
+   "end": 64.381
+  },
+  {
+   "text": "new",
+   "start": 64.381,
+   "end": 64.501
+  },
+  {
+   "text": "engine",
+   "start": 64.501,
+   "end": 64.833
+  },
+  {
+   "text": "and",
+   "start": 64.833,
+   "end": 64.953
+  },
+  {
+   "text": "a",
+   "start": 64.953,
+   "end": 65.073
+  },
+  {
+   "text": "radio",
+   "start": 65.073,
+   "end": 65.324
+  },
+  {
+   "text": "and",
+   "start": 65.324,
+   "end": 65.497
+  },
+  {
+   "text": "a",
+   "start": 65.497,
+   "end": 65.617
+  },
+  {
+   "text": "map,",
+   "start": 65.617,
+   "end": 65.85
+  },
+  {
+   "text": "and",
+   "start": 66.29,
+   "end": 66.429
+  },
+  {
+   "text": "of",
+   "start": 66.429,
+   "end": 66.549
+  },
+  {
+   "text": "course",
+   "start": 66.549,
+   "end": 66.833
+  },
+  {
+   "text": "the",
+   "start": 66.833,
+   "end": 66.997
+  },
+  {
+   "text": "thing",
+   "start": 66.997,
+   "end": 67.216
+  },
+  {
+   "text": "died",
+   "start": 67.216,
+   "end": 67.425
+  },
+  {
+   "text": "in",
+   "start": 67.425,
+   "end": 67.545
+  },
+  {
+   "text": "exactly",
+   "start": 67.545,
+   "end": 67.918
+  },
+  {
+   "text": "the",
+   "start": 67.918,
+   "end": 68.096
+  },
+  {
+   "text": "same",
+   "start": 68.096,
+   "end": 68.333
+  },
+  {
+   "text": "spot,",
+   "start": 68.333,
+   "end": 68.604
+  },
+  {
+   "text": "right",
+   "start": 69.504,
+   "end": 69.752
+  },
+  {
+   "text": "by",
+   "start": 69.752,
+   "end": 69.873
+  },
+  {
+   "text": "the",
+   "start": 69.873,
+   "end": 70.051
+  },
+  {
+   "text": "big",
+   "start": 70.051,
+   "end": 70.199
+  },
+  {
+   "text": "rock.",
+   "start": 70.199,
+   "end": 70.443
+  },
+  {
+   "text": "They",
+   "start": 70.563,
+   "end": 70.749
+  },
+  {
+   "text": "called",
+   "start": 70.749,
+   "end": 71.027
+  },
+  {
+   "text": "him",
+   "start": 71.027,
+   "end": 71.196
+  },
+  {
+   "text": "on",
+   "start": 71.196,
+   "end": 71.323
+  },
+  {
+   "text": "the",
+   "start": 71.323,
+   "end": 71.443
+  },
+  {
+   "text": "radio.",
+   "start": 71.443,
+   "end": 71.751
+  },
+  {
+   "text": "He",
+   "start": 71.831,
+   "end": 71.951
+  },
+  {
+   "text": "asked",
+   "start": 71.951,
+   "end": 72.17
+  },
+  {
+   "text": "them",
+   "start": 72.17,
+   "end": 72.407
+  },
+  {
+   "text": "if",
+   "start": 72.407,
+   "end": 72.545
+  },
+  {
+   "text": "anybody",
+   "start": 72.545,
+   "end": 72.865
+  },
+  {
+   "text": "on",
+   "start": 72.865,
+   "end": 72.985
+  },
+  {
+   "text": "board",
+   "start": 72.985,
+   "end": 73.222
+  },
+  {
+   "text": "could",
+   "start": 73.222,
+   "end": 73.494
+  },
+  {
+   "text": "sing.",
+   "start": 73.494,
+   "end": 73.774
+  },
+  {
+   "text": "Nobody",
+   "start": 75.734,
+   "end": 76.006
+  },
+  {
+   "text": "could.",
+   "start": 76.006,
+   "end": 76.345
+  },
+  {
+   "text": "He",
+   "start": 77.045,
+   "end": 77.181
+  },
+  {
+   "text": "told",
+   "start": 77.181,
+   "end": 77.354
+  },
+  {
+   "text": "them",
+   "start": 77.354,
+   "end": 77.568
+  },
+  {
+   "text": "that",
+   "start": 77.568,
+   "end": 77.744
+  },
+  {
+   "text": "was",
+   "start": 77.744,
+   "end": 77.923
+  },
+  {
+   "text": "their",
+   "start": 77.923,
+   "end": 78.191
+  },
+  {
+   "text": "first",
+   "start": 78.191,
+   "end": 78.474
+  },
+  {
+   "text": "mistake.",
+   "start": 78.474,
+   "end": 78.859
+  },
+  {
+   "text": "Then",
+   "start": 79.559,
+   "end": 79.735
+  },
+  {
+   "text": "he",
+   "start": 79.735,
+   "end": 79.855
+  },
+  {
+   "text": "drove",
+   "start": 79.855,
+   "end": 80.097
+  },
+  {
+   "text": "down",
+   "start": 80.097,
+   "end": 80.298
+  },
+  {
+   "text": "to",
+   "start": 80.298,
+   "end": 80.418
+  },
+  {
+   "text": "the",
+   "start": 80.418,
+   "end": 80.539
+  },
+  {
+   "text": "shore",
+   "start": 80.539,
+   "end": 80.757
+  },
+  {
+   "text": "and",
+   "start": 80.757,
+   "end": 80.902
+  },
+  {
+   "text": "waited",
+   "start": 80.902,
+   "end": 81.176
+  },
+  {
+   "text": "with",
+   "start": 81.176,
+   "end": 81.408
+  },
+  {
+   "text": "a",
+   "start": 81.408,
+   "end": 81.528
+  },
+  {
+   "text": "sandwich.",
+   "start": 81.528,
+   "end": 81.946
+  },
+  {
+   "text": "It",
+   "start": 81.946,
+   "end": 82.066
+  },
+  {
+   "text": "took",
+   "start": 82.066,
+   "end": 82.27
+  },
+  {
+   "text": "them",
+   "start": 82.27,
+   "end": 82.449
+  },
+  {
+   "text": "two",
+   "start": 82.449,
+   "end": 82.615
+  },
+  {
+   "text": "hours",
+   "start": 82.615,
+   "end": 82.829
+  },
+  {
+   "text": "to",
+   "start": 82.829,
+   "end": 82.956
+  },
+  {
+   "text": "paddle",
+   "start": 82.956,
+   "end": 83.247
+  },
+  {
+   "text": "back.",
+   "start": 83.247,
+   "end": 83.465
+  },
+  {
+   "text": "He",
+   "start": 84.165,
+   "end": 84.285
+  },
+  {
+   "text": "had",
+   "start": 84.285,
+   "end": 84.422
+  },
+  {
+   "text": "saved",
+   "start": 84.422,
+   "end": 84.709
+  },
+  {
+   "text": "them",
+   "start": 84.709,
+   "end": 84.943
+  },
+  {
+   "text": "half",
+   "start": 84.943,
+   "end": 85.143
+  },
+  {
+   "text": "of",
+   "start": 85.143,
+   "end": 85.278
+  },
+  {
+   "text": "it.",
+   "start": 85.278,
+   "end": 85.406
+  },
+  {
+   "text": "When",
+   "start": 85.746,
+   "end": 85.92
+  },
+  {
+   "text": "they",
+   "start": 85.92,
+   "end": 86.105
+  },
+  {
+   "text": "finally",
+   "start": 86.105,
+   "end": 86.452
+  },
+  {
+   "text": "climbed",
+   "start": 86.452,
+   "end": 86.789
+  },
+  {
+   "text": "out",
+   "start": 86.789,
+   "end": 86.916
+  },
+  {
+   "text": "they",
+   "start": 86.916,
+   "end": 87.146
+  },
+  {
+   "text": "asked",
+   "start": 87.146,
+   "end": 87.407
+  },
+  {
+   "text": "him",
+   "start": 87.407,
+   "end": 87.535
+  },
+  {
+   "text": "how",
+   "start": 87.535,
+   "end": 87.662
+  },
+  {
+   "text": "he",
+   "start": 87.662,
+   "end": 87.788
+  },
+  {
+   "text": "had",
+   "start": 87.788,
+   "end": 87.909
+  },
+  {
+   "text": "done",
+   "start": 87.909,
+   "end": 88.073
+  },
+  {
+   "text": "it",
+   "start": 88.073,
+   "end": 88.193
+  },
+  {
+   "text": "for",
+   "start": 88.193,
+   "end": 88.352
+  },
+  {
+   "text": "so",
+   "start": 88.352,
+   "end": 88.472
+  },
+  {
+   "text": "long,",
+   "start": 88.472,
+   "end": 88.711
+  },
+  {
+   "text": "and",
+   "start": 91.011,
+   "end": 91.194
+  },
+  {
+   "text": "he",
+   "start": 91.194,
+   "end": 91.314
+  },
+  {
+   "text": "pointed",
+   "start": 91.314,
+   "end": 91.697
+  },
+  {
+   "text": "at",
+   "start": 91.697,
+   "end": 91.821
+  },
+  {
+   "text": "the",
+   "start": 91.821,
+   "end": 91.971
+  },
+  {
+   "text": "goat.",
+   "start": 91.971,
+   "end": 92.244
+  },
+  {
+   "text": "It",
+   "start": 92.944,
+   "end": 93.064
+  },
+  {
+   "text": "was",
+   "start": 93.064,
+   "end": 93.184
+  },
+  {
+   "text": "standing",
+   "start": 93.184,
+   "end": 93.581
+  },
+  {
+   "text": "on",
+   "start": 93.581,
+   "end": 93.701
+  },
+  {
+   "text": "the",
+   "start": 93.701,
+   "end": 93.821
+  },
+  {
+   "text": "dock",
+   "start": 93.821,
+   "end": 94.02
+  },
+  {
+   "text": "the",
+   "start": 94.02,
+   "end": 94.202
+  },
+  {
+   "text": "whole",
+   "start": 94.202,
+   "end": 94.423
+  },
+  {
+   "text": "time.",
+   "start": 94.423,
+   "end": 94.636
+  },
+  {
+   "text": "Nobody",
+   "start": 94.796,
+   "end": 95.104
+  },
+  {
+   "text": "had",
+   "start": 95.104,
+   "end": 95.228
+  },
+  {
+   "text": "seen",
+   "start": 95.228,
+   "end": 95.422
+  },
+  {
+   "text": "it",
+   "start": 95.422,
+   "end": 95.544
+  },
+  {
+   "text": "arrive.",
+   "start": 95.544,
+   "end": 95.898
+  },
+  {
+   "text": "I",
+   "start": 95.978,
+   "end": 96.098
+  },
+  {
+   "text": "still",
+   "start": 96.098,
+   "end": 96.314
+  },
+  {
+   "text": "think",
+   "start": 96.314,
+   "end": 96.572
+  },
+  {
+   "text": "about",
+   "start": 96.572,
+   "end": 96.856
+  },
+  {
+   "text": "that",
+   "start": 96.856,
+   "end": 97.022
+  },
+  {
+   "text": "goat.",
+   "start": 97.022,
+   "end": 97.283
+  },
+  {
+   "text": "It",
+   "start": 98.163,
+   "end": 98.283
+  },
+  {
+   "text": "lived",
+   "start": 98.283,
+   "end": 98.516
+  },
+  {
+   "text": "to",
+   "start": 98.516,
+   "end": 98.636
+  },
+  {
+   "text": "be",
+   "start": 98.636,
+   "end": 98.756
+  },
+  {
+   "text": "nineteen",
+   "start": 98.756,
+   "end": 99.164
+  },
+  {
+   "text": "years",
+   "start": 99.164,
+   "end": 99.379
+  },
+  {
+   "text": "old.",
+   "start": 99.379,
+   "end": 99.562
+  },
+  {
+   "text": "They",
+   "start": 101.522,
+   "end": 101.737
+  },
+  {
+   "text": "named",
+   "start": 101.737,
+   "end": 102.02
+  },
+  {
+   "text": "the",
+   "start": 102.02,
+   "end": 102.165
+  },
+  {
+   "text": "new",
+   "start": 102.165,
+   "end": 102.31
+  },
+  {
+   "text": "boat",
+   "start": 102.31,
+   "end": 102.536
+  },
+  {
+   "text": "after",
+   "start": 102.536,
+   "end": 102.792
+  },
+  {
+   "text": "it.",
+   "start": 102.792,
+   "end": 102.938
+  },
+  {
+   "text": "My",
+   "start": 103.198,
+   "end": 103.318
+  },
+  {
+   "text": "uncle",
+   "start": 103.318,
+   "end": 103.599
+  },
+  {
+   "text": "said",
+   "start": 103.599,
+   "end": 103.793
+  },
+  {
+   "text": "it",
+   "start": 103.793,
+   "end": 103.913
+  },
+  {
+   "text": "was",
+   "start": 103.913,
+   "end": 104.033
+  },
+  {
+   "text": "the",
+   "start": 104.033,
+   "end": 104.153
+  },
+  {
+   "text": "least",
+   "start": 104.153,
+   "end": 104.382
+  },
+  {
+   "text": "they",
+   "start": 104.382,
+   "end": 104.574
+  },
+  {
+   "text": "could",
+   "start": 104.574,
+   "end": 104.864
+  },
+  {
+   "text": "do.",
+   "start": 104.864,
+   "end": 105.025
+  },
+  {
+   "text": "He",
+   "start": 105.245,
+   "end": 105.365
+  },
+  {
+   "text": "still",
+   "start": 105.365,
+   "end": 105.618
+  },
+  {
+   "text": "will",
+   "start": 105.618,
+   "end": 105.816
+  },
+  {
+   "text": "not",
+   "start": 105.816,
+   "end": 105.963
+  },
+  {
+   "text": "go",
+   "start": 105.963,
+   "end": 106.083
+  },
+  {
+   "text": "in",
+   "start": 106.083,
+   "end": 106.203
+  },
+  {
+   "text": "the",
+   "start": 106.203,
+   "end": 106.379
+  },
+  {
+   "text": "water.",
+   "start": 106.379,
+   "end": 106.713
+  }
+ ]
+}

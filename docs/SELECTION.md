@@ -98,12 +98,19 @@ A sentence ends after a word when, in order:
    a capital letter (not "I") after a gap of at least 0.05 s. Capitalised sentence starts are the only
    signal when the STT gives no punctuation; a name right after a word with no gap does not count.
 
+In a punctuated transcript a word with a comma (any clause mark, in any script) never ends a sentence,
+however long the pause after it: speakers stop for seconds in the middle of one. In 70 such pauses labelled
+from the transcript text, 53 were mid-sentence, and the share was no lower for the longer ones, so no pause
+length separates them.
+
 When the clip end is inside a sentence: extend to the next sentence end if it is within +8 s and keeps
 the clip under the maximum; otherwise pull back to the previous sentence end if that keeps 70% of the
-clip (and the minimum); otherwise leave it and log `clip end left inside a sentence` with the reason.
+clip (and the minimum); otherwise do the same search for a pause of 0.6 s after a comma, a clean cut if not
+the end of the thought; otherwise leave it and log `clip end left inside a sentence` with the reason. An
+edge already in such a pause moves only to an end the transcript marks, not to a pause without punctuation.
 The start mirrors it: the nearest sentence start within 3 s (earlier first), else left. A move is logged
 at debug as `clip end moved to finish the sentence` with `from`, `to`, `action` and `reason`
-(`punctuation`, `pause`, `capital`).
+(`punctuation`, `pause`, `capital`, `clause` for the pause after a comma).
 
 The clip then gets breathing room (0.25 s before, 0.35 s after, or out to a scene cut within 0.6 s), but
 only inside the gap between words: the padding stops 0.05 s short of the next sentence's first word and

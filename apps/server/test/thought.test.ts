@@ -118,6 +118,58 @@ describe("finishThought: start", () => {
   });
 });
 
+describe("a pause after a comma", () => {
+  const tail = (ws: Word[], r: { start: number; end: number }) => text(ws, r.start, r.end).split(" ").at(-1);
+  const at = (w: Word[], i: number, edge: "start" | "end") => w[i]?.[edge] ?? Number.NaN;
+  // word 8 is "hat,"; a second of silence follows it
+  const ws = words("It quit. He looked and put on his hat,@1.2 then started to sing. Nobody knew it.");
+  it("does not end the sentence in a punctuated transcript, however long, nor does a capital after it", () => {
+    assert.equal(sentenceEndAfter(ws, 8), undefined);
+    assert.equal(sentenceEndAfter(words("come on,@0.1 Santino. Yes"), 1), undefined);
+  });
+  it("ends it on pauses alone when the transcript marks no sentence ends", () => {
+    const bare = words("a b c d e f g h i j k l m n o p q r s t on his hat,@1.2 then he sang");
+    const rules = sentenceRules(bare, "en");
+    assert.equal(rules.punctuated, false);
+    assert.equal(sentenceEndAfter(bare, 22, rules), "pause");
+  });
+  it("counts every script's comma", () => {
+    for (const [spec, lang] of [
+      ["今日は、@1 晴れです。 はい。", "ja"],
+      ["نعم،@1 هذا صحيح. شكرا.", "ar"],
+    ] as const) {
+      const w = words(spec);
+      assert.equal(sentenceEndAfter(w, 0, sentenceRules(w, lang)), undefined, lang);
+    }
+  });
+  it("a clip ending in it runs on to the end of the sentence", () => {
+    const r = finishThought(ws, 0, at(ws, 8, "end"), limits);
+    assert.equal(tail(ws, r), "sing.");
+    assert.equal(r.changes[0]?.action, "extend");
+  });
+  it("or goes back to the sentence before when the rest is too long", () => {
+    const r = finishThought(ws, 0, at(ws, 8, "end"), { ...limits, minSec: 0.5, maxExtendSec: 1, keepFraction: 0.1 });
+    assert.equal(tail(ws, r), "quit.");
+  });
+  it("a clip starting after it starts at the sentence's start", () => {
+    const w = words("It quit. He sat down,@1.2 then started to sing. Nobody knew the song at all but him.");
+    const r = finishThought(w, at(w, 5, "start"), at(w, w.length - 1, "end"), { ...limits, maxStartShiftSec: 4 });
+    assert.equal(r.start, at(w, 2, "start"));
+  });
+  it("is not left for a bare pause in the middle of another phrase", () => {
+    const w = words("One. Two went out for all of the seventy five bolts,@1 spoons with rusty@1 handles everywhere you looked");
+    const r = finishThought(w, 0, at(w, 10, "end"), { ...limits, maxExtendSec: 2 });
+    assert.equal(r.end, at(w, 10, "end"));
+    assert.equal(r.changes.at(-1)?.action, "left");
+  });
+  it("is where a clip cut mid-phrase ends when no sentence end is in reach", () => {
+    const w = words("One. Two went out for all of the seventy five bolts,@1 spoons with rusty handles everywhere you looked");
+    const r = finishThought(w, 0, at(w, 8, "end"), { ...limits, maxExtendSec: 2 });
+    assert.equal(tail(w, r), "bolts,");
+    assert.equal(r.changes.at(-1)?.reason, "clause");
+  });
+});
+
 describe("clip padding stays between words", () => {
   // "…and you succeed. If you…" spoken without a pause; the 0.35 s end pad took "If you" along
   it("the end pad never reaches the next sentence's first word", async () => {

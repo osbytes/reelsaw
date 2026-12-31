@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-23T01:09:56.387Z",
+  "updatedAt": "2026-12-31T10:53:40.902Z",
   "acceptedRegressions": [
     {
       "metric": "punctuatedEdges",
@@ -49,7 +49,15 @@
     "hormozi-unpunctuated/ranges-find": true,
     "hormozi-unpunctuated/ranges-exact": true,
     "lonely-chapter/ranges-find": true,
-    "lonely-chapter/ranges-exact": true
+    "lonely-chapter/ranges-exact": true,
+    "comma-pauses/chunking": true,
+    "comma-pauses/snapping": true,
+    "comma-pauses/ranges-find": true,
+    "comma-pauses/ranges-exact": true,
+    "comma-pauses/pause-after-comma-list": true,
+    "comma-pauses/pause-after-comma-punchline": true,
+    "comma-pauses/pause-after-comma-spot": true,
+    "comma-pauses/pause-after-comma-answer": true
   },
   "metrics": {
     "passRate": {
