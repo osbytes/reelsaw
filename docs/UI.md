@@ -165,7 +165,8 @@ retention that does.
   flashes first and the layout jumps when the page's own one replaces it. Bare routes (the editors) default
   to `ClipEditorSkeleton`.
 - **A strip that scrolls sideways says so.** A one-row `ScrollArea` of tabs or chips that can overflow
-  (the editor's inspector tabs, the project's phone tabs, Settings' nav on phones, the transcript toolbar)
+  (the top bar's links, the editor's inspector tabs, the project's phone tabs, Settings' nav on phones, the
+  transcript toolbar)
   sets `fadeEdges`: an edge that hides content fades, so a clipped "Trans…" reads as more to scroll to.
 - **Soft deletes do not ask first.** Deleting clips (one, or a selection) happens at once with the Undo toast
   (`useDeletedToast`), per [PRINCIPLES](PRINCIPLES.md) (Confirm risky changes). It asks only when it would

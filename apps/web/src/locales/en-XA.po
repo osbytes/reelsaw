@@ -164,11 +164,6 @@ msgstr ""
 msgid "{0, plural, one {{stage}: elapsed / expected, from # finished project with these models} other {{stage}: elapsed / expected, from # finished projects with these models}}"
 msgstr ""
 
-#. placeholder {0}: alerts.length
-#: src/components/HeaderAlerts.tsx
-msgid "{0, plural, one {# alert} other {# alerts}}"
-msgstr ""
-
 #. placeholder {0}: d.attempt
 #: src/components/Webhooks.tsx
 msgid "{0, plural, one {# attempt} other {# attempts}}"
@@ -7287,7 +7282,6 @@ msgstr ""
 msgid "Model pass for fillers"
 msgstr ""
 
-#: src/components/HeaderAlerts.tsx
 #: src/components/ModelsSection.tsx
 #: src/pages/Settings.tsx
 msgid "Models"
@@ -8614,7 +8608,6 @@ msgid "paused"
 msgstr ""
 
 #: src/components/FleetSummary.tsx
-#: src/components/HeaderAlerts.tsx
 #: src/components/WorkersSection.tsx
 msgid "Paused"
 msgstr ""
@@ -9488,7 +9481,6 @@ msgid "Refining: {steps}"
 msgstr ""
 
 #: src/components/ErrorBoundary.tsx
-#: src/components/HeaderAlerts.tsx
 msgid "Refresh"
 msgstr ""
 
@@ -10323,10 +10315,6 @@ msgstr ""
 
 #: src/components/ProjectDefaults.tsx
 msgid "Save defaults"
-msgstr ""
-
-#: src/components/HeaderAlerts.tsx
-msgid "Save first"
 msgstr ""
 
 #: src/pages/MustChangePassword.tsx
