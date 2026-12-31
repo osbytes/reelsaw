@@ -7,6 +7,9 @@
  *  3. in a language with capitals, the next word starts with one (not "I"), after a real gap, and the word is not a
  *     connector. Many STT models return no punctuation but still capitalise sentence starts.
  * Connectors ("and", "so", "the", …) are English words: they never end an English sentence, whatever follows them.
+ * In a punctuated transcript a comma (any clause mark: "," ";" ":" "،" "、") says the sentence goes on, so neither a
+ * pause nor a capital after it ends one: speakers stop for seconds after a comma, and how long says nothing about
+ * whether they were done.
  * Anything else is "inside a sentence".
  *
  * The rules come from the transcript and its language (sentenceRules). A transcript with almost no punctuation (Hindi
@@ -15,7 +18,7 @@
  * so no pause length finds more than about half of the ends (the selection eval, hindi-unpunctuated). The pause stays
  * 0.6 s, the length that keeps the most clip edges on a sentence there, and the stage says it is degraded.
  */
-import { CONNECTOR_WORDS, endsSentence, languageProfile, spokenLanguageCode, type Word } from "@reelsaw/shared";
+import { CONNECTOR_WORDS, endsClause, endsSentence, languageProfile, spokenLanguageCode, type Word } from "@reelsaw/shared";
 
 /** How sentences end in one transcript (sentenceRules). */
 export interface SentenceRules {
@@ -69,6 +72,9 @@ export interface ThoughtLimits {
 
 export type EndSignal = "punctuation" | "pause" | "capital" | "transcript-end";
 
+/** Why an edge sits where it does: a sentence's end, or a long pause after a comma when no sentence end is in reach. */
+type EdgeSignal = EndSignal | "clause";
+
 export interface BoundaryChange {
   edge: "start" | "end";
   from: number;
@@ -111,10 +117,33 @@ export function sentenceEndAfter(words: readonly Word[], i: number, rules: Sente
   if (r.connectors && isConnector(w.text)) return undefined;
   const next = words[i + 1];
   if (!next) return "transcript-end";
+  if (r.punctuated && endsClause(w.text)) return undefined;
   const gap = next.start - w.end;
   if (gap >= r.pauseSec) return "pause";
   if (r.capitals && gap >= 0.05 && startsSentence(next.text)) return "capital";
   return undefined;
+}
+
+/** Word `i` ends a clause and a sentence-long pause follows: a clean place to cut, but not the end of the sentence. */
+function restsOnClause(words: readonly Word[], i: number, rules: SentenceRules): boolean {
+  const w = words[i];
+  const next = words[i + 1];
+  return !!w && !!next && rules.punctuated && endsClause(w.text) && next.start - w.end >= rules.pauseSec;
+}
+
+/**
+ * What an edge inside a sentence may move to, best first. From the middle of a phrase: any sentence end, else a pause
+ * after a comma. An edge already on such a pause moves only to an end the transcript marks: a bare pause is no better.
+ */
+function edgeTargets(words: readonly Word[], at: number, rules: SentenceRules): Array<(i: number) => EdgeSignal | undefined> {
+  const sentence = (i: number) => sentenceEndAfter(words, i, rules);
+  if (!restsOnClause(words, at, rules)) return [sentence, (i) => (restsOnClause(words, i, rules) ? "clause" : undefined)];
+  return [
+    (i) => {
+      const signal = sentence(i);
+      return signal === "pause" || signal === "capital" ? undefined : signal;
+    },
+  ];
 }
 
 const startsAt = (words: readonly Word[], i: number, rules: SentenceRules) => i === 0 || sentenceEndAfter(words, i - 1, rules) !== undefined;
@@ -125,6 +154,7 @@ const startsAt = (words: readonly Word[], i: number, rules: SentenceRules) => i 
  *    `maxSec`; else pull back to the previous one if that keeps `keepFraction` of the clip (and
  *    `minSec`); else leave it and say why.
  *  - start inside a sentence: the nearest sentence start within `maxStartShiftSec`, earlier first.
+ *  - no sentence end in reach: the same search for a long pause after a comma (edgeTargets).
  * Precision over recall: when nothing safe is found the edge stays where it was.
  */
 export function finishThought(words: Word[], start: number, end: number, limits: ThoughtLimits): ThoughtResult {
@@ -147,57 +177,58 @@ export function finishThought(words: Word[], start: number, end: number, limits:
   // start first: it fixes the length budget for the end
   if (!startsAt(words, first, rules)) {
     const from = start;
-    let moved = false;
-    for (let k = first - 1; k >= 0 && !moved; k--) {
-      const t = words[k]!.start;
-      if (start - t > maxStartShiftSec || t < lo) break;
-      if (end - t > maxSec) break;
-      if (startsAt(words, k, rules)) {
+    const at = first;
+    const moveStart = (target: (i: number) => EdgeSignal | undefined): boolean => {
+      const to = (k: number, t: number, action: "earlier" | "later", reason: string) => {
         start = t;
         first = k;
-        moved = true;
-        changes.push({ edge: "start", from, to: t, action: "earlier", reason: k === 0 ? "transcript-start" : sentenceEndAfter(words, k - 1, rules)! });
+        changes.push({ edge: "start", from, to: start, action, reason });
+        return true;
+      };
+      for (let k = at - 1; k >= 0; k--) {
+        const t = words[k]!.start;
+        if (from - t > maxStartShiftSec || t < lo) break;
+        if (end - t > maxSec) break;
+        const signal = k === 0 ? "transcript-start" : target(k - 1);
+        if (signal) return to(k, t, "earlier", signal);
       }
-    }
-    for (let k = first + 1; k <= last && !moved; k++) {
-      const t = words[k]!.start;
-      if (t - start > maxStartShiftSec) break;
-      if (end - t < Math.max(minSec, keepFraction * (end - start))) break;
-      if (startsAt(words, k, rules)) {
-        start = t;
-        first = k;
-        moved = true;
-        changes.push({ edge: "start", from, to: t, action: "later", reason: sentenceEndAfter(words, k - 1, rules)! });
+      for (let k = at + 1; k <= last; k++) {
+        const t = words[k]!.start;
+        if (t - from > maxStartShiftSec) break;
+        if (end - t < Math.max(minSec, keepFraction * (end - from))) break;
+        const signal = target(k - 1);
+        if (signal) return to(k, t, "later", signal);
       }
-    }
-    if (!moved) changes.push({ edge: "start", from, action: "left", reason: `no sentence start within ${maxStartShiftSec}s that fits` });
+      return false;
+    };
+    if (!edgeTargets(words, at - 1, rules).some(moveStart))
+      changes.push({ edge: "start", from, action: "left", reason: `no sentence start within ${maxStartShiftSec}s that fits` });
   }
 
   if (sentenceEndAfter(words, last, rules) === undefined) {
     const from = end;
     const len = end - start;
-    let moved = false;
-    for (let j = last + 1; j < words.length && !moved; j++) {
-      const t = words[j]!.end;
-      if (t - from > maxExtendSec || t - start > maxSec || t > hi) break;
-      const signal = sentenceEndAfter(words, j, rules);
-      if (signal) {
+    const moveEnd = (target: (i: number) => EdgeSignal | undefined): boolean => {
+      const to = (t: number, action: "extend" | "pull-back", reason: string) => {
         end = t;
-        moved = true;
-        changes.push({ edge: "end", from, to: t, action: "extend", reason: signal });
+        changes.push({ edge: "end", from, to: end, action, reason });
+        return true;
+      };
+      for (let j = last + 1; j < words.length; j++) {
+        const t = words[j]!.end;
+        if (t - from > maxExtendSec || t - start > maxSec || t > hi) break;
+        const signal = target(j);
+        if (signal) return to(t, "extend", signal);
       }
-    }
-    for (let j = last - 1; j >= first && !moved; j--) {
-      const t = words[j]!.end;
-      if (t - start < Math.max(minSec, keepFraction * len)) break;
-      const signal = sentenceEndAfter(words, j, rules);
-      if (signal) {
-        end = t;
-        moved = true;
-        changes.push({ edge: "end", from, to: t, action: "pull-back", reason: signal });
+      for (let j = last - 1; j >= first; j--) {
+        const t = words[j]!.end;
+        if (t - start < Math.max(minSec, keepFraction * len)) break;
+        const signal = target(j);
+        if (signal) return to(t, "pull-back", signal);
       }
-    }
-    if (!moved)
+      return false;
+    };
+    if (!edgeTargets(words, last, rules).some(moveEnd))
       changes.push({
         edge: "end",
         from,
