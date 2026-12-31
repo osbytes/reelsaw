@@ -1,5 +1,15 @@
 # @reelsaw/server
 
+## 0.60.16
+
+### Patch Changes
+
+- [#547](https://github.com/osbytes/reelsaw/pull/547) [`d387e44`](https://github.com/osbytes/reelsaw/commit/d387e4408a798f6b2427e7c2ec11321800d36073) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Clips no longer end or start in the middle of a sentence because the speaker paused after a comma. A long pause after a comma used to count as the end of a sentence; the clip now runs on to the real end, or goes back to the sentence before it.
+
+- [#549](https://github.com/osbytes/reelsaw/pull/549) [`f221052`](https://github.com/osbytes/reelsaw/commit/f22105296a6b37911ab1e1056d6e52fc30602e4c) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Update glob to 15 for four published advisories (GHSA-c2rc-mfgr-7g6v, GHSA-hp5p-9wvv-f553, GHSA-ph72-6qx5-m2gq, GHSA-w4g8-mp59-hhc3).
+
+- [#548](https://github.com/osbytes/reelsaw/pull/548) [`a67f61b`](https://github.com/osbytes/reelsaw/commit/a67f61b869756268d1ea91a413dd94e7f3dd972c) Thanks [@dillonstreator](https://github.com/dillonstreator)! - On phones and tablets, an alert in the top bar ("Jobs paused", "Newer version") is now one icon that opens its explanation and link, so the account menu, search and the clip editor's Save stay on screen. When the page links still do not all fit, they scroll sideways.
+
 ## 0.60.15
 
 ### Patch Changes
