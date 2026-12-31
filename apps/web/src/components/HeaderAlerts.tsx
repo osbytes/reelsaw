@@ -168,17 +168,20 @@ function AlertsMenu({ alerts }: { alerts: HeaderAlert[] }) {
   );
 }
 
-export function HeaderAlerts() {
+/** `fullFrom`: the width where chips get their full labels; a bar with many buttons (the clip editor's) waits for `lg`. */
+export function HeaderAlerts({ fullFrom = "sm" }: { fullFrom?: "sm" | "lg" }) {
   const alerts = useHeaderAlerts();
   if (!alerts.length) return null;
   return (
     <>
-      <div className="hidden shrink-0 items-center gap-2 sm:flex">
+      <div className={`hidden shrink-0 items-center gap-2 ${fullFrom === "lg" ? "lg:flex" : "sm:flex"}`}>
         {alerts.map((a) => (
           <AlertChip key={a.id} alert={a} />
         ))}
       </div>
-      <div className="shrink-0 sm:hidden">{alerts.length === 1 ? <AlertChip alert={alerts[0]!} compact /> : <AlertsMenu alerts={alerts} />}</div>
+      <div className={`shrink-0 ${fullFrom === "lg" ? "lg:hidden" : "sm:hidden"}`}>
+        {alerts.length === 1 ? <AlertChip alert={alerts[0]!} compact /> : <AlertsMenu alerts={alerts} />}
+      </div>
     </>
   );
 }
