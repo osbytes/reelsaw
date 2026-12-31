@@ -105,6 +105,7 @@ export function useHeaderAlerts(): HeaderAlert[] {
   return alerts;
 }
 
+/** The name is the visible text (WCAG 2.5.3); `title` adds what it means, as the description. */
 function AlertChip({ alert, compact }: { alert: HeaderAlert; compact?: boolean }) {
   const className = `chip min-w-0 shrink-0 ${TONE[alert.tone]} text-ink no-underline`;
   const inner = (
@@ -117,13 +118,13 @@ function AlertChip({ alert, compact }: { alert: HeaderAlert; compact?: boolean }
   );
   if (alert.href) {
     return (
-      <Link to={alert.href} className={className} title={alert.detail} aria-label={alert.detail}>
+      <Link to={alert.href} className={className} title={alert.detail}>
         {inner}
       </Link>
     );
   }
   return (
-    <button type="button" className={className} title={alert.detail} aria-label={alert.detail} onClick={alert.onClick}>
+    <button type="button" className={className} title={alert.detail} onClick={alert.onClick}>
       {inner}
     </button>
   );
@@ -134,7 +135,7 @@ function AlertsMenu({ alerts }: { alerts: HeaderAlert[] }) {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <button type="button" className={`chip min-w-0 shrink-0 ${TONE[tone]} text-ink`} aria-label={alerts.map((a) => a.detail).join(". ")}>
+        <button type="button" className={`chip min-w-0 shrink-0 ${TONE[tone]} text-ink`} title={alerts.map((a) => a.detail).join(". ")}>
           <span className="relative -top-px font-mono leading-none" aria-hidden>
             {alerts[0]!.glyph}
           </span>
