@@ -3506,7 +3506,7 @@ export function ClipEditor(props: Props) {
       <button className={hb} disabled={!history.canRedo} onClick={history.redo} title={t`Redo (${MOD}⇧Z)`} aria-label={t`Redo`}>
         <Redo2 className="h-4 w-4" />
       </button>
-      <HeaderAlerts fullFrom="lg" />
+      <HeaderAlerts />
       <span className={`hidden whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold md:inline ${dirtyCls}`}>{dirtyLabel}</span>
       {!compact && (
         <button

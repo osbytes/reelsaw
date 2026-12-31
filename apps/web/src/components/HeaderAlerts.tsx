@@ -1,14 +1,14 @@
 /**
  * Status chips for the top bar and the editor header (jobs paused, a stale bundle).
- * Desktop shows each chip with its full label. At 390 px they would overflow or collapse to a
- * glyph (hover-only, against PRINCIPLES.md): one alert keeps a short word; two or more fold
- * into a "N alerts" chip that opens a menu of the full items.
+ * From `lg` each chip shows its full label. Below that they fold into one icon button; a tap opens a popover with
+ * the words and the link or action, so nothing depends on hover (docs/PRINCIPLES.md).
  */
 import { Link } from "react-router";
+import { ChevronRight } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useTRPC } from "../lib/trpc";
-import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import { Plural, useLingui } from "@lingui/react/macro";
+import * as Popover from "@radix-ui/react-popover";
+import { useLingui } from "@lingui/react/macro";
 import { plural } from "@lingui/core/macro";
 import { useMe, useSystemStatus } from "../lib/account";
 import { refreshForNewVersion, useStaleChunkNudge } from "../lib/stale-chunk";
@@ -22,9 +22,7 @@ const TONE: Record<Tone, string> = { acc: "bg-acc-soft", warn: "bg-warn-soft", e
 export interface HeaderAlert {
   id: string;
   glyph: string;
-  /** Compact label for a 390 px bar (always visible; never tooltip-only). */
-  short: string;
-  /** Full label for sm+ chips and the overflow menu. */
+  /** What the chip and the popover say. */
   label: string;
   detail: string;
   tone: Tone;
@@ -49,7 +47,6 @@ export function useHeaderAlerts(): HeaderAlert[] {
     alerts.push({
       id: "models-not-ready",
       glyph: "!",
-      short: t`Models`,
       label: t`Choose models · Set up`,
       detail: t`The models in use do not answer, so new projects wait. Open Settings → System → Models to choose working ones.`,
       tone: "err",
@@ -60,7 +57,6 @@ export function useHeaderAlerts(): HeaderAlert[] {
     alerts.push({
       id: "stale",
       glyph: "↑",
-      short: dirty ? t`Save first` : t`Refresh`,
       label: dirty ? t`Save, then refresh` : t`Newer version · Refresh`,
       detail: dirty ? t`A newer version is ready. Refreshing now would discard unsaved edits.` : t`This tab is running an older version.`,
       tone: "acc",
@@ -72,7 +68,6 @@ export function useHeaderAlerts(): HeaderAlert[] {
     alerts.push({
       id: "paused",
       glyph: "◷",
-      short: t`Paused`,
       label: t`Jobs paused · ${reason}`,
       detail: t`Heavy jobs wait until a worker has room`,
       tone: "warn",
@@ -95,7 +90,6 @@ export function useHeaderAlerts(): HeaderAlert[] {
     alerts.push({
       id: "model-retirement",
       glyph: "!",
-      short: t`Models`,
       label: others > 0 ? `${label} ${plural(others, { one: "(+# more)", other: "(+# more)" })}` : label,
       detail: t`A model in use is being retired by its provider. Open Settings → System → Models to switch.`,
       tone: urgent(lifecycle.worst) ? "err" : "warn",
@@ -106,14 +100,14 @@ export function useHeaderAlerts(): HeaderAlert[] {
 }
 
 /** The name is the visible text (WCAG 2.5.3); `title` adds what it means, as the description. */
-function AlertChip({ alert, compact }: { alert: HeaderAlert; compact?: boolean }) {
+function AlertChip({ alert }: { alert: HeaderAlert }) {
   const className = `chip min-w-0 shrink-0 ${TONE[alert.tone]} text-ink no-underline`;
   const inner = (
     <>
       <span className="relative -top-px font-mono leading-none" aria-hidden>
         {alert.glyph}
       </span>
-      {compact ? alert.short : alert.label}
+      {alert.label}
     </>
   );
   if (alert.href) {
@@ -130,58 +124,88 @@ function AlertChip({ alert, compact }: { alert: HeaderAlert; compact?: boolean }
   );
 }
 
-function AlertsMenu({ alerts }: { alerts: HeaderAlert[] }) {
+/** One row of the popover: the alert's words, and the whole row is its link or action when it has one. */
+function AlertRow({ alert }: { alert: HeaderAlert }) {
+  const inner = (
+    <>
+      <span className="w-4 shrink-0 text-center font-mono leading-5" aria-hidden>
+        {alert.glyph}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold">{alert.label}</span>
+        <span className="block text-xs text-ink2">{alert.detail}</span>
+      </span>
+      {alert.href && <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-ink3" aria-hidden />}
+    </>
+  );
+  const row = "flex w-full items-start gap-2 rounded-[9px] px-2.5 py-2 text-start text-[13px] text-ink no-underline";
+  if (alert.href) {
+    return (
+      <Popover.Close asChild>
+        <Link to={alert.href} className={`${row} hover:bg-sunk`}>
+          {inner}
+        </Link>
+      </Popover.Close>
+    );
+  }
+  if (alert.onClick) {
+    return (
+      <Popover.Close asChild>
+        <button type="button" className={`${row} hover:bg-sunk`} onClick={alert.onClick}>
+          {inner}
+        </button>
+      </Popover.Close>
+    );
+  }
+  return <div className={row}>{inner}</div>;
+}
+
+function AlertsPopover({ alerts }: { alerts: HeaderAlert[] }) {
   const tone: Tone = alerts.some((a) => a.tone === "err") ? "err" : alerts.some((a) => a.tone === "warn") ? "warn" : "acc";
+  const summary = alerts.map((a) => a.label).join(", ");
   return (
-    <DropdownMenu.Root>
-      <DropdownMenu.Trigger asChild>
-        <button type="button" className={`chip min-w-0 shrink-0 ${TONE[tone]} text-ink`} title={alerts.map((a) => a.detail).join(". ")}>
-          <span className="relative -top-px font-mono leading-none" aria-hidden>
+    <Popover.Root>
+      <Popover.Trigger asChild>
+        <button
+          type="button"
+          className={`relative grid h-[34px] w-[34px] shrink-0 place-items-center rounded-[10px] ${TONE[tone]} text-ink`}
+          // the count is on the button, so it is in the name too (WCAG 2.5.3)
+          aria-label={alerts.length > 1 ? `${alerts.length}: ${summary}` : summary}
+          title={summary}
+        >
+          <span className="font-mono text-sm leading-none font-semibold" aria-hidden>
             {alerts[0]!.glyph}
           </span>
-          <Plural value={alerts.length} one="# alert" other="# alerts" />
-        </button>
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Portal>
-        <DropdownMenu.Content align="end" sideOffset={8} className="menu">
-          {alerts.map((a) =>
-            a.href ? (
-              <DropdownMenu.Item key={a.id} className="menu-item" asChild>
-                <Link to={a.href}>
-                  <span className="font-mono" aria-hidden>
-                    {a.glyph}
-                  </span>
-                  {a.label}
-                </Link>
-              </DropdownMenu.Item>
-            ) : (
-              <DropdownMenu.Item key={a.id} className="menu-item" onSelect={a.onClick}>
-                <span className="font-mono" aria-hidden>
-                  {a.glyph}
-                </span>
-                {a.label}
-              </DropdownMenu.Item>
-            ),
+          {alerts.length > 1 && (
+            <span className="absolute -end-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-ink px-1 text-[10px] leading-none font-bold text-panel">
+              {alerts.length}
+            </span>
           )}
-        </DropdownMenu.Content>
-      </DropdownMenu.Portal>
-    </DropdownMenu.Root>
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content align="end" sideOffset={8} collisionPadding={12} className="menu w-72 max-w-[calc(100vw-24px)]" aria-label={summary}>
+          {alerts.map((a) => (
+            <AlertRow key={a.id} alert={a} />
+          ))}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }
 
-/** `fullFrom`: the width where chips get their full labels; a bar with many buttons (the clip editor's) waits for `lg`. */
-export function HeaderAlerts({ fullFrom = "sm" }: { fullFrom?: "sm" | "lg" }) {
+export function HeaderAlerts() {
   const alerts = useHeaderAlerts();
   if (!alerts.length) return null;
   return (
     <>
-      <div className={`hidden shrink-0 items-center gap-2 ${fullFrom === "lg" ? "lg:flex" : "sm:flex"}`}>
+      <div className="hidden shrink-0 items-center gap-2 lg:flex">
         {alerts.map((a) => (
           <AlertChip key={a.id} alert={a} />
         ))}
       </div>
-      <div className={`shrink-0 ${fullFrom === "lg" ? "lg:hidden" : "sm:hidden"}`}>
-        {alerts.length === 1 ? <AlertChip alert={alerts[0]!} compact /> : <AlertsMenu alerts={alerts} />}
+      <div className="shrink-0 lg:hidden">
+        <AlertsPopover alerts={alerts} />
       </div>
     </>
   );

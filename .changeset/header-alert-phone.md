@@ -2,4 +2,4 @@
 "@reelsaw/server": patch
 ---
 
-The account menu and search stay on screen on a phone when the top bar shows an alert such as "Paused" or "Refresh". The page links scroll sideways when there is no room for all of them. In the clip editor, Save stays on screen on a tablet in the same case. Screen readers now read the alert's visible words as its name.
+On phones and tablets, an alert in the top bar ("Jobs paused", "Newer version") is now one icon that opens its explanation and link, so the account menu, search and the clip editor's Save stay on screen. When the page links still do not all fit, they scroll sideways.

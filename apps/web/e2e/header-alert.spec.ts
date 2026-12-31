@@ -1,9 +1,9 @@
 /**
- * The top bar with an alert chip ("Jobs paused", which every account can see): the chip takes room the links had, and
- * the account menu used to end past the edge of a phone, where nothing scrolls to it. The clip
- * editor's bar has the same chip, and Save at its end.
+ * The top bar and the clip editor's bar with an alert ("Jobs paused", which every account can see). Its words used to
+ * push the account menu, or Save, past the edge of a phone or tablet, where nothing scrolls to it. Below 1024 px it is
+ * an icon that opens the words.
  */
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { seedProject } from "./seed";
 
@@ -21,13 +21,27 @@ async function pauseJobs(page: Page) {
   });
 }
 
-test("an alert chip leaves search and the account menu on screen", async ({ page }) => {
+/** The alert, whichever form it has: the icon button, or the chip (a link for admins). */
+const alertIn = (bar: Locator) =>
+  bar
+    .locator("a, button")
+    .filter({ visible: true })
+    .and(bar.getByLabel(/paused/i).or(bar.getByText(/paused/i)));
+
+test("an alert leaves search and the account menu on screen", async ({ page }) => {
   await pauseJobs(page);
   for (const width of [360, 390, 640, 768, 1280]) {
     await page.setViewportSize({ width, height: 780 });
     await page.goto("/library");
     const bar = page.locator("header");
-    await expect(bar.getByText(/paused/i).filter({ visible: true })).toBeVisible();
+    const alert = alertIn(bar);
+    await expect(alert).toBeVisible();
+    if (width < 1024) {
+      await alert.click();
+      await expect(page.getByRole("dialog").getByText(/Jobs paused/)).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    }
     const names = await new AxeBuilder({ page }).include("header").withRules(["label-content-name-mismatch"]).analyze();
     expect(names.violations, `${width} px: names say what the bar shows`).toEqual([]);
     for (const control of [bar.getByRole("button", { name: "Search" }), bar.getByRole("button", { name: "Account", exact: true })]) {
@@ -41,7 +55,7 @@ test("an alert chip leaves search and the account menu on screen", async ({ page
   }
 });
 
-test("an alert chip leaves the clip editor's Save on screen", async ({ page }, info) => {
+test("an alert leaves the clip editor's Save on screen", async ({ page }, info) => {
   // it sets its own widths, and seeding renders video, which slows the specs beside it: once is enough
   test.skip(info.project.name !== "desktop", "covers every width itself");
   test.setTimeout(180_000);
@@ -55,7 +69,7 @@ test("an alert chip leaves the clip editor's Save on screen", async ({ page }, i
   await expect(bar.getByRole("button", { name: /save/i }).first()).toBeVisible();
   for (const width of [390, 640, 768, 1024]) {
     await page.setViewportSize({ width, height: 780 });
-    await expect(bar.getByText(/paused|alerts/i).filter({ visible: true })).toBeVisible();
+    await expect(alertIn(bar)).toBeVisible();
     const end = () => bar.evaluate((el) => Math.max(...[...el.querySelectorAll("a, button")].map((x) => x.getBoundingClientRect().right)));
     await expect.poll(end, { message: `${width} px: every control ends inside the screen` }).toBeLessThanOrEqual(width);
   }

@@ -257,7 +257,7 @@ function SearchButton() {
       onClick={() => open()}
       onPointerEnter={prefetchPalette}
       onFocus={prefetchPalette}
-      className="flex h-[34px] min-w-[38px] shrink-[99] items-center gap-2 overflow-hidden rounded-[10px] border border-line bg-sunk px-2.5 text-[13px] text-ink3 hover:text-ink sm:w-[240px]"
+      className="flex h-[34px] min-w-[38px] shrink-[9999] items-center gap-2 overflow-hidden rounded-[10px] border border-line bg-sunk px-2.5 text-[13px] text-ink3 hover:text-ink sm:w-[240px]"
       // the name is the visible text (WCAG 2.5.3; on phones, where it is hidden, an sr-only one); the shortcut is
       // announced through aria-keyshortcuts
       aria-keyshortcuts={mod === "⌘" ? "Meta+K" : "Control+K"}
