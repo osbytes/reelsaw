@@ -1,5 +1,13 @@
 # @reelsaw/server
 
+## 0.60.17
+
+### Patch Changes
+
+- [#555](https://github.com/osbytes/reelsaw/pull/555) [`e206fec`](https://github.com/osbytes/reelsaw/commit/e206fec73cc4c3879453a8273039007ca32207d9) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Reelsaw finds more of a video's moments, most of all with local models. The transcript a model picks clips from now gives its times in seconds, so the model copies them instead of converting minutes, a step small models often got wrong. Picks with a wrong time were dropped, or near the start of a video could become a clip of a different moment than its title.
+
+- [#552](https://github.com/osbytes/reelsaw/pull/552) [`503e2ac`](https://github.com/osbytes/reelsaw/commit/503e2acba2be981c6d609014621e3c1a1eacc65a) Thanks [@dillonstreator](https://github.com/dillonstreator)! - Every clip the AI picks now comes with a caption and hashtags. Sometimes the model stopped partway through describing a moment, and the clip was saved with an empty caption and "placeholder" as the reason it was picked. Reelsaw now writes the missing text from what is said in the clip.
+
 ## 0.60.16
 
 ### Patch Changes
