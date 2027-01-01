@@ -1,6 +1,6 @@
 import { and, eq, asc, inArray, isNull, sql } from "drizzle-orm";
 import { finalizeProjectIfDone, lockProjectClips, requestPrepare, requestRender } from "./lifecycle.js";
-import { needsPrepare } from "./manual.js";
+import { describeStep, needsPrepare } from "./manual.js";
 import { sceneScanCpu } from "../resources.js";
 import type { Services } from "../services.js";
 import type { UnitOfWork } from "../uow.js";
@@ -21,6 +21,7 @@ import {
   SCORE_PROMPT_VERSION,
   aggregateScores,
   chunkTranscript,
+  completeCaptions,
   excludeRanges,
   mapChunk,
   needsSecondLook,
@@ -915,7 +916,25 @@ export async function analyze(ctx: StageContext) {
     log.debug({ compared: top.length, passes, order }, "pairwise re-rank");
   }
 
-  // 6. cold open: whether each pick opens on a moment from later in it, and which (pipeline/teaser.ts)
+  // 6. text the model left out: a pick without a caption is asked for it, as a clip the user cut is (pipeline/manual.ts)
+  ctx.throwIfAborted();
+  const finished = await completeCaptions(
+    chosen.map((x) => x.c),
+    (unfinished) =>
+      ctx.steps(unfinished, { concurrency, range: [0.97, 0.97], message: (d, t) => `Writing missing captions (${d}/${t})` }, ({ c, i }, _k, signal) =>
+        describeStep(ctx, { name: `describe:${i}`, signal }, o, languageId, mapUnitMs, project.title, textFor(c, segments), transcript.language).catch(
+          (err: unknown) => {
+            if (err instanceof StageTimeoutError || err instanceof StaleJobError || err instanceof ProjectGoneError || isAbortError(err) || ctx.signal.aborted)
+              throw err;
+            log.warn({ err, title: c.title.slice(0, 60) }, "could not write a missing caption; the clip is kept without one");
+            return null;
+          },
+        ),
+      ),
+  );
+  chosen = chosen.map((x, i) => ({ ...x, c: finished[i] ?? x.c }));
+
+  // 7. cold open: whether each pick opens on a moment from later in it, and which (pipeline/teaser.ts)
   ctx.throwIfAborted();
   const coldOpen = settings.coldOpen ?? "suggest";
   const teasers = new Map<number, ReturnType<typeof decideTeaser>>();

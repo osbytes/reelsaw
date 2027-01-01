@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-31T10:53:40.902Z",
+  "updatedAt": "2027-01-01T10:48:44.614Z",
   "acceptedRegressions": [
     {
       "metric": "punctuatedEdges",
@@ -57,7 +57,13 @@
     "comma-pauses/pause-after-comma-list": true,
     "comma-pauses/pause-after-comma-punchline": true,
     "comma-pauses/pause-after-comma-spot": true,
-    "comma-pauses/pause-after-comma-answer": true
+    "comma-pauses/pause-after-comma-answer": true,
+    "captions/gave-up": true,
+    "captions/gave-up-other-word": true,
+    "captions/blank-caption": true,
+    "captions/no-caption-field": true,
+    "captions/complete": true,
+    "captions/writer-fails": true
   },
   "metrics": {
     "passRate": {
