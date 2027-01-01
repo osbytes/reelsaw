@@ -9,6 +9,8 @@ How a clip's start and end are chosen, and where to add a fixture when one is wr
    minute overlapping window (also capped at 4000 characters), not the whole transcript — a
    structural guard against primacy bias in long prompts, not a request to spread clips evenly.
    A second map pass runs only when that window's first picks leave a long uncovered tail.
+   The transcript in the prompt gives its times in seconds too (`promptSec`), so the model copies them;
+   see "Times in the prompt" below.
 2. `snapCandidate` (`pipeline/analyze.ts`) turns a proposal into a clip: snap to transcript
    segment boundaries, scene cuts, 0.25 s / 0.35 s of breathing room, trim to the maximum, grow to
    the minimum. Every candidate passes through it: the AI picks (`analyze`) and "Re-pick moments"
@@ -26,6 +28,27 @@ asked for. An **exact clip** range is the clip, its ends snapped to the nearest 
 (`exactRangeBounds`), then titled and scored by prepare's exact mode. A range is picked from once (`picked_at`);
 ranges added later are picked around the clips already there. The `selection` eval holds both bounds on every stored
 transcript (`ranges-find`, `ranges-exact`).
+
+## Times in the prompt
+
+The map prompt once showed `[12:30.0 - 12:34.5] text` and asked for seconds back. Converting is where models slip: they
+drop the minute (1:20 comes back as 20) or write 12:30 as 12.30. `repairTimestamps` reads some of those back and
+`inChunk` drops the rest, so the moments were lost without a trace; in the first window a dropped minute still lands
+inside the window, so the clip can show a different moment than its title. Now every time in the prompt is in seconds.
+
+Both prompts on the same windows of the `selection` fixtures (one pass per window, temperature 0.4, clips of 20-60 s,
+on a local Ollama, January 2027), after the repair and the filter:
+
+| Model | Windows | Times shown as | Picks kept | On a line | Windows left empty |
+| --- | --- | --- | --- | --- | --- |
+| `qwen2.5:7b` | 22 | mm:ss.s | 30 of 50 | 26 | 8 |
+| `qwen2.5:7b` | 22 | seconds | 59 of 59 | 57 | 0 |
+| `qwen2.5:14b` | 4 | mm:ss.s | 7 of 11 | 6 | 0 |
+| `qwen2.5:14b` | 4 | seconds | 9 of 9 | 9 | 0 |
+
+"On a line" counts picks whose start and end are both the time of a transcript line (within 0.6 s), which is what the
+prompt asks for. It says the times were read correctly, not that the moment is a good one. `selection-model` reports it
+as `onLineRate`.
 
 ## Scoring candidates
 

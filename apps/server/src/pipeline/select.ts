@@ -20,7 +20,6 @@
 import { generateText, Output, NoObjectGeneratedError, type LanguageModel } from "ai";
 import { z } from "zod";
 import { clipCandidateSchema, plural, rubricTotal, type ClipCandidate, type ClipScores, type TranscriptSegment } from "@reelsaw/shared";
-import { fmtTs } from "./transcript.js";
 import { abortOpt, callSignal } from "./steps.js";
 import { withLlmContext } from "../ai/trace.js";
 import type { Logger } from "../log.js";
@@ -199,7 +198,7 @@ export interface LlmOpts {
 }
 
 /** Bump a prompt's version whenever its text changes: saved steps (job_steps) are keyed on it, so they stop applying. */
-export const MAP_PROMPT_VERSION = "map-2";
+export const MAP_PROMPT_VERSION = "map-3";
 export const SCORE_PROMPT_VERSION = "score-2";
 
 /**
@@ -261,10 +260,18 @@ export interface Chunk {
 export const MAP_CHUNK_SECONDS = 180;
 export const MAP_CHUNK_CHARS = 4000;
 
+/**
+ * A time as the map prompt shows it: seconds, the unit it asks for back. Shown as mm:ss.s, a model has to convert every
+ * time it returns, and gets it wrong: it drops the minute (1:20 comes back as 20) or writes 12:30 as 12.30. Outside the
+ * first window those picks fall out of their window and are lost; inside it they pass as a real, wrong moment.
+ * Measured on local models: docs/SELECTION.md.
+ */
+const promptSec = (sec: number): string => sec.toFixed(1);
+
 /** Split at the longest pause in the last quarter of each window; overlap ~35% so a 60 s clip at the cut appears whole once. */
 export function chunkTranscript(segments: TranscriptSegment[], targetChars = MAP_CHUNK_CHARS, overlap = 0.2, targetSec = MAP_CHUNK_SECONDS): Chunk[] {
   if (!segments.length) return [];
-  const lines = segments.map((s) => `[${fmtTs(s.start)} - ${fmtTs(s.end)}] ${s.text}`);
+  const lines = segments.map((s) => `[${promptSec(s.start)} - ${promptSec(s.end)}] ${s.text}`);
   const n = lines.length;
   const chunks: Chunk[] = [];
   let i0 = 0;
@@ -325,7 +332,7 @@ export function needsSecondLook(chunk: Pick<Chunk, "start" | "end">, found: Arra
 }
 
 export function excludeRanges(cs: Array<{ startSec: number; endSec: number; title: string }>): string {
-  return cs.length ? cs.map((c) => `${fmtTs(c.startSec)}-${fmtTs(c.endSec)} "${c.title}"`).join("; ") : "none";
+  return cs.length ? cs.map((c) => `${promptSec(c.startSec)}-${promptSec(c.endSec)} "${c.title}"`).join("; ") : "none";
 }
 
 // ---------- 2. map ----------
@@ -371,9 +378,9 @@ export function buildMapPrompt(chunk: Chunk, c: SelectContext, opts: { exclude?:
   return `You are an expert short-form video editor who finds the moments in long videos that go viral on TikTok, YouTube Shorts and Instagram Reels.
 
 Video title: ${c.title}
-This part of the transcript covers ${fmtTs(chunk.start)} to ${fmtTs(chunk.end)} of a ${Math.round(c.durationSec)} second video.
+This part of the transcript covers second ${promptSec(chunk.start)} to ${promptSec(chunk.end)} of a ${Math.round(c.durationSec)} second video.
 ${focus}${extra}
-Below is a timestamped transcript. Each line is "[start - end] text" in mm:ss.s.
+Below is a timestamped transcript. Each line is "[start - end] text", times in seconds from the start of the video.
 
 Pick every non-overlapping moment in this part that would work as a standalone vertical clip. There is no target count: a dull stretch may have none, a dense one several. Do not pad the list with weak moments.
 Rules:
@@ -387,7 +394,7 @@ Rules:
 - "caption" is the post text for TikTok/Reels/Shorts: 1-2 punchy sentences that make people watch, no hashtags, no emoji spam.
 - Titles must be specific, never generic.
 ${supportedNamesRule('"title", "hook" and "caption"', c.title, chunk.lines.join("\n"))}${outputLanguageRule(c.language, '"title", "hook", "caption" and "hashtags"')}${opts.exclude ? `\nAlready selected, do NOT overlap these: ${opts.exclude}. Return only additional strong moments, or {"clips":[]} if there are none.\n` : ""}
-Respond with JSON only, exactly this shape (numbers in seconds, not mm:ss):
+Respond with JSON only, exactly this shape (startSec and endSec copied from the transcript, in seconds):
 {"clips":[{"title":"...","hook":"...","startSec":12.3,"endSec":41.0,"score":70,"reasoning":"...","caption":"...","hashtags":["tag1","tag2"]}]}
 
 Transcript:
@@ -423,7 +430,7 @@ export function repairTimestamps(c: ClipCandidate, chunk: Pick<Chunk, "start" | 
   const mmDotSs = (v: number) => {
     if (!Number.isFinite(v) || v < 0) return NaN;
     const m = Math.floor(v);
-    const ss = Math.round((v - m) * 100 + 1e-9);
+    const ss = Number(((v - m) * 100).toFixed(1)); // tenths kept: 13.373 is 13:37.3, 12.597 is 12:59.7
     return ss < 60 ? m * 60 + ss : NaN;
   };
   for (const conv of [mmss, mmDotSs]) {

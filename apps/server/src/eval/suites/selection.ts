@@ -889,6 +889,10 @@ export const selectionModelSuite: Suite = {
                 j !== k && Math.min(c.endSec, d.endSec) - Math.max(c.startSec, d.startSec) > 0.5 * Math.min(c.endSec - c.startSec, d.endSec - d.startSec),
             ),
           ).length;
+          // the prompt asks for times copied from transcript lines: a model that misreads them lands between lines
+          const onLines = found.filter(
+            (c) => t.segments.some((s) => Math.abs(s.start - c.startSec) < 0.6) && t.segments.some((s) => Math.abs(s.end - c.endSec) < 0.6),
+          ).length;
           const weakHooks = found.filter((c) => c.hook.trim().length < 12 || c.hook.trim().toLowerCase() === c.title.trim().toLowerCase()).length;
           const pass = found.length > 0 && !outside.length && snapped.length >= Math.ceil(found.length / 2);
           out.push({
@@ -899,6 +903,7 @@ export const selectionModelSuite: Suite = {
               outside: outside.length,
               snappable: snapped.length,
               inRange,
+              onLines,
               overlapping,
               weakHooks,
               sec: Number(((Date.now() - t0) / 1000).toFixed(1)),
@@ -921,6 +926,7 @@ export const selectionModelSuite: Suite = {
       passRate: { value: Number((results.filter((r) => r.pass).length / (results.length || 1)).toFixed(2)), better: "higher" },
       candidatesPerChunk: { value: Number((candidates / (results.length || 1)).toFixed(1)), better: "higher" },
       inRangeRate: { value: rate("inRange"), better: "higher", tolerance: 0.1 },
+      onLineRate: { value: rate("onLines"), better: "higher", tolerance: 0.1 },
       overlapRate: { value: rate("overlapping"), better: "lower", tolerance: 0.1 },
       weakHookRate: { value: rate("weakHooks"), better: "lower", tolerance: 0.1 },
     };
