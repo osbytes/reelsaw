@@ -116,7 +116,33 @@ export function normalizeCandidate(c: ClipCandidate): ClipCandidate {
     .replace(/^["'“”]+|["'“”]+$/g, "")
     .trim();
   const title = c.title.replace(/^\s*\[[^\]]*\]\s*/, "").trim() || hook.slice(0, 60) || "Clip";
-  return { ...c, title, hook: (hook || title).slice(0, 80), score: Math.max(0, Math.min(100, score)) };
+  // a model that gives up on an entry fills its last fields with nothing (score 0, no caption, no hashtags) and a filler
+  // word for the reason: that word is not a reason, so it is not kept as one
+  const reasoning = lacksCaption(c) && !c.hashtags.length && c.score === 0 ? "" : c.reasoning;
+  return { ...c, title, hook: (hook || title).slice(0, 80), score: Math.max(0, Math.min(100, score)), reasoning };
+}
+
+/** A candidate without the text it would be posted with: the model stopped before the end of the entry, or skipped the field. */
+export const lacksCaption = (c: Pick<ClipCandidate, "caption">) => !c.caption?.trim();
+
+/**
+ * Gives every candidate that lacks a caption the one `write` returns (and its hashtags, when it has none), in place of
+ * storing a clip with nothing to post. The title and hook the model chose stay. A candidate `write` has no answer for
+ * (null) stays as it was; one that is complete is never asked about.
+ */
+export async function completeCaptions(
+  candidates: readonly ClipCandidate[],
+  write: (unfinished: Array<{ c: ClipCandidate; i: number }>) => Promise<Array<Pick<ClipCandidate, "caption" | "hashtags"> | null>>,
+): Promise<ClipCandidate[]> {
+  const unfinished = candidates.map((c, i) => ({ c, i })).filter(({ c }) => lacksCaption(c));
+  if (!unfinished.length) return [...candidates];
+  const written = await write(unfinished);
+  const out = [...candidates];
+  unfinished.forEach(({ c, i }, k) => {
+    const w = written[k];
+    if (w) out[i] = { ...c, caption: w.caption.trim(), hashtags: c.hashtags.length ? c.hashtags : w.hashtags };
+  });
+  return out;
 }
 
 /**

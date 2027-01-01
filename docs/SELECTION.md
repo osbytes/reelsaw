@@ -70,6 +70,16 @@ the video title that the transcript never says (`unsaidTitleWords`). The list ma
 person who is never named in the clip is left out even when the title makes it obvious who it is: a missing name
 costs less than a wrong one. The `claims` eval measures it (docs/EVALS.md).
 
+## Captions the model leaves out
+
+The map step writes each pick's title, hook, caption and hashtags in one answer, and a model sometimes gives up on an
+entry partway: a title and a hook, then score 0, a filler word as the reason, no caption and no hashtags. The schema
+accepts that. Of the picks that are kept, any without a caption goes through the `describe` step that a clip the user
+cut uses (`completeCaptions` in `select.ts`), which writes the caption, and the hashtags when there are none, from the
+clip's own text. The title and hook stay as the map step wrote them, and the filler reason is dropped
+(`normalizeCandidate`). If that call fails, the clip is kept without a caption. The `captions/*` cases of the
+`selection` eval cover it (docs/EVALS.md).
+
 ## Cold open suggestions
 
 After the pairwise ranking, each pick gets one more prompt (`pipeline/teaser.ts`, docs/specs/cold-open.md): should

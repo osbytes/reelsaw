@@ -4,6 +4,7 @@
  *    "05:28 → 528" timestamp repair, snapping candidates to sentence boundaries within the
  *    configured length, the auto-mode score gate under stingy / generous / bimodal judges, and
  *    how many sliding pairwise passes it takes to place the top 3.
+ *  - captions: an entry the model left unfinished still becomes a clip with a caption.
  *  - creator picks: does our picker find the moments the creator cut their own shorts from?
  *    (labels from apps/server/src/eval/tools/creator-spans.ts; see creatorPickCases below)
  *  - `selection-model` (needs models): one real map call per chunk sample; every returned candidate
@@ -26,12 +27,15 @@ import { fixedSentenceRules, sentenceEndAfter, sentenceRules, type SentenceRules
 import { toSentences } from "../../pipeline/transcript.js";
 import {
   chunkTranscript,
+  completeCaptions,
   excludeRanges,
   MAP_CHUNK_CHARS,
   MAP_CHUNK_SECONDS,
   MAP_PROMPT_VERSION,
   mapChunk,
   needsSecondLook,
+  normalizeCandidate,
+  parseClipsLeniently,
   repairTimestamps,
   pairwiseRank,
   pairwiseCalls,
@@ -310,6 +314,64 @@ async function pairwiseCases(): Promise<CaseResult[]> {
       pass,
       metrics: { calls, maxCalls: pairwiseCalls(items.length, passes), topPlaced: order.slice(0, 3).filter((id, i) => id === 9 - i).length },
       notes: `top 3: ${top3}`,
+    });
+  }
+  return out;
+}
+
+/**
+ * Clips always have something to post. A model sometimes gives up on an entry after its title, hook and rough times and
+ * closes it with filler (score 0, a one-word reason, no caption, no hashtags), or leaves the caption out. The answers go
+ * through the real parser and clean-up, then `completeCaptions` with a scripted writer: an unfinished entry gets a
+ * caption and keeps its title and hook, a finished one is not asked about, and a writer that fails loses no clip.
+ */
+async function captionCases(): Promise<CaseResult[]> {
+  const entry = (n: number, over: Record<string, unknown> = {}) => ({
+    title: `Title ${n}`,
+    hook: `The hook of clip ${n}`,
+    startSec: n * 100,
+    endSec: n * 100 + 40,
+    score: 70,
+    reasoning: `Clip ${n} opens strong and pays off.`,
+    caption: `Caption ${n}.`,
+    hashtags: [`tag${n}`],
+    ...over,
+  });
+  const gaveUp = { score: 0, reasoning: "placeholder", caption: "", hashtags: [] };
+  const cases: Array<{ id: string; clips: Array<Record<string, unknown>>; asked: number[]; fail?: boolean }> = [
+    { id: "gave-up", clips: [entry(1), entry(2, gaveUp), entry(3)], asked: [1] },
+    { id: "gave-up-other-word", clips: [entry(1, { ...gaveUp, reasoning: "TBD" })], asked: [0] },
+    { id: "blank-caption", clips: [entry(1, { caption: "  " }), entry(2)], asked: [0] },
+    { id: "no-caption-field", clips: [entry(1), entry(2, { caption: undefined, hashtags: undefined })], asked: [1] },
+    { id: "complete", clips: [entry(1), entry(2), entry(3, { score: 0 })], asked: [] },
+    { id: "writer-fails", clips: [entry(1), entry(2, gaveUp)], asked: [1], fail: true },
+  ];
+  const out: CaseResult[] = [];
+  for (const k of cases) {
+    const before = parseClipsLeniently(JSON.stringify({ clips: k.clips })).map(normalizeCandidate);
+    const asked: number[] = [];
+    const after = await completeCaptions(before, async (unfinished) =>
+      unfinished.map(({ i }) => {
+        asked.push(i);
+        return k.fail ? null : { caption: `Written for ${i}.`, hashtags: ["written"] };
+      }),
+    );
+    const bad: string[] = [];
+    if (after.length !== k.clips.length) bad.push(`${after.length} of ${k.clips.length} clips left`);
+    if (asked.join() !== k.asked.join()) bad.push(`asked for [${asked.join()}], expected [${k.asked.join()}]`);
+    for (const [i, c] of after.entries()) {
+      const raw = k.clips[i] ?? {};
+      const own = !k.asked.includes(i);
+      if (c.title !== raw["title"] || c.hook !== raw["hook"]) bad.push(`clip ${i}: title or hook changed`);
+      if (own && (c.caption !== raw["caption"] || c.reasoning !== raw["reasoning"])) bad.push(`clip ${i}: a finished clip changed`);
+      if (!own && !k.fail && (!c.caption.trim() || !c.hashtags.length)) bad.push(`clip ${i}: nothing to post`);
+      if (raw["score"] === 0 && !own && c.reasoning) bad.push(`clip ${i}: "${c.reasoning}" kept as the reason`);
+    }
+    out.push({
+      id: `captions/${k.id}`,
+      pass: !bad.length,
+      metrics: { clips: after.length, unfinished: k.asked.length, withoutCaption: after.filter((c) => !c.caption.trim()).length },
+      notes: bad.join("; "),
     });
   }
   return out;
@@ -675,7 +737,7 @@ export const selectionSuite: Suite = {
       return Math.abs(r.startSec - ea) > 0.01 || Math.abs(r.endSec - eb) > 0.01;
     });
     out.push({ id: "repair-mmss", pass: !bad.length, metrics: { cases: repairCases.length }, notes: bad.map((b) => `${b[0]}-${b[1]}`).join(", ") });
-    out.push(...gateCases(), ...(await pairwiseCases()));
+    out.push(...gateCases(), ...(await pairwiseCases()), ...(await captionCases()));
 
     for (const { name, t } of await fixtures(ctx)) {
       const segs = t.segments;

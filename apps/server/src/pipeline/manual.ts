@@ -32,6 +32,7 @@ import {
   aggregateScores,
   chunkTranscript,
   extractJson,
+  lacksCaption,
   mapChunk,
   normalizeCandidate,
   distinctTitles,
@@ -108,10 +109,10 @@ export async function describe(o: LlmOpts, title: string, text: string, language
   }
 }
 
-/** The title / hook / caption call as one saved clip-scoped step. */
+/** The title / hook / caption call as one saved step: clip-scoped, or (analyze, before the clip exists) under its own name. */
 export function describeStep(
   ctx: Pick<StageContext, "step">,
-  clipId: string,
+  scope: string | { name: string; signal: AbortSignal },
   o: LlmOpts,
   modelId: string,
   unitMs: number,
@@ -120,14 +121,14 @@ export function describeStep(
   language?: string | null,
 ) {
   return ctx.step(
-    "describe",
+    typeof scope === "string" ? "describe" : scope.name,
     {
       input: { title, text, ...(outputLanguage(language) ? { language: outputLanguage(language) } : {}) },
       model: modelId,
       promptVersion: DESCRIBE_PROMPT_VERSION,
     },
     (sig) => describe({ ...o, signal: sig, timeoutMs: undefined }, title, text, language),
-    { schema: describeSchema, timeoutMs: unitMs, model: modelId, clipId },
+    { schema: describeSchema, timeoutMs: unitMs, model: modelId, ...(typeof scope === "string" ? { clipId: scope } : { signal: scope.signal }) },
   );
 }
 
@@ -305,7 +306,7 @@ export async function prepareClip(ctx: StageContext, clipId: string, mode: "exac
     .map((s) => s.text.trim())
     .join(" ")
     .slice(0, 4000);
-  if (mode === "exact" || !pick.caption) {
+  if (mode === "exact" || lacksCaption(pick)) {
     await ctx.progress(0.6, "Writing title, hook and caption", { clipId });
     const d = await describeStep(ctx, clipId, o, modelId, unitMs, project.title, text, transcript.language);
     pick = normalizeCandidate({ ...pick, title: d.title || pick.title, hook: d.hook || pick.hook, caption: d.caption, hashtags: d.hashtags });
