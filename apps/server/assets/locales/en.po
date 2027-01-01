@@ -160,6 +160,10 @@ msgid "--add-sound needs --from (and --to; a sound effect defaults to its own le
 msgstr "--add-sound needs --from (and --to; a sound effect defaults to its own length)"
 
 #: src/cli.ts
+msgid "--all-like-this goes with --reject"
+msgstr "--all-like-this goes with --reject"
+
+#: src/cli.ts
 msgid "--at must be a date and time, like 2026-12-24T09:00Z"
 msgstr "--at must be a date and time, like 2026-12-24T09:00Z"
 
@@ -222,6 +226,10 @@ msgstr "--mode is exact or ai"
 #: src/cli.ts
 msgid "--privacy must be one of {values}"
 msgstr "--privacy must be one of {values}"
+
+#: src/cli.ts
+msgid "--replacement goes with exactly one --accept"
+msgstr "--replacement goes with exactly one --accept"
 
 #: src/cli.ts
 msgid "--set needs a JSON array of layers: {issues}"
@@ -638,6 +646,10 @@ msgstr "{m}m ago"
 #: src/cli.ts
 msgid "{model} hears (rendered {start}s +{dur}s):"
 msgstr "{model} hears (rendered {start}s +{dur}s):"
+
+#: src/cli.ts
+msgid "{n, plural, one {# fix} other {# fixes}} changed the transcript; {rerendered, plural, one {# clip} other {# clips}} queued to re-render"
+msgstr "{n, plural, one {# fix} other {# fixes}} changed the transcript; {rerendered, plural, one {# clip} other {# clips}} queued to re-render"
 
 #: src/cli.ts
 msgid "{n, plural, one {# flagged span} other {# flagged spans}} in clip {id} ({start}-{end}), {ms} ms"
@@ -1197,6 +1209,10 @@ msgstr "cancelled"
 #: src/mcp-stdio.ts
 msgid "Cannot reach Reelsaw at {url} ({reason}). Set REELSAW_URL to the address of a running instance."
 msgstr "Cannot reach Reelsaw at {url} ({reason}). Set REELSAW_URL to the address of a running instance."
+
+#: src/cli.ts
+msgid "captions now say \"{text}\" for that span; {rerendered, plural, one {# clip} other {# clips}} queued to re-render (undo: review-flags --reject {flagId})"
+msgstr "captions now say \"{text}\" for that span; {rerendered, plural, one {# clip} other {# clips}} queued to re-render (undo: review-flags --reject {flagId})"
 
 #: src/mcp.ts
 msgid "Captions now say \"{text}\" for that span; {rerendered, plural, one {# clip} other {# clips}} re-rendering."
@@ -2060,6 +2076,10 @@ msgstr "No platform is set up on this server yet; the admin adds developer apps 
 msgid "no processes have checked in yet (the app and worker containers report every 15 s)"
 msgstr "no processes have checked in yet (the app and worker containers report every 15 s)"
 
+#: src/cli.ts
+msgid "no project default named {key}; they are {keys}"
+msgstr "no project default named {key}; they are {keys}"
+
 #. js-lingui-explicit-id
 #: src/projects/service.ts
 msgid "project.not_found"
@@ -2151,6 +2171,10 @@ msgstr "no such delivery"
 #: src/webhooks/service.ts
 msgid "webhook.no_such_delivery"
 msgstr "No such delivery"
+
+#: src/cli.ts
+msgid "no such fix in this project: {ids}"
+msgstr "no such fix in this project: {ids}"
 
 #. js-lingui-explicit-id
 #: src/library/templates.ts
@@ -3828,6 +3852,10 @@ msgstr "Those words are cut from the transcript; {rerendered, plural, one {# cli
 #: src/mcp.ts
 msgid "Those words are cut from the transcript; re-render the clips with rerender_clips to show it."
 msgstr "Those words are cut from the transcript; re-render the clips with rerender_clips to show it."
+
+#: src/cli.ts
+msgid "those words are cut; {rerendered, plural, one {# clip} other {# clips}} queued to re-render (undo: review-flags --reject {flagId})"
+msgstr "those words are cut; {rerendered, plural, one {# clip} other {# clips}} queued to re-render (undo: review-flags --reject {flagId})"
 
 #: src/email.ts
 msgid "To keep storage in check, this instance removes old files. On {on} it removes:"

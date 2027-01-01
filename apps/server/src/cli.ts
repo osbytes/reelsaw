@@ -186,7 +186,20 @@ import { t } from "./i18n.js";
  *   models retirements [--refresh] [--json] the models in use and when their providers retire them (check_model_retirements);
  *                                           exits 2 when one has retired or retires within 30 days
  *   hear <clipId> [start] [dur]             transcribe a range of the RENDERED clip (what viewers hear)
- *   flags <projectId> [from] [to]           transcript flags (entities / disfluencies / collapsed loops) with status
+ *   flags <projectId> [from] [to] [--status pending|auto|accepted|rejected] [--json]
+ *                                           transcript flags (entities / disfluencies / collapsed loops) with status and
+ *                                           the id review-flags takes (list_transcript_flags)
+ *   review-flags <projectId> [--accept <flagId>]… [--reject <flagId>]… [--replacement text] [--all-like-this] [--no-rerender]
+ *                                           accept or reject transcript fixes, as the project's owner; --replacement is the text to
+ *                                           use for the one accepted fix, --all-like-this rejects every name fix with the same
+ *                                           change; rejecting your own cut or correction deletes it (review_transcript_flags)
+ *   correct-transcript <projectId> <startSec> <endSec> <text…> [--no-rerender]
+ *                                           make captions say the text for a span of whole words (add_transcript_correction)
+ *   cut-transcript <projectId> <startSec> <endSec> [--no-rerender]
+ *                                           cut a span of whole words from the video and captions (add_transcript_cut)
+ *   project-defaults <email> [--set key=value]… [--clear key]… [--clear-all] [--json]
+ *                                           the settings an account's new projects start with; --set and --clear change only the keys
+ *                                           named (same as Settings → Project defaults and get / set_project_defaults)
  *   storage [sweep [--dry-run] | reclaim <MB> [--dry-run]]   disk use: unique, scratch-only, scratch copies of stored files (S3), leased to jobs in flight, duplicate-source, expired-but-present bytes;
  *                                           `sweep` removes leftover files nothing points at and evicts idle cache copies (the reconciler's hourly sweep);
  *                                           `reclaim` evicts least-recently-used copies until that many MB are freed (what a job short of disk does on its own)
@@ -344,6 +357,7 @@ import {
   type ClipLayer,
   type TemplateBumpers,
 } from "@reelsaw/shared";
+import { parseArgs } from "node:util";
 import { z } from "zod";
 import { appRouter } from "./trpc/router.js";
 import { clipBumpersCall, libraryView, projectBumpersCall, uploadLocalFile } from "./library/service.js";
@@ -385,6 +399,7 @@ import {
   REFINE_STEPS,
   createProjectInputSchema,
   projectSettingsPatchSchema,
+  userProjectDefaultsSchema,
   styleOverrideSchema,
   type ClearableSetting,
   type ProjectSettingsPatch,
@@ -515,23 +530,26 @@ function subjectLabel(s: { subject?: string; subject2?: string }) {
   return [s.subject, s.subject2 ? `·${s.subject2}` : ""].filter(Boolean).join(" ");
 }
 
+/** One `--set key=value`: the value as JSON, else as the text it is (focus, instructions, …). */
+function keyValue(kv: string, usage: string): [string, unknown] {
+  const eq = kv.indexOf("=");
+  if (eq <= 0) throw new Error(`${t(msg`--set needs key=value`)}\n${usage}`);
+  const text = kv.slice(eq + 1);
+  try {
+    return [kv.slice(0, eq), JSON.parse(text)];
+  } catch {
+    return [kv.slice(0, eq), text];
+  }
+}
+
 /** `--set key=value` (JSON, else text) and `--clear key` flags as a settings patch and the optional settings to reset. */
 function settingsFlags(usage: string): { settings: ProjectSettingsPatch; clear: ClearableSetting[] } {
   const raw: Record<string, unknown> = {};
   const clear: ClearableSetting[] = [];
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--set") {
-      const kv = args[++i] ?? "";
-      const eq = kv.indexOf("=");
-      if (eq <= 0) throw new Error(`${t(msg`--set needs key=value`)}\n${usage}`);
-      const text = kv.slice(eq + 1);
-      let v: unknown = text;
-      try {
-        v = JSON.parse(text);
-      } catch {
-        // plain text (focus, instructions, …)
-      }
-      raw[kv.slice(0, eq)] = v;
+      const [key, value] = keyValue(args[++i] ?? "", usage);
+      raw[key] = value;
     } else if (args[i] === "--clear") {
       const name = args[++i];
       const k = CLEARABLE_SETTINGS.find((c) => c === name);
@@ -3382,7 +3400,7 @@ ${usage}`);
     if (!c) throw new Error(t(msg`clip not found`));
     const at = flag("at") !== undefined ? Number(flag("at")) : undefined;
     if (at !== undefined && !Number.isFinite(at)) throw new Error(`${t(msg`--at needs seconds`)}\n${usage}`);
-    const { api } = await bumperApi(svc, c.projectId);
+    const { api } = await ownerApi(svc, c.projectId, flag("user"));
     const framing = framingOfClip(c, at);
     const r = await api.projects.applyFraming({
       id: c.projectId,
@@ -3563,24 +3581,132 @@ ${usage}`);
   },
 
   async flags(svc) {
-    const tr = await svc.database.db.query.transcripts.findFirst({ where: eq(schema.transcripts.projectId, pos[0]!), columns: { flags: true } });
+    const usage = "usage: reelsaw flags <projectId> [from] [to] [--status pending|auto|accepted|rejected] [--json]";
+    if (!pos[0]) throw new Error(usage);
+    const status = z.enum(["pending", "auto", "accepted", "rejected"]).optional().safeParse(flag("status"));
+    if (!status.success) throw new Error(usage);
+    const tr = await svc.database.db.query.transcripts.findFirst({ where: eq(schema.transcripts.projectId, pos[0]), columns: { flags: true } });
     const from = Number(pos[1] ?? 0);
     const to = Number(pos[2] ?? Infinity);
+    const found = (tr?.flags ?? []).filter((f) => f.start >= from && f.end <= to && (!status.data || f.status === status.data));
+    if (args.includes("--json")) return void console.log(JSON.stringify(found, null, 2));
     table(
-      (tr?.flags ?? [])
-        .filter((f) => f.start >= from && f.end <= to)
-        .map((f) => ({
-          at: formatTime(f.start),
-          kind: f.kind,
-          sub: f.subkind ?? "",
-          heard: f.heard,
-          fix: f.replacement ?? "",
-          status: f.status,
-          conf: Math.round(f.confidence * 100),
-        })),
+      found.map((f) => ({
+        at: formatTime(f.start),
+        kind: f.kind,
+        sub: f.subkind ?? "",
+        heard: f.heard,
+        fix: f.replacement ?? f.suggested,
+        status: f.status,
+        conf: Math.round(f.confidence * 100),
+        id: f.id,
+      })),
     );
   },
+  /** Accept or reject transcript fixes as the project's owner. Same procedure as transcripts.review and the review_transcript_flags tool. */
+  async "review-flags"(svc) {
+    const usage =
+      "usage: reelsaw review-flags <projectId> [--accept <flagId>]… [--reject <flagId>]… [--replacement text] [--all-like-this] [--no-rerender]   (ids from reelsaw flags)";
+    const { values: o, positionals } = parseArgs({
+      args,
+      allowPositionals: true,
+      options: {
+        accept: { type: "string", multiple: true, default: [] },
+        reject: { type: "string", multiple: true, default: [] },
+        replacement: { type: "string" },
+        "all-like-this": { type: "boolean", default: false },
+        "no-rerender": { type: "boolean", default: false },
+      },
+    });
+    const [projectId, ...rest] = positionals;
+    if (!projectId || rest.length || !(o.accept.length + o.reject.length)) throw new Error(usage);
+    if (o.replacement !== undefined && o.accept.length !== 1) throw new Error(`${t(msg`--replacement goes with exactly one --accept`)}\n${usage}`);
+    if (o["all-like-this"] && !o.reject.length) throw new Error(`${t(msg`--all-like-this goes with --reject`)}\n${usage}`);
+    const { api } = await ownerApi(svc, projectId);
+    // a wrong id would otherwise read as "nothing changed"
+    const known = new Set((await api.transcripts.get({ projectId }))?.flags.map((f) => f.id));
+    const unknown = [...o.accept, ...o.reject].filter((id) => !known.has(id));
+    if (unknown.length) throw new Error(t(msg`no such fix in this project: ${{ ids: unknown.join(", ") }}`));
+    const r = await api.transcripts.review({
+      projectId,
+      decisions: [
+        ...o.accept.map((id) => ({ id, status: "accepted" as const, replacement: o.replacement })),
+        ...o.reject.map((id) => ({ id, status: "rejected" as const, allLikeThis: o["all-like-this"] })),
+      ],
+      rerender: !o["no-rerender"],
+    });
+    console.log(
+      t(
+        msg`${icuPlural({ n: r.changed }, { one: "# fix", other: "# fixes" })} changed the transcript; ${icuPlural({ rerendered: r.rerendered }, { one: "# clip", other: "# clips" })} queued to re-render`,
+      ),
+    );
+  },
+  /** Captions say other words for a span. Same procedure as transcripts.addCorrection and the add_transcript_correction tool. */
+  async "correct-transcript"(svc) {
+    const { projectId, start, end, text, rerender } = spanArgs(
+      "usage: reelsaw correct-transcript <projectId> <startSec> <endSec> <text…> [--no-rerender]",
+      true,
+    );
+    const { api } = await ownerApi(svc, projectId);
+    const r = await api.transcripts.addCorrection({ projectId, start, end, text, rerender });
+    console.log(
+      t(
+        msg`captions now say "${{ text }}" for that span; ${icuPlural({ rerendered: r.rerendered }, { one: "# clip", other: "# clips" })} queued to re-render (undo: review-flags --reject ${{ flagId: r.flagId }})`,
+      ),
+    );
+  },
+  /** Cut a span of words. Same procedure as transcripts.addCut and the add_transcript_cut tool. */
+  async "cut-transcript"(svc) {
+    const { projectId, start, end, rerender } = spanArgs("usage: reelsaw cut-transcript <projectId> <startSec> <endSec> [--no-rerender]", false);
+    const { api } = await ownerApi(svc, projectId);
+    const r = await api.transcripts.addCut({ projectId, start, end, rerender });
+    console.log(
+      t(
+        msg`those words are cut; ${icuPlural({ rerendered: r.rerendered }, { one: "# clip", other: "# clips" })} queued to re-render (undo: review-flags --reject ${{ flagId: r.flagId }})`,
+      ),
+    );
+  },
+  /** What an account's new projects start with. Same procedure as me.updateProjectDefaults and the set_project_defaults tool, which take the whole set. */
+  async "project-defaults"(svc) {
+    const usage = "usage: reelsaw project-defaults <email> [--set key=value]… [--clear key]… [--clear-all] [--json]";
+    const { values: o, positionals } = parseArgs({
+      args,
+      allowPositionals: true,
+      options: {
+        set: { type: "string", multiple: true, default: [] },
+        clear: { type: "string", multiple: true, default: [] },
+        "clear-all": { type: "boolean", default: false },
+        json: { type: "boolean", default: false },
+      },
+    });
+    const [email, ...rest] = positionals;
+    if (!email || rest.length) throw new Error(usage);
+    const set = o.set.map((kv) => keyValue(kv, usage));
+    // the intro and outro are library items with their own command (`library default`)
+    const keys = Object.keys(userProjectDefaultsSchema.shape).filter((k) => k !== "introAssetId" && k !== "outroAssetId");
+    const wrong = [...set.map(([k]) => k), ...o.clear].find((k) => !keys.includes(k));
+    if (wrong !== undefined) throw new Error(t(msg`no project default named ${{ key: wrong }}; they are ${{ keys: keys.join(", ") }}`));
+    const { api } = await accountApi(svc, await userByEmail(svc, email));
+    let current = (await api.me.get()).projectDefaults;
+    if (set.length || o.clear.length || o["clear-all"]) {
+      const kept = o["clear-all"] ? [] : Object.entries(current).filter(([k]) => !o.clear.includes(k));
+      const next = userProjectDefaultsSchema.safeParse({ ...Object.fromEntries(kept), ...Object.fromEntries(set) });
+      if (!next.success) throw new Error(`${next.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}\n${usage}`);
+      current = (await api.me.updateProjectDefaults(next.data)).projectDefaults;
+    }
+    if (o.json) return void console.log(JSON.stringify(current, null, 2));
+    table(Object.entries(current).map(([key, value]) => ({ key, value: typeof value === "string" ? value : JSON.stringify(value) })));
+  },
 };
+
+/** `<projectId> <startSec> <endSec> [<text…>] [--no-rerender]`: a span of the transcript, in seconds of the source. */
+function spanArgs(usage: string, withText: boolean) {
+  const { values, positionals } = parseArgs({ args, allowPositionals: true, options: { "no-rerender": { type: "boolean", default: false } } });
+  const [projectId, from, to, ...words] = positionals;
+  const text = words.join(" ").trim();
+  if (!projectId || from === undefined || to === undefined || withText !== !!text) throw new Error(usage);
+  return { projectId, start: seconds(from, "startSec"), end: seconds(to, "endSec"), text, rerender: !values["no-rerender"] };
+}
 
 /** Flags for the bumper commands (--rerender is boolean, so positional parsing must not treat the next word as its value). */
 function bumperArgs() {
@@ -3689,25 +3815,8 @@ function bumperArgs() {
   return out;
 }
 
-/**
- * A tRPC caller acting as one user. Resolution: --user <email>; else the owner of `projectId`; else the only
- * account on this install. Printed so the operator knows whose library they touched.
- */
-async function bumperApi(svc: Services, projectId: string | undefined) {
-  const { user: email } = bumperArgs();
-  const db = svc.database.db;
-  let user;
-  if (email) user = await userByEmail(svc, email);
-  else if (projectId) {
-    const p = await db.query.projects.findFirst({ where: eq(schema.projects.id, projectId), columns: { userId: true } });
-    if (!p) throw new Error(t(msg`project not found`));
-    user = await db.query.user.findFirst({ where: eq(schema.user.id, p.userId) });
-  } else {
-    const all = await db.query.user.findMany({ limit: 2 });
-    if (all.length !== 1) throw new Error(t(msg`this install has several accounts: pass --user <email>`));
-    user = all[0];
-  }
-  if (!user) throw new Error(t(msg`user not found`));
+/** A tRPC caller acting as this account. Printed so the operator knows whose projects or library they touched. */
+async function accountApi(svc: Services, user: Awaited<ReturnType<typeof userByEmail>>) {
   console.error(t(msg`acting as ${{ email: user.email }}`));
   const req = new Request(svc.config.APP_URL);
   return {
@@ -3721,6 +3830,30 @@ async function bumperApi(svc: Services, projectId: string | undefined) {
       surface: "cli",
     }),
   };
+}
+
+/** A tRPC caller acting as `--user <email>`, else as the project's owner. */
+async function ownerApi(svc: Services, projectId: string, email?: string) {
+  if (email) return accountApi(svc, await userByEmail(svc, email));
+  const db = svc.database.db;
+  const p = await db.query.projects.findFirst({ where: eq(schema.projects.id, projectId), columns: { userId: true } });
+  if (!p) throw new Error(t(msg`project not found`));
+  const user = await db.query.user.findFirst({ where: eq(schema.user.id, p.userId) });
+  if (!user) throw new Error(t(msg`user not found`));
+  return accountApi(svc, user);
+}
+
+/**
+ * `ownerApi` for the commands that read their flags with `bumperArgs` (it refuses any other flag); without a project
+ * or `--user`, the only account on this install.
+ */
+async function bumperApi(svc: Services, projectId: string | undefined) {
+  const { user: email } = bumperArgs();
+  if (projectId) return ownerApi(svc, projectId, email);
+  if (email) return accountApi(svc, await userByEmail(svc, email));
+  const all = await svc.database.db.query.user.findMany({ limit: 2 });
+  if (all.length !== 1 || !all[0]) throw new Error(t(msg`this install has several accounts: pass --user <email>`));
+  return accountApi(svc, all[0]);
 }
 
 async function userByEmail(svc: Services, email: string | undefined) {
@@ -3788,7 +3921,7 @@ async function run() {
   const fn = cmd ? commands[cmd] : undefined;
   if (!fn) {
     console.log(
-      "usage: reelsaw <version|releases|users|users-bulk|approve|make-admin|set-password|usage|limits|email-prefs|locale-prefs|abuse|signup-rules|languages|fonts|billing|settings|retention|deleted|restore|restore-clip|delete-clip|delete-clips|purge-clip|captions|transcript-file|import-transcript|update-project|update-style|source-text|check-source|create-project|retry|stop|rerun|extend-project|upgrade-work|start-upgrade-work|reanalyze|refine|delete-project|delete-projects|retry-projects|rerender-projects|export|create-clip|update-clip|purge|purge-project|decisions|media-links|webhooks|social|machine|ytdlp-proxies|workers|queue|failure|retry-failures|dismiss-failures|status|storage|events|clip|faces|import-report|scenario|report|rerender|stuck|recover|logs|log-level|cuts|align|test-model|models|hear|flags|scenes|overlays|library|project-bumpers|clip-bumpers|clip-layers|apply-framing|templates|catalog|mcp> ...  (see src/cli.ts)",
+      "usage: reelsaw <version|releases|users|users-bulk|approve|make-admin|set-password|usage|limits|email-prefs|locale-prefs|abuse|signup-rules|languages|fonts|billing|settings|retention|deleted|restore|restore-clip|delete-clip|delete-clips|purge-clip|captions|transcript-file|import-transcript|update-project|update-style|source-text|check-source|create-project|retry|stop|rerun|extend-project|upgrade-work|start-upgrade-work|reanalyze|refine|delete-project|delete-projects|retry-projects|rerender-projects|export|create-clip|update-clip|purge|purge-project|decisions|media-links|webhooks|social|machine|ytdlp-proxies|workers|queue|failure|retry-failures|dismiss-failures|status|storage|events|clip|faces|import-report|scenario|report|rerender|stuck|recover|logs|log-level|cuts|align|test-model|models|hear|flags|review-flags|correct-transcript|cut-transcript|project-defaults|scenes|overlays|library|project-bumpers|clip-bumpers|clip-layers|apply-framing|templates|catalog|mcp> ...  (see src/cli.ts)",
     );
     process.exit(cmd ? 2 : 0);
   }

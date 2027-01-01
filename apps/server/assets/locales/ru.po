@@ -160,6 +160,10 @@ msgid "--add-sound needs --from (and --to; a sound effect defaults to its own le
 msgstr "--add-sound требует --from (и --to; у звукового эффекта по умолчанию берётся его собственная длина)"
 
 #: src/cli.ts
+msgid "--all-like-this goes with --reject"
+msgstr "--all-like-this работает вместе с --reject"
+
+#: src/cli.ts
 msgid "--at must be a date and time, like 2026-12-24T09:00Z"
 msgstr ""
 
@@ -222,6 +226,10 @@ msgstr "--mode — exact или ai"
 #: src/cli.ts
 msgid "--privacy must be one of {values}"
 msgstr ""
+
+#: src/cli.ts
+msgid "--replacement goes with exactly one --accept"
+msgstr "--replacement работает ровно с одним --accept"
 
 #: src/cli.ts
 msgid "--set needs a JSON array of layers: {issues}"
@@ -638,6 +646,10 @@ msgstr "{m} мин назад"
 #: src/cli.ts
 msgid "{model} hears (rendered {start}s +{dur}s):"
 msgstr "{model} слышит (отрендерено {start} с +{dur} с):"
+
+#: src/cli.ts
+msgid "{n, plural, one {# fix} other {# fixes}} changed the transcript; {rerendered, plural, one {# clip} other {# clips}} queued to re-render"
+msgstr "{n, plural, one {# исправление изменило транскрипт} few {# исправления изменили транскрипт} many {# исправлений изменили транскрипт} other {# исправления изменили транскрипт}}; {rerendered, plural, one {# клип поставлен} few {# клипа поставлено} many {# клипов поставлено} other {# клипа поставлено}} в очередь на перерендер"
 
 #: src/cli.ts
 msgid "{n, plural, one {# flagged span} other {# flagged spans}} in clip {id} ({start}-{end}), {ms} ms"
@@ -1197,6 +1209,10 @@ msgstr "отменено"
 #: src/mcp-stdio.ts
 msgid "Cannot reach Reelsaw at {url} ({reason}). Set REELSAW_URL to the address of a running instance."
 msgstr "Не удаётся связаться с Reelsaw по адресу {url} ({reason}). Укажите в REELSAW_URL адрес работающего сервера."
+
+#: src/cli.ts
+msgid "captions now say \"{text}\" for that span; {rerendered, plural, one {# clip} other {# clips}} queued to re-render (undo: review-flags --reject {flagId})"
+msgstr "в титрах на этом отрезке теперь «{text}»; {rerendered, plural, one {# клип поставлен} few {# клипа поставлено} many {# клипов поставлено} other {# клипа поставлено}} в очередь на перерендер (отменить: review-flags --reject {flagId})"
 
 #: src/mcp.ts
 msgid "Captions now say \"{text}\" for that span; {rerendered, plural, one {# clip} other {# clips}} re-rendering."
@@ -2060,6 +2076,10 @@ msgstr ""
 msgid "no processes have checked in yet (the app and worker containers report every 15 s)"
 msgstr "процессы ещё не отчитались (контейнеры app и worker сообщают каждые 15 с)"
 
+#: src/cli.ts
+msgid "no project default named {key}; they are {keys}"
+msgstr "нет настройки проекта по умолчанию {key}; доступны: {keys}"
+
 #. js-lingui-explicit-id
 #: src/projects/service.ts
 msgid "project.not_found"
@@ -2151,6 +2171,10 @@ msgstr "такой доставки нет"
 #: src/webhooks/service.ts
 msgid "webhook.no_such_delivery"
 msgstr "Такой доставки нет"
+
+#: src/cli.ts
+msgid "no such fix in this project: {ids}"
+msgstr "в этом проекте нет такого исправления: {ids}"
 
 #. js-lingui-explicit-id
 #: src/library/templates.ts
@@ -3828,6 +3852,10 @@ msgstr "Эти слова вырезаны из транскрипта; пере
 #: src/mcp.ts
 msgid "Those words are cut from the transcript; re-render the clips with rerender_clips to show it."
 msgstr "Эти слова вырезаны из транскрипта; перерендерьте клипы через rerender_clips, чтобы это появилось."
+
+#: src/cli.ts
+msgid "those words are cut; {rerendered, plural, one {# clip} other {# clips}} queued to re-render (undo: review-flags --reject {flagId})"
+msgstr "эти слова вырезаны; {rerendered, plural, one {# клип поставлен} few {# клипа поставлено} many {# клипов поставлено} other {# клипа поставлено}} в очередь на перерендер (отменить: review-flags --reject {flagId})"
 
 #: src/email.ts
 msgid "To keep storage in check, this instance removes old files. On {on} it removes:"

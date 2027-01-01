@@ -160,6 +160,10 @@ msgid "--add-sound needs --from (and --to; a sound effect defaults to its own le
 msgstr ""
 
 #: src/cli.ts
+msgid "--all-like-this goes with --reject"
+msgstr ""
+
+#: src/cli.ts
 msgid "--at must be a date and time, like 2026-12-24T09:00Z"
 msgstr ""
 
@@ -221,6 +225,10 @@ msgstr ""
 
 #: src/cli.ts
 msgid "--privacy must be one of {values}"
+msgstr ""
+
+#: src/cli.ts
+msgid "--replacement goes with exactly one --accept"
 msgstr ""
 
 #: src/cli.ts
@@ -637,6 +645,10 @@ msgstr ""
 
 #: src/cli.ts
 msgid "{model} hears (rendered {start}s +{dur}s):"
+msgstr ""
+
+#: src/cli.ts
+msgid "{n, plural, one {# fix} other {# fixes}} changed the transcript; {rerendered, plural, one {# clip} other {# clips}} queued to re-render"
 msgstr ""
 
 #: src/cli.ts
@@ -1196,6 +1208,10 @@ msgstr ""
 
 #: src/mcp-stdio.ts
 msgid "Cannot reach Reelsaw at {url} ({reason}). Set REELSAW_URL to the address of a running instance."
+msgstr ""
+
+#: src/cli.ts
+msgid "captions now say \"{text}\" for that span; {rerendered, plural, one {# clip} other {# clips}} queued to re-render (undo: review-flags --reject {flagId})"
 msgstr ""
 
 #: src/mcp.ts
@@ -2060,6 +2076,10 @@ msgstr ""
 msgid "no processes have checked in yet (the app and worker containers report every 15 s)"
 msgstr ""
 
+#: src/cli.ts
+msgid "no project default named {key}; they are {keys}"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/projects/service.ts
 msgid "project.not_found"
@@ -2150,6 +2170,10 @@ msgstr ""
 #. js-lingui-explicit-id
 #: src/webhooks/service.ts
 msgid "webhook.no_such_delivery"
+msgstr ""
+
+#: src/cli.ts
+msgid "no such fix in this project: {ids}"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -3827,6 +3851,10 @@ msgstr ""
 
 #: src/mcp.ts
 msgid "Those words are cut from the transcript; re-render the clips with rerender_clips to show it."
+msgstr ""
+
+#: src/cli.ts
+msgid "those words are cut; {rerendered, plural, one {# clip} other {# clips}} queued to re-render (undo: review-flags --reject {flagId})"
 msgstr ""
 
 #: src/email.ts
