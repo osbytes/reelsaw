@@ -2,7 +2,16 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import type { ClipCandidate, TranscriptSegment } from "@reelsaw/shared";
-import { chunkTranscript, inChunk, MAP_CHUNK_SECONDS, needsSecondLook, repairTimestamps, type Chunk } from "../src/pipeline/select.js";
+import {
+  buildMapPrompt,
+  chunkTranscript,
+  excludeRanges,
+  inChunk,
+  MAP_CHUNK_SECONDS,
+  needsSecondLook,
+  repairTimestamps,
+  type Chunk,
+} from "../src/pipeline/select.js";
 
 const cand = (startSec: number, endSec: number): ClipCandidate => ({
   title: "t",
@@ -104,9 +113,35 @@ describe("inChunk / repairTimestamps", () => {
     assert.equal(r.startSec, 307);
     assert.equal(r.endSec, 328);
   });
+  it("keeps the tenths of a second, also just under the minute", () => {
+    const r = repairTimestamps(cand(12.597, 13.373), { start: 700, end: 850 });
+    assert.equal(r.startSec, 779.7);
+    assert.equal(r.endSec, 817.3);
+  });
   it("still reads 528 as 5:28", () => {
     const r = repairTimestamps(cand(457, 528), { start: 300, end: 420 });
     assert.equal(r.startSec, 297);
     assert.equal(r.endSec, 328);
+  });
+});
+
+describe("buildMapPrompt", () => {
+  // the model copies the times it returns: shown as mm:ss it converts them, and drops the minute or writes 12:30 as 12.30
+  const segments = talkingHead(4000);
+  const sc = { title: "A talk", durationSec: 4000, minSec: 20, maxSec: 60 };
+  it("shows every time in seconds, the unit it asks for", () => {
+    const chunk = chunkTranscript(segments).at(-1);
+    assert.ok(chunk);
+    const prompt = buildMapPrompt(chunk, sc, { exclude: excludeRanges([cand(3900, 3941.5)]) });
+    assert.doesNotMatch(prompt, /\d:\d\d/);
+    assert.match(prompt, /do NOT overlap these: 3900\.0-3941\.5/);
+    assert.match(prompt, new RegExp(`covers second ${chunk.start.toFixed(1)} to ${chunk.end.toFixed(1)} of`));
+  });
+  it("gives each line the times of its own segment", () => {
+    for (const chunk of chunkTranscript(segments)) {
+      const times = chunk.lines.map((l) => /^\[([\d.]+) - ([\d.]+)\] /.exec(l)).map((m) => [Number(m?.[1]), Number(m?.[2])]);
+      const own = segments.filter((s) => s.start >= chunk.start && s.end <= chunk.end).map((s) => [s.start, s.end]);
+      assert.deepEqual(times, own);
+    }
   });
 });
