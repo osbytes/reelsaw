@@ -32,7 +32,7 @@ import { type StageContext, DownloadFailedError } from "./common.js";
 import { describeDownloadFailure, sourceFormat } from "./ingest.js";
 import { playableSec, reachesVideoEnd } from "./sparse.js";
 import { ENCODE_PASS_CPU } from "../resources.js";
-import { DownloadStalledError } from "../media.js";
+import { DownloadSlowError, DownloadStalledError } from "../media.js";
 
 /** Seconds fetched on each side of a clip: room for a keyframe before the start, and for small bound nudges. */
 export const WINDOW_PAD_SEC = 3;
@@ -81,6 +81,14 @@ export const SEAM_SEC = 2;
  * Long enough for yt-dlp to read the page and the playlist through a slow proxy before the first bytes land.
  */
 const WINDOW_STALL_MS = 5 * 60 * 1000;
+/**
+ * How long one exit may take over a window of `sec` seconds while there are other exits to ask: three times the
+ * window's own length, at least 3 minutes and at most 10. Most windows arrive in under half a minute; an exit that
+ * trickles never trips the stall time, and the project's other clips wait behind it.
+ */
+export function windowMaxRunMs(sec: number): number {
+  return Math.min(10 * 60, Math.max(3 * 60, 3 * sec)) * 1000;
+}
 
 /** Source seconds a clip's render may read: the clip and the room a window keeps on each side. */
 function clipSpan(clip: Clip): [number, number] {
@@ -132,23 +140,32 @@ export async function renderSource(ctx: StageContext, project: Project, clip: Cl
 export class WindowUnavailableError extends Error {}
 /** The site turned every exit away (a bot check, a refused page). A gateway that hands out a new IP may still get through. */
 export class WindowBlockedError extends WindowUnavailableError {}
+/** The exit was still sending the window after windowMaxRunMs. Another one is usually much faster. */
+export class WindowSlowError extends Error {}
 
 /** Walks of the proxy pool, in all, before a block counts as the answer. */
 export const BLOCKED_WALKS = 3;
 
 /**
- * Run a window download, and again while the site blocks it and the pool can offer other exits. One walk tries each
+ * Run a window download, and again while the site blocks it (or the exit is too slow) and the pool can offer other
+ * exits. One walk tries each
  * candidate once, so with a `{session}` gateway it asks through one of its many IPs: a bot check there says little
  * about the next one.
  * With fixed exits the next walk would meet the same block, so the first answer stands.
+ * `attempt` hears whether another walk can follow: only then may it give up on a slow exit, so a connection that is
+ * slow everywhere still gets its window on the last walk.
  */
-export async function onFreshExits<T>(attempt: () => Promise<T>, o: { rotating: boolean; signal: AbortSignal; onRetry?: (walk: number) => void }): Promise<T> {
+export async function onFreshExits<T>(
+  attempt: (o: { canRetry: boolean }) => Promise<T>,
+  o: { rotating: boolean; signal: AbortSignal; onRetry?: (walk: number, err: WindowBlockedError | WindowSlowError) => void },
+): Promise<T> {
   for (let walk = 1; ; walk++) {
+    const canRetry = o.rotating && walk < BLOCKED_WALKS;
     try {
-      return await attempt();
+      return await attempt({ canRetry });
     } catch (err) {
-      if (!(err instanceof WindowBlockedError) || !o.rotating || walk >= BLOCKED_WALKS || o.signal.aborted) throw err;
-      o.onRetry?.(walk + 1);
+      if (!(err instanceof WindowBlockedError || err instanceof WindowSlowError) || !canRetry || o.signal.aborted) throw err;
+      o.onRetry?.(walk + 1, err);
     }
   }
 }
@@ -422,7 +439,7 @@ async function removeFiles(files: string[]): Promise<void> {
 async function downloadPiece(ctx: StageContext, project: Project, [start, end]: Range, dir: string): Promise<Piece> {
   const { svc } = ctx;
   const stem = `piece-${Math.round(start * 1000)}-${Math.round(end * 1000)}`;
-  const attempt = async () => {
+  const attempt = async ({ canRetry }: { canRetry: boolean }) => {
     for (const f of await fs.readdir(dir)) if (f.startsWith(`${stem}.`)) await fs.rm(path.join(dir, f), { force: true });
     let stderrTail = "";
     await svc.media
@@ -444,13 +461,19 @@ async function downloadPiece(ctx: StageContext, project: Project, [start, end]: 
         ],
         {
           signal: ctx.signal,
-          download: { dir, maxFileBytes: svc.settings.get().MAX_SOURCE_FILE_MB * 1024 * 1024, stallMs: WINDOW_STALL_MS },
+          download: {
+            dir,
+            maxFileBytes: svc.settings.get().MAX_SOURCE_FILE_MB * 1024 * 1024,
+            stallMs: WINDOW_STALL_MS,
+            ...(canRetry ? { maxRunMs: windowMaxRunMs(end - start) } : {}),
+          },
           onStderr: (line) => {
             stderrTail = `${stderrTail}\n${line}`.slice(-4000);
           },
         },
       )
       .catch((err: Error) => {
+        if (err instanceof DownloadSlowError) throw new WindowSlowError(err.message);
         // a hung connection, not a refusal: the retry starts a fresh download (often through another exit)
         if (err instanceof DownloadStalledError) {
           ctx.log.warn({ range: [start, end], stallMs: err.stallMs }, "full-quality window download stalled; retrying");
@@ -470,7 +493,13 @@ async function downloadPiece(ctx: StageContext, project: Project, [start, end]: 
   await onFreshExits(attempt, {
     rotating: exitsRotate(svc),
     signal: ctx.signal,
-    onRetry: (walk) => ctx.log.info({ range: [start, end], walk }, "every exit was blocked; trying the full-quality window on fresh ones"),
+    onRetry: (walk, err) =>
+      ctx.log.info(
+        { range: [start, end], walk },
+        err instanceof WindowSlowError
+          ? "the exit was too slow; trying the full-quality window on a fresh one"
+          : "every exit was blocked; trying the full-quality window on fresh ones",
+      ),
   });
   const name = (await fs.readdir(dir)).find((f) => f.startsWith(`${stem}.`) && f.endsWith(".mp4"));
   if (!name) throw new DownloadFailedError("yt-dlp finished but no section file was produced");

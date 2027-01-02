@@ -15,6 +15,8 @@ import {
   WindowUnavailableError,
   measureOffset,
   onFreshExits,
+  windowMaxRunMs,
+  WindowSlowError,
   planWindow,
   rendersFromWindows,
   stitchArgs,
@@ -141,6 +143,24 @@ describe("a blocked window is asked for again through fresh exits before a clip 
       await assert.rejects(onFreshExits(run, o), err);
       assert.equal(run.calls, 1);
     }
+  });
+
+  it("a slow exit is left for a fresh one, and the last walk may take as long as it needs", async () => {
+    const seen: boolean[] = [];
+    const run = async ({ canRetry }: { canRetry: boolean }) => {
+      seen.push(canRetry);
+      if (canRetry) throw new WindowSlowError("still downloading");
+      return "window";
+    };
+    assert.equal(await onFreshExits(run, { rotating: true, signal }), "window");
+    assert.deepEqual(seen, [true, true, false]);
+    seen.length = 0;
+    assert.equal(await onFreshExits(run, { rotating: false, signal }), "window", "with fixed exits there is no time limit at all");
+    assert.deepEqual(seen, [false]);
+  });
+
+  it("an exit gets three times the window's length, between 3 and 10 minutes", () => {
+    assert.deepEqual([20, 55, 100, 600].map(windowMaxRunMs), [180_000, 180_000, 300_000, 600_000]);
   });
 
   it("the pool says which candidates rotate, and a second walk reaches both of them again on new sessions", async () => {

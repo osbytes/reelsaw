@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { DownloadStalledError, DownloadTooLargeError, createMediaTools, folderBytes, largestFileBytes } from "../src/media.js";
+import { DownloadSlowError, DownloadStalledError, DownloadTooLargeError, createMediaTools, folderBytes, largestFileBytes } from "../src/media.js";
 import { createLogger } from "../src/log.js";
 import type { Config } from "../src/config.js";
 
@@ -76,5 +76,23 @@ describe("yt-dlp download bound", () => {
     fs.writeFileSync(fake, `#!/bin/sh\nexec "${process.execPath}" -e '${writer}' "${out}"\n`, { mode: 0o755 });
     const media = createMediaTools({ YTDLP_PATH: fake } as Config, log);
     await media.ytdlp(["--", "https://example.com/slow"], { download: { dir: out, maxFileBytes: 64 * 1024 * 1024, stallMs: 1500 } });
+  });
+
+  it("stops a download that keeps writing but is not done in its time", { skip: process.platform === "win32" ? "needs a POSIX shell" : false }, async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "reelsaw-bound-"));
+    const fake = path.join(dir, "fake-ytdlp.sh");
+    const out = path.join(dir, "out");
+    fs.mkdirSync(out);
+    // writes every 200 ms and never ends: the stall time cannot see it
+    const writer = `const fs=require("fs");const f=fs.openSync(process.argv[1]+"/piece.mp4.part","w");setInterval(()=>fs.writeSync(f,Buffer.alloc(1024)),200)`;
+    fs.writeFileSync(fake, `#!/bin/sh\nexec "${process.execPath}" -e '${writer}' "${out}"\n`, { mode: 0o755 });
+    const media = createMediaTools({ YTDLP_PATH: fake } as Config, log);
+    const started = Date.now();
+    await assert.rejects(
+      media.ytdlp(["--", "https://example.com/trickles"], { download: { dir: out, maxFileBytes: 64 * 1024 * 1024, stallMs: 1500, maxRunMs: 3000 } }),
+      DownloadSlowError,
+    );
+    assert.ok(Date.now() - started >= 3000, "not before its time");
+    assert.ok(Date.now() - started < 10_000, "a few polls after it at most");
   });
 });
