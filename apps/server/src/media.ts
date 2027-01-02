@@ -53,9 +53,20 @@ export class DownloadStalledError extends Error {
   }
 }
 
+/** A yt-dlp download that kept writing but was not done in its time: an exit that trickles bytes never stalls, it just takes an hour. */
+export class DownloadSlowError extends Error {
+  constructor(readonly maxRunMs: number) {
+    super(`yt-dlp was not done after ${Math.round(maxRunMs / 1000)} s; stopped it`);
+  }
+}
+
 export type YtdlpOptions = RunOptions & {
-  /** `stallMs`: stop the download (DownloadStalledError) once the folder's bytes have not changed for that long */
-  download: { dir: string; maxFileBytes: number; stallMs?: number } | "none";
+  /**
+   * `stallMs`: stop the download (DownloadStalledError) once the folder's bytes have not changed for that long.
+   * `maxRunMs`: stop it (DownloadSlowError) once one run has taken that long. The clock starts again at each exit, and
+   * waiting for a proxy's free slot does not count.
+   */
+  download: { dir: string; maxFileBytes: number; stallMs?: number; maxRunMs?: number } | "none";
   /** Judges a run that exited 0: a throw counts as that exit's failure, read like yt-dlp's own, so the pool tries the next. */
   check?: (result: RunResult) => void;
 };
@@ -608,6 +619,8 @@ export function createMediaTools(config: Config, log: Logger): MediaTools {
       // and, with stallMs, a folder whose bytes stop changing: a hung connection never ends on its own
       const over = new AbortController();
       let stalled = false;
+      let slow = false;
+      let runStart: number | null = null;
       let lastTotal = -1;
       let lastChange = Date.now();
       const watch =
@@ -618,6 +631,10 @@ export function createMediaTools(config: Config, log: Logger): MediaTools {
                 if (over.signal.aborted) return;
                 if (largest > download.maxFileBytes) return over.abort();
                 const now = Date.now();
+                if (download.maxRunMs !== undefined && runStart !== null && now - runStart >= download.maxRunMs) {
+                  slow = true;
+                  return over.abort();
+                }
                 if (total !== lastTotal) {
                   lastTotal = total;
                   lastChange = now;
@@ -629,9 +646,14 @@ export function createMediaTools(config: Config, log: Logger): MediaTools {
             }, DOWNLOAD_POLL_MS);
       const signal = opts.signal ? AbortSignal.any([opts.signal, over.signal]) : over.signal;
       const checked = async (argv: string[], s: AbortSignal) => {
-        const result = await run(config.YTDLP_PATH, argv, { ...opts, signal: s });
-        check?.(result);
-        return result;
+        runStart = Date.now();
+        try {
+          const result = await run(config.YTDLP_PATH, argv, { ...opts, signal: s });
+          check?.(result);
+          return result;
+        } finally {
+          runStart = null;
+        }
       };
       try {
         if (args.includes("--proxy") || ytdlpPool.size === 0) {
@@ -648,6 +670,7 @@ export function createMediaTools(config: Config, log: Logger): MediaTools {
         return { ...value, proxyId: id };
       } catch (err) {
         if (over.signal.aborted && download !== "none" && !opts.signal?.aborted) {
+          if (slow) throw new DownloadSlowError(download.maxRunMs ?? 0);
           if (stalled) throw new DownloadStalledError(download.stallMs ?? 0);
           throw new DownloadTooLargeError(download.maxFileBytes);
         }
