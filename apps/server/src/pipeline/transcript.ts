@@ -16,15 +16,63 @@ export function looksWordLevel(segments: RawSegment[]): boolean {
 }
 
 /**
+ * Whisper times sub-words, and marks a new word with a leading space: " liquidiv" then ".com" is one word, " 20" then
+ * "%" too. Taken as words of their own they show in the captions with a gap ("20 %", "9 o 'clock", "y 'all"), and a name fix
+ * sees half an address. A model that sends no such marks (most of its words have no space before them) is left alone.
+ * A piece repeated past MAX_PIECE_REPEATS ("ro-ro-ro…" for a minute) is a decoder loop: joined, it would be one huge word
+ * the loop collapse cannot see into, so it stays apart.
+ */
+const MAX_PIECE_REPEATS = 4;
+function joinPieces(segments: RawSegment[]): RawSegment[] {
+  const marked = segments.filter((s) => /^\s/.test(s.text)).length;
+  if (marked * 2 <= segments.length) return segments;
+  const out: RawSegment[] = [];
+  const run = repeats(segments.map((s) => s.text.toLowerCase()));
+  for (const [i, s] of segments.entries()) {
+    const prev = out.at(-1);
+    if (!prev || !s.text || /^\s/.test(s.text) || (run[i] ?? 1) > MAX_PIECE_REPEATS) {
+      out.push(s);
+      continue;
+    }
+    // a dash is not spoken: it must not stretch the word over the pause after it
+    const end = /^\p{Pd}+$/u.test(s.text.trim()) ? prev.endSecond : Math.max(prev.endSecond, s.endSecond);
+    out[out.length - 1] = { text: prev.text.trimEnd() + s.text, startSecond: prev.startSecond, endSecond: end };
+  }
+  return out;
+}
+
+/** For each text, how many copies of it stand in a row there. */
+function repeats(texts: string[]): number[] {
+  const out: number[] = [];
+  for (let from = 0, i = 1; i <= texts.length; i++) {
+    if (texts[i] === texts[from] && i < texts.length) continue;
+    while (out.length < i) out.push(i - from);
+    from = i;
+  }
+  return out;
+}
+
+/**
+ * A transcript stored before pieces were joined ("20" "%", "y" "'all"): what is re-heard for a cut in it has to be split the
+ * same way, or the words beside the cut are not found. Once pieces are joined, only a loop left apart or a piece at the very
+ * start of a chunk begins with these marks; then a cut beside a joined word may be refused, as any unclean cut is.
+ */
+export function hasSplitPieces(words: readonly Word[]): boolean {
+  return words.some((w) => /^(?:%|[-.,][\p{L}\p{N}])/u.test(w.text));
+}
+
+/**
  * Words with times from what the STT model returned. Phrase-level segments are split into words by the language's
  * own rules: spaces for most, a dictionary (Intl.Segmenter) for scripts written without them (Japanese, Thai), where
  * splitting on spaces made a whole sentence one word. `language` is required so every caller splits as the
  * stored transcript was split (a cut's re-transcription has to match the words it is compared with).
  */
-export function toWords(segments: RawSegment[], opts: { collapseLoops?: boolean; language: string | null | undefined }): Word[] {
+export function toWords(segments: RawSegment[], opts: { collapseLoops?: boolean; joinPieces?: boolean; language: string | null | undefined }): Word[] {
   let words: Word[];
   if (looksWordLevel(segments)) {
-    words = segments.map((s) => ({ text: s.text.trim(), start: s.startSecond, end: Math.max(s.endSecond, s.startSecond) })).filter((w) => w.text.length > 0);
+    const unspaced = !!opts.language && !languageProfile(opts.language).spaced; // no spaces between words, so none to read
+    const whole = opts.joinPieces === false || unspaced ? segments : joinPieces(segments);
+    words = whole.map((s) => ({ text: s.text.trim(), start: s.startSecond, end: Math.max(s.endSecond, s.startSecond) })).filter((w) => w.text.length > 0);
   } else {
     words = [];
     const lang = opts.language;

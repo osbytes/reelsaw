@@ -1,0 +1,18 @@
+{
+  "updatedAt": "2027-01-02T11:02:35.709Z",
+  "cases": {
+    "address": true,
+    "address-sentence-end": true,
+    "oclock": true,
+    "am-pm": true,
+    "hyphen-hour": true,
+    "yall": true,
+    "thousands": true,
+    "surname": true,
+    "compound": true,
+    "cut-off-dash": true,
+    "keep-whole-words": true,
+    "keep-unmarked-model": true
+  },
+  "metrics": {}
+}

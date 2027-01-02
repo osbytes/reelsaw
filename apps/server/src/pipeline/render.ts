@@ -38,7 +38,7 @@ import {
 } from "./speaker.js";
 import { refineCuts, type CutRange, type RefineResult } from "./audiocuts.js";
 import { normalizeToken, upperCase } from "@reelsaw/shared";
-import { toWords } from "./transcript.js";
+import { hasSplitPieces, toWords } from "./transcript.js";
 import {
   textHeavyRuns,
   dropRepeatedPanes,
@@ -2079,7 +2079,9 @@ export async function planClipCuts(
   const requested = cutRanges(transcript?.flags ?? [], clip.startSec, clip.endSec);
   if (!requested.length) return { requested, cuts: [], skipped: [] };
   // move each boundary to the quietest point in the gap next to the neighbouring words; drop cuts with no gap
-  const clipWords = (transcript?.rawWords ?? transcript?.words ?? [])
+  const storedWords = transcript?.rawWords ?? transcript?.words ?? [];
+  const joinPieces = !hasSplitPieces(storedWords);
+  const clipWords = storedWords
     .filter((w) => w.end > clip.startSec - 1 && w.start < clip.endSec + 1)
     .map((w) => ({ text: w.text, start: w.start - clip.startSec, end: w.end - clip.startSec }));
   const alignModelId = svc.models.get().align;
@@ -2096,7 +2098,7 @@ export async function planClipCuts(
       signal,
       transcribe: async (audio) => {
         const res = await svc.asr.transcribe(audio, { modelId: alignModelId, signal, language: alignLanguage });
-        return toWords(res.segments, { language: transcript?.language });
+        return toWords(res.segments, { language: transcript?.language, joinPieces });
       },
     },
     sourcePath,

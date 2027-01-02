@@ -15,7 +15,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { schema } from "../db/index.js";
 import type { Services } from "../services.js";
 import { refineCuts } from "./audiocuts.js";
-import { toWords } from "./transcript.js";
+import { hasSplitPieces, toWords } from "./transcript.js";
 import { LRUCache } from "lru-cache";
 
 export type CutSource = "render" | "search" | "timestamps";
@@ -141,9 +141,9 @@ export async function planCutPreview(
       const signal = opts.signal ? AbortSignal.any([opts.signal, budget]) : budget;
       const ws = Math.max(0, flag.start - 3);
       const we = Math.min(project.durationSec ?? flag.end + 3, flag.end + 3);
-      const words = (transcript.rawWords ?? transcript.words)
-        .filter((w) => w.end > ws && w.start < we)
-        .map((w) => ({ text: w.text, start: w.start - ws, end: w.end - ws }));
+      const stored = transcript.rawWords ?? transcript.words;
+      const joinPieces = !hasSplitPieces(stored);
+      const words = stored.filter((w) => w.end > ws && w.start < we).map((w) => ({ text: w.text, start: w.start - ws, end: w.end - ws }));
       const modelId = svc.models.get().align;
       const alignLanguage = await languageForModel(svc, modelId, transcript.language);
       const res = await svc.resources
@@ -156,7 +156,10 @@ export async function planCutPreview(
               log: svc.log.child({ module: "cut-preview" }),
               ...(svc.aligner ? { align: (pcm: Float32Array, ws2: string[]) => svc.aligner!.align(pcm, ws2) } : {}),
               transcribe: async (audio) =>
-                toWords((await svc.asr.transcribe(audio, { modelId, signal, language: alignLanguage })).segments, { language: transcript.language }),
+                toWords((await svc.asr.transcribe(audio, { modelId, signal, language: alignLanguage })).segments, {
+                  language: transcript.language,
+                  joinPieces,
+                }),
             },
             input,
             ws,

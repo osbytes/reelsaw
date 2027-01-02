@@ -12,6 +12,7 @@ import { speakersSuite } from "./speakers.js";
 import { selectionSuite, selectionModelSuite } from "./selection.js";
 import { disfluencySuite } from "./disfluency.js";
 import { asrLoopsSuite } from "./asr-loops.js";
+import { wordPiecesSuite } from "./word-pieces.js";
 import { decisionsSuite } from "./decisions.js";
 import { claimsSuite } from "./claims.js";
 import { teaserSuite } from "./teaser.js";
@@ -19,6 +20,7 @@ export const suites: Suite[] = [
   selectionSuite,
   framingSuite,
   asrLoopsSuite,
+  wordPiecesSuite,
   scenesSuite,
   pausesSuite,
   avSyncSuite,
