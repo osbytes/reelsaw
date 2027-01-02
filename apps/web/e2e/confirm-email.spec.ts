@@ -1,6 +1,7 @@
 /**
  * Sign-up on an instance that confirms emails: the card after it says where the link went, and offers no sign-in form
- * that can only be refused. The auth answers are Better Auth's own, mocked: the stack under test does not send mail.
+ * that can only be refused. The stack under test does not send mail, so Better Auth's answers and the "this server has
+ * email" field are mocked.
  */
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
@@ -9,7 +10,22 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 const EMAIL = "ada@example.test";
 
+/** The server's own status, saying it can send mail. */
+async function emailOn(page: Page) {
+  await page.route("**/api/trpc/**", async (route) => {
+    const names = (new URL(route.request().url()).pathname.split("/trpc/")[1] ?? "").split(",");
+    const at = names.indexOf("system.status");
+    if (at < 0) return route.continue();
+    const response = await route.fetch();
+    const body = await response.json();
+    const data = (Array.isArray(body) ? body[at] : body).result.data;
+    (data.json ?? data).emailEnabled = true;
+    await route.fulfill({ response, json: body });
+  });
+}
+
 async function signUp(page: Page) {
+  await emailOn(page);
   await page.route("**/api/auth/sign-up/email", (route) => route.fulfill({ json: { token: null, user: { id: "u1", email: EMAIL, name: "Ada" } } }));
   await page.goto("/signup");
   await page.getByLabel("Email").fill(EMAIL);
