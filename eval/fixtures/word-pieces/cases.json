@@ -1,0 +1,188 @@
+{
+  "cases": [
+    {
+      "id": "address",
+      "note": "A web address and a percentage. Split, the name step turned 'liquidiv .com' into a name from the description.",
+      "source": { "url": "https://www.youtube.com/watch?v=Qd4zyokkdlQ&t=2671" },
+      "segments": [
+        { "text": " Go", "startSecond": 27.1, "endSecond": 27.62 },
+        { "text": " to", "startSecond": 27.62, "endSecond": 27.76 },
+        { "text": " liquidiv", "startSecond": 27.76, "endSecond": 28.4 },
+        { "text": ".com", "startSecond": 28.4, "endSecond": 29.06 },
+        { "text": " and", "startSecond": 29.06, "endSecond": 29.24 },
+        { "text": " get", "startSecond": 29.24, "endSecond": 29.36 },
+        { "text": " 20", "startSecond": 29.36, "endSecond": 29.66 },
+        { "text": "%", "startSecond": 29.66, "endSecond": 30 },
+        { "text": " off", "startSecond": 30, "endSecond": 30.32 }
+      ],
+      "expect": { "text": "Go to liquidiv.com and get 20% off" }
+    },
+    {
+      "id": "address-sentence-end",
+      "note": "The address ends its sentence.",
+      "source": { "url": "https://www.youtube.com/watch?v=Qd4zyokkdlQ&t=2680" },
+      "segments": [
+        { "text": " with", "startSecond": 36.14, "endSecond": 36.32 },
+        { "text": " code", "startSecond": 36.32, "endSecond": 36.5 },
+        { "text": " 2026BF", "startSecond": 36.5, "endSecond": 38 },
+        { "text": " at", "startSecond": 38, "endSecond": 38.12 },
+        { "text": " liquidiv", "startSecond": 38.12, "endSecond": 38.56 },
+        { "text": ".com.", "startSecond": 38.56, "endSecond": 39.18 },
+        { "text": " One,", "startSecond": 40.06, "endSecond": 40.42 },
+        { "text": " two,", "startSecond": 40.56, "endSecond": 40.88 }
+      ],
+      "expect": { "text": "with code 2026BF at liquidiv.com. One, two," }
+    },
+    {
+      "id": "oclock",
+      "note": "A clock time.",
+      "source": { "url": "https://www.youtube.com/watch?v=pMZaYhLYeXw&t=292" },
+      "segments": [
+        { "text": " say", "startSecond": 75.64, "endSecond": 75.74 },
+        { "text": " like", "startSecond": 75.74, "endSecond": 75.88 },
+        { "text": " nine", "startSecond": 75.88, "endSecond": 76.1 },
+        { "text": " o", "startSecond": 76.1, "endSecond": 76.28 },
+        { "text": "'clock", "startSecond": 76.28, "endSecond": 76.4 },
+        { "text": " in", "startSecond": 76.4, "endSecond": 76.52 },
+        { "text": " the", "startSecond": 76.52, "endSecond": 76.6 },
+        { "text": " morning.", "startSecond": 76.6, "endSecond": 76.8 }
+      ],
+      "expect": { "text": "say like nine o'clock in the morning." }
+    },
+    {
+      "id": "am-pm",
+      "note": "Hours with p.m. and a.m.",
+      "source": { "url": "https://www.youtube.com/watch?v=Jlro5LmSQ0E&t=3547" },
+      "segments": [
+        { "text": " Saturday", "startSecond": 73.42, "endSecond": 73.76 },
+        { "text": " night,", "startSecond": 73.76, "endSecond": 74.12 },
+        { "text": " 7", "startSecond": 74.28, "endSecond": 74.48 },
+        { "text": " p", "startSecond": 74.48, "endSecond": 74.7 },
+        { "text": ".m.", "startSecond": 74.7, "endSecond": 74.76 },
+        { "text": " until", "startSecond": 74.8, "endSecond": 74.98 },
+        { "text": " 7", "startSecond": 74.98, "endSecond": 75.24 },
+        { "text": " a", "startSecond": 75.24, "endSecond": 75.46 },
+        { "text": ".m.", "startSecond": 75.46, "endSecond": 75.74 },
+        { "text": " And", "startSecond": 75.84, "endSecond": 76.22 },
+        { "text": " my", "startSecond": 76.22, "endSecond": 76.52 }
+      ],
+      "expect": { "text": "Saturday night, 7 p.m. until 7 a.m. And my" }
+    },
+    {
+      "id": "hyphen-hour",
+      "note": "A hyphenated length.",
+      "source": { "url": "https://www.youtube.com/watch?v=Jlro5LmSQ0E&t=3555" },
+      "segments": [
+        { "text": " through", "startSecond": 81.82, "endSecond": 82.24 },
+        { "text": " Monday,", "startSecond": 82.24, "endSecond": 82.56 },
+        { "text": " 12", "startSecond": 82.84, "endSecond": 83.04 },
+        { "text": "-hour", "startSecond": 83.04, "endSecond": 83.24 },
+        { "text": " shifts.", "startSecond": 83.24, "endSecond": 83.5 },
+        { "text": " We", "startSecond": 84, "endSecond": 84.36 }
+      ],
+      "expect": { "text": "through Monday, 12-hour shifts. We" }
+    },
+    {
+      "id": "yall",
+      "note": "A contraction that ends a sentence.",
+      "source": { "url": "https://www.youtube.com/watch?v=UuXsSNDuOCc&t=1827" },
+      "segments": [
+        { "text": " popsicle", "startSecond": 323.76, "endSecond": 324.36 },
+        { "text": " sticks", "startSecond": 324.36, "endSecond": 324.62 },
+        { "text": " for", "startSecond": 324.62, "endSecond": 324.84 },
+        { "text": " y", "startSecond": 324.84, "endSecond": 324.96 },
+        { "text": "'all.", "startSecond": 324.96, "endSecond": 325.18 },
+        { "text": " Yeah,", "startSecond": 326.24, "endSecond": 326.7 },
+        { "text": " popsicle", "startSecond": 326.7, "endSecond": 327.16 }
+      ],
+      "expect": { "text": "popsicle sticks for y'all. Yeah, popsicle" }
+    },
+    {
+      "id": "thousands",
+      "note": "A number with a thousands separator.",
+      "source": { "url": "https://www.youtube.com/watch?v=LgfskAzD8eU&t=907" },
+      "segments": [
+        { "text": " This", "startSecond": 76.16, "endSecond": 76.28 },
+        { "text": " guy", "startSecond": 76.28, "endSecond": 76.42 },
+        { "text": " got", "startSecond": 76.42, "endSecond": 76.56 },
+        { "text": " 200", "startSecond": 76.56, "endSecond": 76.76 },
+        { "text": ",000", "startSecond": 76.76, "endSecond": 77.12 },
+        { "text": " views", "startSecond": 77.12, "endSecond": 77.3 },
+        { "text": " on", "startSecond": 77.3, "endSecond": 77.52 }
+      ],
+      "expect": { "text": "This guy got 200,000 views on" }
+    },
+    {
+      "id": "surname",
+      "note": "A name with an apostrophe.",
+      "source": { "url": "https://www.youtube.com/watch?v=USh3UVkX1-M&t=7304" },
+      "segments": [
+        { "text": " real", "startSecond": 44.7, "endSecond": 44.94 },
+        { "text": " deal,", "startSecond": 44.94, "endSecond": 45.22 },
+        { "text": " Pat", "startSecond": 45.54, "endSecond": 45.84 },
+        { "text": " O", "startSecond": 45.84, "endSecond": 46.26 },
+        { "text": "'Neill,", "startSecond": 46.26, "endSecond": 46.62 },
+        { "text": " everybody.", "startSecond": 46.74, "endSecond": 46.9 }
+      ],
+      "expect": { "text": "real deal, Pat O'Neill, everybody." }
+    },
+    {
+      "id": "compound",
+      "note": "A hyphenated compound.",
+      "source": { "url": "https://www.youtube.com/watch?v=ODGp9ebCsDo&t=7538" },
+      "segments": [
+        { "text": " an", "startSecond": 55.1, "endSecond": 55.32 },
+        { "text": " Israeli", "startSecond": 55.32, "endSecond": 55.72 },
+        { "text": " self", "startSecond": 55.72, "endSecond": 56.1 },
+        { "text": "-defense", "startSecond": 56.1, "endSecond": 56.4 },
+        { "text": " and", "startSecond": 56.4, "endSecond": 56.62 },
+        { "text": " combat", "startSecond": 56.62, "endSecond": 56.94 },
+        { "text": " system.", "startSecond": 56.94, "endSecond": 57.5 }
+      ],
+      "expect": { "text": "an Israeli self-defense and combat system." }
+    },
+    {
+      "id": "cut-off-dash",
+      "note": "A speaker cut off: the dash belongs to the last word, and its time does not (nobody speaks a dash).",
+      "source": { "url": "https://www.youtube.com/watch?v=iWDJroUPTeQ&t=1017" },
+      "segments": [
+        { "text": " And", "startSecond": 108.78, "endSecond": 108.88 },
+        { "text": " I", "startSecond": 108.88, "endSecond": 108.98 },
+        { "text": " know", "startSecond": 108.98, "endSecond": 109.3 },
+        { "text": "-", "startSecond": 109.3, "endSecond": 109.4 },
+        { "text": " No,", "startSecond": 109.4, "endSecond": 109.42 },
+        { "text": " no,", "startSecond": 109.44, "endSecond": 109.48 }
+      ],
+      "expect": { "text": "And I know- No, no,", "wordEnd": { "text": "know-", "end": 109.3 } }
+    },
+    {
+      "id": "keep-whole-words",
+      "note": "Invented. Words that start with a mark but are words of their own (the model puts a space before them) stay apart.",
+      "segments": [
+        { "text": " get", "startSecond": 0, "endSecond": 0.2 },
+        { "text": " 'em", "startSecond": 0.2, "endSecond": 0.3 },
+        { "text": " for", "startSecond": 0.3, "endSecond": 0.5 },
+        { "text": " $5", "startSecond": 0.5, "endSecond": 0.9 },
+        { "text": " or", "startSecond": 0.9, "endSecond": 1.0 },
+        { "text": " .5", "startSecond": 1.0, "endSecond": 1.4 },
+        { "text": " each", "startSecond": 1.4, "endSecond": 1.7 }
+      ],
+      "expect": { "text": "get 'em for $5 or .5 each" }
+    },
+    {
+      "id": "keep-unmarked-model",
+      "note": "Invented. A model that never sends a leading space says nothing about which words belong together: unchanged.",
+      "segments": [
+        { "text": "Go", "startSecond": 0, "endSecond": 0.2 },
+        { "text": "to", "startSecond": 0.2, "endSecond": 0.3 },
+        { "text": "the", "startSecond": 0.3, "endSecond": 0.4 },
+        { "text": "store", "startSecond": 0.4, "endSecond": 0.8 },
+        { "text": "'cause", "startSecond": 0.8, "endSecond": 1.0 },
+        { "text": "we", "startSecond": 1.0, "endSecond": 1.1 },
+        { "text": "ran", "startSecond": 1.1, "endSecond": 1.4 },
+        { "text": "out", "startSecond": 1.4, "endSecond": 1.6 }
+      ],
+      "expect": { "text": "Go to the store 'cause we ran out" }
+    }
+  ]
+}

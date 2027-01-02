@@ -194,6 +194,7 @@ Generated from the registry in `apps/server/src/eval/suites/index.ts` (`pnpm doc
 | `selection` | nothing (runs offline) | chunking, timestamp repair and sentence snapping invariants on a real transcript; recall of creators' own short picks |
 | `framing` | nothing (runs offline) | speaker crops centre faces and avoid burned-in text; the crop holds still through sways and keeps the face in the 9:16 window |
 | `asr-loops` | nothing (runs offline) | ASR decoder-loop collapse: runaway unigram/n-gram repeats are trimmed; short emphatic repeats and 2-copy phrases are kept |
+| `word-pieces` | nothing (runs offline) | sub-words a transcriber times separately (20 %, o 'clock, .com) come out as whole words; words of their own stay apart |
 | `scenes` | media | shot-cut detection on real footage (dark/low-contrast included): precision and recall vs hand-verified cuts |
 | `pauses` | nothing (runs offline) | voice activity detection + pause trimming: inserted silences found and shortened to the target pause, inserted sound without speech kept |
 | `av-sync` | nothing (runs offline) | rendered clips from a range join keep picture and sound together: stream lengths within 0.1 s, and every piece between jump cuts in step with its sound and freeze holds still, silent and the right length; a range whose download was cut off is refused, not joined (synthetic cases offline, the reported YouTube clips with network) |
