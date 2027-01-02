@@ -6,7 +6,7 @@
 /** The waiting page (`Pending.tsx`) and every refusal that means the same thing. */
 export const PENDING_APPROVAL_MESSAGE = "Your account is waiting for an admin to approve it.";
 
-/** Shown when a sign-up created the account but did not start a session (email confirmation is required). */
+/** Ends the sign-in refusal of an account that is also waiting for approval. */
 export const CONFIRM_EMAIL_THEN_SIGN_IN = "Confirm the link we sent to your email, then sign in.";
 
 /** Where a confirmation link sends the browser after Better Auth accepts or refuses the JWT. */
@@ -88,8 +88,8 @@ export function verifyLinkFailed(code: string | null | undefined): boolean {
   return !!code && (VERIFY_EMAIL_ERROR_CODES as readonly string[]).includes(code);
 }
 
-export function shouldOfferResendVerification(opts: { errorCode: string | null; expiredLink: boolean; afterSignUp: boolean }): boolean {
-  if (opts.expiredLink || opts.afterSignUp) return true;
+export function shouldOfferResendVerification(opts: { errorCode: string | null; expiredLink: boolean }): boolean {
+  if (opts.expiredLink) return true;
   return !!opts.errorCode && (UNVERIFIED_SIGN_IN_CODES as readonly string[]).includes(opts.errorCode);
 }
 
@@ -138,12 +138,6 @@ export function unverifiedSignInMessage(blocked: AccountBlock): string | null {
   if (!blocked) return null;
   if (blocked.kind === "pending") return `${blocked.reason} ${CONFIRM_EMAIL_THEN_SIGN_IN}`;
   return blocked.reason;
-}
-
-/** First sign-up succeeded and there is no session yet. Not an error: the account exists. */
-export function signupCreatedNotice(mode: "open" | "approval" | "closed"): string {
-  const rest = `${CONFIRM_EMAIL_THEN_SIGN_IN} ${REPEAT_SIGN_UP_KEEPS_FIRST_PASSWORD}`;
-  return mode === "approval" ? `${PENDING_APPROVAL_MESSAGE} ${rest}` : rest;
 }
 
 /**
