@@ -16,7 +16,6 @@ import {
   resetPasswordFromSearch,
   resetPasswordPath,
   shouldOfferResendVerification,
-  signupCreatedNotice,
   unverifiedSignInMessage,
   verifyEmailErrorFromSearch,
   verifyLinkFailed,
@@ -48,15 +47,6 @@ describe("sign-in while the email is unconfirmed", () => {
   });
 });
 
-describe("sign-up that created an account and no session", () => {
-  it("says the account is waiting when sign-up needs approval, and only the confirmation otherwise", () => {
-    assert.equal(signupCreatedNotice("approval").startsWith(PENDING_APPROVAL_MESSAGE), true);
-    assert.equal(signupCreatedNotice("approval").includes("first sign-up"), true);
-    assert.equal(signupCreatedNotice("open").includes(PENDING_APPROVAL_MESSAGE), false);
-    assert.equal(signupCreatedNotice("open").includes(CONFIRM_EMAIL_THEN_SIGN_IN), true);
-  });
-});
-
 describe("expired confirmation link", () => {
   it("reads the error and email Better Auth puts on /login", () => {
     assert.deepEqual(verifyEmailErrorFromSearch("?error=TOKEN_EXPIRED&email=Ada%40Example.com"), { expired: true, email: "ada@example.com" });
@@ -72,12 +62,11 @@ describe("expired confirmation link", () => {
     assert.equal(looksLikeEmail(`!@${"!.".repeat(200)}`), false);
   });
 
-  it("offers a resend after sign-up, an expired link, or an unverified sign-in", () => {
-    assert.equal(shouldOfferResendVerification({ errorCode: null, expiredLink: true, afterSignUp: false }), true);
-    assert.equal(shouldOfferResendVerification({ errorCode: null, expiredLink: false, afterSignUp: true }), true);
-    assert.equal(shouldOfferResendVerification({ errorCode: "EMAIL_NOT_VERIFIED", expiredLink: false, afterSignUp: false }), true);
-    assert.equal(shouldOfferResendVerification({ errorCode: "ACCOUNT_PENDING", expiredLink: false, afterSignUp: false }), true);
-    assert.equal(shouldOfferResendVerification({ errorCode: "INVALID_EMAIL_OR_PASSWORD", expiredLink: false, afterSignUp: false }), false);
+  it("offers a resend after an expired link or an unverified sign-in", () => {
+    assert.equal(shouldOfferResendVerification({ errorCode: null, expiredLink: true }), true);
+    assert.equal(shouldOfferResendVerification({ errorCode: "EMAIL_NOT_VERIFIED", expiredLink: false }), true);
+    assert.equal(shouldOfferResendVerification({ errorCode: "ACCOUNT_PENDING", expiredLink: false }), true);
+    assert.equal(shouldOfferResendVerification({ errorCode: "INVALID_EMAIL_OR_PASSWORD", expiredLink: false }), false);
   });
 });
 

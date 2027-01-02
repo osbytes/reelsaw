@@ -51,7 +51,7 @@ export function authErrorText(
 
 /**
  * The sign-in and reset sentences @reelsaw/shared keeps in English (one story for the server and the app), in the
- * active locale. A notice built from several of them (`signupCreatedNotice`) is translated sentence by sentence;
+ * active locale. A notice built from several of them (`unverifiedSignInMessage`) is translated sentence by sentence;
  * text that is none of them (a server message, already in the requester's locale) comes back as it is.
  */
 export function accountNotice(text: string): string;

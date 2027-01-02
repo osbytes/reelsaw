@@ -2527,6 +2527,10 @@ msgstr ""
 msgid "already added"
 msgstr ""
 
+#: src/pages/Login.tsx
+msgid "Already confirmed? Sign in"
+msgstr ""
+
 #: src/components/CommandPaletteDialog.tsx
 msgid "Already exist"
 msgstr ""
@@ -3332,6 +3336,14 @@ msgstr ""
 
 #: src/components/UpdateNotice.tsx
 msgid "Check now"
+msgstr ""
+
+#: src/pages/Login.tsx
+msgid "Check your email"
+msgstr ""
+
+#: src/pages/Login.tsx
+msgid "Check your email · Reelsaw"
 msgstr ""
 
 #: src/lib/errors.ts
@@ -8218,6 +8230,10 @@ msgstr ""
 msgid "Nothing sent yet. Send a test, or wait for the next event."
 msgstr ""
 
+#: src/pages/Login.tsx
+msgid "Nothing there after a minute? Look in the spam folder, or send it again. The link works for 24 hours."
+msgstr ""
+
 #: src/components/FleetSummary.tsx
 msgid "Nothing to retry"
 msgstr ""
@@ -10738,6 +10754,10 @@ msgstr ""
 msgid "Send test"
 msgstr ""
 
+#: src/pages/Login.tsx
+msgid "Send the link again"
+msgstr ""
+
 #: src/pages/Project.tsx
 msgid "Send the project’s data and logs"
 msgstr ""
@@ -12193,6 +12213,10 @@ msgstr ""
 msgid "They stream in one by one while the rest render."
 msgstr ""
 
+#: src/pages/Login.tsx
+msgid "This address is not confirmed yet."
+msgstr ""
+
 #: src/pages/AdminUsers.tsx
 msgid "this billing period, or the calendar month"
 msgstr ""
@@ -13138,6 +13162,11 @@ msgstr ""
 msgid "Watermark text"
 msgstr ""
 
+#. placeholder {0}: props.email
+#: src/pages/Login.tsx
+msgid "We sent a link to <0>{0}</0>. Open it to confirm the address; it also signs you in."
+msgstr ""
+
 #: src/pages/ResetPassword.tsx
 msgid "We'll email a link if this address has an account."
 msgstr ""
@@ -13395,6 +13424,10 @@ msgstr ""
 
 #: src/components/CommandPaletteDialog.tsx
 msgid "Working…"
+msgstr ""
+
+#: src/pages/Login.tsx
+msgid "Wrong address? Sign up with another"
 msgstr ""
 
 #: src/ee/billing/BillingSection.tsx

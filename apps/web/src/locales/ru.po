@@ -2527,6 +2527,10 @@ msgstr "Разрешено"
 msgid "already added"
 msgstr "уже добавлено"
 
+#: src/pages/Login.tsx
+msgid "Already confirmed? Sign in"
+msgstr "Уже подтвердили? Войти"
+
 #: src/components/CommandPaletteDialog.tsx
 msgid "Already exist"
 msgstr "Уже существуют"
@@ -3333,6 +3337,14 @@ msgstr "Проверить снова"
 #: src/components/UpdateNotice.tsx
 msgid "Check now"
 msgstr "Проверить сейчас"
+
+#: src/pages/Login.tsx
+msgid "Check your email"
+msgstr "Проверьте почту"
+
+#: src/pages/Login.tsx
+msgid "Check your email · Reelsaw"
+msgstr "Проверьте почту · Reelsaw"
 
 #: src/lib/errors.ts
 msgid "Check YTDLP_PROXY on the server."
@@ -8218,6 +8230,10 @@ msgstr "Очередь пуста"
 msgid "Nothing sent yet. Send a test, or wait for the next event."
 msgstr "Пока ничего не отправлено. Отправьте тест или дождитесь следующего события."
 
+#: src/pages/Login.tsx
+msgid "Nothing there after a minute? Look in the spam folder, or send it again. The link works for 24 hours."
+msgstr "Письма нет через минуту? Загляните в папку «Спам» или отправьте его ещё раз. Ссылка работает 24 часа."
+
 #: src/components/FleetSummary.tsx
 msgid "Nothing to retry"
 msgstr "Повторять нечего"
@@ -10738,6 +10754,10 @@ msgstr "Отправить ссылку для сброса"
 msgid "Send test"
 msgstr "Отправить тест"
 
+#: src/pages/Login.tsx
+msgid "Send the link again"
+msgstr "Отправить ссылку ещё раз"
+
 #: src/pages/Project.tsx
 msgid "Send the project’s data and logs"
 msgstr "Отправить данные и журналы проекта"
@@ -12193,6 +12213,10 @@ msgstr "Они сразу теряют доступ к управлению по
 msgid "They stream in one by one while the rest render."
 msgstr "Они появляются по одному, пока рендерятся остальные."
 
+#: src/pages/Login.tsx
+msgid "This address is not confirmed yet."
+msgstr "Этот адрес ещё не подтверждён."
+
 #: src/pages/AdminUsers.tsx
 msgid "this billing period, or the calendar month"
 msgstr "этот расчётный период или календарный месяц"
@@ -13138,6 +13162,11 @@ msgstr "водяной знак включён"
 msgid "Watermark text"
 msgstr "Текст водяного знака"
 
+#. placeholder {0}: props.email
+#: src/pages/Login.tsx
+msgid "We sent a link to <0>{0}</0>. Open it to confirm the address; it also signs you in."
+msgstr "Мы отправили ссылку на <0>{0}</0>. Откройте её, чтобы подтвердить адрес и сразу войти."
+
 #: src/pages/ResetPassword.tsx
 msgid "We'll email a link if this address has an account."
 msgstr "Мы пришлём ссылку письмом, если к этому адресу привязан аккаунт."
@@ -13396,6 +13425,10 @@ msgstr "Работает"
 #: src/components/CommandPaletteDialog.tsx
 msgid "Working…"
 msgstr "Работаем…"
+
+#: src/pages/Login.tsx
+msgid "Wrong address? Sign up with another"
+msgstr "Не тот адрес? Зарегистрируйтесь с другим"
 
 #: src/ee/billing/BillingSection.tsx
 msgid "Yearly"
